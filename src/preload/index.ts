@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   ApiOhMySql,
+  EntradaFavorito,
   PedidoConsulta,
   PedidoCsv,
   Perfil,
@@ -36,6 +37,11 @@ const api: ApiOhMySql = {
   },
   exportar: {
     csv: (pedido: PedidoCsv) => ipcRenderer.invoke('exportar:csv', pedido)
+  },
+  favoritos: {
+    listar: () => ipcRenderer.invoke('favoritos:listar'),
+    salvar: (entrada: EntradaFavorito) => ipcRenderer.invoke('favoritos:salvar', entrada),
+    remover: (id: string) => ipcRenderer.invoke('favoritos:remover', id)
   },
   app: {
     pronto: () => ipcRenderer.send('app:pronto'),

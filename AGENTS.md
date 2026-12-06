@@ -77,6 +77,9 @@ src/renderer/    React + Tailwind
   (processo principal, IPC `config:*` e `idioma:*`); o renderer usa o valor do
   config como fonte da verdade no arranque e só começa a gravar depois de
   hidratar.
+- **Favoritos**: `src/main/favoritos.ts` grava `favoritos.json` em `userData`
+  (título, observações, SQL, datas). IPC `favoritos:*`; a tela `TelaFavoritos`
+  carrega na aba atual ou cria nova aba. Abas são renomeadas com duplo clique.
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload`, e restaura após carregar os

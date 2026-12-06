@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Loader2, Plus, Unlink, X } from 'lucide-react'
+import { Loader2, Plus, Star, Unlink, X } from 'lucide-react'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
@@ -21,6 +21,8 @@ interface Props {
   contexto: { selecao: string; declaracao: string }
   aoMudarContexto: (contexto: { selecao: string; declaracao: string }) => void
   aoReconectar: () => void
+  aoFavoritar: () => void
+  aoRenomearAba: (abaId: string, titulo: string) => void
 }
 
 const ALTURA_INICIAL = 300
@@ -38,10 +40,14 @@ export default function PainelConexao({
   aoExecutar,
   contexto,
   aoMudarContexto,
-  aoReconectar
+  aoReconectar,
+  aoFavoritar,
+  aoRenomearAba
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
+  const [renomeando, setRenomeando] = useState<string | null>(null)
+  const [tituloEdicao, setTituloEdicao] = useState('')
   const inicio = useRef<{ y: number; altura: number } | null>(null)
 
   useEffect(() => {
@@ -67,6 +73,14 @@ export default function PainelConexao({
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
 
+  function confirmarRenomeio(): void {
+    if (!renomeando) return
+
+    const titulo = tituloEdicao.trim()
+    if (titulo) aoRenomearAba(renomeando, titulo)
+    setRenomeando(null)
+  }
+
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-fundo">
       <div className="flex h-8 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel2/40">
@@ -82,14 +96,38 @@ export default function PainelConexao({
                   : 'text-suave hover:bg-painel2'
               }`}
             >
-              <button
-                onClick={() => aoSelecionarAba(item.id)}
-                className="flex min-w-0 items-center gap-1.5"
-                title={item.titulo}
-              >
-                {item.executando && <Loader2 size={10} className="animate-spin text-marca" />}
-                <span className="max-w-[180px] truncate">{item.titulo}</span>
-              </button>
+              {renomeando === item.id ? (
+                <input
+                  autoFocus
+                  value={tituloEdicao}
+                  onChange={(evento) => setTituloEdicao(evento.target.value)}
+                  onBlur={confirmarRenomeio}
+                  onKeyDown={(evento) => {
+                    if (evento.key === 'Enter') {
+                      evento.preventDefault()
+                      confirmarRenomeio()
+                    }
+                    if (evento.key === 'Escape') {
+                      evento.preventDefault()
+                      setRenomeando(null)
+                    }
+                  }}
+                  className="w-[130px] rounded border border-marca bg-fundo px-1 py-0.5 text-[11.5px] outline-none"
+                />
+              ) : (
+                <button
+                  onClick={() => aoSelecionarAba(item.id)}
+                  onDoubleClick={() => {
+                    setRenomeando(item.id)
+                    setTituloEdicao(item.titulo)
+                  }}
+                  className="flex min-w-0 items-center gap-1.5"
+                  title={`${item.titulo} — ${t('tab.rename')}`}
+                >
+                  {item.executando && <Loader2 size={10} className="animate-spin text-marca" />}
+                  <span className="max-w-[180px] truncate">{item.titulo}</span>
+                </button>
+              )}
 
               <button
                 onClick={() => aoFecharAba(item.id)}
@@ -108,6 +146,15 @@ export default function PainelConexao({
           title={t('query.newTab')}
         >
           <Plus size={12} />
+        </button>
+
+        <button
+          onClick={aoFavoritar}
+          disabled={!aba || !aba.sql.trim()}
+          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-marca disabled:opacity-30"
+          title={t('favorites.save')}
+        >
+          <Star size={12} />
         </button>
       </div>
 

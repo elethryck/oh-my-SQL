@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import type {
   EsquemaCompletacao,
+  Favorito,
   ObjetoBanco,
   Perfil,
   PerfilPublico,
@@ -22,7 +23,9 @@ import BarraLateral from './componentes/BarraLateral'
 import BarraSuperior from './componentes/BarraSuperior'
 import PainelConexao from './componentes/PainelConexao'
 import StatusBar from './componentes/StatusBar'
+import DialogoFavorito from './componentes/DialogoFavorito'
 import TelaConexoes from './componentes/TelaConexoes'
+import TelaFavoritos from './componentes/TelaFavoritos'
 import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
 import ModalPerfil from './componentes/ModalPerfil'
@@ -83,6 +86,9 @@ export default function App(): JSX.Element {
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
+  const [telaFavoritos, setTelaFavoritos] = useState(false)
+  const [favoritos, setFavoritos] = useState<Favorito[]>([])
+  const [dialogoFavorito, setDialogoFavorito] = useState({ aberto: false, titulo: '', sql: '' })
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
@@ -142,6 +148,14 @@ export default function App(): JSX.Element {
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
       return []
+    }
+  }, [avisar])
+
+  const recarregarFavoritos = useCallback(async () => {
+    try {
+      setFavoritos(await desembrulhar(window.ohMySql.favoritos.listar()))
+    } catch (falha) {
+      avisar('erro', mensagemDe(falha))
     }
   }, [avisar])
 
@@ -255,7 +269,8 @@ export default function App(): JSX.Element {
     })()
 
     void recarregarTemas()
-  }, [recarregarPerfis, recarregarTemas, restaurarWorkspace])
+    void recarregarFavoritos()
+  }, [recarregarFavoritos, recarregarPerfis, recarregarTemas, restaurarWorkspace])
 
   /* --------------------------------- conexões --------------------------------- */
 
@@ -854,6 +869,93 @@ export default function App(): JSX.Element {
     setContexto({ selecao: '', declaracao: '' })
   }, [conexaoAtivaId, abaAtiva?.id])
 
+  /* -------------------------------- favoritos -------------------------------- */
+
+  const abrirFavoritos = useCallback(() => {
+    void recarregarFavoritos()
+    setTelaFavoritos(true)
+  }, [recarregarFavoritos])
+
+  const abrirDialogoFavorito = useCallback(() => {
+    const conexao = conexoesRef.current.find((item) => item.perfil.id === conexaoAtivaRef.current)
+    const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
+    if (!aba || !aba.sql.trim()) return
+
+    setDialogoFavorito({ aberto: true, titulo: aba.titulo, sql: aba.sql })
+  }, [])
+
+  const salvarFavorito = useCallback(
+    async (titulo: string, observacoes: string) => {
+      await desembrulhar(
+        window.ohMySql.favoritos.salvar({
+          titulo,
+          observacoes,
+          sql: dialogoFavorito.sql
+        })
+      )
+
+      setDialogoFavorito({ aberto: false, titulo: '', sql: '' })
+      await recarregarFavoritos()
+      avisar('info', t('favorites.saved'))
+    },
+    [avisar, dialogoFavorito.sql, recarregarFavoritos, t]
+  )
+
+  const removerFavorito = useCallback(
+    async (favorito: Favorito) => {
+      if (!window.confirm(t('favorites.confirmDelete', { name: favorito.titulo }))) return
+
+      try {
+        await desembrulhar(window.ohMySql.favoritos.remover(favorito.id))
+        await recarregarFavoritos()
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [avisar, recarregarFavoritos, t]
+  )
+
+  const carregarFavorito = useCallback(
+    (favorito: Favorito, emNovaAba: boolean) => {
+      const conexao = conexoesRef.current.find(
+        (item) => item.perfil.id === conexaoAtivaRef.current
+      )
+
+      if (!conexao) {
+        avisar('erro', t('favorites.needConnection'))
+        return
+      }
+
+      const aba = conexao.abas.find((item) => item.id === conexao.abaAtiva)
+
+      if (!emNovaAba && aba) {
+        if (aba.sql.trim() && !window.confirm(t('favorites.confirmReplace'))) return
+
+        atualizarAba(conexao.perfil.id, aba.id, { sql: favorito.sql })
+        setTelaFavoritos(false)
+        return
+      }
+
+      const nova: AbaConsulta = {
+        id: novoId(),
+        tipo: 'consulta',
+        titulo: favorito.titulo,
+        sql: favorito.sql,
+        executando: false
+      }
+
+      setConexoes((lista) =>
+        lista.map((item) =>
+          item.perfil.id === conexao.perfil.id
+            ? { ...item, abas: [...item.abas, nova], abaAtiva: nova.id }
+            : item
+        )
+      )
+      setTelaFavoritos(false)
+    },
+    [atualizarAba, avisar, t]
+  )
+
   /* -------------------------------- atalhos ---------------------------------- */
 
   useEffect(() => {
@@ -916,6 +1018,7 @@ export default function App(): JSX.Element {
         podeExecutar={Boolean(conexaoAtiva?.estado === 'conectada' && abaAtiva)}
         executando={abaAtiva?.executando ?? false}
         aoConexoes={() => setTelaConexoes(true)}
+        aoFavoritos={abrirFavoritos}
         aoConfiguracoes={() => setTelaConfiguracoes(true)}
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
@@ -981,6 +1084,10 @@ export default function App(): JSX.Element {
               contexto={contexto}
               aoMudarContexto={setContexto}
               aoReconectar={() => void reconectar(conexaoAtiva.perfil.id)}
+              aoFavoritar={abrirDialogoFavorito}
+              aoRenomearAba={(abaId, titulo) =>
+                atualizarAba(conexaoAtiva.perfil.id, abaId, { titulo })
+              }
             />
           ) : (
             <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />
@@ -1002,6 +1109,26 @@ export default function App(): JSX.Element {
             setModal({ aberto: true })
           }}
           aoFechar={() => setTelaConexoes(false)}
+        />
+      )}
+
+      {telaFavoritos && (
+        <TelaFavoritos
+          favoritos={favoritos}
+          podeCarregar={conexoes.some((conexao) => conexao.perfil.id === conexaoAtivaId)}
+          aoCarregar={(favorito) => carregarFavorito(favorito, false)}
+          aoAbrirEmNovaAba={(favorito) => carregarFavorito(favorito, true)}
+          aoRemover={(favorito) => void removerFavorito(favorito)}
+          aoFechar={() => setTelaFavoritos(false)}
+        />
+      )}
+
+      {dialogoFavorito.aberto && (
+        <DialogoFavorito
+          tituloInicial={dialogoFavorito.titulo}
+          sql={dialogoFavorito.sql}
+          aoSalvar={salvarFavorito}
+          aoFechar={() => setDialogoFavorito({ aberto: false, titulo: '', sql: '' })}
         />
       )}
 

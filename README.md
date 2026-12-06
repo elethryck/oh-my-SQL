@@ -163,6 +163,18 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## Favoritos
+
+O botão de **estrela** no fim da faixa de abas salva o script da aba ativa, com
+um título e observações opcionais. A estrela da barra superior abre a lista de
+favoritos, com filtro por título, observações ou SQL.
+
+Na lista, é possível carregar o script na **aba atual** (duplo clique ou
+**Load**) ou abrir em uma **nova aba**, além de excluir. Os favoritos ficam em
+`favoritos.json` na pasta de dados do usuário.
+
+Abas também podem ser renomeadas com **duplo clique no título**.
+
 ## Menus de contexto
 
 Clique com o botão direito em qualquer nó da árvore:

@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { List, Loader2, Play, Server, Settings, Square } from 'lucide-react'
+import { List, Loader2, Play, Server, Settings, Square, Star } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { useI18n } from '../i18n'
 import SeletorTema from './SeletorTema'
@@ -9,6 +9,7 @@ interface Props {
   podeExecutar: boolean
   executando: boolean
   aoConexoes: () => void
+  aoFavoritos: () => void
   aoConfiguracoes: () => void
   aoExecutar: () => void
   aoExecutarScript: () => void
@@ -27,6 +28,7 @@ export default function BarraSuperior({
   podeExecutar,
   executando,
   aoConexoes,
+  aoFavoritos,
   aoConfiguracoes,
   aoExecutar,
   aoExecutarScript,
@@ -57,6 +59,10 @@ export default function BarraSuperior({
         title={`${rotuloExecutar} (F9)`}
       >
         {executando ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+      </button>
+
+      <button onClick={aoFavoritos} className={botao} title={t('favorites.title')}>
+        <Star size={14} />
       </button>
 
       <button

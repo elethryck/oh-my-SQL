@@ -5,11 +5,13 @@ import * as metadados from './db/metadados'
 import * as consulta from './db/consulta'
 import { exportarCsv } from './exportar/csv'
 import * as temas from './temas/repositorio'
+import * as favoritos from './favoritos'
 import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from './config'
 import { carregarWorkspace, limparWorkspace, salvarWorkspace } from './workspace'
 import { montarMenu } from './menu'
 import type { Idioma } from '../shared/i18n'
 import type {
+  EntradaFavorito,
   PedidoConsulta,
   PedidoCsv,
   Perfil,
@@ -119,6 +121,16 @@ export function registrarIpc(): void {
 
   ipcMain.handle('temas:remover', (_evento, id: string) =>
     responder(() => temas.removerImportado(id))
+  )
+
+  ipcMain.handle('favoritos:listar', () => responder(() => favoritos.listar()))
+
+  ipcMain.handle('favoritos:salvar', (_evento, entrada: EntradaFavorito) =>
+    responder(() => favoritos.salvar(entrada))
+  )
+
+  ipcMain.handle('favoritos:remover', (_evento, id: string) =>
+    responder(() => favoritos.remover(id))
   )
 
   ipcMain.on('workspace:salvar', (_evento, estado: WorkspaceSalvo) => salvarWorkspace(estado))

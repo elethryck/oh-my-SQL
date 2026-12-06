@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 — 2026-12-06
+
+### Adicionado
+
+- **Favoritos**: salvar o script da aba ativa com título e observações; tela de
+  favoritos com filtro por título, observações ou SQL; carregar na aba atual ou
+  abrir em nova aba; excluir. Guardados em `favoritos.json` na pasta de dados.
+- **Renomear abas**: duplo clique no título da aba abre a edição em linha
+  (`Enter` confirma, `Esc` cancela).
+
 ## 0.18.3 — 2026-12-06
 
 ### Alterado

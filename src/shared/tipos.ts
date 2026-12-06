@@ -81,6 +81,23 @@ export interface PedidoCsv {
   nomeSugerido: string
 }
 
+/** Script salvo nos favoritos. */
+export interface Favorito {
+  id: string
+  titulo: string
+  observacoes: string
+  sql: string
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface EntradaFavorito {
+  id?: string
+  titulo: string
+  observacoes?: string
+  sql: string
+}
+
 /** Preferências do usuário, guardadas no config.json do processo principal. */
 export interface Preferencias {
   salvarWorkspace: boolean
@@ -144,6 +161,11 @@ export interface ApiOhMySql {
   }
   exportar: {
     csv: (pedido: PedidoCsv) => Promise<Resposta<string | null>>
+  }
+  favoritos: {
+    listar: () => Promise<Resposta<Favorito[]>>
+    salvar: (entrada: EntradaFavorito) => Promise<Resposta<Favorito>>
+    remover: (id: string) => Promise<Resposta<void>>
   }
   app: {
     /** Avisa o processo principal que a restauração terminou. */

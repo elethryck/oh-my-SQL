@@ -1,0 +1,134 @@
+import { useEffect, useState, type JSX } from 'react'
+import { Star, X } from 'lucide-react'
+import { useI18n } from '../i18n'
+
+interface Props {
+  tituloInicial: string
+  sql: string
+  aoSalvar: (titulo: string, observacoes: string) => Promise<void>
+  aoFechar: () => void
+}
+
+export default function DialogoFavorito({
+  tituloInicial,
+  sql,
+  aoSalvar,
+  aoFechar
+}: Props): JSX.Element {
+  const { t } = useI18n()
+  const [titulo, setTitulo] = useState(tituloInicial)
+  const [observacoes, setObservacoes] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key === 'Escape') aoFechar()
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [aoFechar])
+
+  async function salvar(): Promise<void> {
+    if (!titulo.trim()) {
+      setErro(t('favorites.errTitle'))
+      return
+    }
+
+    setSalvando(true)
+    setErro(null)
+
+    try {
+      await aoSalvar(titulo.trim(), observacoes.trim())
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : String(falha))
+      setSalvando(false)
+    }
+  }
+
+  const campo =
+    'w-full rounded-md border border-borda bg-fundo px-2.5 py-1.5 text-sm text-texto outline-none transition focus:border-marca'
+  const rotulo = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-suave'
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6"
+      onMouseDown={(evento) => {
+        if (evento.target === evento.currentTarget) aoFechar()
+      }}
+    >
+      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+        <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
+          <Star size={16} className="text-marca" />
+          <h2 className="text-sm font-semibold">{t('favorites.save')}</h2>
+          <button
+            onClick={aoFechar}
+            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            aria-label={t('form.cancel')}
+          >
+            <X size={16} />
+          </button>
+        </header>
+
+        <div className="space-y-3 px-5 py-4">
+          <div>
+            <label className={rotulo} htmlFor="favorito-titulo">
+              {t('favorites.name')}
+            </label>
+            <input
+              id="favorito-titulo"
+              className={campo}
+              value={titulo}
+              onChange={(evento) => setTitulo(evento.target.value)}
+              onFocus={(evento) => evento.target.select()}
+              placeholder={t('favorites.namePlaceholder')}
+              autoFocus
+            />
+          </div>
+
+          <div>
+            <label className={rotulo} htmlFor="favorito-observacoes">
+              {t('favorites.notes')}
+            </label>
+            <textarea
+              id="favorito-observacoes"
+              className={`${campo} resize-none`}
+              rows={3}
+              value={observacoes}
+              onChange={(evento) => setObservacoes(evento.target.value)}
+            />
+          </div>
+
+          <div>
+            <p className={rotulo}>{t('favorites.script')}</p>
+            <pre className="max-h-28 overflow-auto rounded-md border border-borda bg-fundo px-2.5 py-2 font-mono text-[11px] leading-relaxed text-suave">
+              {sql.trim().slice(0, 600) || '—'}
+            </pre>
+          </div>
+
+          {erro && (
+            <p className="rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-xs text-erro">
+              {erro}
+            </p>
+          )}
+        </div>
+
+        <footer className="flex items-center justify-end gap-2 border-t border-borda bg-painel2/50 px-5 py-3">
+          <button
+            onClick={aoFechar}
+            className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
+          >
+            {t('form.cancel')}
+          </button>
+          <button
+            onClick={() => void salvar()}
+            disabled={salvando}
+            className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+          >
+            {salvando ? t('form.saving') : t('favorites.saveAction')}
+          </button>
+        </footer>
+      </div>
+    </div>
+  )
+}
