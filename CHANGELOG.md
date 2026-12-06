@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.3 — 2026-12-06
+
+### Alterado
+
+- Novo ícone do aplicativo (arte própria, 512×512, fundo transparente) aplicado
+  na janela, barra de tarefas, atalhos e instaladores.
+
 ## 0.19.2 — 2026-12-06
 
 ### Alterado
