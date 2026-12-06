@@ -58,8 +58,9 @@ menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 Ao iniciar, uma splash breve (janela sem moldura, 720×480, fundo transparente)
 mostra o logo com uma barra de progresso enquanto a janela principal carrega.
 Ela fica pelo menos 1 s e só fecha quando o renderer avisa que terminou de
-restaurar o workspace — com conexões lentas, o logo permanece até o fim. Há um
-limite de segurança de 25 s.
+restaurar o workspace — com conexões lentas, o logo permanece até o fim. A janela
+principal fica **oculta** até a splash sair, então o app não aparece por trás
+dela. Há um limite de segurança de 25 s.
 
 ## Layout
 

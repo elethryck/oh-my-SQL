@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.1 — 2026-12-06
+
+### Corrigido
+
+- A janela principal aparecia por trás da splash durante a restauração: agora
+  ela fica oculta e só é exibida quando a splash fecha.
+
 ## 0.17.0 — 2026-12-06
 
 ### Adicionado

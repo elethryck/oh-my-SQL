@@ -8,6 +8,8 @@ import { fecharTodas } from './db/sessoes'
 let janela: BrowserWindow | null = null
 let splash: BrowserWindow | null = null
 let inicioAbertura = Date.now()
+let janelaExibida = false
+let janelaPronta = false
 
 const SPLASH_MINIMO = 1000
 
@@ -41,13 +43,27 @@ function criarSplash(): void {
 
 let splashFechado = false
 
-/** Fecha a splash depois do tempo mínimo; o renderer avisa quando restaurou. */
+function exibirJanela(): void {
+  if (janelaExibida || !janela) return
+  janelaExibida = true
+  janela.show()
+}
+
+/**
+ * Fecha a splash e só então mostra a janela. O renderer avisa quando terminou
+ * de restaurar o workspace; há um limite de segurança em main.
+ */
 function fecharSplash(): void {
   if (splashFechado) return
   splashFechado = true
 
   const restante = Math.max(0, SPLASH_MINIMO - (Date.now() - inicioAbertura))
-  setTimeout(() => splash?.destroy(), restante)
+
+  setTimeout(() => {
+    splash?.destroy()
+    if (janelaPronta) exibirJanela()
+    else setTimeout(exibirJanela, 500)
+  }, restante)
 }
 
 /*
@@ -78,25 +94,22 @@ function criarJanela(): void {
     }
   })
 
-  let exibida = false
-  const mostrar = (): void => {
-    if (exibida || !janela) return
-    exibida = true
-    janela.show()
+  // A janela fica oculta até a splash fechar, para o app não aparecer atrás.
+  const marcarPronta = (): void => {
+    janelaPronta = true
   }
 
   // A página tem seu próprio <title>; aqui o caption é fixo com a versão.
   janela.on('page-title-updated', (evento) => evento.preventDefault())
 
-  janela.once('ready-to-show', mostrar)
+  janela.once('ready-to-show', marcarPronta)
 
-  // Rede de segurança: se o evento não chegar (composição falhou), mostra mesmo
-  // assim, para o processo não ficar invisível sem qualquer feedback.
-  const prazo = setTimeout(mostrar, 2500)
+  // Rede de segurança: o renderer pode falhar em emitir `ready-to-show`.
+  const prazo = setTimeout(marcarPronta, 2500)
 
   janela.webContents.on('did-fail-load', (_evento, codigo, descricao) => {
     console.error(`Falha ao carregar a interface (${codigo}): ${descricao}`)
-    mostrar()
+    marcarPronta()
   })
 
   janela.on('closed', () => {
