@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 — 2026-12-06
+
+### Alterado
+
+- A aplicação abre sempre maximizada.
+
 ## 0.18.0 — 2026-12-06
 
 ### Adicionado

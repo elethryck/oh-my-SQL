@@ -46,7 +46,12 @@ let splashFechado = false
 function exibirJanela(): void {
   if (janelaExibida || !janela) return
   janelaExibida = true
+
+  // Sempre abre maximizada; o maximize antes do show evita piscar no tamanho
+  // padrão em gerenciadores de janela que só aplicam depois de visível.
+  janela.maximize()
   janela.show()
+  janela.maximize()
 }
 
 /**
