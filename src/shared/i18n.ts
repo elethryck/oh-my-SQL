@@ -68,6 +68,9 @@ const en = {
   'form.password': 'Password',
   'form.passwordKeep': 'keep current',
   'form.database': 'Initial database (optional)',
+  'form.savePassword': 'Save password',
+  'form.savePasswordHint':
+    'If unchecked, the password is kept only until the app closes.',
   'form.ssl': 'SSL/TLS',
   'form.color': 'Color',
   'form.test': 'Test connection',
@@ -79,6 +82,11 @@ const en = {
   'form.errHost': 'Enter the host.',
   'form.errUser': 'Enter the user.',
   'form.errPassword': 'Enter the password (leave empty only if the server does not require one).',
+  'form.passwordRequired':
+    'This connection has no saved password. Click Reconnect and enter it.',
+  'form.passwordTitle': 'Password required',
+  'form.passwordText': 'Enter the password for "{name}".',
+  'form.passwordConnect': 'Connect',
 
   'theme.title': 'Theme: {name} ({origin})',
   'theme.native': 'Built-in',
@@ -338,6 +346,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.password': 'Senha',
   'form.passwordKeep': 'manter a atual',
   'form.database': 'Banco inicial (opcional)',
+  'form.savePassword': 'Salvar a senha',
+  'form.savePasswordHint':
+    'Se desmarcado, a senha fica apenas até o app ser fechado.',
   'form.ssl': 'SSL/TLS',
   'form.color': 'Cor',
   'form.test': 'Testar conexão',
@@ -349,6 +360,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.errHost': 'Informe o servidor.',
   'form.errUser': 'Informe o usuário.',
   'form.errPassword': 'Informe a senha (deixe vazia apenas se o servidor não exigir).',
+  'form.passwordRequired':
+    'Esta conexão não tem senha salva. Clique em Reconectar e informe a senha.',
+  'form.passwordTitle': 'Senha necessária',
+  'form.passwordText': 'Informe a senha de "{name}".',
+  'form.passwordConnect': 'Conectar',
 
   'theme.title': 'Tema: {name} ({origin})',
   'theme.native': 'Nativos',

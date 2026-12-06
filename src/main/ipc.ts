@@ -62,7 +62,11 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle('conexoes:abrir', (_evento, perfil: Perfil) =>
-    responder<SessaoInfo>(() => sessoes.abrir(exigirSenha(perfil)))
+    responder<SessaoInfo>(() => {
+      // Senha digitada para uma conexão sem senha salva: fica só na memória.
+      if (perfil.senha !== undefined) perfis.guardarSenhaSessao(perfil.id, perfil.senha)
+      return sessoes.abrir(exigirSenha(perfil))
+    })
   )
 
   ipcMain.handle('conexoes:fechar', (_evento, perfilId: string) =>

@@ -14,6 +14,9 @@ const arquivo = (): string => join(app.getPath('userData'), 'perfis.json')
 
 let cache: PerfilArmazenado[] | null = null
 
+/** Senhas que o usuário escolheu não gravar: vivem só nesta execução. */
+const senhasSessao = new Map<string, string>()
+
 function carregar(): PerfilArmazenado[] {
   if (cache) return cache
 
@@ -66,7 +69,8 @@ function decifrar(perfil: PerfilArmazenado): string | undefined {
 export function listarPublicos(): PerfilPublico[] {
   return carregar().map(({ senhaCifrada, protecao: _protecao, ...resto }) => ({
     ...resto,
-    temSenha: Boolean(senhaCifrada)
+    salvarSenha: resto.salvarSenha !== false,
+    temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id)
   }))
 }
 
@@ -76,19 +80,38 @@ export function obterComSenha(id: string): Perfil | undefined {
   if (!perfil) return undefined
 
   const { senhaCifrada: _cifrada, protecao: _protecao, ...resto } = perfil
-  return { ...resto, senha: decifrar(perfil) }
+  return { ...resto, senha: decifrar(perfil) ?? senhasSessao.get(id) }
+}
+
+/** Guarda a senha só na memória do processo principal (não vai para o disco). */
+export function guardarSenhaSessao(id: string, senha: string): void {
+  if (!id) return
+
+  if (senha) senhasSessao.set(id, senha)
+  else senhasSessao.delete(id)
 }
 
 export function salvar(entrada: Perfil): PerfilPublico {
   const lista = carregar()
   const existente = lista.find((p) => p.id === entrada.id)
   const id = entrada.id || randomUUID()
+  const pretendeSalvar = entrada.salvarSenha !== false
 
-  const manterSenha = entrada.senha === undefined ? existente?.senhaCifrada : undefined
-  const manterProtecao = entrada.senha === undefined ? existente?.protecao : undefined
-  const cifra = entrada.senha === undefined
-    ? { senhaCifrada: manterSenha, protecao: manterProtecao ?? 'safeStorage' }
-    : cifrar(entrada.senha)
+  // Sem senha nova, mantém a que já existe (no cofre ou só na memória).
+  const senhaDisponivel =
+    entrada.senha !== undefined
+      ? entrada.senha
+      : (senhasSessao.get(id) ?? (existente ? decifrar(existente) : undefined))
+
+  let cifra: Pick<PerfilArmazenado, 'senhaCifrada' | 'protecao'>
+
+  if (pretendeSalvar) {
+    cifra = cifrar(senhaDisponivel)
+    senhasSessao.delete(id)
+  } else {
+    if (senhaDisponivel) senhasSessao.set(id, senhaDisponivel)
+    cifra = { protecao: 'safeStorage' }
+  }
 
   const registro: PerfilArmazenado = {
     id,
@@ -99,6 +122,7 @@ export function salvar(entrada: Perfil): PerfilPublico {
     base: entrada.base?.trim() || undefined,
     ssl: Boolean(entrada.ssl),
     cor: entrada.cor,
+    salvarSenha: pretendeSalvar,
     ...cifra
   }
 
@@ -113,6 +137,7 @@ export function salvar(entrada: Perfil): PerfilPublico {
 }
 
 export function remover(id: string): void {
+  senhasSessao.delete(id)
   cache = carregar().filter((p) => p.id !== id)
   gravar()
 }

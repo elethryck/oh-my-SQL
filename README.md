@@ -175,6 +175,16 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## Senha da conexão
+
+O formulário de conexão tem a opção **Salvar a senha**. Desmarcada, a senha é
+usada apenas na memória do processo principal e não vai para o `perfis.json`;
+ao reabrir o app, a conexão pede a senha num diálogo, que também oferece
+salvá-la dali em diante. Isso é útil em manutenções feitas na máquina do
+cliente, quando a senha do banco não deve ficar armazenada.
+
+Perfis antigos (sem a opção) continuam com a senha salva normalmente.
+
 ## Proteção contra fechamento abrupto
 
 Cada vez que uma instrução é executada, o conteúdo da aba ativa é gravado em

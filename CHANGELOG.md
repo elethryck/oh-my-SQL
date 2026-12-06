@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.25.0 — 2026-12-06
+
+### Adicionado
+
+- Checkbox **Salvar a senha** no formulário de conexão. Desmarcado, a senha
+  não é gravada no disco: fica apenas na memória do processo principal e é usada
+  nas conexões daquela execução.
+- Ao reabrir o app, perfis sem senha salva pedem a senha num diálogo, que
+  também permite salvá-la. Erros de autenticação aparecem no próprio diálogo.
+- Perfis sem senha salva aparecem na restauração de workspace com a conexão
+  fechada e o botão **Reconectar** — que abre o diálogo de senha.
+
 ## 0.24.0 — 2026-12-06
 
 ### Adicionado

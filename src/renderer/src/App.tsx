@@ -32,6 +32,7 @@ import TelaConexoes from './componentes/TelaConexoes'
 import TelaFavoritos from './componentes/TelaFavoritos'
 import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
+import DialogoSenha from './componentes/DialogoSenha'
 import ModalPerfil from './componentes/ModalPerfil'
 
 let sequencia = 0
@@ -67,6 +68,11 @@ async function emParalelo<T>(
   await Promise.all(trabalhadores)
 }
 
+/** Perfil que precisa de senha digitada nesta sessão (não há senha salva). */
+function precisaSenha(perfil: PerfilPublico): boolean {
+  return perfil.salvarSenha === false && !perfil.temSenha
+}
+
 const PREFERENCIAS_PADRAO: Preferencias = {
   salvarWorkspace: true,
   restaurarWorkspace: true,
@@ -93,6 +99,7 @@ export default function App(): JSX.Element {
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [dialogoFavorito, setDialogoFavorito] = useState({ aberto: false, titulo: '', sql: '' })
+  const [senhaPendente, setSenhaPendente] = useState<PerfilPublico | null>(null)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
@@ -180,6 +187,16 @@ export default function App(): JSX.Element {
       )
     }
 
+    if (precisaSenha(perfil)) {
+      alterar((conexao) => ({
+        ...conexao,
+        sessao: null,
+        estado: 'fechada',
+        erro: t('form.passwordRequired')
+      }))
+      return false
+    }
+
     alterar((conexao) => ({ ...conexao, estado: 'conectando', erro: undefined }))
 
     try {
@@ -197,7 +214,7 @@ export default function App(): JSX.Element {
       }))
       return false
     }
-  }, [])
+  }, [t])
 
   const restaurarWorkspace = useCallback(
     async (
@@ -327,18 +344,25 @@ export default function App(): JSX.Element {
     [atualizarConexao]
   )
 
-  const abrirConexao = useCallback(
-    async (perfil: PerfilPublico): Promise<boolean> => {
-      const jaAberta = conexoesRef.current.find((conexao) => conexao.perfil.id === perfil.id)
-      if (jaAberta) {
-        setConexaoAtivaId(perfil.id)
-        return true
-      }
+  const conectarSessao = useCallback(
+    async (perfil: PerfilPublico, senha?: string): Promise<void> => {
+      const sessao: SessaoInfo = await desembrulhar(
+        window.ohMySql.conexoes.abrir({ ...perfil, senha })
+      )
+      const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+      const existente = conexoesRef.current.find((conexao) => conexao.perfil.id === perfil.id)
 
-      try {
-        const sessao: SessaoInfo = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
-        const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
-
+      if (existente) {
+        // Reconexão/edição: preserva as abas e o banco escolhido.
+        atualizarConexao(perfil.id, (conexao) => ({
+          ...conexao,
+          perfil,
+          sessao,
+          bancos,
+          estado: 'conectada',
+          erro: undefined
+        }))
+      } else {
         const aba: AbaConsulta = {
           id: novoId(),
           tipo: 'consulta',
@@ -365,14 +389,37 @@ export default function App(): JSX.Element {
             abaAtiva: aba.id
           }
         ])
+      }
+
+      setConexaoAtivaId(perfil.id)
+    },
+    [atualizarConexao, t]
+  )
+
+  const abrirConexao = useCallback(
+    async (perfil: PerfilPublico): Promise<boolean> => {
+      const jaAberta = conexoesRef.current.find((conexao) => conexao.perfil.id === perfil.id)
+
+      if (jaAberta?.sessao) {
         setConexaoAtivaId(perfil.id)
+        return true
+      }
+
+      // Sem senha salva: pede antes de tentar (evita autenticar com vazio).
+      if (precisaSenha(perfil)) {
+        setSenhaPendente(perfil)
+        return false
+      }
+
+      try {
+        await conectarSessao(perfil)
         return true
       } catch (falha) {
         avisar('erro', mensagemDe(falha))
         return false
       }
     },
-    [avisar, t]
+    [avisar, conectarSessao]
   )
 
   const fecharConexao = useCallback(
@@ -406,6 +453,11 @@ export default function App(): JSX.Element {
     async (perfilId: string) => {
       const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
       if (!conexao) return
+
+      if (precisaSenha(conexao.perfil)) {
+        setSenhaPendente(conexao.perfil)
+        return
+      }
 
       const conectou = await conectarPerfil(conexao.perfil)
       if (!conectou) {
@@ -751,6 +803,14 @@ export default function App(): JSX.Element {
       const aberta = conexoesRef.current.find((conexao) => conexao.perfil.id === salvo.id)
 
       if (aberta) {
+        // Reflete nome/host/senha novos mesmo se o diálogo de senha for aberto.
+        atualizarConexao(salvo.id, (conexao) => ({ ...conexao, perfil: salvo }))
+
+        if (precisaSenha(salvo)) {
+          setSenhaPendente(salvo)
+          return
+        }
+
         // Reconecta para aplicar host/usuário/senha novos sem perder as abas.
         try {
           const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(salvo))
@@ -769,6 +829,36 @@ export default function App(): JSX.Element {
       }
     },
     [atualizarConexao, avisar, recarregarPerfis]
+  )
+
+  const conectarComSenha = useCallback(
+    async (senha: string, salvar: boolean) => {
+      const pendente = senhaPendente
+      if (!pendente) return
+
+      let alvo = pendente
+
+      if (salvar) {
+        alvo = await desembrulhar(
+          window.ohMySql.perfis.salvar({ ...pendente, senha, salvarSenha: true })
+        )
+      }
+
+      await conectarSessao(alvo, senha)
+
+      // A senha digitada fica na memória do processo principal; relista para
+      // refletir temSenha=true nesta sessão.
+      const lista = await recarregarPerfis()
+      const atualizado = lista.find((perfil) => perfil.id === alvo.id)
+
+      if (atualizado) {
+        atualizarConexao(alvo.id, (conexao) => ({ ...conexao, perfil: atualizado }))
+      }
+
+      setSenhaPendente(null)
+      setTelaConexoes(false)
+    },
+    [atualizarConexao, conectarSessao, recarregarPerfis, senhaPendente]
   )
 
   const removerPerfil = useCallback(
@@ -1243,6 +1333,14 @@ export default function App(): JSX.Element {
           aoMudarPreferencias={setPreferencias}
           aoLimparWorkspace={() => void limparWorkspaceSalvo()}
           aoFechar={() => setTelaConfiguracoes(false)}
+        />
+      )}
+
+      {senhaPendente && (
+        <DialogoSenha
+          perfil={senhaPendente}
+          aoConectar={conectarComSenha}
+          aoFechar={() => setSenhaPendente(null)}
         />
       )}
 

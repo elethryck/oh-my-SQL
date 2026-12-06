@@ -27,6 +27,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
   const [senha, setSenha] = useState('')
   const [base, setBase] = useState(perfil?.base ?? '')
   const [ssl, setSsl] = useState(perfil?.ssl ?? false)
+  const [salvarSenha, setSalvarSenha] = useState(perfil?.salvarSenha ?? true)
   const [cor, setCor] = useState(perfil?.cor ?? marca.cores[0])
   const [teste, setTeste] = useState<EstadoTeste>({ tipo: 'ocioso' })
   const [salvando, setSalvando] = useState(false)
@@ -50,6 +51,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
       base: base.trim() || undefined,
       ssl,
       cor,
+      salvarSenha,
       // senha vazia em perfil existente significa "manter a atual"
       senha: senha || (perfil?.temSenha ? undefined : '')
     }
@@ -59,7 +61,9 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
     if (!nome.trim()) return t('form.errName')
     if (!host.trim()) return t('form.errHost')
     if (!usuario.trim()) return t('form.errUser')
-    if (!perfil?.temSenha && !senha) return t('form.errPassword')
+    // Em um perfil existente a senha pode ficar em branco; ela será pedida ao
+    // conectar (caso não esteja salva) ou mantida como está.
+    if (!perfil && !senha) return t('form.errPassword')
     return null
   }
 
@@ -200,6 +204,27 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
               value={base}
               onChange={(evento) => setBase(evento.target.value)}
             />
+          </div>
+
+          <div className="col-span-2 -mt-1">
+            <label
+              htmlFor="salvar-senha"
+              className="flex cursor-pointer items-start gap-2 text-xs text-suave"
+            >
+              <input
+                id="salvar-senha"
+                type="checkbox"
+                checked={salvarSenha}
+                onChange={(evento) => setSalvarSenha(evento.target.checked)}
+                className="mt-0.5 size-3.5 accent-[var(--marca)]"
+              />
+              <span>
+                <span className="block text-texto">{t('form.savePassword')}</span>
+                <span className="block text-[10px] text-suave/70">
+                  {t('form.savePasswordHint')}
+                </span>
+              </span>
+            </label>
           </div>
 
           <div className="flex items-end pb-1">

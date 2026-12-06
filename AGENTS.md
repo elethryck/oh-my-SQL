@@ -88,6 +88,12 @@ src/renderer/    React + Tailwind
   preferências desligadas; a escrita usa fila e rename atômico. Um marcador
   `sessao-ativa` detecta queda abrupta e, com restauração desligada, reabre só a
   última aba; o marcador é removido no `will-quit`.
+- **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
+  `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
+  do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao
+  reabrir, `precisaSenha` dispara o `DialogoSenha`; o diálogo pode salvar a
+  senha. A restauração de workspace marca a conexão como fechada até o usuário
+  reconectar.
 - **Edição inline**: `src/main/db/edicao.ts` lê a tabela via
   `information_schema`, monta `UPDATE`/`INSERT`/`DELETE` por chave primária e
   aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a

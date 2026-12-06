@@ -13,9 +13,14 @@ export interface Perfil {
   cor: string
   /** Só existe no processo principal. O renderer nunca recebe a senha. */
   senha?: string
+  /** Falso quando o usuário opta por não gravar a senha no disco. */
+  salvarSenha?: boolean
 }
 
-export type PerfilPublico = Omit<Perfil, 'senha'> & { temSenha: boolean }
+export type PerfilPublico = Omit<Perfil, 'senha' | 'salvarSenha'> & {
+  temSenha: boolean
+  salvarSenha: boolean
+}
 
 export interface SessaoInfo {
   perfilId: string
