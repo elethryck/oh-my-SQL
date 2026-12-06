@@ -19,15 +19,13 @@ Validado contra um MariaDB 11.8.8 real:
   a definição (`SHOW CREATE`).
 - Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
   sintaxe e execução por `Ctrl+Enter` (executa a seleção, se houver).
-- Autocomplete de schema: tabelas e colunas da base em uso, com seletor de base
-  por aba. O esquema é lido do `information_schema` ao abrir a conexão.
+- Autocomplete de schema: tabelas e colunas da base **selecionada na árvore**.
+  O esquema é lido do `information_schema` ao selecionar o banco.
 - Execução de várias instruções de uma vez, com exibição do último conjunto de
   linhas.
 - Grade de resultados virtualizada, cabeçalho fixo, tipo de cada coluna,
   distinção entre `NULL` e string vazia, e redimensionamento vertical entre
   editor e grid.
-- Exportação do resultado para CSV (UTF-8 com BOM, separador `;` — abre direto
-  no Excel em português).
 - Cancelamento de consulta em andamento via `KILL QUERY`.
 
 ## Navegação
@@ -56,13 +54,15 @@ menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
 ## Layout
 
-Uma barra superior de 48 px atravessa a janela com as ações globais:
+Uma barra superior de 48 px atravessa a janela com as ações globais, todas em
+botões de ícone 32×32 (o rótulo aparece no tooltip):
 
 - logo e nome;
-- **Connections** — abre a lista de conexões;
-- **Run** — executa conforme o contexto (seleção ou instrução do cursor);
-- **Run script** — executa o script inteiro;
-- à direita, o seletor de temas e o botão de **configurações**.
+- conexões;
+- executar — conforme o contexto (seleção ou instrução do cursor);
+- executar script — o documento inteiro;
+- cancelar — aparece apenas com consulta em andamento;
+- à direita, seletor de temas e configurações.
 
 Abaixo dela ficam a barra lateral (só objetos) e, à direita, as abas de conexão
 com as sub-abas de consulta.

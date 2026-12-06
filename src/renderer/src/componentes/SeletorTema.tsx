@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Check, ChevronDown, Plus, Trash2, Upload } from 'lucide-react'
+import { Check, Plus, Trash2, Upload } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { TEMAS_NATIVOS } from '@shared/temas'
 import { useI18n } from '../i18n'
@@ -69,11 +69,10 @@ export default function SeletorTema({
     <div className="relative ml-auto" ref={caixa}>
       <button
         onClick={() => setAberto((valor) => !valor)}
-        className="flex items-center gap-1.5 rounded-md border border-borda px-1.5 py-1 text-suave transition hover:border-marca hover:text-texto"
+        className="grid size-8 shrink-0 place-items-center rounded-md border border-transparent text-suave transition hover:bg-painel2 hover:text-texto"
         title={t('theme.title', { name: tema.nome, origin: tema.origem })}
       >
         <Amostra tema={tema} />
-        <ChevronDown size={11} />
       </button>
 
       {aberto && (

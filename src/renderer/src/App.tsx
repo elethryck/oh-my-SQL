@@ -568,28 +568,6 @@ export default function App(): JSX.Element {
     [atualizarAba, avisar]
   )
 
-  const exportarAba = useCallback(
-    async (perfilId: string, abaId: string) => {
-      const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
-      const aba = conexao?.abas.find((item) => item.id === abaId)
-      if (!aba?.resultado || aba.resultado.linhas.length === 0) return
-
-      try {
-        const caminho = await desembrulhar(
-          window.ohMySql.exportar.csv({
-            colunas: aba.resultado.colunas.map((coluna) => coluna.nome),
-            linhas: aba.resultado.linhas,
-            nomeSugerido: aba.titulo
-          })
-        )
-        if (caminho) avisar('info', t('toast.csvSaved', { path: caminho }))
-      } catch (falha) {
-        avisar('erro', mensagemDe(falha))
-      }
-    },
-    [avisar]
-  )
-
   /* -------------------------------- perfis ---------------------------------- */
 
   const salvarPerfil = useCallback(
@@ -847,6 +825,10 @@ export default function App(): JSX.Element {
         aoConfiguracoes={() => setTelaConfiguracoes(true)}
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
+        aoCancelar={() => {
+          if (!conexaoAtiva || !abaAtiva) return
+          void cancelarAba(conexaoAtiva.perfil.id, abaAtiva.id)
+        }}
         tema={tema}
         temasImportados={temasImportados}
         temasEncontrados={temasEncontrados}
@@ -901,8 +883,6 @@ export default function App(): JSX.Element {
                 atualizarAba(conexaoAtiva.perfil.id, abaId, { banco })
               }
               aoExecutar={(abaId, sql) => void executarAba(conexaoAtiva.perfil.id, abaId, sql)}
-              aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.perfil.id, abaId)}
-              aoExportar={(abaId) => void exportarAba(conexaoAtiva.perfil.id, abaId)}
               contexto={contexto}
               aoMudarContexto={setContexto}
             />

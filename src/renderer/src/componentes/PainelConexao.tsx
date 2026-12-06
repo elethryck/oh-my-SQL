@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Database, Download, Loader2, Plus, Square, X } from 'lucide-react'
+import { Loader2, Plus, X } from 'lucide-react'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
@@ -18,8 +18,6 @@ interface Props {
   aoMudarSql: (abaId: string, texto: string) => void
   aoMudarBanco: (abaId: string, banco: string) => void
   aoExecutar: (abaId: string, sql?: string) => void
-  aoCancelar: (abaId: string) => void
-  aoExportar: (abaId: string) => void
   contexto: { selecao: string; declaracao: string }
   aoMudarContexto: (contexto: { selecao: string; declaracao: string }) => void
 }
@@ -37,8 +35,6 @@ export default function PainelConexao({
   aoMudarSql,
   aoMudarBanco,
   aoExecutar,
-  aoCancelar,
-  aoExportar,
   contexto,
   aoMudarContexto
 }: Props): JSX.Element {
@@ -127,50 +123,6 @@ export default function PainelConexao({
 
       {aba && (
         <>
-          <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2">
-            {aba.executando && (
-              <button
-                onClick={() => aoCancelar(aba.id)}
-                className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1 text-xs text-suave transition hover:border-erro hover:text-erro"
-                title={t('query.cancel')}
-              >
-                <Square size={11} /> {t('query.cancel')}
-              </button>
-            )}
-
-            <div className="ml-auto flex items-center gap-2">
-              <label
-                className="flex items-center gap-1.5 text-[11px] text-suave"
-                title={t('query.autocomplete')}
-              >
-                <Database size={12} />
-                <select
-                  value={aba.banco ?? bancoPadrao ?? ''}
-                  onChange={(evento) => aoMudarBanco(aba.id, evento.target.value)}
-                  className="max-w-[170px] rounded border border-borda bg-fundo px-1.5 py-1 text-[11px] text-texto outline-none focus:border-marca"
-                >
-                  {!aba.banco && !bancoPadrao && (
-                    <option value="">{t('query.noDatabase')}</option>
-                  )}
-                  {conexao.bancos.map((banco) => (
-                    <option key={banco} value={banco}>
-                      {banco}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <button
-                onClick={() => aoExportar(aba.id)}
-                disabled={!aba.resultado || aba.resultado.linhas.length === 0}
-                className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                title={t('query.export')}
-              >
-                <Download size={12} /> CSV
-              </button>
-            </div>
-          </div>
-
           <div className="min-h-0 shrink-0" style={{ height: alturaEditor }}>
             <EditorSQL
               key={aba.id}

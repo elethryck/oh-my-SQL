@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.0 — 2026-12-06
+
+### Alterado
+
+- Botões da barra superior agora são somente ícones, todos 32×32, com o rótulo
+  no tooltip.
+- Removido o seletor de banco do painel de consulta: o autocomplete segue o
+  banco selecionado na árvore de objetos.
+- Removida a barra de ferramentas do painel (executar, executar script, banco e
+  CSV). O botão de cancelar passou para a barra superior e só aparece durante a
+  execução.
+
+### Removido
+
+- Exportação para CSV pelo painel. A exportação será refeita a partir da grade
+  de resultados, com seleção de registros e múltiplos formatos (CSV, Excel, XML
+  e TXT).
+
 ## 0.12.1 — 2026-12-06
 
 ### Corrigido

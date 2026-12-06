@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { List, Play, Server, Settings } from 'lucide-react'
+import { List, Loader2, Play, Server, Settings, Square } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { useI18n } from '../i18n'
 import Logo from './Logo'
@@ -13,6 +13,7 @@ interface Props {
   aoConfiguracoes: () => void
   aoExecutar: () => void
   aoExecutarScript: () => void
+  aoCancelar: () => void
   tema: Tema
   temasImportados: Tema[]
   temasEncontrados: TemaEncontrado[]
@@ -30,6 +31,7 @@ export default function BarraSuperior({
   aoConfiguracoes,
   aoExecutar,
   aoExecutarScript,
+  aoCancelar,
   tema,
   temasImportados,
   temasEncontrados,
@@ -40,11 +42,11 @@ export default function BarraSuperior({
 }: Props): JSX.Element {
   const { t } = useI18n()
 
-  const acao =
-    'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition disabled:cursor-default disabled:opacity-40'
+  const botao =
+    'grid size-8 shrink-0 place-items-center rounded-md border border-transparent text-suave transition hover:bg-painel2 hover:text-texto disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-borda bg-painel px-3">
+    <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-3">
       <span className="text-marca">
         <Logo tamanho={20} />
       </span>
@@ -52,34 +54,37 @@ export default function BarraSuperior({
 
       <div className="mx-1.5 h-5 w-px bg-borda" />
 
-      <button
-        onClick={aoConexoes}
-        className={`${acao} text-suave hover:bg-painel2 hover:text-texto`}
-        title={t('app.connections')}
-      >
-        <Server size={13} />
-        {t('app.connections')}
+      <button onClick={aoConexoes} className={botao} title={t('app.connections')}>
+        <Server size={14} />
       </button>
 
       <button
         onClick={aoExecutar}
         disabled={!podeExecutar || executando}
-        className={`${acao} bg-marca font-medium text-[var(--texto-marca)] hover:bg-marca-forte`}
+        className={`${botao} bg-marca text-[var(--texto-marca)] hover:bg-marca-forte hover:text-[var(--texto-marca)] disabled:hover:bg-marca`}
         title={`${rotuloExecutar} (F9)`}
       >
-        <Play size={12} />
-        {rotuloExecutar}
+        {executando ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
       </button>
 
       <button
         onClick={aoExecutarScript}
         disabled={!podeExecutar || executando}
-        className={`${acao} border border-borda text-suave hover:border-marca hover:text-texto`}
+        className={botao}
         title={`${t('query.runAll')} (Ctrl+Shift+F9)`}
       >
-        <List size={12} />
-        {t('query.runAll')}
+        <List size={14} />
       </button>
+
+      {executando && (
+        <button
+          onClick={aoCancelar}
+          className={`${botao} hover:text-erro`}
+          title={t('query.cancel')}
+        >
+          <Square size={12} />
+        </button>
+      )}
 
       <div className="ml-auto flex items-center gap-1.5">
         <SeletorTema
@@ -92,12 +97,8 @@ export default function BarraSuperior({
           aoRemover={aoRemoverTema}
         />
 
-        <button
-          onClick={aoConfiguracoes}
-          className="rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto"
-          title={t('settings.title')}
-        >
-          <Settings size={13} />
+        <button onClick={aoConfiguracoes} className={botao} title={t('settings.title')}>
+          <Settings size={14} />
         </button>
       </div>
     </header>
