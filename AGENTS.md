@@ -70,6 +70,10 @@ src/renderer/    React + Tailwind
   Oracle: `FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
   alinhadas sob o primeiro item, `AND`/`OR` no início da linha e nada quebrado
   dentro de parênteses.
+- **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
+  com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
+  com debounce de 700 ms e no `beforeunload`, e restaura após carregar os
+  perfis. Resultados não são persistidos.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de

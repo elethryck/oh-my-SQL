@@ -54,6 +54,20 @@ A interface abre em **inglês** e pode ser trocada para **português** pelo sele
 ao lado do tema, na barra lateral. A escolha é persistida e vale também para o
 menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
+## Sessões salvas
+
+Ao fechar o app, o workspace é gravado em `workspace.json` na pasta de dados do
+usuário (`~/.config/oh-my-SQL` no Linux): conexões abertas, banco selecionado,
+abas de consulta, títulos e o SQL de cada uma.
+
+Na próxima abertura, o app reconecta nas conexões salvas e recria as abas com os
+scripts. Se alguma conexão não responder, as demais são restauradas e um aviso
+lista as que falharam. Os **resultados** não são gravados — apenas os scripts, que
+podem ser executados de novo com `F9`.
+
+A gravação é feita com atraso de 700 ms após cada mudança (e novamente ao fechar
+a janela), então não atrapalha a digitação.
+
 ## Atalhos
 
 | Atalho | Ação |

@@ -5,7 +5,8 @@ import type {
   Perfil,
   PerfilPublico,
   SessaoInfo,
-  TipoObjeto
+  TipoObjeto,
+  WorkspaceSalvo
 } from '@shared/tipos'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
@@ -51,6 +52,7 @@ export default function App(): JSX.Element {
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [pronto, setPronto] = useState(false)
 
   const conexoesRef = useRef<ConexaoAberta[]>([])
   const conexaoAtivaRef = useRef<string | null>(null)
@@ -74,11 +76,14 @@ export default function App(): JSX.Element {
 
   /* ------------------------------- perfis e temas ------------------------------- */
 
-  const recarregarPerfis = useCallback(async () => {
+  const recarregarPerfis = useCallback(async (): Promise<PerfilPublico[]> => {
     try {
-      setPerfis(await desembrulhar(window.ohMySql.perfis.listar()))
+      const lista = await desembrulhar(window.ohMySql.perfis.listar())
+      setPerfis(lista)
+      return lista
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
+      return []
     }
   }, [avisar])
 
@@ -92,10 +97,80 @@ export default function App(): JSX.Element {
     }
   }, [])
 
+  const restaurarWorkspace = useCallback(
+    async (lista: PerfilPublico[]) => {
+      if (lista.length === 0) return
+
+      try {
+        const estado = await desembrulhar(window.ohMySql.workspace.carregar())
+        if (!estado || estado.conexoes.length === 0) return
+
+        const abertas: ConexaoAberta[] = []
+        const falhas: string[] = []
+
+        for (const salva of estado.conexoes) {
+          const perfil = lista.find((item) => item.id === salva.perfilId)
+          if (!perfil) continue
+
+          try {
+            const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
+            const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+
+            const abas: AbaConsulta[] = salva.abas.map((aba) => ({
+              id: novoId(),
+              tipo: aba.tipo,
+              titulo: aba.titulo,
+              sql: aba.sql,
+              banco: aba.banco,
+              tabela: aba.tabela,
+              executando: false
+            }))
+
+            abertas.push({
+              perfil,
+              sessao,
+              bancos,
+              bancoSelecionado: salva.bancoSelecionado,
+              abas,
+              abaAtiva: abas[salva.abaAtiva]?.id ?? abas[0]?.id ?? null
+            })
+          } catch {
+            falhas.push(perfil.nome)
+          }
+        }
+
+        if (abertas.length > 0) {
+          setConexoes(abertas)
+          const indice = estado.conexaoAtiva ?? 0
+          setConexaoAtivaId(abertas[indice]?.perfil.id ?? abertas[0].perfil.id)
+        }
+
+        if (falhas.length > 0) {
+          avisar('erro', t('toast.restoreFailed', { names: falhas.join(', ') }))
+        }
+      } catch (falha) {
+        console.error('Falha ao restaurar o workspace:', falha)
+      }
+    },
+    [avisar, t]
+  )
+
+  const jaRestaurou = useRef(false)
+
   useEffect(() => {
-    void recarregarPerfis()
+    void (async () => {
+      const lista = await recarregarPerfis()
+
+      if (!jaRestaurou.current) {
+        jaRestaurou.current = true
+        await restaurarWorkspace(lista)
+      }
+
+      setPronto(true)
+    })()
+
     void recarregarTemas()
-  }, [recarregarPerfis, recarregarTemas])
+  }, [recarregarPerfis, recarregarTemas, restaurarWorkspace])
 
   /* --------------------------------- conexões --------------------------------- */
 
@@ -614,6 +689,50 @@ export default function App(): JSX.Element {
       cancelado = true
     }
   }, [conexaoAtiva, bancoAtivo, chaveEsquema, esquemas])
+
+  /* -------------------------------- workspace --------------------------------- */
+
+  const montarWorkspace = useCallback((): WorkspaceSalvo => {
+    const indiceAtivo = conexoes.findIndex((conexao) => conexao.perfil.id === conexaoAtivaId)
+
+    return {
+      versao: 1,
+      conexaoAtiva: conexoes.length === 0 ? null : Math.max(0, indiceAtivo),
+      conexoes: conexoes.map((conexao) => ({
+        perfilId: conexao.perfil.id,
+        bancoSelecionado: conexao.bancoSelecionado,
+        abaAtiva: Math.max(0, conexao.abas.findIndex((aba) => aba.id === conexao.abaAtiva)),
+        abas: conexao.abas.map((aba) => ({
+          tipo: aba.tipo,
+          titulo: aba.titulo,
+          sql: aba.sql,
+          banco: aba.banco,
+          tabela: aba.tabela
+        }))
+      }))
+    }
+  }, [conexaoAtivaId, conexoes])
+
+  // Grava com atraso curto para não escrever a cada tecla digitada.
+  useEffect(() => {
+    if (!pronto) return
+
+    const timer = window.setTimeout(() => {
+      window.ohMySql.workspace.salvar(montarWorkspace())
+    }, 700)
+
+    return () => window.clearTimeout(timer)
+  }, [montarWorkspace, pronto])
+
+  // Última gravação ao fechar a janela, caso o atraso acima não tenha rodado.
+  useEffect(() => {
+    if (!pronto) return
+
+    const salvarAgora = (): void => window.ohMySql.workspace.salvar(montarWorkspace())
+    window.addEventListener('beforeunload', salvarAgora)
+
+    return () => window.removeEventListener('beforeunload', salvarAgora)
+  }, [montarWorkspace, pronto])
 
   /* -------------------------------- atalhos ---------------------------------- */
 

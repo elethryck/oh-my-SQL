@@ -81,6 +81,28 @@ export interface PedidoCsv {
   nomeSugerido: string
 }
 
+/** Workspace salvo ao fechar o app: conexões, abas e scripts. */
+export interface AbaSalva {
+  tipo: 'consulta' | 'dados'
+  titulo: string
+  sql: string
+  banco?: string
+  tabela?: string
+}
+
+export interface ConexaoSalva {
+  perfilId: string
+  bancoSelecionado: string | null
+  abas: AbaSalva[]
+  abaAtiva: number
+}
+
+export interface WorkspaceSalvo {
+  versao: 1
+  conexaoAtiva: number | null
+  conexoes: ConexaoSalva[]
+}
+
 /** Canal exposto pelo preload em `window.ohMySql`. */
 export interface ApiOhMySql {
   perfis: {
@@ -112,6 +134,10 @@ export interface ApiOhMySql {
   }
   exportar: {
     csv: (pedido: PedidoCsv) => Promise<Resposta<string | null>>
+  }
+  workspace: {
+    salvar: (estado: WorkspaceSalvo) => void
+    carregar: () => Promise<Resposta<WorkspaceSalvo | null>>
   }
   idioma: {
     obter: () => Promise<Resposta<string>>

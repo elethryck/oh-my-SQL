@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 — 2026-12-06
+
+### Adicionado
+
+- Sessões salvas: ao fechar, o app grava conexões abertas, banco selecionado e
+  todas as abas com seus scripts; ao abrir, reconecta e recria as abas.
+- Falha de reconexão em uma conexão não impede as demais; um aviso lista as que
+  falharam.
+- Gravação em `workspace.json` na pasta de dados do usuário, com debounce e
+  também no fechamento da janela.
+
 ## 0.10.2 — 2026-12-06
 
 ### Corrigido

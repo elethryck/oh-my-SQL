@@ -154,6 +154,7 @@ const en = {
   'toast.nothingToCancel': 'Nothing to cancel.',
   'toast.themeImported': 'Theme "{name}" imported.',
   'toast.reconnectFailed': 'Connection updated, but did not reconnect: {error}',
+  'toast.restoreFailed': 'Could not reconnect: {names}',
 
   'confirm.removeConnection': 'Remove connection "{name}"?',
 
@@ -313,6 +314,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'toast.nothingToCancel': 'Nada para cancelar.',
   'toast.themeImported': 'Tema "{name}" importado.',
   'toast.reconnectFailed': 'Conexão atualizada, mas não reconectou: {error}',
+  'toast.restoreFailed': 'Não foi possível reconectar: {names}',
 
   'confirm.removeConnection': 'Remover a conexão "{name}"?',
 

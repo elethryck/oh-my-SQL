@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ApiOhMySql, PedidoConsulta, PedidoCsv, Perfil } from '../shared/tipos'
+import type {
+  ApiOhMySql,
+  PedidoConsulta,
+  PedidoCsv,
+  Perfil,
+  WorkspaceSalvo
+} from '../shared/tipos'
 
 const api: ApiOhMySql = {
   perfis: {
@@ -29,6 +35,10 @@ const api: ApiOhMySql = {
   },
   exportar: {
     csv: (pedido: PedidoCsv) => ipcRenderer.invoke('exportar:csv', pedido)
+  },
+  workspace: {
+    salvar: (estado: WorkspaceSalvo) => ipcRenderer.send('workspace:salvar', estado),
+    carregar: () => ipcRenderer.invoke('workspace:carregar')
   },
   idioma: {
     obter: () => ipcRenderer.invoke('idioma:obter'),
