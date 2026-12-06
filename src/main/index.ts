@@ -13,8 +13,8 @@ const SPLASH_MINIMO = 1000
 
 function criarSplash(): void {
   splash = new BrowserWindow({
-    width: 360,
-    height: 240,
+    width: 720,
+    height: 480,
     frame: false,
     resizable: false,
     movable: false,
@@ -22,7 +22,9 @@ function criarSplash(): void {
     center: true,
     skipTaskbar: true,
     alwaysOnTop: true,
-    backgroundColor: '#0b0e14',
+    transparent: true,
+    hasShadow: false,
+    backgroundColor: '#00000000',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
   })
 

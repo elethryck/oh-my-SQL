@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.1 — 2026-12-06
+
+### Alterado
+
+- Splash com fundo transparente (sem o cartão branco), logo em 456 px e brilho
+  suave que mantém o texto azul-escuro legível sobre qualquer fundo.
+- Janela da splash dobrada para 720×480.
+
 ## 0.16.0 — 2026-12-06
 
 ### Adicionado

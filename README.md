@@ -55,9 +55,9 @@ menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
 ## Abertura
 
-Ao iniciar, uma splash breve (janela sem moldura, ~360×240) mostra o logo com uma
-barra de progresso enquanto a janela principal carrega. Ela fica pelo menos 1 s e
-fecha quando a interface está pronta.
+Ao iniciar, uma splash breve (janela sem moldura, 720×480, fundo transparente)
+mostra o logo com uma barra de progresso enquanto a janela principal carrega.
+Ela fica pelo menos 1 s e fecha quando a interface está pronta.
 
 ## Layout
 
