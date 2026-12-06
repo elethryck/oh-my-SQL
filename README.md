@@ -175,6 +175,18 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## Proteção contra fechamento abrupto
+
+Cada vez que uma instrução é executada, o conteúdo da aba ativa é gravado em
+`workspace.json` **na hora e em segundo plano**, mesmo com "Salvar workspace"
+ou "Restaurar workspace" desligados. A gravação é assíncrona e não bloqueia a
+interface.
+
+O app mantém um marcador de sessão aberta. Se ele encontrar esse marcador na
+abertura, sabe que a execução anterior caiu (energia, travamento, kill) e, com
+a restauração desligada, reabre automaticamente a conexão e a aba que estava em
+uso, com o script como estava. Aviso no rodapé confirma a recuperação.
+
 ## Favoritos
 
 O botão de **estrela** no fim da faixa de abas salva o script da aba ativa, com

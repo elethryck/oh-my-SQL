@@ -83,7 +83,11 @@ src/renderer/    React + Tailwind
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload`, e restaura após carregar os
-  perfis. Resultados não são persistidos.
+  perfis. Resultados não são persistidos. **Toda execução** chama
+  `protegerWorkspace` (IPC `workspace:salvar`, sem esperar), mesmo com as
+  preferências desligadas; a escrita usa fila e rename atômico. Um marcador
+  `sessao-ativa` detecta queda abrupta e, com restauração desligada, reabre só a
+  última aba; o marcador é removido no `will-quit`.
 - **Edição inline**: `src/main/db/edicao.ts` lê a tabela via
   `information_schema`, monta `UPDATE`/`INSERT`/`DELETE` por chave primária e
   aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a

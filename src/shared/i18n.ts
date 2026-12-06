@@ -253,6 +253,8 @@ const en = {
   'edition.deleteWord': 'delete',
 
   'toast.exported': 'File saved to {path}',
+  'workspace.recovered':
+    'The previous session ended unexpectedly. Restored tab "{name}".',
   'toast.nothingToCancel': 'Nothing to cancel.',
   'toast.themeImported': 'Theme "{name}" imported.',
   'toast.reconnectFailed': 'Connection updated, but did not reconnect: {error}',
@@ -522,6 +524,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'edition.deleteWord': 'exclusão',
 
   'toast.exported': 'Arquivo salvo em {path}',
+  'workspace.recovered':
+    'A sessão anterior terminou de forma inesperada. Aba "{name}" restaurada.',
   'toast.nothingToCancel': 'Nada para cancelar.',
   'toast.themeImported': 'Tema "{name}" importado.',
   'toast.reconnectFailed': 'Conexão atualizada, mas não reconectou: {error}',

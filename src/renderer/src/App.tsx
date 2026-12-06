@@ -200,17 +200,33 @@ export default function App(): JSX.Element {
   }, [])
 
   const restaurarWorkspace = useCallback(
-    async (lista: PerfilPublico[]) => {
-      if (lista.length === 0) return
+    async (
+      lista: PerfilPublico[],
+      estado: WorkspaceSalvo | null,
+      apenasUltima = false
+    ): Promise<string | null> => {
+      if (lista.length === 0 || !estado || estado.conexoes.length === 0) return null
 
       try {
-        const estado = await desembrulhar(window.ohMySql.workspace.carregar())
-        if (!estado || estado.conexoes.length === 0) return
+        let conexoesSalvas = estado.conexoes
+        let indiceAtivo = estado.conexaoAtiva ?? 0
+        let tituloRestaurado: string | null = null
+
+        if (apenasUltima) {
+          const conexao = conexoesSalvas[indiceAtivo]
+          const aba = conexao?.abas[conexao.abaAtiva] ?? conexao?.abas[0]
+
+          if (!conexao || !aba) return null
+
+          conexoesSalvas = [{ ...conexao, abas: [aba], abaAtiva: 0 }]
+          indiceAtivo = 0
+          tituloRestaurado = aba.titulo
+        }
 
         // As abas entram na tela imediatamente, todas como "conectando".
         const iniciais: ConexaoAberta[] = []
 
-        for (const salva of estado.conexoes) {
+        for (const salva of conexoesSalvas) {
           const perfil = lista.find((item) => item.id === salva.perfilId)
           if (!perfil) continue
 
@@ -235,9 +251,9 @@ export default function App(): JSX.Element {
           })
         }
 
-        if (iniciais.length === 0) return
+        if (iniciais.length === 0) return null
 
-        const indice = estado.conexaoAtiva ?? 0
+        const indice = indiceAtivo
         const ativa = iniciais[indice] ?? iniciais[0]
         const prioridade = [ativa, ...iniciais.filter((conexao) => conexao !== ativa)]
 
@@ -246,8 +262,11 @@ export default function App(): JSX.Element {
 
         // Conecta em segundo plano: a ativa primeiro, até 4 em paralelo.
         void emParalelo(prioridade, 4, (conexao) => conectarPerfil(conexao.perfil))
+
+        return tituloRestaurado
       } catch (falha) {
         console.error('Falha ao restaurar o workspace:', falha)
+        return null
       }
     },
     [conectarPerfil]
@@ -265,7 +284,18 @@ export default function App(): JSX.Element {
 
       if (!jaRestaurou.current) {
         jaRestaurou.current = true
-        if (config?.restaurarWorkspace !== false) await restaurarWorkspace(lista)
+
+        const carregado = await desembrulhar(window.ohMySql.workspace.carregar()).catch(
+          () => null
+        )
+        const estado = carregado?.workspace ?? null
+
+        if (config?.restaurarWorkspace !== false) {
+          await restaurarWorkspace(lista, estado)
+        } else if (carregado?.fechamentoAbrupto && estado) {
+          const titulo = await restaurarWorkspace(lista, estado, true)
+          if (titulo !== null) avisar('info', t('workspace.recovered', { name: titulo }))
+        }
       }
 
       setPronto(true)
@@ -274,7 +304,7 @@ export default function App(): JSX.Element {
 
     void recarregarTemas()
     void recarregarFavoritos()
-  }, [recarregarFavoritos, recarregarPerfis, recarregarTemas, restaurarWorkspace])
+  }, [avisar, recarregarFavoritos, recarregarPerfis, recarregarTemas, restaurarWorkspace, t])
 
   /* --------------------------------- conexões --------------------------------- */
 
@@ -437,6 +467,33 @@ export default function App(): JSX.Element {
     )
   }, [])
 
+  const montarWorkspace = useCallback((): WorkspaceSalvo => {
+    const indiceAtivo = conexoes.findIndex((conexao) => conexao.perfil.id === conexaoAtivaId)
+
+    return {
+      versao: 1,
+      conexaoAtiva: conexoes.length === 0 ? null : Math.max(0, indiceAtivo),
+      conexoes: conexoes.map((conexao) => ({
+        perfilId: conexao.perfil.id,
+        bancoSelecionado: conexao.bancoSelecionado,
+        abaAtiva: Math.max(0, conexao.abas.findIndex((aba) => aba.id === conexao.abaAtiva)),
+        abas: conexao.abas.map((aba) => ({
+          tipo: aba.tipo,
+          titulo: aba.titulo,
+          sql: aba.sql,
+          banco: aba.banco,
+          tabela: aba.tabela
+        }))
+      }))
+    }
+  }, [conexaoAtivaId, conexoes])
+
+  // Grava o snapshot atual a cada execução, independentemente das preferências
+  // de workspace: é a proteção contra queda de energia/travamento.
+  const protegerWorkspace = useCallback(() => {
+    window.ohMySql.workspace.salvar(montarWorkspace())
+  }, [montarWorkspace])
+
   const executarAba = useCallback(
     async (perfilId: string, abaId: string, sqlInformado?: string) => {
       const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
@@ -445,6 +502,7 @@ export default function App(): JSX.Element {
 
       if (!conexao?.sessao || !sql) return
 
+      protegerWorkspace()
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
 
       try {
@@ -464,7 +522,7 @@ export default function App(): JSX.Element {
         atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
       }
     },
-    [atualizarAba]
+    [atualizarAba, protegerWorkspace]
   )
 
   const abrirTabela = useCallback(
@@ -806,26 +864,6 @@ export default function App(): JSX.Element {
 
   /* -------------------------------- workspace --------------------------------- */
 
-  const montarWorkspace = useCallback((): WorkspaceSalvo => {
-    const indiceAtivo = conexoes.findIndex((conexao) => conexao.perfil.id === conexaoAtivaId)
-
-    return {
-      versao: 1,
-      conexaoAtiva: conexoes.length === 0 ? null : Math.max(0, indiceAtivo),
-      conexoes: conexoes.map((conexao) => ({
-        perfilId: conexao.perfil.id,
-        bancoSelecionado: conexao.bancoSelecionado,
-        abaAtiva: Math.max(0, conexao.abas.findIndex((aba) => aba.id === conexao.abaAtiva)),
-        abas: conexao.abas.map((aba) => ({
-          tipo: aba.tipo,
-          titulo: aba.titulo,
-          sql: aba.sql,
-          banco: aba.banco,
-          tabela: aba.tabela
-        }))
-      }))
-    }
-  }, [conexaoAtivaId, conexoes])
 
   // Grava com atraso curto para não escrever a cada tecla digitada.
   useEffect(() => {

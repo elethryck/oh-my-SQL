@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.24.0 — 2026-12-06
+
+### Adicionado
+
+- **Autossalvamento a cada execução**: o conteúdo da aba é enviado para o
+  workspace assim que uma instrução é executada, em segundo plano e sem
+  bloquear a interface, independentemente de "Salvar workspace"/
+  "Restaurar workspace".
+- **Recuperação de queda**: um marcador `sessao-ativa` identifica encerramento
+  abrupto (energia, travamento, kill). Na abertura seguinte, com a restauração
+  desligada, o app reabre automaticamente a conexão e a última aba usada, com o
+  script preservado, e avisa no rodapé.
+- Gravação do workspace assíncrona, serializada e com rename atômico, para não
+  competir com a interface nem corromper o JSON.
+
 ## 0.23.1 — 2026-12-06
 
 ### Adicionado

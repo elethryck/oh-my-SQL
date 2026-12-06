@@ -188,6 +188,12 @@ export interface WorkspaceSalvo {
   conexoes: ConexaoSalva[]
 }
 
+export interface WorkspaceCarregado {
+  workspace: WorkspaceSalvo | null
+  /** Verdadeiro quando a execução anterior não passou pelo encerramento normal. */
+  fechamentoAbrupto: boolean
+}
+
 /** Canal exposto pelo preload em `window.ohMySql`. */
 export interface ApiOhMySql {
   perfis: {
@@ -242,7 +248,7 @@ export interface ApiOhMySql {
   }
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void
-    carregar: () => Promise<Resposta<WorkspaceSalvo | null>>
+    carregar: () => Promise<Resposta<WorkspaceCarregado>>
     limpar: () => Promise<Resposta<void>>
   }
   idioma: {

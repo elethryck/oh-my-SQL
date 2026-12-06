@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
+import { encerrarSessao, gravarAgora, iniciarSessao } from './workspace'
 import { idiomaAtual, lerConfig } from './config'
 import { montarMenu } from './menu'
 import { fecharTodas } from './db/sessoes'
@@ -147,6 +148,7 @@ function criarJanela(): void {
 
 app.whenReady().then(() => {
   inicioAbertura = Date.now()
+  iniciarSessao()
   registrarIpc()
   montarMenu(idiomaAtual())
   criarSplash()
@@ -167,5 +169,11 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  gravarAgora()
   void fecharTodas()
+})
+
+app.on('will-quit', () => {
+  gravarAgora()
+  encerrarSessao()
 })
