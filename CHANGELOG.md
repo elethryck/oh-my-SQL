@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.2 — 2026-12-06
+
+### Alterado
+
+- Ícone revertido para o tile azul anterior enquanto um novo ícone é preparado.
+
 ## 0.19.1 — 2026-12-06
 
 ### Alterado
