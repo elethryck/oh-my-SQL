@@ -1,0 +1,172 @@
+import { obter } from './sessoes'
+import type { ColunaResultado, ResultadoConsulta, ValorCelula } from '../../shared/tipos'
+
+/** Códigos de tipo do protocolo MySQL (mysql_com.h). */
+const NOMES_TIPO: Record<number, string> = {
+  0: 'DECIMAL',
+  1: 'TINYINT',
+  2: 'SMALLINT',
+  3: 'INT',
+  4: 'FLOAT',
+  5: 'DOUBLE',
+  6: 'NULL',
+  7: 'TIMESTAMP',
+  8: 'BIGINT',
+  9: 'MEDIUMINT',
+  10: 'DATE',
+  11: 'TIME',
+  12: 'DATETIME',
+  13: 'YEAR',
+  14: 'NEWDATE',
+  15: 'VARCHAR',
+  16: 'BIT',
+  245: 'JSON',
+  246: 'DECIMAL',
+  247: 'ENUM',
+  248: 'SET',
+  249: 'TINYBLOB',
+  250: 'MEDIUMBLOB',
+  251: 'LONGBLOB',
+  252: 'BLOB',
+  253: 'VAR_STRING',
+  254: 'CHAR',
+  255: 'GEOMETRY'
+}
+
+interface Campo {
+  name: string
+  type: number
+}
+
+interface CabecalhoMysql {
+  affectedRows: number
+}
+
+interface Conjunto {
+  linhas: unknown[][]
+  campos: Campo[]
+}
+
+function ehCabecalho(valor: unknown): valor is CabecalhoMysql {
+  return (
+    typeof valor === 'object' &&
+    valor !== null &&
+    !Array.isArray(valor) &&
+    'affectedRows' in valor
+  )
+}
+
+function normalizar(valor: unknown): ValorCelula {
+  if (valor === null || valor === undefined) return null
+  if (typeof valor === 'string' || typeof valor === 'number') return valor
+  if (typeof valor === 'boolean') return valor ? 1 : 0
+  if (typeof valor === 'bigint') return valor.toString()
+
+  if (Buffer.isBuffer(valor)) {
+    const texto = valor.toString('utf8')
+    if (texto.includes('\uFFFD')) {
+      return `0x${valor.subarray(0, 24).toString('hex')}${valor.length > 24 ? '…' : ''}`
+    }
+    return texto
+  }
+
+  if (valor instanceof Date) return valor.toISOString().slice(0, 23).replace('T', ' ')
+  if (typeof valor === 'object') return JSON.stringify(valor)
+
+  return String(valor)
+}
+
+function colunasDe(campos: Campo[] | undefined): ColunaResultado[] {
+  if (!campos) return []
+  return campos.map((campo) => ({
+    nome: campo.name,
+    tipo: NOMES_TIPO[campo.type] ?? `TIPO_${campo.type}`
+  }))
+}
+
+/** Monta as colunas quando o driver devolve objetos em vez de arrays. */
+function colunasPorNome(campos: Campo[]): string[] {
+  return campos.map((campo) => campo.name)
+}
+
+export interface OpcoesConsulta {
+  limite?: number
+}
+
+export async function executar(
+  perfilId: string,
+  sql: string,
+  opcoes: OpcoesConsulta = {}
+): Promise<ResultadoConsulta> {
+  const limite = opcoes.limite ?? 5_000
+  const { conexao } = obter(perfilId)
+
+  const inicio = performance.now()
+  const [resultado, campos] = await conexao.query({ sql, rowsAsArray: true })
+  const tempoMs = Math.round(performance.now() - inicio)
+
+  /*
+   * Com várias instruções, o mysql2 devolve um array por instrução e, em
+   * `campos`, um array de arrays de descritores. Com uma instrução só, devolve
+   * o conjunto de linhas direto. A presença de array/undefined em `campos[0]`
+   * é o sinal confiável para distinguir os dois formatos.
+   */
+  const listaCampos = Array.isArray(campos) ? (campos as unknown[]) : undefined
+  const multiInstrucao =
+    listaCampos !== undefined &&
+    listaCampos.length > 0 &&
+    (Array.isArray(listaCampos[0]) || listaCampos[0] === undefined)
+
+  const partes: unknown[] = multiInstrucao
+    ? (resultado as unknown[])
+    : [resultado]
+
+  const conjuntos: Conjunto[] = []
+  let linhasAfetadas: number | null = null
+
+  partes.forEach((parte, indice) => {
+    if (Array.isArray(parte)) {
+      const camposDaParte = multiInstrucao
+        ? (listaCampos?.[indice] as Campo[] | undefined)
+        : (campos as unknown as Campo[] | undefined)
+
+      conjuntos.push({ linhas: parte, campos: camposDaParte ?? [] })
+    } else if (ehCabecalho(parte)) {
+      linhasAfetadas = Number(parte.affectedRows)
+    }
+  })
+
+  // Várias instruções: exibe o último conjunto que devolveu linhas.
+  const conjunto = conjuntos.at(-1)
+
+  if (!conjunto) {
+    return {
+      colunas: [],
+      linhas: [],
+      linhasAfetadas,
+      aviso: partes.length > 1 ? `${partes.length} instruções executadas, sem linhas de retorno.` : undefined,
+      tempoMs,
+      comandos: partes.length,
+      truncado: false
+    }
+  }
+
+  const nomes = colunasPorNome(conjunto.campos)
+  const truncado = conjunto.linhas.length > limite
+
+  const linhas = conjunto.linhas.slice(0, limite).map((linha) => {
+    if (Array.isArray(linha)) return linha.map(normalizar)
+    const registro = linha as Record<string, unknown>
+    return nomes.map((nome) => normalizar(registro[nome]))
+  })
+
+  return {
+    colunas: colunasDe(conjunto.campos),
+    linhas,
+    linhasAfetadas,
+    aviso: truncado ? `Resultado limitado a ${limite.toLocaleString('pt-BR')} linhas.` : undefined,
+    tempoMs,
+    comandos: partes.length,
+    truncado
+  }
+}

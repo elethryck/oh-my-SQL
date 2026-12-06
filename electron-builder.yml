@@ -1,0 +1,48 @@
+appId: dev.elethryck.ohmysql
+productName: oh-my-SQL
+copyright: Copyright © 2026
+
+directories:
+  output: dist
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: ${productName}-${version}-setup-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: oh-my-SQL
+  language: "1046"
+
+linux:
+  syncDesktopName: true
+  executableName: oh-my-sql
+  maintainer: elethryck <55218316+elethryck@users.noreply.github.com>
+  target:
+    - AppImage
+    - deb
+  category: Development
+  icon: build/icon.png
+  synopsis: Cliente SQL para MySQL e MariaDB
+  description: Cliente SQL desktop para MySQL e MariaDB, com navegador de objetos, editor de consultas e grade de resultados.
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  desktop:
+    entry:
+      Name: oh-my-SQL
+      Comment: Cliente SQL para MySQL e MariaDB
+      Keywords: sql;mysql;mariadb;banco;database;
+
+appImage:
+  artifactName: ${productName}-${version}-${arch}.AppImage

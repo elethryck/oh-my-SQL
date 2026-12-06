@@ -1,0 +1,294 @@
+import { app, dialog } from 'electron'
+import AdmZip from 'adm-zip'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
+import type { Tema, TemaEncontrado, TemasDisponiveis } from '../../shared/temas'
+import { converterTemaVSCode, mesclarTemas, type TemaVSCodeBruto } from './conversor'
+import { parseJsonc } from './jsonc'
+
+interface PacoteExtensao {
+  name?: string
+  displayName?: string
+  publisher?: string
+  contributes?: {
+    themes?: Array<{ id?: string; label?: string; path?: string; uiTheme?: string }>
+  }
+}
+
+/** Lê as traduções de rótulos que o VS Code usa nos package.json (%chave%). */
+function lerTraducoes(diretorio: string): Record<string, string> {
+  const traducoes: Record<string, string> = {}
+
+  for (const idioma of ['', '.pt-br', '.pt', '.en']) {
+    const caminho = join(diretorio, `package.nls${idioma}.json`)
+    if (!existsSync(caminho)) continue
+
+    try {
+      Object.assign(traducoes, JSON.parse(readFileSync(caminho, 'utf8')) as Record<string, string>)
+    } catch {
+      // Tradução inválida: segue com o que já existe.
+    }
+  }
+
+  return traducoes
+}
+
+function resolverRotulo(rotulo: string | undefined, traducoes: Record<string, string>): string | undefined {
+  if (!rotulo) return undefined
+
+  const chave = /^%(.+)%$/.exec(rotulo)
+  if (!chave) return rotulo
+
+  return traducoes[chave[1]] ?? chave[1]
+}
+
+function arquivo(): string {
+  return join(app.getPath('userData'), 'temas.json')
+}
+
+let cache: Tema[] | null = null
+
+export function listarImportados(): Tema[] {
+  if (cache) return cache
+
+  try {
+    if (existsSync(arquivo())) {
+      const bruto = JSON.parse(readFileSync(arquivo(), 'utf8'))
+      cache = Array.isArray(bruto?.temas) ? (bruto.temas as Tema[]) : []
+    } else {
+      cache = []
+    }
+  } catch (erro) {
+    console.error('Falha ao ler temas importados:', erro)
+    cache = []
+  }
+
+  return cache
+}
+
+function gravar(): void {
+  const caminho = arquivo()
+  mkdirSync(dirname(caminho), { recursive: true })
+  writeFileSync(caminho, JSON.stringify({ temas: listarImportados() }, null, 2), 'utf8')
+}
+
+export function removerImportado(id: string): void {
+  cache = listarImportados().filter((tema) => tema.id !== id)
+  gravar()
+}
+
+function slug(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function idUnico(nome: string): string {
+  const base = `importado:${slug(nome) || 'tema'}`
+  const usados = new Set(listarImportados().map((tema) => tema.id))
+
+  if (!usados.has(base)) return base
+
+  let contador = 2
+  while (usados.has(`${base}-${contador}`)) contador++
+  return `${base}-${contador}`
+}
+
+function registrar(
+  json: TemaVSCodeBruto,
+  nome: string,
+  meta: { origem: string; origemArquivo?: string }
+): Tema {
+  const jaImportado = listarImportados().find(
+    (tema) => tema.origemArquivo === meta.origemArquivo && tema.nome === nome
+  )
+  if (jaImportado) return jaImportado
+
+  const tema = converterTemaVSCode(json, nome, { id: idUnico(nome), ...meta })
+
+  cache = [...listarImportados(), tema]
+  gravar()
+  return tema
+}
+
+/* ------------------------------ leitura de arquivos ------------------------------ */
+
+function carregarJsonFS(caminho: string, profundidade = 0): TemaVSCodeBruto {
+  if (profundidade > 6) return {}
+
+  const json = parseJsonc(readFileSync(caminho, 'utf8')) as TemaVSCodeBruto
+
+  if (typeof json.include === 'string') {
+    const caminhoBase = resolve(dirname(caminho), json.include)
+    if (existsSync(caminhoBase)) {
+      return mesclarTemas(carregarJsonFS(caminhoBase, profundidade + 1), json)
+    }
+  }
+
+  return json
+}
+
+function carregarJsonZip(zip: AdmZip, caminho: string, profundidade = 0): TemaVSCodeBruto {
+  if (profundidade > 6) return {}
+
+  const entrada = zip.getEntry(caminho)
+  if (!entrada) throw new Error(`Arquivo não encontrado dentro do .vsix: ${caminho}`)
+
+  const json = parseJsonc(entrada.getData().toString('utf8')) as TemaVSCodeBruto
+
+  if (typeof json.include === 'string') {
+    const base = join(dirname(caminho), json.include).replace(/\\/g, '/')
+    if (zip.getEntry(base)) {
+      return mesclarTemas(carregarJsonZip(zip, base, profundidade + 1), json)
+    }
+  }
+
+  return json
+}
+
+export function importarDeArquivo(caminho: string, nomeSugerido?: string): Tema {
+  const extensao = caminho.split('.').pop()?.toLowerCase()
+
+  if (extensao === 'vsix') {
+    const zip = new AdmZip(caminho)
+    const pacote = zip.getEntry('extension/package.json')
+    if (!pacote) throw new Error('O .vsix não contém extension/package.json.')
+
+    const pkg = JSON.parse(pacote.getData().toString('utf8')) as PacoteExtensao
+    const declaracao = pkg.contributes?.themes?.find((tema) => tema.path)
+    if (!declaracao?.path) throw new Error('A extensão não declara temas de cores.')
+
+    const relativo = `extension/${declaracao.path.replace(/^\.\//, '').replace(/\\/g, '/')}`
+    const json = carregarJsonZip(zip, relativo)
+    const rotulo = resolverRotulo(declaracao.label, {})
+    const nome = nomeSugerido ?? declaracao.id ?? rotulo ?? pkg.displayName ?? pkg.name ?? basename(caminho)
+
+    return registrar(json, nome, {
+      origem: pkg.publisher && pkg.name ? `Extensão ${pkg.publisher}.${pkg.name}` : 'Extensão do VS Code',
+      origemArquivo: `${caminho}#${relativo}`
+    })
+  }
+
+  const json = carregarJsonFS(caminho)
+  const nome = nomeSugerido ?? json.name ?? basename(caminho).replace(/\.json$/i, '')
+
+  return registrar(json, nome, {
+    origem: 'Arquivo de tema do VS Code',
+    origemArquivo: caminho
+  })
+}
+
+export async function importarComDialogo(): Promise<Tema | null> {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Importar tema do VS Code / VSCodium',
+    buttonLabel: 'Importar',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Temas do VS Code', extensions: ['json', 'vsix'] },
+      { name: 'Todos os arquivos', extensions: ['*'] }
+    ]
+  })
+
+  if (canceled || !filePaths[0]) return null
+  return importarDeArquivo(filePaths[0])
+}
+
+/* ------------------------------ detecção no VSCodium ------------------------------ */
+
+function pastasDeTemas(): string[] {
+  const pastas = [
+    join(homedir(), '.vscode-oss', 'extensions'),
+    join(homedir(), '.vscode', 'extensions'),
+    join(homedir(), '.vscode-insiders', 'extensions'),
+    '/usr/share/codium/resources/app/extensions',
+    '/usr/lib/codium/resources/app/extensions',
+    '/opt/vscodium/resources/app/extensions',
+    '/usr/share/code/resources/app/extensions',
+    '/usr/lib/code/resources/app/extensions',
+    '/opt/visual-studio-code/resources/app/extensions'
+  ]
+
+  if (process.platform === 'win32') {
+    const programas = process.env.ProgramFiles ?? 'C:\\Program Files'
+    const programasX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)'
+    pastas.push(
+      join(programas, 'VSCodium', 'resources', 'app', 'extensions'),
+      join(programas, 'Microsoft VS Code', 'resources', 'app', 'extensions'),
+      join(programasX86, 'VSCodium', 'resources', 'app', 'extensions')
+    )
+  }
+
+  return pastas.filter((pasta) => existsSync(pasta))
+}
+
+export function varrerVSCodium(): { encontrados: TemaEncontrado[]; pastas: string[] } {
+  const pastas = pastasDeTemas()
+  const encontrados: TemaEncontrado[] = []
+  const vistos = new Set<string>()
+
+  for (const pasta of pastas) {
+    let entradas
+
+    try {
+      entradas = readdirSync(pasta, { withFileTypes: true })
+    } catch {
+      continue
+    }
+
+    for (const entrada of entradas) {
+      if (!entrada.isDirectory()) continue
+
+      const diretorio = join(pasta, entrada.name)
+      const caminhoPacote = join(diretorio, 'package.json')
+      if (!existsSync(caminhoPacote)) continue
+
+      try {
+        const pkg = JSON.parse(readFileSync(caminhoPacote, 'utf8')) as PacoteExtensao
+        const temas = pkg.contributes?.themes
+        if (!Array.isArray(temas)) continue
+
+        const traducoes = lerTraducoes(diretorio)
+
+        for (const tema of temas) {
+          if (!tema.path) continue
+
+          const caminho = resolve(diretorio, tema.path)
+          if (!existsSync(caminho) || vistos.has(caminho)) continue
+          vistos.add(caminho)
+
+          const rotulo = resolverRotulo(tema.label, traducoes)
+
+          encontrados.push({
+            id: caminho,
+            nome: tema.id ?? rotulo ?? pkg.displayName ?? pkg.name ?? entrada.name,
+            extensao: pkg.name ?? entrada.name,
+            caminho,
+            tipo: tema.uiTheme?.toLowerCase().includes('light') ? 'claro' : undefined
+          })
+        }
+      } catch {
+        // Extensão com package.json inválido: apenas ignora.
+      }
+    }
+  }
+
+  encontrados.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  return { encontrados, pastas }
+}
+
+export function listarDisponiveis(): TemasDisponiveis {
+  const { encontrados, pastas } = varrerVSCodium()
+  const importados = listarImportados()
+
+  return {
+    importados,
+    encontrados: encontrados.filter(
+      (tema) => !importados.some((importado) => importado.origemArquivo === tema.caminho)
+    ),
+    pastas
+  }
+}

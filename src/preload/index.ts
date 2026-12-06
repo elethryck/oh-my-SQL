@@ -1,0 +1,39 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { ApiOhMySql, PedidoConsulta, PedidoCsv, Perfil } from '../shared/tipos'
+
+const api: ApiOhMySql = {
+  perfis: {
+    listar: () => ipcRenderer.invoke('perfis:listar'),
+    salvar: (perfil: Perfil) => ipcRenderer.invoke('perfis:salvar', perfil),
+    remover: (id: string) => ipcRenderer.invoke('perfis:remover', id)
+  },
+  conexoes: {
+    testar: (perfil: Perfil) => ipcRenderer.invoke('conexoes:testar', perfil),
+    abrir: (perfil: Perfil) => ipcRenderer.invoke('conexoes:abrir', perfil),
+    fechar: (perfilId: string) => ipcRenderer.invoke('conexoes:fechar', perfilId),
+    ativas: () => ipcRenderer.invoke('conexoes:ativas')
+  },
+  schema: {
+    bancos: (perfilId: string) => ipcRenderer.invoke('schema:bancos', perfilId),
+    objetos: (perfilId: string, banco: string) => ipcRenderer.invoke('schema:objetos', perfilId, banco),
+    colunas: (perfilId: string, banco: string, tabela: string) =>
+      ipcRenderer.invoke('schema:colunas', perfilId, banco, tabela),
+    completacao: (perfilId: string, banco: string) =>
+      ipcRenderer.invoke('schema:completacao', perfilId, banco)
+  },
+  consulta: {
+    executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),
+    cancelar: (perfilId: string) => ipcRenderer.invoke('consulta:cancelar', perfilId)
+  },
+  exportar: {
+    csv: (pedido: PedidoCsv) => ipcRenderer.invoke('exportar:csv', pedido)
+  },
+  temas: {
+    listar: () => ipcRenderer.invoke('temas:listar'),
+    carregar: (caminho: string, nome?: string) => ipcRenderer.invoke('temas:carregar', caminho, nome),
+    importarArquivo: () => ipcRenderer.invoke('temas:importarArquivo'),
+    remover: (id: string) => ipcRenderer.invoke('temas:remover', id)
+  }
+}
+
+contextBridge.exposeInMainWorld('ohMySql', api)

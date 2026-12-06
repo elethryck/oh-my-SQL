@@ -1,0 +1,207 @@
+import { useCallback, useMemo, useState, type JSX } from 'react'
+import {
+  Braces,
+  CalendarClock,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  Eye,
+  Loader2,
+  RefreshCw,
+  Search,
+  Table2,
+  Zap
+} from 'lucide-react'
+import type { ObjetoBanco, TipoObjeto } from '@shared/tipos'
+import { desembrulhar, mensagemDe } from '../lib/api'
+
+interface Props {
+  perfilId: string
+  bancos: string[]
+  aoAbrirTabela: (banco: string, tabela: string) => void
+  aoRecarregarBancos: () => void
+}
+
+const GRUPOS: Array<{ tipo: TipoObjeto; titulo: string; icone: typeof Table2 }> = [
+  { tipo: 'tabela', titulo: 'Tabelas', icone: Table2 },
+  { tipo: 'view', titulo: 'Views', icone: Eye },
+  { tipo: 'procedimento', titulo: 'Procedimentos', icone: Braces },
+  { tipo: 'funcao', titulo: 'Funções', icone: Braces },
+  { tipo: 'trigger', titulo: 'Triggers', icone: Zap },
+  { tipo: 'evento', titulo: 'Eventos', icone: CalendarClock }
+]
+
+const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
+
+export default function ArvoreObjetos({
+  perfilId,
+  bancos,
+  aoAbrirTabela,
+  aoRecarregarBancos
+}: Props): JSX.Element {
+  const [expandidos, setExpandidos] = useState<Set<string>>(new Set())
+  const [objetos, setObjetos] = useState<Record<string, ObjetoBanco[]>>({})
+  const [carregando, setCarregando] = useState<Set<string>>(new Set())
+  const [filtro, setFiltro] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+
+  const carregar = useCallback(
+    async (banco: string) => {
+      setCarregando((atual) => new Set(atual).add(banco))
+      setErro(null)
+
+      try {
+        const lista = await desembrulhar(window.ohMySql.schema.objetos(perfilId, banco))
+        setObjetos((atual) => ({ ...atual, [banco]: lista }))
+      } catch (falha) {
+        setErro(mensagemDe(falha))
+      } finally {
+        setCarregando((atual) => {
+          const proximo = new Set(atual)
+          proximo.delete(banco)
+          return proximo
+        })
+      }
+    },
+    [perfilId]
+  )
+
+  function alternar(banco: string): void {
+    const jaAberto = expandidos.has(banco)
+    const proximo = new Set(expandidos)
+
+    if (jaAberto) {
+      proximo.delete(banco)
+    } else {
+      proximo.add(banco)
+      if (!objetos[banco]) void carregar(banco)
+    }
+
+    setExpandidos(proximo)
+  }
+
+  const termo = filtro.trim().toLowerCase()
+
+  const visiveis = useMemo(() => {
+    return bancos.filter((banco) => {
+      if (!termo) return true
+      if (banco.toLowerCase().includes(termo)) return true
+      return (objetos[banco] ?? []).some((objeto) => objeto.nome.toLowerCase().includes(termo))
+    })
+  }, [bancos, objetos, termo])
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-1.5 px-2 py-1.5">
+        <div className="relative flex-1">
+          <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-suave/70" />
+          <input
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+            placeholder="Filtrar objetos"
+            className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-2 text-[11px] outline-none transition focus:border-marca"
+          />
+        </div>
+        <button
+          onClick={aoRecarregarBancos}
+          className="rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto"
+          title="Recarregar bancos"
+        >
+          <RefreshCw size={12} />
+        </button>
+      </div>
+
+      {erro && <p className="mx-2 mb-1 rounded border border-erro/40 bg-erro/10 px-2 py-1 text-[11px] text-erro">{erro}</p>}
+
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+        {visiveis.length === 0 && (
+          <p className="px-3 py-4 text-[11px] text-suave">Nenhum banco encontrado.</p>
+        )}
+
+        {visiveis.map((banco) => {
+          const aberto = expandidos.has(banco)
+          const lista = objetos[banco] ?? []
+          const sistema = ESQUEMAS_SISTEMA.has(banco.toLowerCase())
+          const filtrada = termo
+            ? lista.filter((objeto) => objeto.nome.toLowerCase().includes(termo))
+            : lista
+
+          return (
+            <div key={banco}>
+              <button
+                onClick={() => alternar(banco)}
+                className="group flex w-full items-center gap-1.5 px-2 py-1 text-left text-xs transition hover:bg-painel2"
+              >
+                {aberto ? (
+                  <ChevronDown size={12} className="shrink-0 text-suave" />
+                ) : (
+                  <ChevronRight size={12} className="shrink-0 text-suave" />
+                )}
+                <Database size={13} className={sistema ? 'shrink-0 text-suave/60' : 'shrink-0 text-marca'} />
+                <span className={`truncate ${sistema ? 'text-suave/80' : ''}`}>{banco}</span>
+                {carregando.has(banco) && <Loader2 size={11} className="ml-auto animate-spin text-suave" />}
+                {!carregando.has(banco) && lista.length > 0 && (
+                  <span className="ml-auto text-[10px] text-suave/60">{lista.length}</span>
+                )}
+              </button>
+
+              {aberto && (
+                <div className="mb-1 ml-3 border-l border-borda pl-1">
+                  {carregando.has(banco) && !lista.length && (
+                    <p className="px-2 py-1 text-[11px] text-suave">Carregando…</p>
+                  )}
+
+                  {!carregando.has(banco) && filtrada.length === 0 && (
+                    <p className="px-2 py-1 text-[11px] text-suave/70">Sem objetos.</p>
+                  )}
+
+                  {GRUPOS.map(({ tipo, titulo, icone: Icone }) => {
+                    const itens = filtrada.filter((objeto) => objeto.tipo === tipo)
+                    if (itens.length === 0) return null
+
+                    return (
+                      <div key={tipo} className="mb-0.5">
+                        <div className="flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-suave/70">
+                          <Icone size={11} />
+                          {titulo}
+                          <span className="text-suave/50">{itens.length}</span>
+                        </div>
+
+                        {itens.map((objeto) => {
+                          const abrivel = objeto.tipo === 'tabela' || objeto.tipo === 'view'
+
+                          return (
+                            <button
+                              key={`${tipo}:${objeto.nome}`}
+                              onDoubleClick={() => abrivel && aoAbrirTabela(banco, objeto.nome)}
+                              className={`flex w-full items-center gap-1.5 rounded px-2 py-[3px] text-left text-[11.5px] transition hover:bg-painel2 ${
+                                abrivel ? 'cursor-pointer' : 'cursor-default'
+                              }`}
+                              title={
+                                abrivel
+                                  ? `${banco}.${objeto.nome} — duplo clique para ver os dados`
+                                  : `${tipo}: ${objeto.nome}`
+                              }
+                            >
+                              <Icone size={11} className="shrink-0 text-suave/70" />
+                              <span className="truncate">{objeto.nome}</span>
+                              {objeto.linhasAproximadas !== undefined && (
+                                <span className="ml-auto shrink-0 text-[10px] text-suave/50">
+                                  {objeto.linhasAproximadas.toLocaleString('pt-BR')}
+                                </span>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

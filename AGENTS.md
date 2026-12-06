@@ -1,0 +1,79 @@
+# AGENTS.md — oh-my-SQL
+
+## Visão geral
+
+Cliente SQL desktop para **MySQL e MariaDB**, com versões para **Windows** e
+**Linux**. Interface em PT-BR. Tema padrão One Monokai, com importação de temas
+do VS Code/VSCodium.
+
+## Stack
+
+- Electron 45 + React 19 + TypeScript + Vite (via `electron-vite`) + Tailwind 4
+- `mysql2` no processo principal; CodeMirror 6 no editor; TanStack Virtual na grade
+- Empacotamento: `electron-builder` (NSIS no Windows, AppImage e `.deb` no Linux)
+
+## Estrutura
+
+```
+src/main/        processo principal (Node)
+  index.ts       janela, menu, ciclo de vida
+  ipc.ts         handlers IPC
+  perfis.ts      conexões salvas + cifra de senha (safeStorage)
+  db/            sessoes.ts, metadados.ts, consulta.ts
+  exportar/      csv.ts
+  temas/         repositorio.ts, conversor.ts, cores.ts, jsonc.ts
+src/preload/     ponte contextBridge → window.ohMySql
+src/shared/      tipos compartilhados (tipos.ts, temas.ts)
+src/renderer/    React + Tailwind (src/componentes, src/temas.ts, src/editor-tema.ts)
+```
+
+## Convenções
+
+- **Idioma**: UI, mensagens e nomes de domínio em PT-BR (`perfis`, `sessoes`,
+  `consulta`, `executando`). Prefixos de infraestrutura seguem o ecossistema
+  (`ipcMain`, `useState`).
+- **IPC**: todo handler devolve `Resposta<T>` (`{ ok: true, dados }` ou
+  `{ ok: false, erro }`) via o helper `responder()`. No renderer, sempre
+  desembrulhar com `desembrulhar()` de `lib/api.ts`.
+- **Senhas** nunca cruzam a ponte: o renderer recebe apenas `temSenha`.
+- **Cores**: nunca hardcode cor em componente. Use os tokens do Tailwind
+  (`bg-fundo`, `bg-painel`, `text-suave`, `border-borda`, `bg-marca`, `text-erro`…)
+  definidos em `src/renderer/src/index.css` e alimentados por `src/shared/temas.ts`.
+  Botão preenchido usa `text-[var(--texto-marca)]` para funcionar em tema claro.
+- **Temas**: paletas da interface e da sintaxe vivem em `src/shared/temas.ts`.
+  Aplicação em `src/renderer/src/temas.ts`; sintaxe do editor em
+  `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
+- **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem), para
+  não recriar o documento nem perder cursor/histórico.
+- **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
+  arquivos afetados).
+
+## Licença
+
+MIT. Todo código adicionado ao projeto é original e deve permanecer assim: não
+inclua trechos de terceiros sem compatibilidade de licença e atribuição.
+
+## Comandos
+
+```bash
+npm install
+npm run dev          # desenvolvimento
+npm run typecheck    # tsc nos dois projetos (node e web)
+npm run build        # bundle em out/
+npm run dist:linux   # AppImage + .deb em dist/
+npm run dist:win     # NSIS (precisa de Windows ou CI)
+```
+
+No Fedora, o `.deb` exige `libxcrypt-compat`; o AppImage não.
+
+## Banco para testes manuais
+
+MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
+`cortex_teste`. Serve para validar conexão, metadados, autocomplete e consultas.
+
+## Pendências conhecidas
+
+- Resultados limitados a 5.000 linhas por consulta.
+- Sem edição inline na grade, importação de CSV/SQL, designer de tabelas.
+- Sem túnel SSH; TLS apenas liga/desliga.
+- Temas `.tmTheme` (plist) importam a interface, não a sintaxe.

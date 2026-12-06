@@ -1,0 +1,69 @@
+# Changelog
+
+## 0.2.0 — 2026-12-06
+
+### Adicionado
+
+- Temas de interface e de sintaxe inspirados em editores open source: One
+  Monokai (padrão), Dracula, Monokai, Darcula e One Light. A paleta da interface
+  e as cores do editor vêm da mesma fonte (`src/shared/temas.ts`), e o CodeMirror
+  recebe uma extensão de tema derivada dela.
+- Importação de temas no formato do VS Code:
+  - detecção automática das extensões de tema instaladas no VSCodium/VS Code
+    (`contributes.themes`), com rótulos traduzidos via `package.nls*.json`;
+  - importação de arquivos `.json` e `.vsix`, com JSONC, `include` entre temas,
+    alfa (`#rrggbbaa`) achatado sobre o fundo e conversão de `colors` +
+    `tokenColors`;
+  - temas importados persistidos em `temas.json` na pasta de dados do usuário.
+- Seletor de temas com seções (nativos, importados, encontrados no VSCodium),
+  amostra de cores por tema e remoção de temas importados.
+
+### Alterado
+
+- Produto renomeado para **oh-my-SQL** (nome, pacote, instalador, ícone e ponte
+  `window.ohMySql`).
+- Ícone refeito com a paleta One Monokai.
+- Botões preenchidos usam `--texto-marca`, garantindo contraste em temas claros
+  e escuros.
+
+### Corrigido
+
+- Erro de inicialização (`Cannot access 'fundo' before initialization`) na
+  conversão de temas com cor de fundo transparente.
+
+## 0.1.0 — 2026-12-06
+
+Primeira versão utilizável do cliente SQL.
+
+### Adicionado
+
+- Aplicação Electron + React + TypeScript + Tailwind 4, com build para Windows
+  (NSIS) e Linux (AppImage, .deb).
+- Cadastro, edição, teste e remoção de conexões MySQL/MariaDB.
+- Senhas cifradas com o cofre do sistema (`safeStorage`), com fallback ofuscado
+  quando o cofre não está disponível.
+- Navegador de objetos por base: tabelas, views, procedimentos, funções,
+  triggers e eventos, com filtro e contagem aproximada de linhas.
+- Abas de consulta com CodeMirror 6 (dialeto MySQL), execução por `Ctrl+Enter`,
+  execução da seleção e suporte a múltiplas instruções.
+- Autocomplete de tabelas e colunas a partir do `information_schema`, com seletor
+  de base por aba e atualização do esquema sem recriar o documento.
+- Grade de resultados virtualizada, com tipos de coluna, `NULL` distinto de
+  string vazia, cabeçalho fixo e redimensionamento vertical entre editor e grid.
+- Cancelamento de consulta em andamento via `KILL QUERY` em conexão auxiliar.
+- Exportação de resultados para CSV (UTF-8 com BOM, separador `;`).
+- Workflow de CI que compila os dois alvos e publica os instaladores.
+
+### Corrigido durante o desenvolvimento
+
+- Distinção entre resultado de uma e de várias instruções: o mysql2 devolve
+  formatos diferentes para `SELECT` único, múltiplos `SELECT` e instruções sem
+  retorno; a normalização agora usa o formato de `fields` como sinal.
+- Largura das colunas da grade passou a considerar o nome e a etiqueta de tipo.
+
+### Conhecido
+
+- Resultados limitados a 5.000 linhas por consulta.
+- Sem edição inline na grade, importação de CSV/SQL e designer de tabelas.
+- Geração do `.deb` exige `libxcrypt-compat` em distribuições com glibc nova
+  (o CI usa Ubuntu, onde funciona).

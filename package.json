@@ -1,0 +1,66 @@
+{
+  "name": "oh-my-sql",
+  "productName": "oh-my-SQL",
+  "version": "0.2.0",
+  "description": "Cliente SQL para MySQL e MariaDB, com versões para Windows e Linux",
+  "author": {
+    "name": "elethryck",
+    "email": "55218316+elethryck@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/elethryck/oh-my-SQL",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elethryck/oh-my-SQL.git"
+  },
+  "bugs": {
+    "url": "https://github.com/elethryck/oh-my-SQL/issues"
+  },
+  "keywords": [
+    "mysql",
+    "mariadb",
+    "sql",
+    "client",
+    "electron",
+    "database",
+    "pt-br"
+  ],
+  "main": "./out/main/index.js",
+  "desktopName": "oh-my-sql.desktop",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "start": "electron-vite preview",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "codemirror": "^6.0.2",
+    "mysql2": "^3.26.1"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.0",
+    "@codemirror/commands": "^6.9.0",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/search": "^6.5.11",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.39.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-virtual": "^3.14.32",
+    "@types/adm-zip": "^0.5.8",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^0.560.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,99 @@
+import { ipcMain } from 'electron'
+import * as perfis from './perfis'
+import * as sessoes from './db/sessoes'
+import * as metadados from './db/metadados'
+import * as consulta from './db/consulta'
+import { exportarCsv } from './exportar/csv'
+import * as temas from './temas/repositorio'
+import type { PedidoConsulta, PedidoCsv, Perfil, Resposta, SessaoInfo } from '../shared/tipos'
+
+/** Executa o handler e transforma exceções em resposta de erro legível pela UI. */
+async function responder<T>(acao: () => Promise<T> | T): Promise<Resposta<T>> {
+  try {
+    return { ok: true, dados: await acao() }
+  } catch (erro) {
+    return { ok: false, erro: erro instanceof Error ? erro.message : String(erro) }
+  }
+}
+
+function exigirSenha(perfil: Perfil): Perfil {
+  // Perfis recém-editados chegam com senha; perfis salvos são relidos do cofre.
+  return perfil.senha === undefined ? perfis.obterComSenha(perfil.id) ?? perfil : perfil
+}
+
+export function registrarIpc(): void {
+  ipcMain.handle('perfis:listar', () => responder(() => perfis.listarPublicos()))
+
+  ipcMain.handle('perfis:salvar', (_evento, perfil: Perfil) =>
+    responder(() => perfis.salvar(perfil))
+  )
+
+  ipcMain.handle('perfis:remover', (_evento, id: string) =>
+    responder(async () => {
+      await sessoes.fechar(id)
+      perfis.remover(id)
+    })
+  )
+
+  ipcMain.handle('conexoes:testar', (_evento, perfil: Perfil) =>
+    responder(async () => {
+      const alvo = exigirSenha(perfil)
+      const info = await sessoes.abrir({ ...alvo, id: `teste:${alvo.id}` })
+      await sessoes.fechar(`teste:${alvo.id}`)
+      return info
+    })
+  )
+
+  ipcMain.handle('conexoes:abrir', (_evento, perfil: Perfil) =>
+    responder<SessaoInfo>(() => sessoes.abrir(exigirSenha(perfil)))
+  )
+
+  ipcMain.handle('conexoes:fechar', (_evento, perfilId: string) =>
+    responder(() => sessoes.fechar(perfilId))
+  )
+
+  ipcMain.handle('conexoes:ativas', () => responder(() => sessoes.ativas()))
+
+  ipcMain.handle('schema:bancos', (_evento, perfilId: string) =>
+    responder(() => metadados.listarBancos(perfilId))
+  )
+
+  ipcMain.handle('schema:objetos', (_evento, perfilId: string, banco: string) =>
+    responder(() => metadados.listarObjetos(perfilId, banco))
+  )
+
+  ipcMain.handle('schema:colunas', (_evento, perfilId: string, banco: string, tabela: string) =>
+    responder(() => metadados.listarColunas(perfilId, banco, tabela))
+  )
+
+  ipcMain.handle('schema:completacao', (_evento, perfilId: string, banco: string) =>
+    responder(() => metadados.listarEsquemaCompleto(perfilId, banco))
+  )
+
+  ipcMain.handle('consulta:executar', (_evento, pedido: PedidoConsulta) =>
+    responder(() => consulta.executar(pedido.perfilId, pedido.sql, { limite: pedido.limite }))
+  )
+
+  ipcMain.handle('consulta:cancelar', (_evento, perfilId: string) =>
+    responder(async () => {
+      const perfil = perfis.obterComSenha(perfilId)
+      if (perfil) await sessoes.cancelar(perfil)
+    })
+  )
+
+  ipcMain.handle('exportar:csv', (_evento, pedido: PedidoCsv) =>
+    responder(() => exportarCsv(pedido))
+  )
+
+  ipcMain.handle('temas:listar', () => responder(() => temas.listarDisponiveis()))
+
+  ipcMain.handle('temas:carregar', (_evento, caminho: string, nome?: string) =>
+    responder(() => temas.importarDeArquivo(caminho, nome))
+  )
+
+  ipcMain.handle('temas:importarArquivo', () => responder(() => temas.importarComDialogo()))
+
+  ipcMain.handle('temas:remover', (_evento, id: string) =>
+    responder(() => temas.removerImportado(id))
+  )
+}

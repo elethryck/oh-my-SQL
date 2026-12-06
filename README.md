@@ -1,0 +1,148 @@
+# oh-my-SQL
+
+Cliente SQL desktop para MySQL e MariaDB, com versões para **Windows** e **Linux**.
+
+Interface em PT-BR, tema padrão baseado no **One Monokai** e suporte a temas do
+VS Code/VSCodium.
+
+## Estado atual
+
+Validado contra um MariaDB 11.8.8 real:
+
+- Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
+  sistema (`safeStorage`: DPAPI no Windows, libsecret no Linux).
+- Navegador de objetos: bases, tabelas, views, procedimentos, funções, triggers
+  e eventos, com filtro e contagem aproximada de linhas.
+- Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
+  sintaxe e execução por `Ctrl+Enter` (executa a seleção, se houver).
+- Autocomplete de schema: tabelas e colunas da base em uso, com seletor de base
+  por aba. O esquema é lido do `information_schema` ao abrir a conexão.
+- Execução de várias instruções de uma vez, com exibição do último conjunto de
+  linhas.
+- Grade de resultados virtualizada, cabeçalho fixo, tipo de cada coluna,
+  distinção entre `NULL` e string vazia, e redimensionamento vertical entre
+  editor e grid.
+- Exportação do resultado para CSV (UTF-8 com BOM, separador `;` — abre direto
+  no Excel em português).
+- Cancelamento de consulta em andamento via `KILL QUERY`.
+
+## Temas
+
+Nativos:
+
+| Tema | Origem |
+|---|---|
+| One Monokai (padrão) | One Dark + cores do Monokai |
+| Dracula | Zeno Rocha |
+| Monokai | Wimer Hazenberg |
+| Darcula | JetBrains |
+| One Light | Atom One Light |
+
+Além dos nativos, o seletor de temas (canto superior da barra lateral):
+
+- **Detecta os temas instalados no VSCodium/VS Code** e importa com um clique,
+  lendo `contributes.themes` das extensões e resolvendo os rótulos traduzidos
+  (`package.nls*.json`). Funciona com as 12+ extensões de tema que o VSCodium
+  já traz.
+- **Importa arquivos** `.json` (color theme) e `.vsix` (extensão completa), com
+  suporte a JSONC, `include` (herança entre temas) e cores com transparência
+  (`#rrggbbaa`), que são achatadas sobre o fundo.
+- Traduz o tema do VS Code para a paleta da aplicação **e** para a sintaxe do
+  editor: `colors` do workbench (barra lateral, bordas, botões, seleção) e
+  `tokenColors` (palavras-chave, strings, números, comentários, funções).
+- Os temas importados ficam em `temas.json` na pasta de dados do usuário.
+
+## Requisitos
+
+- Node.js 20 ou superior (desenvolvido com Node 26)
+- npm 10 ou superior
+
+## Como rodar
+
+```bash
+npm install
+npm run dev
+```
+
+O `npm install` baixa o binário do Electron. Se o ambiente bloquear scripts de
+instalação, rode `node node_modules/electron/install.js` uma vez.
+
+## Gerar instaladores
+
+```bash
+npm run dist:linux   # AppImage + .deb  → dist/
+npm run dist:win     # instalador NSIS  → dist/
+```
+
+Em distribuições com glibc recente (Fedora 41+), a geração do `.deb` pelo
+electron-builder precisa de `libxcrypt-compat`, porque o `fpm` embutido depende
+de `libcrypt.so.1`. O AppImage não tem essa dependência. No CI (Ubuntu) os dois
+alvos são gerados sem ajuste.
+
+O instalador do Windows é gerado em máquina Windows ou via CI. O workflow em
+`.github/workflows/build.yml` compila os dois alvos em runners nativos e publica
+os artefatos.
+
+## Estrutura
+
+```
+src/
+  main/            processo principal (Node)
+    index.ts       janela, menu, ciclo de vida
+    ipc.ts         handlers IPC com resposta padronizada
+    perfis.ts      perfis salvos + cifra de senha
+    db/
+      sessoes.ts   conexões mysql2, cancelamento por KILL QUERY
+      metadados.ts information_schema (objetos, colunas, autocomplete)
+      consulta.ts  execução, serialização e limite de linhas
+    exportar/csv.ts
+    temas/
+      repositorio.ts  temas importados, varredura do VSCodium, .vsix
+      conversor.ts    tema do VS Code → paleta do app + sintaxe
+      cores.ts        mistura, alfa, contraste
+      jsonc.ts        leitura de JSON com comentários
+  preload/         ponte segura (contextBridge) → window.ohMySql
+  shared/          tipos compartilhados (inclui as paletas dos temas)
+  renderer/        React 19 + Tailwind 4
+    src/temas.ts       aplica a paleta como variáveis CSS
+    src/editor-tema.ts tema do CodeMirror derivado da paleta
+    src/componentes/   barra lateral, seletor de tema, editor, grade…
+```
+
+## Segurança
+
+- `contextIsolation: true`, `nodeIntegration: false`.
+- O renderer nunca recebe a senha: só um booleano `temSenha`.
+- Links externos são abertos no navegador do sistema, nunca dentro do app.
+
+Pendências de endurecimento: CSP explícita na janela e assinatura de código dos
+instaladores (Windows Authenticode / repositório APT assinado).
+
+## Limitações conhecidas
+
+- Resultados limitados a 5.000 linhas por consulta (o restante é sinalizado).
+- Sem edição inline na grade, sem importação de CSV/SQL, sem designer de tabelas.
+- Sem túnel SSH nem configuração fina de TLS (há um interruptor SSL/TLS).
+- Temas com sintaxe em `.tmTheme` (plist) não são lidos: a interface é importada,
+  a sintaxe cai no padrão do tema.
+
+## Identidade
+
+Os temas vivem em `src/shared/temas.ts` (paletas da interface e da sintaxe) e a
+aplicação em `src/renderer/src/temas.ts`. Para trocar a marca, ajuste também:
+
+1. `src/renderer/src/marca.ts` — nome, descrição, versão e cores de conexão.
+2. `package.json` (`name`, `productName`, `desktopName`) e `electron-builder.yml`
+   (`appId`, `productName`, `shortcutName`).
+3. `build/icon.png` (512×512) e `build/icon.ico`.
+
+## Contribuindo
+
+1. Abra uma issue descrevendo o problema ou a ideia.
+2. Crie um branch a partir de `main`.
+3. Rode `npm run typecheck` antes de abrir o pull request.
+4. Descreva a mudança no `CHANGELOG.md`.
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE).
