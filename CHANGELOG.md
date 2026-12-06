@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.0 — 2026-12-06
+
+### Adicionado
+
+- Colunas do grid redimensionáveis: arraste a borda direita do cabeçalho para
+  ajustar; duplo clique volta à largura automática. As larguras são mantidas
+  entre abas e consultas durante a sessão.
+
+### Alterado
+
+- Largura mínima de coluna reduzida para 60 px para permitir colunas estreitas.
+
 ## 0.13.1 — 2026-12-06
 
 ### Corrigido

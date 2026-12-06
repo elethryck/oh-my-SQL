@@ -1,4 +1,4 @@
-import { useMemo, useRef, type JSX } from 'react'
+import { useMemo, useRef, useState, type JSX, type MouseEvent as EventoMouse } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { ResultadoConsulta } from '@shared/tipos'
 import { formatarTempo } from '../lib/api'
@@ -9,12 +9,32 @@ interface Props {
 }
 
 const ALTURA_LINHA = 26
-const LARGURA_MINIMA = 96
+const LARGURA_MINIMA = 60
 const LARGURA_MAXIMA = 420
+
+/** Larguras ajustadas pelo usuário, mantidas entre abas e consultas da sessão. */
+const largurasPorColuna = new Map<string, number>()
 
 export default function GradeResultado({ resultado }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
+  const [ajustes, setAjustes] = useState<Record<string, number>>(() =>
+    Object.fromEntries(largurasPorColuna)
+  )
+
+  function ajustarLargura(nome: string, largura: number): void {
+    largurasPorColuna.set(nome, largura)
+    setAjustes((atual) => ({ ...atual, [nome]: largura }))
+  }
+
+  function restaurarLargura(nome: string): void {
+    largurasPorColuna.delete(nome)
+    setAjustes((atual) => {
+      const proximo = { ...atual }
+      delete proximo[nome]
+      return proximo
+    })
+  }
 
   const larguras = useMemo(() => {
     const amostra = resultado.linhas.slice(0, 200)
@@ -39,6 +59,41 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
     })
   }, [resultado])
 
+  // A largura automática é a base; o usuário pode sobrepor coluna a coluna.
+  const largurasFinais = resultado.colunas.map(
+    (coluna, indice) => ajustes[coluna.nome] ?? larguras[indice]
+  )
+
+  function iniciarRedimensionamento(
+    evento: EventoMouse<HTMLElement>,
+    nome: string,
+    larguraAtual: number
+  ): void {
+    evento.preventDefault()
+    evento.stopPropagation()
+
+    const inicioX = evento.clientX
+    const inicioLargura = larguraAtual
+
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+
+    function mover(movimento: MouseEvent): void {
+      const largura = Math.max(LARGURA_MINIMA, inicioLargura + movimento.clientX - inicioX)
+      ajustarLargura(nome, largura)
+    }
+
+    function soltar(): void {
+      document.removeEventListener('mousemove', mover)
+      document.removeEventListener('mouseup', soltar)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+
+    document.addEventListener('mousemove', mover)
+    document.addEventListener('mouseup', soltar)
+  }
+
   const virtual = useVirtualizer({
     count: resultado.linhas.length,
     getScrollElement: () => rolagem.current,
@@ -46,10 +101,10 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
     overscan: 12
   })
 
-  const larguraTotal = larguras.reduce((soma, largura) => soma + largura, 0)
+  const larguraTotal = largurasFinais.reduce((soma, largura) => soma + largura, 0)
   const grade = {
     display: 'grid',
-    gridTemplateColumns: larguras.map((largura) => `${largura}px`).join(' '),
+    gridTemplateColumns: largurasFinais.map((largura) => `${largura}px`).join(' '),
     width: larguraTotal
   } as const
 
@@ -82,16 +137,25 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
             style={grade}
             className="sticky top-0 z-10 border-b border-borda bg-painel2 text-[11px] font-semibold uppercase tracking-wide text-suave"
           >
-            {resultado.colunas.map((coluna) => (
+            {resultado.colunas.map((coluna, indice) => (
               <div
                 key={coluna.nome}
-                className="flex min-w-0 items-center gap-1.5 overflow-hidden border-r border-borda/70 px-2 py-1.5"
+                className="relative flex min-w-0 items-center gap-1.5 overflow-hidden border-r border-borda/70 px-2 py-1.5"
                 title={`${coluna.nome} · ${coluna.tipo}`}
               >
                 <span className="whitespace-nowrap">{coluna.nome}</span>
                 <span className="ml-auto shrink-0 rounded bg-fundo px-1 py-px font-mono text-[9px] font-normal normal-case tracking-normal text-suave/80">
                   {coluna.tipo}
                 </span>
+
+                <span
+                  onMouseDown={(evento) =>
+                    iniciarRedimensionamento(evento, coluna.nome, largurasFinais[indice])
+                  }
+                  onDoubleClick={() => restaurarLargura(coluna.nome)}
+                  className="absolute right-0 top-0 z-10 h-full w-1.5 cursor-col-resize bg-transparent transition hover:bg-marca/60"
+                  title={t('grade.resizeColumn')}
+                />
               </div>
             ))}
           </div>

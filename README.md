@@ -24,8 +24,9 @@ Validado contra um MariaDB 11.8.8 real:
 - Execução de várias instruções de uma vez, com exibição do último conjunto de
   linhas.
 - Grade de resultados virtualizada, cabeçalho fixo, tipo de cada coluna,
-  distinção entre `NULL` e string vazia, e redimensionamento vertical entre
-  editor e grid.
+  distinção entre `NULL` e string vazia, redimensionamento vertical entre
+  editor e grid e **colunas redimensionáveis** (arraste a borda do cabeçalho;
+  duplo clique volta à largura automática).
 - Cancelamento de consulta em andamento via `KILL QUERY`.
 
 ## Navegação

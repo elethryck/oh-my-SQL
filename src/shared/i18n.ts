@@ -155,6 +155,7 @@ const en = {
   'query.truncated': 'Result limited to {n} rows.',
   'tab.closeConnection': 'Close connection',
 
+  'grade.resizeColumn': 'Drag to resize, double-click to reset',
   'grade.noRows': 'Statement executed without returning rows.',
   'grade.rowOne': '1 row',
   'grade.rowMany': '{n} rows',
@@ -336,6 +337,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'query.truncated': 'Resultado limitado a {n} linhas.',
   'tab.closeConnection': 'Fechar conexão',
 
+  'grade.resizeColumn': 'Arraste para redimensionar; duplo clique para restaurar',
   'grade.noRows': 'Instrução executada sem retorno de linhas.',
   'grade.rowOne': '1 linha',
   'grade.rowMany': '{n} linhas',
