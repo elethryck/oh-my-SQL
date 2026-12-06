@@ -60,7 +60,7 @@ function criarJanela(): void {
     minWidth: 1000,
     minHeight: 620,
     show: false,
-    title: `${app.getVersion()} — oh-my-SQL`,
+    title: `oh-my-SQL v${app.getVersion()}`,
     icon: join(app.getAppPath(), 'build', 'icon.png'),
     backgroundColor: '#0b0e14',
     autoHideMenuBar: process.platform !== 'darwin',

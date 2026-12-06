@@ -70,7 +70,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - cancelar — aparece apenas com consulta em andamento;
 - à direita, seletor de temas e configurações.
 
-O caption da janela mostra a versão antes do nome (`0.16.2 — oh-my-SQL`). Abaixo
+O caption da janela mostra o nome e a versão (`oh-my-SQL v0.16.3`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta.
 

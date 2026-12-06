@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.3 — 2026-12-06
+
+### Alterado
+
+- Caption da janela no formato `oh-my-SQL v0.16.3`.
+
 ## 0.16.2 — 2026-12-06
 
 ### Alterado
