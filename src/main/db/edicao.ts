@@ -38,11 +38,30 @@ export async function estrutura(
     throw erro('edition.errNoTable', { name: `${banco}.${tabela}` })
   }
 
+  const { conexao } = obter(perfilId)
+  const [unicos] = await conexao.query({
+    sql: `SELECT INDEX_NAME AS indice, COLUMN_NAME AS coluna
+            FROM information_schema.STATISTICS
+           WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND NON_UNIQUE = 0
+           ORDER BY INDEX_NAME, SEQ_IN_INDEX`,
+    values: [banco, tabela]
+  })
+
+  const indices = new Map<string, string[]>()
+
+  for (const linha of unicos as Array<{ indice: string; coluna: string }>) {
+    const nome = String(linha.indice)
+    const lista = indices.get(nome) ?? []
+    lista.push(String(linha.coluna))
+    indices.set(nome, lista)
+  }
+
   return {
     banco,
     tabela,
     colunas,
-    chavePrimaria: colunas.filter((coluna) => coluna.chave === 'PRI').map((coluna) => coluna.nome)
+    chavePrimaria: colunas.filter((coluna) => coluna.chave === 'PRI').map((coluna) => coluna.nome),
+    indicesUnicos: [...indices.values()]
   }
 }
 

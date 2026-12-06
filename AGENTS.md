@@ -95,7 +95,9 @@ src/renderer/    React + Tailwind
   gravar.
 - **Duplicar linha**: a cópia entra na grade logo abaixo da linha de origem
   (`LinhaNova.apos`), com os valores copiados e auto-incremento vazio
-  (`(Auto)`); só é gravada ao salvar.
+  (`(Auto)`); colunas de índices únicos (inclusive compostos, via
+  `information_schema.STATISTICS`) ganham destaque âmbar; só é gravada ao
+  salvar.
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.

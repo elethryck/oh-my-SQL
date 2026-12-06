@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.23.1 — 2026-12-06
+
+### Adicionado
+
+- Colunas que participam de **índices únicos** (inclusive compostos) nas linhas
+  duplicadas ficam destacadas em âmbar, com tooltip explicando que o valor
+  precisa ser alterado antes de salvar. Evita conflito de chave única ao
+  duplicar registros para teste.
+- A estrutura da tabela agora lê `information_schema.STATISTICS` (NON_UNIQUE = 0)
+  e devolve `indicesUnicos`.
+
 ## 0.23.0 — 2026-12-06
 
 ### Alterado

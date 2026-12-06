@@ -459,6 +459,11 @@ export default function GradeResultado({
     setEstrutura(null)
   }
 
+  function colunaUnica(coluna: number): boolean {
+    const nome = nomeReal(resultado.colunas[coluna])
+    return estrutura?.indicesUnicos.some((indice) => indice.includes(nome)) ?? false
+  }
+
   function ehAutoIncremento(coluna: number): boolean {
     const definicao = estrutura?.colunas.find(
       (item) => item.nome === nomeReal(resultado.colunas[coluna])
@@ -1048,6 +1053,9 @@ export default function GradeResultado({
                     const ativa = celula?.posicao === item.index && celula?.coluna === indice
                     const editandoEsta = editando && ativa
                     const editavel = podeEditar && indicesAlvo.includes(indice) && !excluida
+                    const unica = Boolean(
+                      nova && definido && !ehAutoIncremento(indice) && colunaUnica(indice)
+                    )
 
                     return (
                       <div
@@ -1067,14 +1075,18 @@ export default function GradeResultado({
                         } ${typeof valor === 'number' ? 'text-right' : ''} ${
                           ativa && !editandoEsta ? 'ring-1 ring-inset ring-marca/70' : ''
                         } ${alterada ? 'bg-marca/10' : ''} ${
+                          unica ? 'bg-alerta/10 shadow-[inset_3px_0_0_0_var(--alerta)]' : ''
+                        } ${
                           podeEditar && !indicesAlvo.includes(indice) ? 'text-suave/60' : ''
                         } ${nova && definido && valor === null ? 'text-suave' : ''}`}
                         title={
-                          valor === null
-                            ? 'NULL'
-                            : podeEditar && !indicesAlvo.includes(indice)
-                              ? t('edition.notEditable')
-                              : String(valor)
+                          unica
+                            ? t('edition.uniqueValue')
+                            : valor === null
+                              ? 'NULL'
+                              : podeEditar && !indicesAlvo.includes(indice)
+                                ? t('edition.notEditable')
+                                : String(valor)
                         }
                       >
                         {editandoEsta ? (

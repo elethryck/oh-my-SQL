@@ -126,6 +126,8 @@ export interface EstruturaEdicao {
   tabela: string
   colunas: ColunaTabela[]
   chavePrimaria: string[]
+  /** Colunas de cada índice único (PK e compostos inclusive). */
+  indicesUnicos: string[][]
 }
 
 export type FormatoExportacao = 'csv' | 'txt' | 'xml' | 'xlsx'
