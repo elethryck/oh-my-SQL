@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.2 — 2026-12-06
+
+### Alterado
+
+- Removidos o logo e o nome do aplicativo da barra superior; a identificação
+  fica no caption da janela, agora com a versão na frente (`0.16.2 — oh-my-SQL`).
+
 ## 0.16.1 — 2026-12-06
 
 ### Alterado

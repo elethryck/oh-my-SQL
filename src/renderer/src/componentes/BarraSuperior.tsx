@@ -2,7 +2,6 @@ import type { JSX } from 'react'
 import { List, Loader2, Play, Server, Settings, Square } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { useI18n } from '../i18n'
-import icone from '../assets/icone.png'
 import SeletorTema from './SeletorTema'
 
 interface Props {
@@ -47,11 +46,6 @@ export default function BarraSuperior({
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-3">
-      <img src={icone} alt="" className="size-6 shrink-0 rounded-[6px]" />
-      <span className="truncate text-sm font-semibold">{t('app.name')}</span>
-
-      <div className="mx-1.5 h-5 w-px bg-borda" />
-
       <button onClick={aoConexoes} className={botao} title={t('app.connections')}>
         <Server size={14} />
       </button>

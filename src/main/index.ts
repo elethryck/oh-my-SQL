@@ -60,7 +60,7 @@ function criarJanela(): void {
     minWidth: 1000,
     minHeight: 620,
     show: false,
-    title: 'oh-my-SQL',
+    title: `${app.getVersion()} — oh-my-SQL`,
     icon: join(app.getAppPath(), 'build', 'icon.png'),
     backgroundColor: '#0b0e14',
     autoHideMenuBar: process.platform !== 'darwin',
@@ -79,6 +79,9 @@ function criarJanela(): void {
     encerrarSplash()
     janela.show()
   }
+
+  // A página tem seu próprio <title>; aqui o caption é fixo com a versão.
+  janela.on('page-title-updated', (evento) => evento.preventDefault())
 
   janela.once('ready-to-show', mostrar)
 
