@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0 — 2026-12-06
+
+### Adicionado
+
+- Item **Edit** no menu de contexto de views, procedimentos, funções, triggers e
+  eventos: abre uma aba com o código atual do objeto, pronto para ajustar e
+  executar. Para rotinas usa `DROP ... IF EXISTS` + `CREATE`; para views usa
+  `CREATE OR REPLACE`.
+- Endpoint `schema:definicao` no processo principal, lendo o DDL via `SHOW CREATE`
+  e extraindo a coluna correta (ignora `sql_mode` e demais metadados).
+
+### Corrigido
+
+- Mensagens geradas no processo principal (limite de linhas, múltiplas
+  instruções, erros de definição e diálogo de CSV) agora seguem o idioma da
+  interface.
+
 ## 0.6.0 — 2026-12-06
 
 ### Adicionado

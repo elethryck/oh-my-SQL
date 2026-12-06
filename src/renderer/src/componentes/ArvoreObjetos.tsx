@@ -10,6 +10,7 @@ import {
   Eye,
   FileCode,
   Loader2,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -29,6 +30,7 @@ interface Props {
   aoSelecionarBanco: (banco: string) => void
   aoAbrirTabela: (banco: string, tabela: string) => void
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
+  aoEditarObjeto: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
   aoCriar: (banco: string, tipo: TipoObjeto) => void
   aoNovaConsultaEm: (banco: string) => void
@@ -72,6 +74,7 @@ export default function ArvoreObjetos({
   aoSelecionarBanco,
   aoAbrirTabela,
   aoAbrirDefinicao,
+  aoEditarObjeto,
   aoRecarregarBancos,
   aoCriar,
   aoNovaConsultaEm
@@ -194,6 +197,7 @@ export default function ArvoreObjetos({
     }
 
     const abreDados = alvo.objeto.tipo === 'tabela' || alvo.objeto.tipo === 'view'
+    const editavel = alvo.objeto.tipo !== 'tabela'
 
     return [
       ...(abreDados
@@ -210,6 +214,15 @@ export default function ArvoreObjetos({
         icone: FileCode,
         aoClicar: () => aoAbrirDefinicao(alvo.banco, alvo.objeto)
       },
+      ...(editavel
+        ? [
+            {
+              rotulo: t('ctx.edit'),
+              icone: Pencil,
+              aoClicar: () => aoEditarObjeto(alvo.banco, alvo.objeto)
+            }
+          ]
+        : []),
       {
         rotulo: t('ctx.copyName'),
         icone: Copy,

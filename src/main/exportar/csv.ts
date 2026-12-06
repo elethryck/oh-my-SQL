@@ -2,6 +2,8 @@ import { app, dialog } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PedidoCsv, ValorCelula } from '../../shared/tipos'
+import { traduzir } from '../../shared/i18n'
+import { idiomaAtual } from '../config'
 
 function celula(valor: ValorCelula): string {
   if (valor === null) return ''
@@ -13,9 +15,9 @@ export async function exportarCsv(pedido: PedidoCsv): Promise<string | null> {
   const nome = pedido.nomeSugerido.replace(/[\\/:*?"<>|]/g, '_') || 'resultado'
 
   const { canceled, filePath } = await dialog.showSaveDialog({
-    title: 'Exportar resultado como CSV',
+    title: traduzir(idiomaAtual(), 'csv.dialogTitle'),
     defaultPath: join(app.getPath('documents'), `${nome}.csv`),
-    filters: [{ name: 'CSV', extensions: ['csv'] }]
+    filters: [{ name: traduzir(idiomaAtual(), 'csv.filter'), extensions: ['csv'] }]
   })
 
   if (canceled || !filePath) return null

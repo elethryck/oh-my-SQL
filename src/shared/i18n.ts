@@ -117,6 +117,7 @@ const en = {
   'ctx.createEvent': 'Create event',
   'ctx.viewData': 'View data',
   'ctx.viewDefinition': 'View definition',
+  'ctx.edit': 'Edit',
   'ctx.copyName': 'Copy name',
 
   'query.new': 'New query',
@@ -133,6 +134,8 @@ const en = {
   'query.closeTab': 'Close tab (Ctrl+W)',
   'query.newTab': 'New query (Ctrl+T)',
   'query.name': 'Query {n}',
+  'query.commandsNoRows': '{n} statements executed, no rows returned.',
+  'query.truncated': 'Result limited to {n} rows.',
   'tab.closeConnection': 'Close connection',
 
   'grade.noRows': 'Statement executed without returning rows.',
@@ -154,7 +157,9 @@ const en = {
   'csv.dialogTitle': 'Export result as CSV',
   'csv.filter': 'CSV',
 
-  'error.sessionClosed': 'Connection is not open. Connect again.'
+  'error.sessionClosed': 'Connection is not open. Connect again.',
+  'error.noDefinition': 'No definition returned for {name}.',
+  'error.definitionNotFound': 'Definition not found for {name}.'
 } as const
 
 export type ChaveI18n = keyof typeof en
@@ -268,6 +273,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'ctx.createEvent': 'Criar evento',
   'ctx.viewData': 'Ver dados',
   'ctx.viewDefinition': 'Ver definição',
+  'ctx.edit': 'Editar',
   'ctx.copyName': 'Copiar nome',
 
   'query.new': 'Nova consulta',
@@ -284,6 +290,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'query.closeTab': 'Fechar aba (Ctrl+W)',
   'query.newTab': 'Nova consulta (Ctrl+T)',
   'query.name': 'Consulta {n}',
+  'query.commandsNoRows': '{n} instruções executadas, sem linhas de retorno.',
+  'query.truncated': 'Resultado limitado a {n} linhas.',
   'tab.closeConnection': 'Fechar conexão',
 
   'grade.noRows': 'Instrução executada sem retorno de linhas.',
@@ -305,7 +313,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'csv.dialogTitle': 'Exportar resultado como CSV',
   'csv.filter': 'CSV',
 
-  'error.sessionClosed': 'Conexão não está aberta. Conecte-se novamente.'
+  'error.sessionClosed': 'Conexão não está aberta. Conecte-se novamente.',
+  'error.noDefinition': 'Nenhuma definição retornada para {name}.',
+  'error.definitionNotFound': 'Definição não encontrada para {name}.'
 }
 
 export const DICIONARIOS: Record<Idioma, Record<ChaveI18n, string>> = {

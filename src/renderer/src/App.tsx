@@ -377,6 +377,61 @@ export default function App(): JSX.Element {
     [t]
   )
 
+  const abrirEdicao = useCallback(
+    async (banco: string, objeto: ObjetoBanco) => {
+      const alvo = conexaoAtivaRef.current
+      if (!alvo) return
+
+      try {
+        const definicao = await desembrulhar(
+          window.ohMySql.schema.definicao(alvo, banco, objeto.tipo, objeto.nome)
+        )
+
+        const verbo: Record<TipoObjeto, string> = {
+          tabela: 'TABLE',
+          view: 'VIEW',
+          procedimento: 'PROCEDURE',
+          funcao: 'FUNCTION',
+          trigger: 'TRIGGER',
+          evento: 'EVENT'
+        }
+
+        const texto = definicao.trim().replace(/;+$/, '')
+        const cabecalho = `-- ${t('ctx.edit')}: ${banco}.${objeto.nome}\n`
+
+        const script =
+          objeto.tipo === 'view'
+            ? `${cabecalho}${texto.replace(/^CREATE\s+(?!OR\s+REPLACE)/i, 'CREATE OR REPLACE ')};`
+            : `${cabecalho}DROP ${verbo[objeto.tipo]} IF EXISTS \`${banco}\`.\`${objeto.nome}\`;\n\n${texto};`
+
+        const aba: AbaConsulta = {
+          id: novoId(),
+          tipo: 'consulta',
+          titulo: `${t('ctx.edit')} · ${banco}.${objeto.nome}`,
+          sql: script,
+          banco,
+          executando: false
+        }
+
+        setConexoes((lista) =>
+          lista.map((conexao) =>
+            conexao.perfil.id === alvo
+              ? {
+                  ...conexao,
+                  bancoSelecionado: banco,
+                  abas: [...conexao.abas, aba],
+                  abaAtiva: aba.id
+                }
+              : conexao
+          )
+        )
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [avisar, t]
+  )
+
   const novaConsultaEm = useCallback(
     (banco: string) => {
       const alvo = conexaoAtivaRef.current
@@ -612,6 +667,7 @@ export default function App(): JSX.Element {
           aoAbrirTabela={abrirTabela}
           aoSelecionarBanco={selecionarBanco}
           aoAbrirDefinicao={abrirDefinicao}
+          aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoRecarregarBancos={() => void recarregarBancos()}
           aoAbrirConexoes={() => setTelaConexoes(true)}
           aoCriar={criarObjeto}

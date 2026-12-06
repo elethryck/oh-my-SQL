@@ -1,5 +1,52 @@
 import { obter } from './sessoes'
 import type { ColunaTabela, EsquemaCompletacao, ObjetoBanco, TipoObjeto } from '../../shared/tipos'
+import { traduzir } from '../../shared/i18n'
+import { idiomaAtual } from '../config'
+
+const VERBO_CRIACAO: Record<TipoObjeto, string> = {
+  tabela: 'TABLE',
+  view: 'VIEW',
+  procedimento: 'PROCEDURE',
+  funcao: 'FUNCTION',
+  trigger: 'TRIGGER',
+  evento: 'EVENT'
+}
+
+/** Texto de criação de um objeto, como o servidor o armazena. */
+export async function obterDefinicao(
+  perfilId: string,
+  banco: string,
+  tipo: TipoObjeto,
+  nome: string
+): Promise<string> {
+  const { conexao } = obter(perfilId)
+  const identificador = `\`${banco.replace(/`/g, '``')}\`.\`${nome.replace(/`/g, '``')}\``
+
+  const [linhas] = await conexao.query({
+    sql: `SHOW CREATE ${VERBO_CRIACAO[tipo]} ${identificador}`,
+    rowsAsArray: true
+  })
+
+  const registro = (linhas as unknown[][])[0]
+  if (!registro) {
+    throw new Error(
+      traduzir(idiomaAtual(), 'error.noDefinition', { name: `${banco}.${nome}` })
+    )
+  }
+
+  // A coluna de DDL é a única que começa com CREATE; as demais são metadados
+  // (sql_mode, charset, collation) e podem conter a palavra por acidente.
+  const valores = registro.slice(1).map((valor) => String(valor ?? ''))
+  const definicao = valores.find((valor) => /^CREATE\b/i.test(valor.trim()))
+
+  if (!definicao) {
+    throw new Error(
+      traduzir(idiomaAtual(), 'error.definitionNotFound', { name: `${banco}.${nome}` })
+    )
+  }
+
+  return definicao
+}
 
 const ESQUEMAS_SISTEMA = new Set([
   'information_schema',

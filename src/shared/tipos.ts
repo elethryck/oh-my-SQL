@@ -99,6 +99,12 @@ export interface ApiOhMySql {
     objetos: (perfilId: string, banco: string) => Promise<Resposta<ObjetoBanco[]>>
     colunas: (perfilId: string, banco: string, tabela: string) => Promise<Resposta<ColunaTabela[]>>
     completacao: (perfilId: string, banco: string) => Promise<Resposta<EsquemaCompletacao>>
+    definicao: (
+      perfilId: string,
+      banco: string,
+      tipo: TipoObjeto,
+      nome: string
+    ) => Promise<Resposta<string>>
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>

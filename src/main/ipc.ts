@@ -8,7 +8,14 @@ import * as temas from './temas/repositorio'
 import { definirIdioma, idiomaAtual } from './config'
 import { montarMenu } from './menu'
 import type { Idioma } from '../shared/i18n'
-import type { PedidoConsulta, PedidoCsv, Perfil, Resposta, SessaoInfo } from '../shared/tipos'
+import type {
+  PedidoConsulta,
+  PedidoCsv,
+  Perfil,
+  Resposta,
+  SessaoInfo,
+  TipoObjeto
+} from '../shared/tipos'
 
 /** Executa o handler e transforma exceções em resposta de erro legível pela UI. */
 async function responder<T>(acao: () => Promise<T> | T): Promise<Resposta<T>> {
@@ -71,6 +78,12 @@ export function registrarIpc(): void {
 
   ipcMain.handle('schema:completacao', (_evento, perfilId: string, banco: string) =>
     responder(() => metadados.listarEsquemaCompleto(perfilId, banco))
+  )
+
+  ipcMain.handle(
+    'schema:definicao',
+    (_evento, perfilId: string, banco: string, tipo: TipoObjeto, nome: string) =>
+      responder(() => metadados.obterDefinicao(perfilId, banco, tipo, nome))
   )
 
   ipcMain.handle('consulta:executar', (_evento, pedido: PedidoConsulta) =>

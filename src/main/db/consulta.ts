@@ -1,4 +1,6 @@
 import { obter } from './sessoes'
+import { traduzir } from '../../shared/i18n'
+import { idiomaAtual } from '../config'
 import type { ColunaResultado, ResultadoConsulta, ValorCelula } from '../../shared/tipos'
 
 /** Códigos de tipo do protocolo MySQL (mysql_com.h). */
@@ -151,7 +153,10 @@ export async function executar(
       colunas: [],
       linhas: [],
       linhasAfetadas,
-      aviso: partes.length > 1 ? `${partes.length} instruções executadas, sem linhas de retorno.` : undefined,
+      aviso:
+        partes.length > 1
+          ? traduzir(idiomaAtual(), 'query.commandsNoRows', { n: partes.length })
+          : undefined,
       tempoMs,
       comandos: partes.length,
       truncado: false
@@ -171,7 +176,9 @@ export async function executar(
     colunas: colunasDe(conjunto.campos),
     linhas,
     linhasAfetadas,
-    aviso: truncado ? `Resultado limitado a ${limite.toLocaleString('pt-BR')} linhas.` : undefined,
+    aviso: truncado
+      ? traduzir(idiomaAtual(), 'query.truncated', { n: limite.toLocaleString() })
+      : undefined,
     tempoMs,
     comandos: partes.length,
     truncado

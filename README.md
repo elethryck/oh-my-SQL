@@ -63,11 +63,16 @@ Clique com o botão direito em qualquer nó da árvore:
 | Base de dados | Selecionar banco, nova consulta, atualizar e **criar** tabela, view, procedimento, função, trigger ou evento |
 | Grupo (Tabelas, Views, Procedimentos…) | **Criar** o objeto daquele grupo e atualizar |
 | Tabela / view | Ver dados, ver definição, copiar nome |
-| Procedimento, função, trigger, evento | Ver definição, copiar nome |
+| View | Ver dados, ver definição, **editar**, copiar nome |
+| Procedimento, função, trigger, evento | Ver definição, **editar**, copiar nome |
 
 Os itens de criação abrem uma aba com o DDL de partida já preenchido para a base
 selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION`,
 `CREATE TRIGGER`, `CREATE EVENT`), pronto para ajustar e executar.
+
+**Editar** abre uma aba com o código atual do objeto e o caminho de volta:
+`DROP ... IF EXISTS` seguido do `CREATE` armazenado pelo servidor (para views,
+`CREATE OR REPLACE` sem o `DROP`). Basta ajustar o corpo e executar.
 
 ## Temas
 

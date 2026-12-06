@@ -21,6 +21,7 @@ interface Props {
   aoAbrirTabela: (banco: string, tabela: string) => void
   aoSelecionarBanco: (banco: string) => void
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
+  aoEditarObjeto: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
   aoAbrirConexoes: () => void
   aoCriar: (banco: string, tipo: ObjetoBanco['tipo']) => void
@@ -39,6 +40,7 @@ export default function BarraLateral({
   aoAbrirTabela,
   aoSelecionarBanco,
   aoAbrirDefinicao,
+  aoEditarObjeto,
   aoRecarregarBancos,
   aoAbrirConexoes,
   aoCriar,
@@ -92,6 +94,7 @@ export default function BarraLateral({
           aoSelecionarBanco={aoSelecionarBanco}
           aoAbrirTabela={aoAbrirTabela}
           aoAbrirDefinicao={aoAbrirDefinicao}
+          aoEditarObjeto={aoEditarObjeto}
           aoRecarregarBancos={aoRecarregarBancos}
           aoCriar={aoCriar}
           aoNovaConsultaEm={aoNovaConsultaEm}
