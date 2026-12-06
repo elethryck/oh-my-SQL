@@ -83,7 +83,8 @@ as sub-abas de consulta.
 O botão de engrenagem abre a tela de configurações:
 
 - **Idioma** — inglês (padrão) ou português;
-- **Aparência** — fonte e tamanho da interface e do editor SQL, com prévia;
+- **Aparência** — fonte e tamanho da interface (escala real do app, 13 = 100%)
+  e do editor SQL, com prévia;
 - **Salvar workspace ao fechar** — grava conexões, banco selecionado e abas;
 - **Restaurar workspace ao abrir** — reconecta e recria as abas da última sessão;
 - **Workspace salvo** — descarta o arquivo salvo (a sessão atual continua igual).

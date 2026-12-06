@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
-import { idiomaAtual } from './config'
+import { idiomaAtual, lerConfig } from './config'
 import { montarMenu } from './menu'
 import { fecharTodas } from './db/sessoes'
 
@@ -42,6 +42,14 @@ function criarSplash(): void {
 }
 
 let splashFechado = false
+
+function aplicarZoomInterface(tamanho: number): void {
+  if (!janela) return
+
+  // 13 px é a base de desenho; o restante vira escala da interface.
+  const fator = Math.min(1.8, Math.max(0.7, tamanho / 13))
+  janela.webContents.setZoomFactor(fator)
+}
 
 function exibirJanela(): void {
   if (janelaExibida || !janela) return
@@ -104,6 +112,8 @@ function criarJanela(): void {
     janelaPronta = true
   }
 
+  aplicarZoomInterface(lerConfig().tamanhoInterface)
+
   // A página tem seu próprio <title>; aqui o caption é fixo com a versão.
   janela.on('page-title-updated', (evento) => evento.preventDefault())
 
@@ -144,6 +154,7 @@ app.whenReady().then(() => {
 
   // A splash fica até o renderer terminar de restaurar o workspace.
   ipcMain.on('app:pronto', () => fecharSplash())
+  ipcMain.on('ui:zoom', (_evento, tamanho: number) => aplicarZoomInterface(tamanho))
   setTimeout(fecharSplash, 25_000)
 
   app.on('activate', () => {

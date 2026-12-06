@@ -148,6 +148,8 @@ export interface ApiOhMySql {
   app: {
     /** Avisa o processo principal que a restauração terminou. */
     pronto: () => void
+    /** Escala a interface (o editor compensa para manter o tamanho próprio). */
+    zoom: (tamanhoInterface: number) => void
   }
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void

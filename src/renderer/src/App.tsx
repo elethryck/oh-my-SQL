@@ -110,13 +110,20 @@ export default function App(): JSX.Element {
     localStorage.setItem('oh-my-sql:tema', tema.id)
   }, [tema])
 
-  // Tipografia aplicada como variáveis CSS (interface e editor).
+  /*
+   * O tamanho da interface é aplicado como escala do webContents: quase todo o
+   * texto usa classes rem (text-xs, text-sm), que não herdam do font-size do
+   * body. O editor compensa a escala para manter o tamanho escolhido nele.
+   */
   useEffect(() => {
+    const fator = Math.min(1.8, Math.max(0.7, preferencias.tamanhoInterface / 13))
     const raiz = document.documentElement
+
     raiz.style.setProperty('--fonte-ui', preferencias.fonteInterface)
-    raiz.style.setProperty('--tamanho-ui', `${preferencias.tamanhoInterface}px`)
     raiz.style.setProperty('--fonte-editor', preferencias.fonteEditor)
-    raiz.style.setProperty('--tamanho-editor', `${preferencias.tamanhoEditor}px`)
+    raiz.style.setProperty('--tamanho-editor', `${preferencias.tamanhoEditor / fator}px`)
+
+    window.ohMySql.app.zoom(preferencias.tamanhoInterface)
   }, [preferencias])
 
   // Preferências vivem no config.json do processo principal (gravação síncrona).

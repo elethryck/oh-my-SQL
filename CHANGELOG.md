@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.2 — 2026-12-06
+
+### Corrigido
+
+- O tamanho da interface não fazia efeito: quase todo o texto usa classes rem
+  (`text-xs`, `text-sm`), que não herdam do `font-size` do body. Agora o tamanho
+  é aplicado como escala do webContents (13 = 100%), com o editor compensando a
+  escala para manter exatamente o tamanho escolhido nele.
+
 ## 0.18.1 — 2026-12-06
 
 ### Alterado
