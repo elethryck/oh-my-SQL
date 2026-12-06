@@ -9,10 +9,12 @@ import {
 } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type {
+  ColunaResultado,
   EstruturaEdicao,
   FormatoExportacao,
   LinhaChave,
   PedidoEdicao,
+  PreviaEdicao,
   ResultadoConsulta,
   ResultadoEdicao,
   ValorCelula
@@ -20,13 +22,19 @@ import type {
 import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import BarraEdicao from './BarraEdicao'
+import DialogoPreviaEdicao from './DialogoPreviaEdicao'
+
+interface TabelaConsultaUI {
+  banco: string
+  tabela: string
+}
 
 interface Props {
   resultado: ResultadoConsulta
   perfilId: string
-  bancos: string[]
+  /** Tabelas citadas no SQL que gerou este resultado. */
+  tabelasConsulta: TabelaConsultaUI[]
   bancoPadrao?: string
-  tabelaInicial: { banco: string; tabela: string } | null
   aoExportar: (
     formato: FormatoExportacao,
     colunas: string[],
@@ -37,7 +45,8 @@ interface Props {
 
 interface LinhaNova {
   id: string
-  valores: Record<string, ValorCelula>
+  /** Valores por índice de coluna do resultado. */
+  valores: Record<number, ValorCelula>
 }
 
 interface Celula {
@@ -61,9 +70,8 @@ let sequenciaNova = 0
 export default function GradeResultado({
   resultado,
   perfilId,
-  bancos,
+  tabelasConsulta,
   bancoPadrao,
-  tabelaInicial,
   aoExportar,
   aoAplicarEdicao
 }: Props): JSX.Element {
@@ -74,20 +82,20 @@ export default function GradeResultado({
   const confirmado = useRef(false)
   const salvarRef = useRef<() => void>(() => {})
 
+  const unica = tabelasConsulta.length === 1 ? tabelasConsulta[0] : null
+
   const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
   const [ajustes, setAjustes] = useState<Record<string, number>>(() =>
     Object.fromEntries(largurasPorColuna)
   )
 
-  const [bancoEdicao, setBancoEdicao] = useState(tabelaInicial?.banco ?? bancoPadrao ?? '')
-  const [tabelaEdicao, setTabelaEdicao] = useState(tabelaInicial?.tabela ?? '')
-  const [tabelas, setTabelas] = useState<string[]>([])
+  const [bancoEdicao, setBancoEdicao] = useState(unica?.banco ?? bancoPadrao ?? '')
+  const [tabelaEdicao, setTabelaEdicao] = useState(unica?.tabela ?? '')
   const [estrutura, setEstrutura] = useState<EstruturaEdicao | null>(null)
-  const [carregandoTabelas, setCarregandoTabelas] = useState(false)
   const [carregandoEstrutura, setCarregandoEstrutura] = useState(false)
   const [erroEdicao, setErroEdicao] = useState<string | null>(null)
 
-  const [alteracoes, setAlteracoes] = useState<Record<number, Record<string, ValorCelula>>>({})
+  const [alteracoes, setAlteracoes] = useState<Record<number, Record<number, ValorCelula>>>({})
   const [novas, setNovas] = useState<LinhaNova[]>([])
   const [excluidas, setExcluidas] = useState<Set<number>>(new Set())
   const [celula, setCelula] = useState<Celula | null>(null)
@@ -95,34 +103,89 @@ export default function GradeResultado({
   const [textoEdicao, setTextoEdicao] = useState('')
   const [ehNullEdicao, setEhNullEdicao] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const [previa, setPrevia] = useState<PreviaEdicao | null>(null)
+  const [carregandoPrevia, setCarregandoPrevia] = useState(false)
+  const pedidoPendente = useRef<Omit<PedidoEdicao, 'perfilId'> | null>(null)
 
-  const nomesColunas = useMemo(
-    () => new Set(resultado.colunas.map((coluna) => coluna.nome)),
-    [resultado]
-  )
+  const assinaturaTabelas = tabelasConsulta.map((item) => `${item.banco}.${item.tabela}`).join('|')
 
-  const chaveCompleta = useMemo(
+  const bancosDisponiveis = useMemo(() => {
+    const vistos = new Set<string>()
+    return tabelasConsulta
+      .map((item) => item.banco)
+      .filter((banco) => {
+        if (vistos.has(banco)) return false
+        vistos.add(banco)
+        return true
+      })
+  }, [tabelasConsulta])
+
+  const tabelasDoBanco = useMemo(
     () =>
-      Boolean(
-        estrutura &&
-          estrutura.chavePrimaria.length > 0 &&
-          estrutura.chavePrimaria.every((coluna) => nomesColunas.has(coluna))
-      ),
-    [estrutura, nomesColunas]
+      tabelasConsulta
+        .filter((item) => item.banco === bancoEdicao)
+        .map((item) => item.tabela),
+    [tabelasConsulta, bancoEdicao]
   )
+
+  function nomeReal(coluna: ColunaResultado): string {
+    return coluna.nomeOriginal ?? coluna.nome
+  }
+
+  /** A coluna pertence à tabela escolhida? Expressões e outras tabelas ficam de fora. */
+  function colunaDoAlvo(coluna: ColunaResultado): boolean {
+    if (!estrutura) return false
+
+    if (coluna.tabela) {
+      return coluna.tabela === tabelaEdicao && (!coluna.banco || coluna.banco === bancoEdicao)
+    }
+
+    return estrutura.colunas.some((item) => item.nome === nomeReal(coluna))
+  }
+
+  const indicesAlvo = resultado.colunas.reduce<number[]>((lista, coluna, indice) => {
+    if (colunaDoAlvo(coluna)) lista.push(indice)
+    return lista
+  }, [])
+
+  function indicesDaChave(): number[] | null {
+    if (!estrutura || estrutura.chavePrimaria.length === 0) return null
+
+    const indices: number[] = []
+
+    for (const coluna of estrutura.chavePrimaria) {
+      const candidatos = resultado.colunas
+        .map((item, indice) => ({ item, indice }))
+        .filter(({ item }) => colunaDoAlvo(item) && nomeReal(item) === coluna)
+
+      // Chave ambígua (a mesma coluna aparece mais de uma vez) não permite
+      // identificar a linha com segurança.
+      if (candidatos.length !== 1) return null
+      indices.push(candidatos[0].indice)
+    }
+
+    return indices
+  }
+
+  const indicesChave = indicesDaChave()
 
   const podeEditar = Boolean(
-    tabelaEdicao && estrutura && !carregandoEstrutura && chaveCompleta && resultado.colunas.length > 0
+    tabelaEdicao &&
+      estrutura &&
+      !carregandoEstrutura &&
+      indicesChave &&
+      resultado.colunas.length > 0
   )
 
   const bloqueio = useMemo(() => {
+    if (tabelasConsulta.length === 0) return t('edition.noQueryTables')
     if (carregandoEstrutura) return t('edition.loading')
     if (!tabelaEdicao || !estrutura) return null
     if (resultado.colunas.length === 0) return t('edition.noRows')
     if (estrutura.chavePrimaria.length === 0) return t('edition.noPk')
-    if (!chaveCompleta) return t('edition.pkMissing')
+    if (!indicesChave) return t('edition.pkMissing')
     return null
-  }, [carregandoEstrutura, chaveCompleta, estrutura, resultado.colunas.length, t, tabelaEdicao])
+  }, [carregandoEstrutura, estrutura, indicesChave, resultado.colunas.length, t, tabelaEdicao, tabelasConsulta.length])
 
   /* ------------------------------- carregamentos ----------------------------- */
 
@@ -134,38 +197,13 @@ export default function GradeResultado({
     setCelula(null)
     setEditando(false)
     setErroEdicao(null)
-    setBancoEdicao(tabelaInicial?.banco ?? bancoPadrao ?? '')
-    setTabelaEdicao(tabelaInicial?.tabela ?? '')
-  }, [resultado, tabelaInicial?.banco, tabelaInicial?.tabela, bancoPadrao])
 
-  useEffect(() => {
-    let ativo = true
-
-    if (!bancoEdicao) {
-      setTabelas([])
-      return
-    }
-
-    setCarregandoTabelas(true)
-
-    desembrulhar(window.ohMySql.edicao.tabelas(perfilId, bancoEdicao))
-      .then((lista) => {
-        if (ativo) setTabelas(lista)
-      })
-      .catch((falha) => {
-        if (ativo) {
-          setTabelas([])
-          setErroEdicao(mensagemDe(falha))
-        }
-      })
-      .finally(() => {
-        if (ativo) setCarregandoTabelas(false)
-      })
-
-    return () => {
-      ativo = false
-    }
-  }, [perfilId, bancoEdicao])
+    const selecionada = tabelasConsulta.length === 1 ? tabelasConsulta[0] : null
+    setBancoEdicao(selecionada?.banco ?? tabelasConsulta[0]?.banco ?? bancoPadrao ?? '')
+    setTabelaEdicao(selecionada?.tabela ?? '')
+    // A assinatura evita reiniciar quando o array é recriado com o mesmo conteúdo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultado, assinaturaTabelas, bancoPadrao])
 
   useEffect(() => {
     let ativo = true
@@ -218,23 +256,20 @@ export default function GradeResultado({
     setSelecionadas(new Set())
   }
 
-  function mesmaColuna(linha: number, nome: string): boolean {
-    return Object.prototype.hasOwnProperty.call(alteracoes[linha] ?? {}, nome)
+  function mesmaColuna(linha: number, coluna: number): boolean {
+    return Object.prototype.hasOwnProperty.call(alteracoes[linha] ?? {}, coluna)
   }
 
   function valorAtual(linha: number, coluna: number): ValorCelula {
-    const nome = resultado.colunas[coluna].nome
-
     if (linha < resultado.linhas.length) {
-      if (mesmaColuna(linha, nome)) return alteracoes[linha][nome]
+      if (mesmaColuna(linha, coluna)) return alteracoes[linha][coluna]
       return resultado.linhas[linha][coluna]
     }
 
-    return novas[linha - resultado.linhas.length]?.valores[nome] ?? null
+    return novas[linha - resultado.linhas.length]?.valores[coluna] ?? null
   }
 
   function definirValor(linha: number, coluna: number, valor: ValorCelula): void {
-    const nome = resultado.colunas[coluna].nome
     setErroEdicao(null)
 
     if (linha < resultado.linhas.length) {
@@ -242,8 +277,8 @@ export default function GradeResultado({
         const original = resultado.linhas[linha][coluna]
         const valores = { ...(atual[linha] ?? {}) }
 
-        if (original === valor) delete valores[nome]
-        else valores[nome] = valor
+        if (original === valor) delete valores[coluna]
+        else valores[coluna] = valor
 
         const proximo = { ...atual }
         if (Object.keys(valores).length > 0) proximo[linha] = valores
@@ -256,7 +291,7 @@ export default function GradeResultado({
     const indice = linha - resultado.linhas.length
     setNovas((atual) =>
       atual.map((item, posicao) =>
-        posicao === indice ? { ...item, valores: { ...item.valores, [nome]: valor } } : item
+        posicao === indice ? { ...item, valores: { ...item.valores, [coluna]: valor } } : item
       )
     )
   }
@@ -264,8 +299,9 @@ export default function GradeResultado({
   /* ---------------------------------- edição --------------------------------- */
 
   function converter(texto: string, coluna: number): ValorCelula {
-    const nome = resultado.colunas[coluna].nome
-    const definicao = estrutura?.colunas.find((item) => item.nome === nome)
+    const definicao = estrutura?.colunas.find(
+      (item) => item.nome === nomeReal(resultado.colunas[coluna])
+    )
     const tipo = definicao?.tipo ?? ''
 
     if (texto === '') {
@@ -280,8 +316,12 @@ export default function GradeResultado({
     return texto
   }
 
+  function colunaEditavel(indice: number): boolean {
+    return podeEditar && indicesAlvo.includes(indice)
+  }
+
   function iniciarEdicao(linha: number, coluna: number, inicial?: string): void {
-    if (!podeEditar) return
+    if (previa || !colunaEditavel(coluna)) return
     if (linha < resultado.linhas.length && excluidas.has(linha)) return
 
     const valor = valorAtual(linha, coluna)
@@ -315,7 +355,7 @@ export default function GradeResultado({
   }
 
   function teclarCelula(evento: EventoTeclado<HTMLDivElement>, linha: number, coluna: number): void {
-    if (!podeEditar) return
+    if (previa || !colunaEditavel(coluna)) return
 
     if (evento.key === 'F2' || evento.key === 'Enter') {
       evento.preventDefault()
@@ -377,7 +417,9 @@ export default function GradeResultado({
     limparPendencias()
     setErroEdicao(null)
     setBancoEdicao(banco)
-    setTabelaEdicao('')
+
+    const doBanco = tabelasConsulta.filter((item) => item.banco === banco)
+    setTabelaEdicao(doBanco.length === 1 ? doBanco[0].tabela : '')
     setEstrutura(null)
   }
 
@@ -392,18 +434,20 @@ export default function GradeResultado({
   }
 
   function primeiraColunaEditavel(): number {
-    if (!estrutura) return 0
+    if (!estrutura) return indicesAlvo[0] ?? 0
 
-    const indice = resultado.colunas.findIndex((coluna) => {
-      const definicao = estrutura.colunas.find((item) => item.nome === coluna.nome)
+    const indice = indicesAlvo.find((coluna) => {
+      const definicao = estrutura.colunas.find(
+        (item) => item.nome === nomeReal(resultado.colunas[coluna])
+      )
       return !/auto_increment|generated/i.test(definicao?.extra ?? '')
     })
 
-    return indice >= 0 ? indice : 0
+    return indice ?? indicesAlvo[0] ?? 0
   }
 
   function inserirLinha(): void {
-    if (!podeEditar) return
+    if (!podeEditar || indicesAlvo.length === 0) return
 
     const indice = resultado.linhas.length + novas.length
     sequenciaNova += 1
@@ -428,13 +472,15 @@ export default function GradeResultado({
       return
     }
 
-    const valores: Record<string, ValorCelula> = {}
+    const valores: Record<number, ValorCelula> = {}
 
-    resultado.colunas.forEach((coluna, indice) => {
-      const definicao = estrutura?.colunas.find((item) => item.nome === coluna.nome)
-      if (/auto_increment/i.test(definicao?.extra ?? '')) return
-      valores[coluna.nome] = valorAtual(referencia, indice)
-    })
+    for (const indice of indicesAlvo) {
+      const definicao = estrutura?.colunas.find(
+        (item) => item.nome === nomeReal(resultado.colunas[indice])
+      )
+      if (/auto_increment/i.test(definicao?.extra ?? '')) continue
+      valores[indice] = valorAtual(referencia, indice)
+    }
 
     const indice = resultado.linhas.length + novas.length
     sequenciaNova += 1
@@ -475,57 +521,100 @@ export default function GradeResultado({
     setErroEdicao(null)
   }
 
+  function valoresReais(valores: Record<number, ValorCelula>): LinhaChave {
+    const saida: LinhaChave = {}
+
+    for (const [indiceTexto, valor] of Object.entries(valores)) {
+      const indice = Number(indiceTexto)
+      const coluna = resultado.colunas[indice]
+      if (!coluna || !colunaDoAlvo(coluna)) continue
+      saida[nomeReal(coluna)] = valor
+    }
+
+    return saida
+  }
+
   function chaveDaLinha(linha: number): LinhaChave {
+    if (!estrutura || !indicesChave) throw new Error(t('edition.pkMissing'))
+
     const chave: LinhaChave = {}
 
-    for (const coluna of estrutura?.chavePrimaria ?? []) {
-      const indice = resultado.colunas.findIndex((item) => item.nome === coluna)
-      if (indice < 0) throw new Error(t('edition.pkMissing'))
-      chave[coluna] = resultado.linhas[linha][indice]
-    }
+    estrutura.chavePrimaria.forEach((coluna, posicao) => {
+      chave[coluna] = resultado.linhas[linha][indicesChave[posicao]]
+    })
 
     return chave
   }
 
+  async function aplicarPedido(pedido: Omit<PedidoEdicao, 'perfilId'>): Promise<void> {
+    setSalvando(true)
+    setErroEdicao(null)
+
+    try {
+      await aoAplicarEdicao(pedido)
+      limparPendencias()
+      setPrevia(null)
+      pedidoPendente.current = null
+    } catch (falha) {
+      setPrevia(null)
+      setErroEdicao(mensagemDe(falha))
+    } finally {
+      setSalvando(false)
+    }
+  }
+
   async function salvar(): Promise<void> {
-    if (!estrutura || !podeEditar || salvando) return
+    if (!estrutura || !podeEditar || salvando || carregandoPrevia || previa) return
 
     const atualizacoes: PedidoEdicao['atualizacoes'] = []
 
     for (const [linhaTexto, valores] of Object.entries(alteracoes)) {
       const linha = Number(linhaTexto)
       if (excluidas.has(linha)) continue
-      atualizacoes.push({ chave: chaveDaLinha(linha), valores })
+
+      const reais = valoresReais(valores)
+      if (Object.keys(reais).length === 0) continue
+      atualizacoes.push({ chave: chaveDaLinha(linha), valores: reais })
     }
 
     const exclusoes = [...excluidas].map((linha) => chaveDaLinha(linha))
-    const insercoes = novas.map((nova) => nova.valores)
+    const insercoes = novas.map((nova) => valoresReais(nova.valores))
+    const pedido = {
+      banco: bancoEdicao,
+      tabela: tabelaEdicao,
+      atualizacoes,
+      insercoes,
+      exclusoes
+    }
 
-    if (
-      exclusoes.length > 0 &&
-      !window.confirm(t('edition.confirmDelete', { n: exclusoes.length }))
-    ) {
+    const total = atualizacoes.length + insercoes.length + exclusoes.length
+    if (total === 0) return
+
+    // Uma exclusão isolada mantém a confirmação simples; lotes com mais de uma
+    // linha passam pela prévia com SQL e EXPLAIN.
+    if (total === 1 && exclusoes.length === 1) {
+      if (!window.confirm(t('edition.confirmDelete', { n: 1 }))) return
+    }
+
+    if (total > 1) {
+      setCarregandoPrevia(true)
+      setErroEdicao(null)
+
+      try {
+        const dados = await desembrulhar(
+          window.ohMySql.edicao.previa({ perfilId, ...pedido })
+        )
+        pedidoPendente.current = pedido
+        setPrevia(dados)
+      } catch (falha) {
+        setErroEdicao(mensagemDe(falha))
+      } finally {
+        setCarregandoPrevia(false)
+      }
       return
     }
 
-    setSalvando(true)
-    setErroEdicao(null)
-
-    try {
-      await aoAplicarEdicao({
-        banco: bancoEdicao,
-        tabela: tabelaEdicao,
-        atualizacoes,
-        insercoes,
-        exclusoes
-      })
-
-      limparPendencias()
-    } catch (falha) {
-      setErroEdicao(mensagemDe(falha))
-    } finally {
-      setSalvando(false)
-    }
+    await aplicarPedido(pedido)
   }
 
   salvarRef.current = () => {
@@ -535,6 +624,7 @@ export default function GradeResultado({
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key !== 'F8' || !podeEditar || pendentes === 0 || salvando) return
+      if (previa || carregandoPrevia) return
 
       evento.preventDefault()
 
@@ -727,24 +817,31 @@ export default function GradeResultado({
   return (
     <div className="flex h-full flex-col">
       <BarraEdicao
-        bancos={bancos}
+        bancos={bancosDisponiveis}
         banco={bancoEdicao}
         tabela={tabelaEdicao}
-        tabelas={tabelas}
-        carregando={carregandoTabelas || carregandoEstrutura}
+        tabelas={tabelasDoBanco}
+        carregando={carregandoEstrutura}
         bloqueio={bloqueio}
         pendentes={pendentes}
-        podeInserir={podeEditar}
-        podeDuplicar={podeEditar && totalLinhas > 0}
+        podeInserir={podeEditar && indicesAlvo.length > 0}
+        podeDuplicar={podeEditar && totalLinhas > 0 && indicesAlvo.length > 0}
         podeExcluir={podeEditar && (selecionadas.size > 0 || celula !== null)}
         podeSalvar={podeEditar && pendentes > 0}
-        salvando={salvando}
+        salvando={salvando || carregandoPrevia}
         aoMudarBanco={mudarBanco}
         aoMudarTabela={mudarTabela}
         aoInserir={inserirLinha}
         aoDuplicar={duplicarLinha}
         aoExcluir={excluirSelecionadas}
-        aoSalvar={() => void salvar()}
+        aoSalvar={() => {
+          if (editando) {
+            confirmarEdicao()
+            window.setTimeout(() => salvarRef.current(), 0)
+          } else {
+            void salvar()
+          }
+        }}
         aoCancelar={() => {
           if (pendentes > 0 && !window.confirm(t('edition.discard'))) return
           limparPendencias()
@@ -776,7 +873,7 @@ export default function GradeResultado({
 
             {resultado.colunas.map((coluna, indice) => (
               <div
-                key={coluna.nome}
+                key={`${indice}-${coluna.nome}`}
                 className="relative flex min-w-0 items-center gap-1.5 overflow-hidden border-r border-borda/70 px-2 py-1.5"
                 title={`${coluna.nome} · ${coluna.tipo}`}
               >
@@ -842,21 +939,22 @@ export default function GradeResultado({
 
                   {resultado.colunas.map((coluna, indice) => {
                     const definido = nova
-                      ? Object.prototype.hasOwnProperty.call(nova.valores, coluna.nome)
+                      ? Object.prototype.hasOwnProperty.call(nova.valores, indice)
                       : true
                     const valor = nova
-                      ? (nova.valores[coluna.nome] ?? null)
-                      : mesmaColuna(item.index, coluna.nome)
-                        ? alteracoes[item.index][coluna.nome]
+                      ? (nova.valores[indice] ?? null)
+                      : mesmaColuna(item.index, indice)
+                        ? alteracoes[item.index][indice]
                         : (linhaOriginal[indice] ?? null)
-                    const alterada = !excluida && mesmaColuna(item.index, coluna.nome)
+                    const alterada = !excluida && mesmaColuna(item.index, indice)
                     const ativa = celula?.linha === item.index && celula?.coluna === indice
                     const editandoEsta = editando && ativa
+                    const editavel = podeEditar && indicesAlvo.includes(indice) && !excluida
 
                     return (
                       <div
                         key={indice}
-                        tabIndex={podeEditar && !excluida ? 0 : -1}
+                        tabIndex={editavel ? 0 : -1}
                         onClick={(evento) => {
                           evento.stopPropagation()
                           setCelula({ linha: item.index, coluna: indice })
@@ -871,9 +969,15 @@ export default function GradeResultado({
                         } ${typeof valor === 'number' ? 'text-right' : ''} ${
                           ativa && !editandoEsta ? 'ring-1 ring-inset ring-marca/70' : ''
                         } ${alterada ? 'bg-marca/10' : ''} ${
-                          nova && definido && valor === null ? 'text-suave' : ''
-                        }`}
-                        title={valor === null ? 'NULL' : String(valor)}
+                          podeEditar && !indicesAlvo.includes(indice) ? 'text-suave/60' : ''
+                        } ${nova && definido && valor === null ? 'text-suave' : ''}`}
+                        title={
+                          valor === null
+                            ? 'NULL'
+                            : podeEditar && !indicesAlvo.includes(indice)
+                              ? t('edition.notEditable')
+                              : String(valor)
+                        }
                       >
                         {editandoEsta ? (
                           <input
@@ -974,6 +1078,27 @@ export default function GradeResultado({
           ))}
         </div>
       </div>
+
+      {previa && (
+        <DialogoPreviaEdicao
+          previa={previa}
+          salvando={salvando}
+          aoConfirmar={() => {
+            const pedido = pedidoPendente.current
+            if (pedido) void aplicarPedido(pedido)
+          }}
+          aoCancelar={() => {
+            setPrevia(null)
+            pedidoPendente.current = null
+          }}
+          aoDescartar={() => {
+            setPrevia(null)
+            pedidoPendente.current = null
+            limparPendencias()
+            setErroEdicao(null)
+          }}
+        />
+      )}
     </div>
   )
 }

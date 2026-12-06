@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.22.0 — 2026-12-06
+
+### Adicionado
+
+- **Prévia antes de gravar lotes**: quando a edição inline altera mais de uma
+  linha (updates, inserts e/ou deletes), o app abre um diálogo com o SQL gerado
+  e o `EXPLAIN` de cada instrução, o total de linhas por tipo e as opções
+  **Voltar**, **Descartar alterações** e **Aplicar alterações**.
+- IPC `edicao:previa`, que monta o SQL com os valores já escapados e roda
+  `EXPLAIN` sem tocar nos dados.
+- Uma única exclusão continua usando a confirmação simples; um único update ou
+  insert é aplicado direto, sem diálogo.
+
+## 0.21.1 — 2026-12-06
+
+### Alterado
+
+- O seletor de edição agora lista **apenas as tabelas citadas na consulta**
+  (`FROM`/`JOIN`), em vez de todas as tabelas do banco. Em `select * from
+  a_receber`, por exemplo, a lista mostra só `a_receber`.
+- A tabela de uma tabela só continua sendo pré-selecionada; joins abrem em
+  **Read only** e o usuário escolhe qual das tabelas da consulta editar.
+- Colunas usam os metadados de origem do MySQL (`orgTable`/`orgName`): num
+  join, só as colunas da tabela escolhida são editáveis e o `UPDATE` usa o nome
+  real da coluna, mesmo com alias. Chave primária ambígua continua bloqueando.
+
 ## 0.21.0 — 2026-12-06
 
 ### Adicionado

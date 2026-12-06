@@ -454,7 +454,12 @@ export default function App(): JSX.Element {
         const resultado = await desembrulhar(
           window.ohMySql.consulta.executar({ perfilId, sql, limite: 5000, banco })
         )
-        atualizarAba(perfilId, abaId, { executando: false, resultado, sqlResultado: sql })
+        atualizarAba(perfilId, abaId, {
+          executando: false,
+          resultado,
+          sqlResultado: sql,
+          bancoResultado: banco
+        })
       } catch (falha) {
         atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
       }

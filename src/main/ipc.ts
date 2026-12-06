@@ -113,16 +113,16 @@ export function registrarIpc(): void {
     responder(() => exportarGrade(pedido))
   )
 
-  ipcMain.handle('edicao:tabelas', (_evento, perfilId: string, banco: string) =>
-    responder(() => edicao.listarTabelas(perfilId, banco))
-  )
-
   ipcMain.handle('edicao:estrutura', (_evento, perfilId: string, banco: string, tabela: string) =>
     responder(() => edicao.estrutura(perfilId, banco, tabela))
   )
 
   ipcMain.handle('edicao:aplicar', (_evento, pedido: PedidoEdicao) =>
     responder(() => edicao.aplicar(pedido))
+  )
+
+  ipcMain.handle('edicao:previa', (_evento, pedido: PedidoEdicao) =>
+    responder(() => edicao.previa(pedido))
   )
 
   ipcMain.handle('temas:listar', () => responder(() => temas.listarDisponiveis()))

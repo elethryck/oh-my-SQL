@@ -7,7 +7,7 @@ import type {
   ResultadoEdicao,
   ValorCelula
 } from '@shared/tipos'
-import { detectarTabelaConsulta } from '@shared/sql'
+import { detectarTabelasConsulta } from '@shared/sql'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -92,23 +92,19 @@ export default function PainelConexao({
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
 
-  // Só a tabela que produziu o resultado vale para a edição; o editor pode
-  // estar com outro texto enquanto a grade continua mostrando a consulta antiga.
-  const tabelaInicial = useMemo(() => {
-    if (!aba?.resultado) return null
+  // O seletor de edição só oferece as tabelas citadas no SQL que gerou o
+  // resultado. O editor pode estar com outro texto enquanto a grade mostra a
+  // consulta antiga, por isso usamos o SQL e o banco guardados na execução.
+  const tabelasConsulta = useMemo(() => {
+    if (!aba?.resultado || !aba.sqlResultado) return []
 
-    if (aba.tipo === 'dados' && aba.banco && aba.tabela) {
-      return { banco: aba.banco, tabela: aba.tabela }
-    }
+    const bancoBase = aba.bancoResultado ?? aba.banco ?? bancoPadrao ?? null
 
-    if (!aba.sqlResultado) return null
-
-    const detectada = detectarTabelaConsulta(aba.sqlResultado, aba.banco ?? bancoPadrao ?? null)
-    const banco = detectada?.banco ?? aba.banco ?? bancoPadrao
-
-    if (!detectada || !banco) return null
-    return { banco, tabela: detectada.tabela }
-  }, [aba?.resultado, aba?.sqlResultado, aba?.banco, aba?.tabela, aba?.tipo, bancoPadrao])
+    return detectarTabelasConsulta(aba.sqlResultado, bancoBase).flatMap((tabela) => {
+      const banco = tabela.banco ?? bancoBase
+      return banco ? [{ banco, tabela: tabela.tabela }] : []
+    })
+  }, [aba?.resultado, aba?.sqlResultado, aba?.banco, aba?.bancoResultado, bancoPadrao])
 
   function confirmarRenomeio(): void {
     if (!renomeando) return
@@ -278,9 +274,8 @@ export default function PainelConexao({
               <GradeResultado
                 resultado={aba.resultado}
                 perfilId={conexao.perfil.id}
-                bancos={conexao.bancos}
+                tabelasConsulta={tabelasConsulta}
                 bancoPadrao={bancoPadrao}
-                tabelaInicial={tabelaInicial}
                 aoExportar={(formato, colunas, linhas) =>
                   aoExportar(formato, colunas, linhas, aba.titulo)
                 }

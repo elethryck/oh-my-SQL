@@ -182,48 +182,233 @@ export function declaracaoNaPosicao(texto: string, posicao: number): string | nu
   return temCodigo(trecho) ? trecho : null
 }
 
-export interface TabelaDetectada {
+
+export interface TabelaConsulta {
   banco: string | null
   tabela: string
 }
 
-function semCrase(identificador: string): string {
-  const limpo = identificador.trim()
-  if (limpo.startsWith('`') && limpo.endsWith('`')) {
-    return limpo.slice(1, -1).replace(/``/g, '`')
+const PALAVRAS_FIM = new Set([
+  'WHERE', 'GROUP', 'ORDER', 'HAVING', 'LIMIT', 'UNION', 'JOIN', 'INNER', 'LEFT',
+  'RIGHT', 'CROSS', 'STRAIGHT_JOIN', 'NATURAL', 'ON', 'USING', 'FOR', 'LOCK',
+  'WINDOW', 'OFFSET', 'SET', 'INTO', 'PROCEDURE', 'VALUES', 'RETURNING', 'AS'
+])
+
+/** Troca strings e comentários por espaços, preservando os identificadores. */
+function mascararSql(texto: string): string {
+  const saida = texto.split('')
+  let i = 0
+
+  const apagar = (inicio: number, fim: number): void => {
+    for (let j = inicio; j < fim; j++) {
+      if (saida[j] !== '\n') saida[j] = ' '
+    }
   }
-  return limpo
+
+  while (i < texto.length) {
+    const atual = texto[i]
+
+    if (atual === "'" || atual === '"') {
+      const fim = fimDeTexto(texto, i, atual)
+      apagar(i, fim)
+      i = fim
+      continue
+    }
+
+    if (atual === '`') {
+      let j = i + 1
+      while (j < texto.length) {
+        if (texto[j] === '`') {
+          if (texto[j + 1] === '`') {
+            j += 2
+            continue
+          }
+          j++
+          break
+        }
+        j++
+      }
+      i = j
+      continue
+    }
+
+    if (atual === '-' && texto[i + 1] === '-') {
+      const fim = fimDeLinha(texto, i)
+      apagar(i, fim)
+      i = fim
+      continue
+    }
+
+    if (atual === '#') {
+      const fim = fimDeLinha(texto, i)
+      apagar(i, fim)
+      i = fim
+      continue
+    }
+
+    if (atual === '/' && texto[i + 1] === '*') {
+      const fim = fimDeBloco(texto, i)
+      apagar(i, fim)
+      i = fim
+      continue
+    }
+
+    i++
+  }
+
+  return saida.join('')
+}
+
+function pularEspacos(texto: string, posicao: number): number {
+  let i = posicao
+  while (i < texto.length && /\s/.test(texto[i])) i++
+  return i
+}
+
+function semCrase(nome: string): string {
+  if (nome.startsWith('`') && nome.endsWith('`')) {
+    return nome.slice(1, -1).replace(/``/g, '`')
+  }
+  return nome
+}
+
+function lerIdentificador(texto: string, posicao: number): { nome: string; fim: number } | null {
+  const encontrado = /^(`(?:[^`]|``)+`|[A-Za-z0-9_$]+)/.exec(texto.slice(posicao))
+  if (!encontrado) return null
+  return { nome: encontrado[1], fim: posicao + encontrado[0].length }
+}
+
+function lerFonte(
+  texto: string,
+  posicao: number,
+  bancoPadrao: string | null
+): { fonte: TabelaConsulta; fim: number } | null {
+  let p = pularEspacos(texto, posicao)
+  if (texto[p] === '(') return null
+
+  const primeira = lerIdentificador(texto, p)
+  if (!primeira) return null
+
+  p = pularEspacos(texto, primeira.fim)
+
+  if (texto[p] === '.') {
+    const segunda = lerIdentificador(texto, pularEspacos(texto, p + 1))
+    if (!segunda) return null
+    return {
+      fonte: { banco: semCrase(primeira.nome), tabela: semCrase(segunda.nome) },
+      fim: segunda.fim
+    }
+  }
+
+  return {
+    fonte: { banco: bancoPadrao, tabela: semCrase(primeira.nome) },
+    fim: primeira.fim
+  }
+}
+
+function pularAlias(texto: string, posicao: number): number {
+  let p = pularEspacos(texto, posicao)
+  const palavra = /^[A-Za-z_][A-Za-z0-9_$]*/.exec(texto.slice(p))
+  if (!palavra) return p
+
+  const nome = palavra[0].toUpperCase()
+
+  if (nome === 'AS') {
+    const alvo = lerIdentificador(texto, pularEspacos(texto, p + palavra[0].length))
+    return alvo ? alvo.fim : p
+  }
+
+  if (PALAVRAS_FIM.has(nome)) return p
+  return p + palavra[0].length
+}
+
+function ultimaDeclaracao(texto: string): string {
+  const declaracoes = dividirDeclaracoes(texto)
+  for (let i = declaracoes.length - 1; i >= 0; i--) {
+    const trecho = texto.slice(declaracoes[i].inicio, declaracoes[i].fim)
+    if (temCodigo(trecho)) return trecho
+  }
+  return ''
 }
 
 /**
- * Tenta descobrir a tabela de origem de um `SELECT` simples, para pré-selecionar
- * o alvo da edição inline. É deliberadamente conservador: junções, uniões,
- * subconsultas e agregações devolvem `null`, deixando o seletor em "somente
- * leitura" até o usuário escolher a tabela.
+ * Lista as tabelas citadas no `SELECT` que gerou o resultado, na ordem em que
+ * aparecem em `FROM`/`JOIN`. É a lista que alimenta o seletor de edição: só é
+ * possível escolher uma tabela que faça parte da consulta.
+ *
+ * Devolve `[]` para `UNION`, CTEs e consultas que não começam por `SELECT` —
+ * nesses casos a grade fica em somente leitura.
  */
-export function detectarTabelaConsulta(
+export function detectarTabelasConsulta(
   texto: string,
   bancoPadrao?: string | null
-): TabelaDetectada | null {
-  if (dividirDeclaracoes(texto).length !== 1) return null
+): TabelaConsulta[] {
+  let sql = ultimaDeclaracao(texto).trim().replace(/;+\s*$/, '')
+  if (!sql) return []
 
-  const sql = texto.trim().replace(/;+\s*$/, '')
-  if (!/^select\b/i.test(sql)) return null
-  if (/\b(union|join|group\s+by|having|distinct|straight_join)\b/i.test(sql)) return null
+  const mascarado = mascararSql(sql)
+  if (!/^\s*select\b/i.test(mascarado)) return []
+  if (/\bunion\b/i.test(mascarado) || /^\s*with\b/i.test(mascarado)) return []
+  if (/\binto\s+(outfile|dumpfile)\b/i.test(mascarado)) return []
 
-  const de = sql.match(/\bfrom\b/gi)
-  if (!de || de.length !== 1) return null
+  const tabelas: TabelaConsulta[] = []
+  let profundidade = 0
+  let i = 0
 
-  const alvo =
-    /(?:^|\s)from\s+(`(?:[^`]|``)+`|[A-Za-z0-9_$]+)(?:\s*\.\s*(`(?:[^`]|``)+`|[A-Za-z0-9_$]+))?(?:\s+(?:as\s+)?[A-Za-z0-9_$]+)?\s*(?:where\b|order\s+by\b|limit\b|for\s+update\b|$)/i.exec(
-      sql
-    )
+  while (i < mascarado.length) {
+    const atual = mascarado[i]
 
-  if (!alvo) return null
+    if (atual === '(') {
+      profundidade++
+      i++
+      continue
+    }
 
-  const primeira = semCrase(alvo[1])
-  const segunda = alvo[2] ? semCrase(alvo[2]) : null
+    if (atual === ')') {
+      profundidade = Math.max(0, profundidade - 1)
+      i++
+      continue
+    }
 
-  if (segunda) return { banco: primeira, tabela: segunda }
-  return { banco: bancoPadrao ?? null, tabela: primeira }
+    if (profundidade === 0 && /[A-Za-z_]/.test(atual)) {
+      let fim = i
+      while (fim < mascarado.length && /[A-Za-z0-9_$]/.test(mascarado[fim])) fim++
+
+      const palavra = mascarado.slice(i, fim).toUpperCase()
+
+      if (palavra === 'FROM' || palavra === 'JOIN') {
+        let p = pularEspacos(mascarado, fim)
+        const primeira = lerFonte(mascarado, p, bancoPadrao ?? null)
+
+        if (primeira) {
+          tabelas.push(primeira.fonte)
+          p = pularAlias(mascarado, primeira.fim)
+        }
+
+        while (palavra === 'FROM') {
+          const virgula = pularEspacos(mascarado, p)
+          if (mascarado[virgula] !== ',') break
+
+          const proxima = lerFonte(mascarado, pularEspacos(mascarado, virgula + 1), bancoPadrao ?? null)
+          if (!proxima) break
+
+          tabelas.push(proxima.fonte)
+          p = pularAlias(mascarado, proxima.fim)
+        }
+      }
+
+      i = fim
+      continue
+    }
+
+    i++
+  }
+
+  const vistas = new Set<string>()
+  return tabelas.filter((tabela) => {
+    const chave = `${tabela.banco ?? ''}.${tabela.tabela.toLowerCase()}`
+    if (vistas.has(chave)) return false
+    vistas.add(chave)
+    return true
+  })
 }

@@ -10,6 +10,8 @@ export interface AbaConsulta {
   resultado?: ResultadoConsulta
   /** SQL que gerou o resultado exibido (pode ser só a seleção). */
   sqlResultado?: string
+  /** Banco em que o resultado foi executado, para resolver nomes sem schema. */
+  bancoResultado?: string
   erro?: string
   executando: boolean
 }

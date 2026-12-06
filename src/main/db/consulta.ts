@@ -38,6 +38,10 @@ const NOMES_TIPO: Record<number, string> = {
 interface Campo {
   name: string
   type: number
+  /** Banco e tabela reais de origem da coluna (vazios em expressões). */
+  db?: string
+  orgTable?: string
+  orgName?: string
 }
 
 interface CabecalhoMysql {
@@ -82,7 +86,10 @@ function colunasDe(campos: Campo[] | undefined): ColunaResultado[] {
   if (!campos) return []
   return campos.map((campo) => ({
     nome: campo.name,
-    tipo: NOMES_TIPO[campo.type] ?? `TIPO_${campo.type}`
+    tipo: NOMES_TIPO[campo.type] ?? `TIPO_${campo.type}`,
+    banco: campo.db || undefined,
+    tabela: campo.orgTable || undefined,
+    nomeOriginal: campo.orgName || undefined
   }))
 }
 

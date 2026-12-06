@@ -32,11 +32,14 @@ Validado contra um MariaDB 11.8.8 real:
   **Excel (xlsx)**, **XML** e **TXT**, ou do conjunto inteiro quando nada está
   marcado. `Ctrl`/`Shift` no clique também selecionam linhas.
 - **Edição inline** no resultado: o seletor de banco/tabela acima da grade
-  habilita a edição quando a tabela tem chave primária e as colunas dela estão
-  no resultado. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
+  lista apenas as tabelas citadas no `FROM`/`JOIN` da consulta. A edição é
+  habilitada quando a tabela escolhida tem chave primária no resultado; colunas
+  de outras tabelas do join ficam em somente leitura. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
   `Enter` confirma, `Esc` cancela; `F8` (ou o botão) aplica as alterações em
   transação. Inserir, duplicar e excluir linhas também ficam pendentes até
-  salvar.
+  salvar. Quando o lote altera **mais de uma linha**, o app mostra uma prévia
+  com o SQL gerado e o `EXPLAIN` de cada instrução antes de aplicar, com opção
+  de voltar ou descartar as alterações.
 
 ## Navegação
 

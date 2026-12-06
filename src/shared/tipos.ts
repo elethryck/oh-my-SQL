@@ -28,6 +28,10 @@ export interface SessaoInfo {
 export interface ColunaResultado {
   nome: string
   tipo: string
+  /** Origem da coluna quando ela vem direto de uma tabela (ausente em expressões). */
+  banco?: string
+  tabela?: string
+  nomeOriginal?: string
 }
 
 export type ValorCelula = string | number | null
@@ -99,6 +103,22 @@ export interface ResultadoEdicao {
   atualizadas: number
   inseridas: number
   excluidas: number
+}
+
+export interface ComandoPreviaEdicao {
+  tipo: 'update' | 'insert' | 'delete'
+  sql: string
+  colunas: string[]
+  linhas: string[][]
+}
+
+export interface PreviaEdicao {
+  linhas: number
+  atualizacoes: number
+  insercoes: number
+  exclusoes: number
+  comandos: ComandoPreviaEdicao[]
+  omitidos: number
 }
 
 export interface EstruturaEdicao {
@@ -199,13 +219,13 @@ export interface ApiOhMySql {
     grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>
   }
   edicao: {
-    tabelas: (perfilId: string, banco: string) => Promise<Resposta<string[]>>
     estrutura: (
       perfilId: string,
       banco: string,
       tabela: string
     ) => Promise<Resposta<EstruturaEdicao>>
     aplicar: (pedido: PedidoEdicao) => Promise<Resposta<ResultadoEdicao>>
+    previa: (pedido: PedidoEdicao) => Promise<Resposta<PreviaEdicao>>
   }
   favoritos: {
     listar: () => Promise<Resposta<Favorito[]>>

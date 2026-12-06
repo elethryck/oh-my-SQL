@@ -40,11 +40,10 @@ const api: ApiOhMySql = {
     grade: (pedido: PedidoExportacao) => ipcRenderer.invoke('exportar:grade', pedido)
   },
   edicao: {
-    tabelas: (perfilId: string, banco: string) =>
-      ipcRenderer.invoke('edicao:tabelas', perfilId, banco),
     estrutura: (perfilId: string, banco: string, tabela: string) =>
       ipcRenderer.invoke('edicao:estrutura', perfilId, banco, tabela),
-    aplicar: (pedido: PedidoEdicao) => ipcRenderer.invoke('edicao:aplicar', pedido)
+    aplicar: (pedido: PedidoEdicao) => ipcRenderer.invoke('edicao:aplicar', pedido),
+    previa: (pedido: PedidoEdicao) => ipcRenderer.invoke('edicao:previa', pedido)
   },
   favoritos: {
     listar: () => ipcRenderer.invoke('favoritos:listar'),

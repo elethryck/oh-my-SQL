@@ -5,9 +5,11 @@ import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
 import type {
   ColunaTabela,
+  ComandoPreviaEdicao,
   EstruturaEdicao,
   LinhaChave,
   PedidoEdicao,
+  PreviaEdicao,
   ResultadoEdicao
 } from '../../shared/tipos'
 
@@ -22,21 +24,6 @@ function alvo(banco: string, tabela: string): string {
 
 function erro(chave: Parameters<typeof traduzir>[1], valores?: Record<string, string>): Error {
   return new Error(traduzir(idiomaAtual(), chave, valores))
-}
-
-/** Tabelas de base (não views) de uma conexão, para o seletor da grade. */
-export async function listarTabelas(perfilId: string, banco: string): Promise<string[]> {
-  const { conexao } = obter(perfilId)
-
-  const [linhas] = await conexao.query({
-    sql: `SELECT TABLE_NAME AS nome
-            FROM information_schema.TABLES
-           WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'
-           ORDER BY TABLE_NAME`,
-    values: [banco]
-  })
-
-  return (linhas as Array<{ nome: string }>).map((linha) => String(linha.nome))
 }
 
 /** Colunas e chave primária da tabela editada. */
@@ -102,6 +89,55 @@ function colunasValidas(
   return Object.entries(valores).filter(([coluna]) => ctx.colunas.has(coluna))
 }
 
+interface Operacao {
+  tipo: 'update' | 'insert' | 'delete'
+  sql: string
+  valores: Array<string | number | null>
+}
+
+/** Monta as instruções da grade, já com os placeholders na ordem certa. */
+function montarOperacoes(ctx: ContextoEdicao, pedido: PedidoEdicao): Operacao[] {
+  const operacoes: Operacao[] = []
+
+  for (const alteracao of pedido.atualizacoes) {
+    const valores = colunasValidas(ctx, alteracao.valores)
+    if (valores.length === 0) continue
+
+    const sets = valores.map(([coluna]) => `${identificar(coluna)} = ?`).join(', ')
+
+    operacoes.push({
+      tipo: 'update',
+      sql: `UPDATE ${alvo(ctx.banco, ctx.tabela)} SET ${sets} WHERE ${filtroChave(ctx)}`,
+      valores: [...valores.map(([, valor]) => valor), ...chaveDa(ctx, alteracao.chave)]
+    })
+  }
+
+  for (const linha of pedido.insercoes) {
+    const valores = colunasValidas(ctx, linha)
+
+    operacoes.push({
+      tipo: 'insert',
+      sql:
+        valores.length === 0
+          ? `INSERT INTO ${alvo(ctx.banco, ctx.tabela)} () VALUES ()`
+          : `INSERT INTO ${alvo(ctx.banco, ctx.tabela)} (${valores
+              .map(([coluna]) => identificar(coluna))
+              .join(', ')}) VALUES (${valores.map(() => '?').join(', ')})`,
+      valores: valores.map(([, valor]) => valor)
+    })
+  }
+
+  for (const chave of pedido.exclusoes) {
+    operacoes.push({
+      tipo: 'delete',
+      sql: `DELETE FROM ${alvo(ctx.banco, ctx.tabela)} WHERE ${filtroChave(ctx)}`,
+      valores: chaveDa(ctx, chave)
+    })
+  }
+
+  return operacoes
+}
+
 /**
  * Aplica atualizações, inserções e exclusões pendentes em uma única transação.
  * Toda linha é localizada pela chave primária original; a função nunca aceita
@@ -109,10 +145,9 @@ function colunasValidas(
  */
 export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
   const ctx = await contexto(pedido)
+  const operacoes = montarOperacoes(ctx, pedido)
 
-  const total =
-    pedido.atualizacoes.length + pedido.insercoes.length + pedido.exclusoes.length
-  if (total === 0) return { atualizadas: 0, inseridas: 0, excluidas: 0 }
+  if (operacoes.length === 0) return { atualizadas: 0, inseridas: 0, excluidas: 0 }
 
   const { conexao } = obter(pedido.perfilId)
   let atualizadas = 0
@@ -122,46 +157,26 @@ export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
   await conexao.beginTransaction()
 
   try {
-    for (const alteracao of pedido.atualizacoes) {
-      const valores = colunasValidas(ctx, alteracao.valores)
-      if (valores.length === 0) continue
-
-      const sets = valores.map(([coluna]) => `${identificar(coluna)} = ?`).join(', ')
-      const sql = `UPDATE ${alvo(ctx.banco, ctx.tabela)} SET ${sets} WHERE ${filtroChave(ctx)}`
-      const [bruto] = await conexao.query(sql, [
-        ...valores.map(([, valor]) => valor),
-        ...chaveDa(ctx, alteracao.chave)
-      ])
+    for (const operacao of operacoes) {
+      const [bruto] = await conexao.query(operacao.sql, operacao.valores)
       const resultado = bruto as ResultSetHeader
 
-      if (resultado.affectedRows === 0) {
-        throw erro('edition.errRowGone', { action: traduzir(idiomaAtual(), 'edition.updateWord') })
+      if (operacao.tipo === 'insert') {
+        inseridas += resultado.affectedRows
+        continue
       }
-      atualizadas += resultado.affectedRows
-    }
-
-    for (const linha of pedido.insercoes) {
-      const valores = colunasValidas(ctx, linha)
-      const sql =
-        valores.length === 0
-          ? `INSERT INTO ${alvo(ctx.banco, ctx.tabela)} () VALUES ()`
-          : `INSERT INTO ${alvo(ctx.banco, ctx.tabela)} (${valores
-              .map(([coluna]) => identificar(coluna))
-              .join(', ')}) VALUES (${valores.map(() => '?').join(', ')})`
-
-      const [bruto] = await conexao.query(sql, valores.map(([, valor]) => valor))
-      inseridas += (bruto as ResultSetHeader).affectedRows
-    }
-
-    for (const chave of pedido.exclusoes) {
-      const sql = `DELETE FROM ${alvo(ctx.banco, ctx.tabela)} WHERE ${filtroChave(ctx)}`
-      const [bruto] = await conexao.query(sql, chaveDa(ctx, chave))
-      const resultado = bruto as ResultSetHeader
 
       if (resultado.affectedRows === 0) {
-        throw erro('edition.errRowGone', { action: traduzir(idiomaAtual(), 'edition.deleteWord') })
+        throw erro('edition.errRowGone', {
+          action: traduzir(
+            idiomaAtual(),
+            operacao.tipo === 'update' ? 'edition.updateWord' : 'edition.deleteWord'
+          )
+        })
       }
-      excluidas += resultado.affectedRows
+
+      if (operacao.tipo === 'update') atualizadas += resultado.affectedRows
+      else excluidas += resultado.affectedRows
     }
 
     await conexao.commit()
@@ -171,4 +186,60 @@ export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
   }
 
   return { atualizadas, inseridas, excluidas }
+}
+
+const LIMITE_PREVIA = 25
+
+/**
+ * Monta o SQL legível e o `EXPLAIN` de cada operação pendente, para a interface
+ * mostrar antes de gravar um lote que altera mais de uma linha.
+ */
+export async function previa(pedido: PedidoEdicao): Promise<PreviaEdicao> {
+  const ctx = await contexto(pedido)
+  const { conexao } = obter(pedido.perfilId)
+  const operacoes = montarOperacoes(ctx, pedido)
+  const comandos: ComandoPreviaEdicao[] = []
+
+  for (const operacao of operacoes.slice(0, LIMITE_PREVIA)) {
+    let sql = ''
+    try {
+      sql = conexao.format(operacao.sql, operacao.valores)
+    } catch {
+      sql = operacao.sql
+    }
+
+    if (sql.length > 4000) sql = `${sql.slice(0, 4000)}…`
+
+    let colunas: string[] = []
+    let linhas: string[][] = []
+
+    try {
+      const [bruto] = await conexao.query(`EXPLAIN ${operacao.sql}`, operacao.valores)
+      const registros = Array.isArray(bruto) ? (bruto as Array<Record<string, unknown>>) : []
+
+      if (registros.length > 0) {
+        colunas = Object.keys(registros[0])
+        linhas = registros.map((registro) =>
+          colunas.map((coluna) =>
+            registro[coluna] === null || registro[coluna] === undefined
+              ? 'NULL'
+              : String(registro[coluna])
+          )
+        )
+      }
+    } catch {
+      // EXPLAIN é opcional: alguns tipos de instrução não o suportam.
+    }
+
+    comandos.push({ tipo: operacao.tipo, sql, colunas, linhas })
+  }
+
+  return {
+    linhas: operacoes.length,
+    atualizacoes: pedido.atualizacoes.length,
+    insercoes: pedido.insercoes.length,
+    exclusoes: pedido.exclusoes.length,
+    comandos,
+    omitidos: Math.max(0, operacoes.length - LIMITE_PREVIA)
+  }
 }

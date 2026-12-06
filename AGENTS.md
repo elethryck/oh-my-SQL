@@ -87,9 +87,12 @@ src/renderer/    React + Tailwind
 - **Edição inline**: `src/main/db/edicao.ts` lê a tabela via
   `information_schema`, monta `UPDATE`/`INSERT`/`DELETE` por chave primária e
   aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a
-  tabela tem PK e todas as colunas dela estão no resultado; `detectarTabelaConsulta`
-  em `src/shared/sql.ts` pré-seleciona a tabela de `SELECT` simples e devolve
-  `null` para joins/agregações. Edições ficam pendentes até `F8`/Salvar.
+  tabela tem PK e todas as colunas dela estão no resultado; `detectarTabelasConsulta`
+  em `src/shared/sql.ts` lista as tabelas de `FROM`/`JOIN` e alimenta o seletor
+  (uma tabela só é pré-selecionada; joins entram como somente leitura). Edições ficam pendentes até `F8`/Salvar.
+  Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL
+  legível e o `EXPLAIN`; a interface mostra um diálogo de confirmação antes de
+  gravar.
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.
