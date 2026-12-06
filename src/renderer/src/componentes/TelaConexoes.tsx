@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type JSX, type KeyboardEvent } from 'react'
-import { ArrowDown, ArrowUp, Keyboard, Loader2, Pencil, Plus, Search, Server, Trash2, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Keyboard,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Server,
+  Trash2,
+  X
+} from 'lucide-react'
 import type { PerfilPublico } from '@shared/tipos'
 import { mensagemDe } from '../lib/api'
+import { useI18n } from '../i18n'
 
 interface Props {
   perfis: PerfilPublico[]
@@ -23,6 +35,8 @@ export default function TelaConexoes({
   aoNova,
   aoFechar
 }: Props): JSX.Element {
+  const { t } = useI18n()
+
   const [filtro, setFiltro] = useState('')
   const [selecionado, setSelecionado] = useState(0)
   const [abrindo, setAbrindo] = useState<string | null>(null)
@@ -112,13 +126,13 @@ export default function TelaConexoes({
         <header className="flex items-center gap-3 border-b border-borda px-4 py-3">
           <Server size={16} className="text-marca" />
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold">Conexões</h2>
-            <p className="text-[11px] text-suave">Duplo clique abre a conexão em uma aba</p>
+            <h2 className="text-sm font-semibold">{t('conn.title')}</h2>
+            <p className="text-[11px] text-suave">{t('conn.subtitle')}</p>
           </div>
           <button
             onClick={aoFechar}
             className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
-            aria-label="Fechar"
+            aria-label={t('form.cancel')}
           >
             <X size={16} />
           </button>
@@ -131,7 +145,7 @@ export default function TelaConexoes({
               ref={campo}
               value={filtro}
               onChange={(evento) => setFiltro(evento.target.value)}
-              placeholder="Filtrar por nome, servidor, usuário ou banco…"
+              placeholder={t('conn.search')}
               className="w-full rounded-md border border-borda bg-fundo py-1.5 pl-8 pr-3 text-sm outline-none transition focus:border-marca"
             />
           </div>
@@ -140,9 +154,7 @@ export default function TelaConexoes({
         <div ref={lista} className="min-h-0 flex-1 overflow-y-auto py-1">
           {filtrados.length === 0 && (
             <div className="px-4 py-8 text-center text-xs text-suave">
-              {perfis.length === 0
-                ? 'Nenhuma conexão salva ainda.'
-                : 'Nenhuma conexão corresponde ao filtro.'}
+              {perfis.length === 0 ? t('conn.emptyNone') : t('conn.emptyFilter')}
             </div>
           )}
 
@@ -170,7 +182,7 @@ export default function TelaConexoes({
                     <span className="truncate text-sm font-medium">{perfil.nome}</span>
                     {ativa && (
                       <span className="rounded bg-ok/15 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-ok">
-                        aberta
+                        {t('conn.badgeOpen')}
                       </span>
                     )}
                   </div>
@@ -189,7 +201,7 @@ export default function TelaConexoes({
                       aoEditar(perfil)
                     }}
                     className="rounded p-1.5 text-suave hover:bg-painel hover:text-texto"
-                    title="Editar conexão"
+                    title={t('conn.edit')}
                   >
                     <Pencil size={13} />
                   </button>
@@ -199,7 +211,7 @@ export default function TelaConexoes({
                       aoRemover(perfil)
                     }}
                     className="rounded p-1.5 text-suave hover:bg-painel hover:text-erro"
-                    title="Remover conexão"
+                    title={t('conn.remove')}
                   >
                     <Trash2 size={13} />
                   </button>
@@ -222,16 +234,16 @@ export default function TelaConexoes({
               <ArrowUp size={9} />
               <ArrowDown size={9} />
             </kbd>
-            navegar
+            {t('conn.navigate')}
             <kbd className="ml-1 rounded border border-borda px-1 py-0.5 font-mono">Enter</kbd>
-            abrir
+            {t('conn.open')}
           </span>
 
           <button
             onClick={aoNova}
             className="ml-auto flex items-center gap-1.5 rounded-md bg-marca px-3 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
           >
-            <Plus size={13} /> Nova conexão
+            <Plus size={13} /> {t('conn.new')}
           </button>
         </footer>
       </div>

@@ -1,0 +1,93 @@
+import { Fragment, useEffect, useRef, type JSX } from 'react'
+import type { LucideIcon } from 'lucide-react'
+
+export interface ItemMenu {
+  rotulo: string
+  icone?: LucideIcon
+  atalho?: string
+  desabilitado?: boolean
+  separadorAntes?: boolean
+  cabecalho?: boolean
+  aoClicar?: () => void
+}
+
+interface Props {
+  x: number
+  y: number
+  itens: ItemMenu[]
+  aoFechar: () => void
+}
+
+const LARGURA = 238
+
+export default function MenuContexto({ x, y, itens, aoFechar }: Props): JSX.Element {
+  const caixa = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function aoClicarFora(evento: MouseEvent): void {
+      if (caixa.current && !caixa.current.contains(evento.target as Node)) aoFechar()
+    }
+
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key === 'Escape') aoFechar()
+    }
+
+    window.addEventListener('mousedown', aoClicarFora)
+    window.addEventListener('keydown', aoTeclar)
+    window.addEventListener('resize', aoFechar)
+    window.addEventListener('blur', aoFechar)
+
+    return () => {
+      window.removeEventListener('mousedown', aoClicarFora)
+      window.removeEventListener('keydown', aoTeclar)
+      window.removeEventListener('resize', aoFechar)
+      window.removeEventListener('blur', aoFechar)
+    }
+  }, [aoFechar])
+
+  const altura = itens.length * 30 + 12
+  const esquerda = Math.max(8, Math.min(x, window.innerWidth - LARGURA - 8))
+  const topo = Math.max(8, Math.min(y, window.innerHeight - altura - 8))
+
+  return (
+    <div
+      ref={caixa}
+      style={{ left: esquerda, top: topo, width: LARGURA }}
+      className="fixed z-[60] rounded-lg border border-borda bg-painel py-1 shadow-2xl"
+      onContextMenu={(evento) => evento.preventDefault()}
+    >
+      {itens.map((item, indice) => {
+        if (item.cabecalho) {
+          return (
+            <p
+              key={`cabecalho-${indice}`}
+              className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-suave/70"
+            >
+              {item.rotulo}
+            </p>
+          )
+        }
+
+        const Icone = item.icone
+
+        return (
+          <Fragment key={`${item.rotulo}-${indice}`}>
+            {item.separadorAntes && <div className="my-1 border-t border-borda" />}
+            <button
+              disabled={item.desabilitado}
+              onClick={() => {
+                item.aoClicar?.()
+                aoFechar()
+              }}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11.5px] text-texto transition hover:bg-painel2 disabled:cursor-default disabled:text-suave/50 disabled:hover:bg-transparent"
+            >
+              {Icone ? <Icone size={12} className="shrink-0 text-suave" /> : <span className="w-3" />}
+              <span className="flex-1 truncate">{item.rotulo}</span>
+              {item.atalho && <span className="text-[10px] text-suave/60">{item.atalho}</span>}
+            </button>
+          </Fragment>
+        )
+      })}
+    </div>
+  )
+}

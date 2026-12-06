@@ -107,6 +107,10 @@ export interface ApiOhMySql {
   exportar: {
     csv: (pedido: PedidoCsv) => Promise<Resposta<string | null>>
   }
+  idioma: {
+    obter: () => Promise<Resposta<string>>
+    definir: (idioma: string) => Promise<Resposta<void>>
+  }
   temas: {
     listar: () => Promise<Resposta<TemasDisponiveis>>
     /** Importa (e persiste) o tema de um arquivo .json/.vsix ou de uma extensão instalada. */

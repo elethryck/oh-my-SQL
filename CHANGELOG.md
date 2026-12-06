@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0 — 2026-12-06
+
+### Adicionado
+
+- Menu de contexto na árvore de objetos (botão direito):
+  - na base: selecionar banco, nova consulta, atualizar e criar tabela, view,
+    procedimento, função, trigger ou evento;
+  - no grupo: criar o objeto do grupo e atualizar;
+  - em tabela/view: ver dados, ver definição, copiar nome;
+  - em rotina/trigger/evento: ver definição, copiar nome.
+- Os itens de criação abrem uma aba com o DDL de partida preenchido para a base.
+- Internacionalização: interface em inglês (padrão) e português, com seletor na
+  barra lateral, preferência persistida e menu da aplicação traduzido.
+
+### Alterado
+
+- Textos da interface migrados para chaves de tradução centralizadas.
+
 ## 0.5.0 — 2026-12-06
 
 ### Adicionado

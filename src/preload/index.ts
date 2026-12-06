@@ -28,6 +28,10 @@ const api: ApiOhMySql = {
   exportar: {
     csv: (pedido: PedidoCsv) => ipcRenderer.invoke('exportar:csv', pedido)
   },
+  idioma: {
+    obter: () => ipcRenderer.invoke('idioma:obter'),
+    definir: (idioma: string) => ipcRenderer.invoke('idioma:definir', idioma)
+  },
   temas: {
     listar: () => ipcRenderer.invoke('temas:listar'),
     carregar: (caminho: string, nome?: string) => ipcRenderer.invoke('temas:carregar', caminho, nome),

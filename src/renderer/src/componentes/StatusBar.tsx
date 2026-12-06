@@ -1,17 +1,15 @@
 import type { JSX } from 'react'
 import type { ConexaoAberta } from '../tipos-ui'
-import { marca } from '../marca'
+import { useI18n } from '../i18n'
 
 interface Props {
   conexao: ConexaoAberta | null
   totalConexoes: number
 }
 
-function plural(quantidade: number, singular: string, plural: string): string {
-  return `${quantidade} ${quantidade === 1 ? singular : plural}`
-}
-
 export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Element {
+  const { t } = useI18n()
+
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-borda bg-painel px-3 text-[10.5px] text-suave">
       {conexao ? (
@@ -25,21 +23,27 @@ export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Elemen
           <span>·</span>
           <span>{conexao.sessao.versao}</span>
           <span>·</span>
-          <span className="text-marca">{conexao.bancoSelecionado ?? 'sem banco'}</span>
+          <span className="text-marca">{conexao.bancoSelecionado ?? t('status.noDatabase')}</span>
           <span>·</span>
-          <span>thread {conexao.sessao.threadId}</span>
+          <span>{t('status.thread', { n: conexao.sessao.threadId })}</span>
           <span>·</span>
-          <span>{plural(conexao.abas.length, 'aba', 'abas')}</span>
+          <span>
+            {conexao.abas.length === 1
+              ? t('status.tabOne')
+              : t('status.tabMany', { n: conexao.abas.length })}
+          </span>
         </>
       ) : (
         <span className="flex items-center gap-1.5">
           <span className="size-1.5 rounded-full bg-suave/50" />
-          Desconectado
+          {t('status.disconnected')}
         </span>
       )}
 
       <span className="ml-auto">
-        {plural(totalConexoes, 'conexão', 'conexões')} · {marca.nome} {marca.versao}
+        {totalConexoes === 1
+          ? t('status.connOne')
+          : t('status.connMany', { n: totalConexoes })}
       </span>
     </footer>
   )

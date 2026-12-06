@@ -3,6 +3,7 @@ import { Database, Download, Loader2, Play, Plus, Square, X } from 'lucide-react
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
+import { useI18n } from '../i18n'
 import EditorSQL from './EditorSQL'
 import GradeResultado from './GradeResultado'
 
@@ -37,6 +38,7 @@ export default function PainelConexao({
   aoCancelar,
   aoExportar
 }: Props): JSX.Element {
+  const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
   const inicio = useRef<{ y: number; altura: number } | null>(null)
 
@@ -90,7 +92,7 @@ export default function PainelConexao({
               <button
                 onClick={() => aoFecharAba(item.id)}
                 className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel hover:text-texto group-hover:opacity-100"
-                title="Fechar aba (Ctrl+W)"
+                title={t('query.closeTab')}
               >
                 <X size={10} />
               </button>
@@ -101,7 +103,7 @@ export default function PainelConexao({
         <button
           onClick={aoNovaConsulta}
           className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
-          title="Nova consulta (Ctrl+T)"
+          title={t('query.newTab')}
         >
           <Plus size={12} />
         </button>
@@ -109,12 +111,12 @@ export default function PainelConexao({
 
       {!aba && (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-          <p className="text-sm text-suave">Nenhuma consulta aberta nesta conexão.</p>
+          <p className="text-sm text-suave">{t('query.none')}</p>
           <button
             onClick={aoNovaConsulta}
             className="flex items-center gap-1.5 rounded-md bg-marca px-3 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
           >
-            <Plus size={13} /> Nova consulta
+            <Plus size={13} /> {t('query.new')}
           </button>
         </div>
       )}
@@ -126,26 +128,26 @@ export default function PainelConexao({
               onClick={() => aoExecutar(aba.id)}
               disabled={aba.executando}
               className="flex items-center gap-1.5 rounded-md bg-marca px-2.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-50"
-              title="Executar (Ctrl+Enter)"
+              title={`${t('query.execute')} (Ctrl+Enter)`}
             >
               {aba.executando ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
-              Executar
+              {t('query.execute')}
             </button>
 
             {aba.executando && (
               <button
                 onClick={() => aoCancelar(aba.id)}
                 className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-xs text-suave transition hover:border-erro hover:text-erro"
-                title="Cancelar consulta"
+                title={t('query.cancel')}
               >
-                <Square size={11} /> Cancelar
+                <Square size={11} /> {t('query.cancel')}
               </button>
             )}
 
             <div className="ml-auto flex items-center gap-2">
               <label
                 className="flex items-center gap-1.5 text-[11px] text-suave"
-                title="Base usada para o autocomplete do editor"
+                title={t('query.autocomplete')}
               >
                 <Database size={12} />
                 <select
@@ -153,7 +155,9 @@ export default function PainelConexao({
                   onChange={(evento) => aoMudarBanco(aba.id, evento.target.value)}
                   className="max-w-[170px] rounded border border-borda bg-fundo px-1.5 py-1 text-[11px] text-texto outline-none focus:border-marca"
                 >
-                  {!aba.banco && !bancoPadrao && <option value="">sem base</option>}
+                  {!aba.banco && !bancoPadrao && (
+                    <option value="">{t('query.noDatabase')}</option>
+                  )}
                   {conexao.bancos.map((banco) => (
                     <option key={banco} value={banco}>
                       {banco}
@@ -166,7 +170,7 @@ export default function PainelConexao({
                 onClick={() => aoExportar(aba.id)}
                 disabled={!aba.resultado || aba.resultado.linhas.length === 0}
                 className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                title="Exportar resultado como CSV"
+                title={t('query.export')}
               >
                 <Download size={12} /> CSV
               </button>
@@ -191,13 +195,15 @@ export default function PainelConexao({
               document.body.style.cursor = 'row-resize'
             }}
             className="h-1 shrink-0 cursor-row-resize bg-borda/60 transition hover:bg-marca"
-            title="Arraste para redimensionar"
+            title={t('query.resize')}
           />
 
           <div className="min-h-0 flex-1 overflow-hidden">
             {aba.erro && (
               <div className="h-full overflow-auto bg-erro/5 p-4">
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-erro">Erro</p>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-erro">
+                  {t('query.error')}
+                </p>
                 <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-erro/90">
                   {aba.erro}
                 </pre>
@@ -208,7 +214,7 @@ export default function PainelConexao({
 
             {!aba.erro && !aba.resultado && (
               <div className="flex h-full items-center justify-center text-xs text-suave/60">
-                {aba.executando ? 'Executando…' : 'Execute a consulta para ver o resultado.'}
+                {aba.executando ? t('query.running') : t('query.noneHint')}
               </div>
             )}
           </div>

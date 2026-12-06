@@ -3,6 +3,7 @@ import { Check, Loader2, X } from 'lucide-react'
 import type { Perfil, PerfilPublico } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
+import { useI18n } from '../i18n'
 
 interface Props {
   perfil?: PerfilPublico
@@ -10,9 +11,15 @@ interface Props {
   aoFechar: () => void
 }
 
-type EstadoTeste = { tipo: 'ocioso' } | { tipo: 'testando' } | { tipo: 'ok'; texto: string } | { tipo: 'erro'; texto: string }
+type EstadoTeste =
+  | { tipo: 'ocioso' }
+  | { tipo: 'testando' }
+  | { tipo: 'ok'; texto: string }
+  | { tipo: 'erro'; texto: string }
 
 export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.Element {
+  const { t } = useI18n()
+
   const [nome, setNome] = useState(perfil?.nome ?? '')
   const [host, setHost] = useState(perfil?.host ?? '127.0.0.1')
   const [porta, setPorta] = useState(String(perfil?.porta ?? 3306))
@@ -49,10 +56,10 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
   }
 
   function validar(): string | null {
-    if (!nome.trim()) return 'Informe um nome para a conexão.'
-    if (!host.trim()) return 'Informe o servidor.'
-    if (!usuario.trim()) return 'Informe o usuário.'
-    if (!perfil?.temSenha && !senha) return 'Informe a senha (deixe vazia apenas se o servidor não exigir).'
+    if (!nome.trim()) return t('form.errName')
+    if (!host.trim()) return t('form.errHost')
+    if (!usuario.trim()) return t('form.errUser')
+    if (!perfil?.temSenha && !senha) return t('form.errPassword')
     return null
   }
 
@@ -64,7 +71,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
       const info = await desembrulhar(window.ohMySql.conexoes.testar(montarPerfil()))
       setTeste({
         tipo: 'ok',
-        texto: `Conectado · ${info.versao} · thread ${info.threadId}`
+        texto: t('form.connected', { version: info.versao, n: info.threadId })
       })
     } catch (falha) {
       setTeste({ tipo: 'erro', texto: mensagemDe(falha) })
@@ -104,14 +111,14 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
         <header className="flex items-center justify-between border-b border-borda px-5 py-3">
           <div>
             <h2 className="text-sm font-semibold">
-              {perfil ? 'Editar conexão' : 'Nova conexão'}
+              {perfil ? t('form.editTitle') : t('form.newTitle')}
             </h2>
-            <p className="text-[11px] text-suave">{marca.descricao}</p>
+            <p className="text-[11px] text-suave">{t('app.tagline')}</p>
           </div>
           <button
             onClick={aoFechar}
             className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
-            aria-label="Fechar"
+            aria-label={t('form.cancel')}
           >
             <X size={16} />
           </button>
@@ -120,69 +127,79 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
         <div className="grid grid-cols-2 gap-3 px-5 py-4">
           <div className="col-span-2">
             <label className={rotulo} htmlFor="nome">
-              Nome da conexão
+              {t('form.name')}
             </label>
             <input
               id="nome"
               className={campo}
               value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              placeholder="Produção, Homologação, Local…"
+              onChange={(evento) => setNome(evento.target.value)}
+              placeholder={t('form.namePlaceholder')}
               autoFocus
             />
           </div>
 
           <div>
             <label className={rotulo} htmlFor="host">
-              Servidor
+              {t('form.host')}
             </label>
-            <input id="host" className={campo} value={host} onChange={(e) => setHost(e.target.value)} />
+            <input
+              id="host"
+              className={campo}
+              value={host}
+              onChange={(evento) => setHost(evento.target.value)}
+            />
           </div>
 
           <div>
             <label className={rotulo} htmlFor="porta">
-              Porta
+              {t('form.port')}
             </label>
             <input
               id="porta"
               className={campo}
               value={porta}
               inputMode="numeric"
-              onChange={(e) => setPorta(e.target.value.replace(/\D/g, ''))}
+              onChange={(evento) => setPorta(evento.target.value.replace(/\D/g, ''))}
             />
           </div>
 
           <div>
             <label className={rotulo} htmlFor="usuario">
-              Usuário
+              {t('form.user')}
             </label>
             <input
               id="usuario"
               className={campo}
               value={usuario}
-              onChange={(e) => setUsuario(e.target.value)}
+              onChange={(evento) => setUsuario(evento.target.value)}
             />
           </div>
 
           <div>
             <label className={rotulo} htmlFor="senha">
-              Senha
+              {t('form.password')}
             </label>
             <input
               id="senha"
               type="password"
               className={campo}
               value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              placeholder={perfil?.temSenha ? 'manter a atual' : ''}
+              onChange={(evento) => setSenha(evento.target.value)}
+              placeholder={perfil?.temSenha ? t('form.passwordKeep') : ''}
             />
           </div>
 
           <div>
             <label className={rotulo} htmlFor="base">
-              Banco inicial (opcional)
+              {t('form.database')}
             </label>
-            <input id="base" className={campo} value={base} onChange={(e) => setBase(e.target.value)} />
+            <input
+              id="base"
+              className={campo}
+              value={base}
+              onChange={(evento) => setBase(evento.target.value)}
+            />
           </div>
 
           <div className="flex items-end pb-1">
@@ -190,15 +207,17 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
               <input
                 type="checkbox"
                 checked={ssl}
-                onChange={(e) => setSsl(e.target.checked)}
+                onChange={(evento) => setSsl(evento.target.checked)}
                 className="size-3.5 accent-[var(--marca)]"
               />
-              SSL/TLS
+              {t('form.ssl')}
             </label>
           </div>
 
           <div className="col-span-2 flex items-center gap-3 border-t border-borda/60 pt-3">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-suave">Cor</span>
+            <span className="text-[11px] font-medium uppercase tracking-wide text-suave">
+              {t('form.color')}
+            </span>
             <div className="flex items-center gap-2">
               {marca.cores.map((opcao) => (
                 <button
@@ -210,7 +229,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
                     backgroundColor: opcao,
                     borderColor: cor === opcao ? 'var(--texto)' : 'transparent'
                   }}
-                  aria-label={`Cor ${opcao}`}
+                  aria-label={`${t('form.color')} ${opcao}`}
                 />
               ))}
             </div>
@@ -236,14 +255,14 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
             className="mr-auto flex items-center gap-1.5 rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-60"
           >
             {teste.tipo === 'testando' ? <Loader2 size={13} className="animate-spin" /> : null}
-            Testar conexão
+            {t('form.test')}
           </button>
 
           <button
             onClick={aoFechar}
             className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
           >
-            Cancelar
+            {t('form.cancel')}
           </button>
 
           <button
@@ -251,7 +270,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
             disabled={salvando}
             className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
           >
-            {salvando ? 'Salvando…' : 'Salvar'}
+            {salvando ? t('form.saving') : t('form.save')}
           </button>
         </footer>
       </div>

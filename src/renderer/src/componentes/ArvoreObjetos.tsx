@@ -1,19 +1,26 @@
-import { useCallback, useMemo, useState, type JSX } from 'react'
+import { useCallback, useMemo, useState, type JSX, type MouseEvent as EventoMouse } from 'react'
 import {
   Braces,
   CalendarClock,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Database,
   Eye,
+  FileCode,
   Loader2,
+  Plus,
   RefreshCw,
   Search,
   Table2,
   Zap
 } from 'lucide-react'
 import type { ObjetoBanco, TipoObjeto } from '@shared/tipos'
+import type { ChaveI18n } from '@shared/i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
+import { useI18n } from '../i18n'
+import MenuContexto, { type ItemMenu } from './MenuContexto'
 
 interface Props {
   perfilId: string
@@ -23,24 +30,40 @@ interface Props {
   aoAbrirTabela: (banco: string, tabela: string) => void
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
+  aoCriar: (banco: string, tipo: TipoObjeto) => void
+  aoNovaConsultaEm: (banco: string) => void
 }
 
 interface Grupo {
   tipo: TipoObjeto
-  titulo: string
+  chave: ChaveI18n
   icone: typeof Table2
 }
 
 const GRUPOS: Grupo[] = [
-  { tipo: 'tabela', titulo: 'Tabelas', icone: Table2 },
-  { tipo: 'view', titulo: 'Views', icone: Eye },
-  { tipo: 'procedimento', titulo: 'Procedimentos', icone: Braces },
-  { tipo: 'funcao', titulo: 'Funções', icone: Braces },
-  { tipo: 'trigger', titulo: 'Triggers', icone: Zap },
-  { tipo: 'evento', titulo: 'Eventos', icone: CalendarClock }
+  { tipo: 'tabela', chave: 'tree.group.tables', icone: Table2 },
+  { tipo: 'view', chave: 'tree.group.views', icone: Eye },
+  { tipo: 'procedimento', chave: 'tree.group.procedures', icone: Braces },
+  { tipo: 'funcao', chave: 'tree.group.functions', icone: Braces },
+  { tipo: 'trigger', chave: 'tree.group.triggers', icone: Zap },
+  { tipo: 'evento', chave: 'tree.group.events', icone: CalendarClock }
 ]
 
+const CHAVE_CRIACAO: Record<TipoObjeto, ChaveI18n> = {
+  tabela: 'ctx.createTable',
+  view: 'ctx.createView',
+  procedimento: 'ctx.createProcedure',
+  funcao: 'ctx.createFunction',
+  trigger: 'ctx.createTrigger',
+  evento: 'ctx.createEvent'
+}
+
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
+
+type Alvo =
+  | { tipo: 'banco'; banco: string }
+  | { tipo: 'grupo'; banco: string; grupo: TipoObjeto }
+  | { tipo: 'objeto'; banco: string; objeto: ObjetoBanco }
 
 export default function ArvoreObjetos({
   perfilId,
@@ -49,14 +72,19 @@ export default function ArvoreObjetos({
   aoSelecionarBanco,
   aoAbrirTabela,
   aoAbrirDefinicao,
-  aoRecarregarBancos
+  aoRecarregarBancos,
+  aoCriar,
+  aoNovaConsultaEm
 }: Props): JSX.Element {
+  const { t } = useI18n()
+
   const [bancosAbertos, setBancosAbertos] = useState<Set<string>>(new Set())
   const [gruposAbertos, setGruposAbertos] = useState<Set<string>>(new Set())
   const [objetos, setObjetos] = useState<Record<string, ObjetoBanco[]>>({})
   const [carregando, setCarregando] = useState<Set<string>>(new Set())
   const [filtro, setFiltro] = useState('')
   const [erro, setErro] = useState<string | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; alvo: Alvo } | null>(null)
 
   const carregar = useCallback(
     async (banco: string): Promise<ObjetoBanco[]> => {
@@ -115,6 +143,82 @@ export default function ArvoreObjetos({
     })
   }
 
+  function abrirMenu(evento: EventoMouse, alvo: Alvo): void {
+    evento.preventDefault()
+    evento.stopPropagation()
+    setMenu({ x: evento.clientX, y: evento.clientY, alvo })
+  }
+
+  function itensDoMenu(alvo: Alvo): ItemMenu[] {
+    if (alvo.tipo === 'banco') {
+      return [
+        {
+          rotulo: t('ctx.selectDatabase'),
+          icone: Check,
+          desabilitado: bancoSelecionado === alvo.banco,
+          aoClicar: () => selecionarBanco(alvo.banco)
+        },
+        {
+          rotulo: t('ctx.newQuery'),
+          icone: Plus,
+          aoClicar: () => aoNovaConsultaEm(alvo.banco)
+        },
+        {
+          rotulo: t('ctx.refresh'),
+          icone: RefreshCw,
+          aoClicar: () => void carregar(alvo.banco)
+        },
+        { rotulo: t('ctx.create'), cabecalho: true },
+        ...GRUPOS.map(({ tipo }) => ({
+          rotulo: t(CHAVE_CRIACAO[tipo]),
+          icone: Plus,
+          aoClicar: () => aoCriar(alvo.banco, tipo)
+        }))
+      ]
+    }
+
+    if (alvo.tipo === 'grupo') {
+      return [
+        {
+          rotulo: t(CHAVE_CRIACAO[alvo.grupo]),
+          icone: Plus,
+          aoClicar: () => aoCriar(alvo.banco, alvo.grupo)
+        },
+        {
+          rotulo: t('ctx.refresh'),
+          icone: RefreshCw,
+          separadorAntes: true,
+          aoClicar: () => void carregar(alvo.banco)
+        }
+      ]
+    }
+
+    const abreDados = alvo.objeto.tipo === 'tabela' || alvo.objeto.tipo === 'view'
+
+    return [
+      ...(abreDados
+        ? [
+            {
+              rotulo: t('ctx.viewData'),
+              icone: Eye,
+              aoClicar: () => aoAbrirTabela(alvo.banco, alvo.objeto.nome)
+            }
+          ]
+        : []),
+      {
+        rotulo: t('ctx.viewDefinition'),
+        icone: FileCode,
+        aoClicar: () => aoAbrirDefinicao(alvo.banco, alvo.objeto)
+      },
+      {
+        rotulo: t('ctx.copyName'),
+        icone: Copy,
+        separadorAntes: true,
+        aoClicar: () => void navigator.clipboard.writeText(alvo.objeto.nome)
+      }
+    ]
+  }
+
   const termo = filtro.trim().toLowerCase()
 
   const visiveis = useMemo(() => {
@@ -133,14 +237,14 @@ export default function ArvoreObjetos({
           <input
             value={filtro}
             onChange={(evento) => setFiltro(evento.target.value)}
-            placeholder="Filtrar objetos"
+            placeholder={t('tree.filter')}
             className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-2 text-[11px] outline-none transition focus:border-marca"
           />
         </div>
         <button
           onClick={aoRecarregarBancos}
           className="rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto"
-          title="Recarregar bancos"
+          title={t('tree.refresh')}
         >
           <RefreshCw size={12} />
         </button>
@@ -154,7 +258,7 @@ export default function ArvoreObjetos({
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">
         {visiveis.length === 0 && (
-          <p className="px-3 py-4 text-[11px] text-suave">Nenhum banco encontrado.</p>
+          <p className="px-3 py-4 text-[11px] text-suave">{t('tree.none')}</p>
         )}
 
         {visiveis.map((banco) => {
@@ -170,11 +274,12 @@ export default function ArvoreObjetos({
                     ? 'border-l-marca bg-selecao'
                     : 'border-l-transparent hover:bg-painel2'
                 }`}
+                onContextMenu={(evento) => abrirMenu(evento, { tipo: 'banco', banco })}
               >
                 <button
                   onClick={() => void alternarBanco(banco)}
                   className="shrink-0 py-1 pl-1.5 pr-0.5 text-suave transition hover:text-texto"
-                  title={aberto ? 'Recolher base' : 'Expandir base'}
+                  title={aberto ? t('tree.collapse') : t('tree.expand')}
                   aria-expanded={aberto}
                 >
                   {aberto ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
@@ -183,7 +288,7 @@ export default function ArvoreObjetos({
                 <button
                   onClick={() => selecionarBanco(banco)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left text-xs"
-                  title={`Usar ${banco} nas instruções`}
+                  title={t('tree.use', { database: banco })}
                 >
                   <Database
                     size={13}
@@ -208,10 +313,10 @@ export default function ArvoreObjetos({
               {aberto && (
                 <div className="mb-1 ml-[15px] border-l border-borda pl-1">
                   {carregando.has(banco) && lista.length === 0 && (
-                    <p className="px-2 py-1 text-[11px] text-suave">Carregando…</p>
+                    <p className="px-2 py-1 text-[11px] text-suave">{t('tree.loading')}</p>
                   )}
 
-                  {GRUPOS.map(({ tipo, titulo, icone: Icone }) => {
+                  {GRUPOS.map(({ tipo, chave, icone: Icone }) => {
                     const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
                     const itens = termo
                       ? doTipo.filter((objeto) => objeto.nome.toLowerCase().includes(termo))
@@ -220,19 +325,21 @@ export default function ArvoreObjetos({
                     // Ao filtrar, esconde grupos sem correspondência e abre os demais.
                     if (termo && itens.length === 0) return null
 
-                    const chave = `${banco}:${tipo}`
-                    const grupoAberto = termo ? itens.length > 0 : gruposAbertos.has(chave)
+                    const chaveGrupo = `${banco}:${tipo}`
+                    const grupoAberto = termo ? itens.length > 0 : gruposAbertos.has(chaveGrupo)
                     const vazio = doTipo.length === 0
 
                     return (
                       <div key={tipo}>
                         <button
                           onClick={() => alternarGrupo(banco, tipo)}
+                          onContextMenu={(evento) =>
+                            abrirMenu(evento, { tipo: 'grupo', banco, grupo: tipo })
+                          }
                           className={`flex w-full items-center gap-1.5 px-2 py-[3px] text-left text-[11px] transition hover:bg-painel2 ${
                             vazio ? 'text-suave/50' : 'text-suave'
                           }`}
                           aria-expanded={grupoAberto}
-                          disabled={vazio}
                         >
                           {grupoAberto ? (
                             <ChevronDown size={11} className="shrink-0" />
@@ -240,14 +347,15 @@ export default function ArvoreObjetos({
                             <ChevronRight size={11} className="shrink-0" />
                           )}
                           <Icone size={12} className="shrink-0" />
-                          <span className="truncate font-medium">{titulo}</span>
+                          <span className="truncate font-medium">{t(chave)}</span>
                           <span className="ml-auto text-[10px] text-suave/60">{doTipo.length}</span>
                         </button>
 
                         {grupoAberto && (
                           <div className="ml-[18px] border-l border-borda/70 pl-1">
                             {itens.map((objeto) => {
-                              const abreDados = objeto.tipo === 'tabela' || objeto.tipo === 'view'
+                              const abreDados =
+                                objeto.tipo === 'tabela' || objeto.tipo === 'view'
 
                               return (
                                 <button
@@ -257,18 +365,19 @@ export default function ArvoreObjetos({
                                       ? aoAbrirTabela(banco, objeto.nome)
                                       : aoAbrirDefinicao(banco, objeto)
                                   }
-                                  className="flex w-full items-center gap-1.5 rounded px-2 py-[3px] text-left text-[11.5px] transition hover:bg-painel2"
-                                  title={
-                                    abreDados
-                                      ? `${banco}.${objeto.nome} — duplo clique para ver os dados`
-                                      : `${banco}.${objeto.nome} — duplo clique para ver a definição`
+                                  onContextMenu={(evento) =>
+                                    abrirMenu(evento, { tipo: 'objeto', banco, objeto })
                                   }
+                                  className="flex w-full items-center gap-1.5 rounded px-2 py-[3px] text-left text-[11.5px] transition hover:bg-painel2"
+                                  title={`${banco}.${objeto.nome} — ${
+                                    abreDados ? t('tree.data') : t('tree.definition')
+                                  }`}
                                 >
                                   <Icone size={11} className="shrink-0 text-suave/70" />
                                   <span className="truncate">{objeto.nome}</span>
                                   {objeto.linhasAproximadas !== undefined && (
                                     <span className="ml-auto shrink-0 text-[10px] text-suave/50">
-                                      {objeto.linhasAproximadas.toLocaleString('pt-BR')}
+                                      {objeto.linhasAproximadas.toLocaleString()}
                                     </span>
                                   )}
                                 </button>
@@ -285,6 +394,15 @@ export default function ArvoreObjetos({
           )
         })}
       </div>
+
+      {menu && (
+        <MenuContexto
+          x={menu.x}
+          y={menu.y}
+          itens={itensDoMenu(menu.alvo)}
+          aoFechar={() => setMenu(null)}
+        />
+      )}
     </div>
   )
 }

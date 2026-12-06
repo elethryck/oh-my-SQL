@@ -1,7 +1,8 @@
 import { useMemo, useRef, type JSX } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { ResultadoConsulta } from '@shared/tipos'
-import { formatarNumero, formatarTempo } from '../lib/api'
+import { formatarTempo } from '../lib/api'
+import { useI18n } from '../i18n'
 
 interface Props {
   resultado: ResultadoConsulta
@@ -12,6 +13,7 @@ const LARGURA_MINIMA = 96
 const LARGURA_MAXIMA = 420
 
 export default function GradeResultado({ resultado }: Props): JSX.Element {
+  const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
 
   const larguras = useMemo(() => {
@@ -51,13 +53,20 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
     width: larguraTotal
   } as const
 
+  const linhasTexto = (n: number): string =>
+    n === 1 ? t('grade.rowOne') : t('grade.rowMany', { n: n.toLocaleString() })
+
   if (resultado.colunas.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 text-suave">
-        <p className="text-sm">Instrução executada sem retorno de linhas.</p>
+        <p className="text-sm">{t('grade.noRows')}</p>
         {resultado.linhasAfetadas !== null && (
           <p className="text-xs">
-            {formatarNumero(resultado.linhasAfetadas)} linha(s) afetada(s) · {formatarTempo(resultado.tempoMs)}
+            {resultado.linhasAfetadas === 1
+              ? t('grade.affectedOne')
+              : t('grade.affectedMany', { n: resultado.linhasAfetadas.toLocaleString() })}
+            {' · '}
+            {formatarTempo(resultado.tempoMs)}
           </p>
         )}
         {resultado.aviso && <p className="text-xs text-alerta">{resultado.aviso}</p>}
@@ -129,11 +138,15 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
 
       <div className="flex shrink-0 items-center gap-3 border-t border-borda px-3 py-1 text-[11px] text-suave">
         <span>
-          {formatarNumero(resultado.linhas.length)}
-          {resultado.truncado ? '+' : ''} linha(s)
+          {linhasTexto(resultado.linhas.length)}
+          {resultado.truncado ? '+' : ''}
         </span>
         <span>·</span>
-        <span>{resultado.colunas.length} coluna(s)</span>
+        <span>
+          {resultado.colunas.length === 1
+            ? t('grade.colOne')
+            : t('grade.colMany', { n: resultado.colunas.length })}
+        </span>
         <span>·</span>
         <span>{formatarTempo(resultado.tempoMs)}</span>
         {resultado.aviso && <span className="ml-auto text-alerta">{resultado.aviso}</span>}

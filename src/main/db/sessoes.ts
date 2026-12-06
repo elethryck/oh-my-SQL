@@ -1,5 +1,7 @@
 import mysql, { type Connection, type ConnectionOptions } from 'mysql2/promise'
 import type { Perfil, SessaoInfo } from '../../shared/tipos'
+import { traduzir } from '../../shared/i18n'
+import { idiomaAtual } from '../config'
 
 interface Sessao {
   conexao: Connection
@@ -28,7 +30,7 @@ export function opcoesDeConexao(perfil: Perfil): ConnectionOptions {
 export function obter(perfilId: string): Sessao {
   const sessao = sessoes.get(perfilId)
   if (!sessao) {
-    throw new Error('Conexão não está aberta. Conecte-se novamente.')
+    throw new Error(traduzir(idiomaAtual(), 'error.sessionClosed'))
   }
   return sessao
 }

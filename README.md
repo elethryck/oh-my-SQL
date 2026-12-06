@@ -2,8 +2,8 @@
 
 Cliente SQL desktop para MySQL e MariaDB, com versões para **Windows** e **Linux**.
 
-Interface em PT-BR, tema padrão baseado no **One Monokai** e suporte a temas do
-VS Code/VSCodium.
+Interface em inglês (padrão) ou português, tema padrão baseado no **One Monokai**
+e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
@@ -47,6 +47,27 @@ Validado contra um MariaDB 11.8.8 real:
   envia `USE` antes de cada instrução, então consultas sem nome de banco rodam
   na base selecionada. A seleção aparece na árvore, no seletor do editor e na
   barra de status.
+
+## Idioma
+
+A interface abre em **inglês** e pode ser trocada para **português** pelo seletor
+ao lado do tema, na barra lateral. A escolha é persistida e vale também para o
+menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
+
+## Menus de contexto
+
+Clique com o botão direito em qualquer nó da árvore:
+
+| Onde | Opções |
+|---|---|
+| Base de dados | Selecionar banco, nova consulta, atualizar e **criar** tabela, view, procedimento, função, trigger ou evento |
+| Grupo (Tabelas, Views, Procedimentos…) | **Criar** o objeto daquele grupo e atualizar |
+| Tabela / view | Ver dados, ver definição, copiar nome |
+| Procedimento, função, trigger, evento | Ver definição, copiar nome |
+
+Os itens de criação abrem uma aba com o DDL de partida já preenchido para a base
+selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION`,
+`CREATE TRIGGER`, `CREATE EVENT`), pronto para ajustar e executar.
 
 ## Temas
 

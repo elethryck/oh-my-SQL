@@ -1,6 +1,8 @@
-import { app, BrowserWindow, Menu, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
+import { idiomaAtual } from './config'
+import { montarMenu } from './menu'
 import { fecharTodas } from './db/sessoes'
 
 let janela: BrowserWindow | null = null
@@ -67,45 +69,10 @@ function criarJanela(): void {
   }
 }
 
-function montarMenu(): void {
-  const menu = Menu.buildFromTemplate([
-    {
-      label: 'Arquivo',
-      submenu: [{ label: 'Sair', role: 'quit' }]
-    },
-    {
-      label: 'Editar',
-      submenu: [
-        { label: 'Desfazer', role: 'undo' },
-        { label: 'Refazer', role: 'redo' },
-        { type: 'separator' },
-        { label: 'Recortar', role: 'cut' },
-        { label: 'Copiar', role: 'copy' },
-        { label: 'Colar', role: 'paste' },
-        { label: 'Selecionar tudo', role: 'selectAll' }
-      ]
-    },
-    {
-      label: 'Exibir',
-      submenu: [
-        { label: 'Recarregar', role: 'reload' },
-        { label: 'Ferramentas do desenvolvedor', role: 'toggleDevTools' },
-        { type: 'separator' },
-        { label: 'Ampliar', role: 'zoomIn' },
-        { label: 'Reduzir', role: 'zoomOut' },
-        { label: 'Tamanho normal', role: 'resetZoom' },
-        { type: 'separator' },
-        { label: 'Tela cheia', role: 'togglefullscreen' }
-      ]
-    }
-  ])
-
-  Menu.setApplicationMenu(menu)
-}
 
 app.whenReady().then(() => {
   registrarIpc()
-  montarMenu()
+  montarMenu(idiomaAtual())
   criarJanela()
 
   app.on('activate', () => {

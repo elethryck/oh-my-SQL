@@ -1,6 +1,7 @@
 import type { JSX } from 'react'
 import { Plus, X } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
+import { useI18n } from '../i18n'
 
 interface Props {
   conexoes: ConexaoAberta[]
@@ -17,6 +18,8 @@ export default function BarraConexoes({
   aoFechar,
   aoAbrirTela
 }: Props): JSX.Element {
+  const { t } = useI18n()
+
   return (
     <div className="flex h-9 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel">
       {conexoes.map((conexao) => {
@@ -46,7 +49,7 @@ export default function BarraConexoes({
             <button
               onClick={() => aoFechar(conexao.perfil.id)}
               className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel2 hover:text-texto group-hover:opacity-100"
-              title="Fechar conexão"
+              title={t('tab.closeConnection')}
             >
               <X size={11} />
             </button>
@@ -57,7 +60,7 @@ export default function BarraConexoes({
       <button
         onClick={aoAbrirTela}
         className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
-        title="Nova conexão (Ctrl+K)"
+        title={t('query.newTab')}
       >
         <Plus size={13} />
       </button>

@@ -36,8 +36,12 @@ src/renderer/    React + Tailwind
 
 ## Convenções
 
-- **Idioma**: UI, mensagens e nomes de domínio em PT-BR (`perfis`, `sessoes`,
-  `consulta`, `executando`). Prefixos de infraestrutura seguem o ecossistema
+- **Idioma da interface**: todo texto visível passa por `t('chave')` de
+  `useI18n()`; nada de string solta em componente. As chaves e as duas versões
+  (inglês padrão e português) ficam em `src/shared/i18n.ts` — ao criar uma chave,
+  preencha `en` e `pt-BR` (o tipo `ChaveI18n` obriga).
+- **Idioma do código**: nomes de domínio seguem em PT-BR (`perfis`, `sessoes`,
+  `consulta`, `executando`); prefixos de infraestrutura seguem o ecossistema
   (`ipcMain`, `useState`).
 - **IPC**: todo handler devolve `Resposta<T>` (`{ ok: true, dados }` ou
   `{ ok: false, erro }`) via o helper `responder()`. No renderer, sempre
@@ -55,6 +59,8 @@ src/renderer/    React + Tailwind
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.
+- **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
+  os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de
   execução. `executarAba` envia `banco` (aba ou conexão) e o processo principal
   roda `USE` antes da instrução. Abrir tabela/definição também seleciona a base.

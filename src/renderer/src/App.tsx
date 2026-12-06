@@ -11,6 +11,9 @@ import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
 import type { AbaConsulta, Aviso, ConexaoAberta } from './tipos-ui'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
+import { modeloCriacao } from '@shared/modelos-sql'
+import type { ChaveI18n } from '@shared/i18n'
+import { useI18n } from './i18n'
 import BarraConexoes from './componentes/BarraConexoes'
 import BarraLateral from './componentes/BarraLateral'
 import PainelConexao from './componentes/PainelConexao'
@@ -22,18 +25,20 @@ import ModalPerfil from './componentes/ModalPerfil'
 let sequencia = 0
 const novoId = (): string => `aba-${Date.now()}-${sequencia++}`
 
-/** Próximo nome livre para uma consulta, considerando as abas da conexão. */
-function proximaConsulta(abas: AbaConsulta[]): string {
+/** Próximo número livre para uma consulta, considerando as abas da conexão. */
+function proximoNumeroConsulta(abas: AbaConsulta[]): number {
   const numeros = abas
     .filter((aba) => aba.tipo === 'consulta')
-    .map((aba) => Number(/(\d+)$/.exec(aba.titulo)?.[1] ?? 0))
+    .map((aba) => Number(/(\d+)\s*$/.exec(aba.titulo)?.[1] ?? 0))
 
-  return `Consulta ${Math.max(0, ...numeros) + 1}`
+  return Math.max(0, ...numeros) + 1
 }
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
 export default function App(): JSX.Element {
+  const { t } = useI18n()
+
   const [idTema, setIdTema] = useState<string>(() =>
     normalizarIdTema(localStorage.getItem('oh-my-sql:tema') ?? localStorage.getItem('quadro:tema'))
   )
@@ -128,7 +133,7 @@ export default function App(): JSX.Element {
         const aba: AbaConsulta = {
           id: novoId(),
           tipo: 'consulta',
-          titulo: 'Consulta 1',
+          titulo: t('query.name', { n: 1 }),
           sql: '',
           executando: false
         }
@@ -150,7 +155,7 @@ export default function App(): JSX.Element {
         return false
       }
     },
-    [avisar]
+    [avisar, t]
   )
 
   const fecharConexao = useCallback(
@@ -205,7 +210,7 @@ export default function App(): JSX.Element {
         const aba: AbaConsulta = {
           id: novoId(),
           tipo: 'consulta',
-          titulo: proximaConsulta(conexao.abas),
+          titulo: t('query.name', { n: proximoNumeroConsulta(conexao.abas) }),
           sql: '',
           executando: false
         }
@@ -213,7 +218,7 @@ export default function App(): JSX.Element {
         return { ...conexao, abas: [...conexao.abas, aba], abaAtiva: aba.id }
       })
     )
-  }, [])
+  }, [t])
 
   const fecharAba = useCallback((perfilId: string, abaId: string) => {
     setConexoes((lista) =>
@@ -332,12 +337,82 @@ export default function App(): JSX.Element {
     [executarAba]
   )
 
+  const criarObjeto = useCallback(
+    (banco: string, tipo: TipoObjeto) => {
+      const alvo = conexaoAtivaRef.current
+      if (!alvo) return
+
+      const rotulo: Record<TipoObjeto, ChaveI18n> = {
+        tabela: 'ctx.createTable',
+        view: 'ctx.createView',
+        procedimento: 'ctx.createProcedure',
+        funcao: 'ctx.createFunction',
+        trigger: 'ctx.createTrigger',
+        evento: 'ctx.createEvent'
+      }
+
+      const sql = modeloCriacao(tipo, banco)
+      const aba: AbaConsulta = {
+        id: novoId(),
+        tipo: 'consulta',
+        titulo: `${t(rotulo[tipo])} · ${banco}`,
+        sql,
+        banco,
+        executando: false
+      }
+
+      setConexoes((lista) =>
+        lista.map((conexao) =>
+          conexao.perfil.id === alvo
+            ? {
+                ...conexao,
+                bancoSelecionado: banco,
+                abas: [...conexao.abas, aba],
+                abaAtiva: aba.id
+              }
+            : conexao
+        )
+      )
+    },
+    [t]
+  )
+
+  const novaConsultaEm = useCallback(
+    (banco: string) => {
+      const alvo = conexaoAtivaRef.current
+      if (!alvo) return
+
+      setConexoes((lista) =>
+        lista.map((conexao) => {
+          if (conexao.perfil.id !== alvo) return conexao
+
+          const aba: AbaConsulta = {
+            id: novoId(),
+            tipo: 'consulta',
+            titulo: t('query.name', { n: proximoNumeroConsulta(conexao.abas) }),
+            sql: '',
+            banco,
+            executando: false
+          }
+
+          return {
+            ...conexao,
+            bancoSelecionado: banco,
+            abas: [...conexao.abas, aba],
+            abaAtiva: aba.id
+          }
+        })
+      )
+    },
+    [t]
+  )
+
   const cancelarAba = useCallback(
     async (perfilId: string, abaId: string) => {
       try {
         await desembrulhar(window.ohMySql.consulta.cancelar(perfilId))
       } catch {
-        avisar('info', 'Nada para cancelar.')
+        avisar('info', t('toast.nothingToCancel'))
       }
 
       atualizarAba(perfilId, abaId, { executando: false })
@@ -359,7 +434,7 @@ export default function App(): JSX.Element {
             nomeSugerido: aba.titulo
           })
         )
-        if (caminho) avisar('info', `CSV salvo em ${caminho}`)
+        if (caminho) avisar('info', t('toast.csvSaved', { path: caminho }))
       } catch (falha) {
         avisar('erro', mensagemDe(falha))
       }
@@ -385,7 +460,7 @@ export default function App(): JSX.Element {
           const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(salvo))
           atualizarConexao(salvo.id, (conexao) => ({ ...conexao, perfil: salvo, sessao }))
         } catch (falha) {
-          avisar('erro', `Conexão atualizada, mas não reconectou: ${mensagemDe(falha)}`)
+          avisar('erro', t('toast.reconnectFailed', { error: mensagemDe(falha) }))
         }
       } else if (eraNova && conexoesRef.current.length === 0) {
         setTelaConexoes(true)
@@ -396,7 +471,7 @@ export default function App(): JSX.Element {
 
   const removerPerfil = useCallback(
     async (perfil: PerfilPublico) => {
-      const confirmado = window.confirm(`Remover a conexão "${perfil.nome}"?`)
+      const confirmado = window.confirm(t('confirm.removeConnection', { name: perfil.nome }))
       if (!confirmado) return
 
       try {
@@ -420,7 +495,7 @@ export default function App(): JSX.Element {
 
       await recarregarTemas()
       setIdTema(temaImportado.id)
-      avisar('info', `Tema "${temaImportado.nome}" importado.`)
+      avisar('info', t('toast.themeImported', { name: temaImportado.nome }))
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
     }
@@ -539,6 +614,8 @@ export default function App(): JSX.Element {
           aoAbrirDefinicao={abrirDefinicao}
           aoRecarregarBancos={() => void recarregarBancos()}
           aoAbrirConexoes={() => setTelaConexoes(true)}
+          aoCriar={criarObjeto}
+          aoNovaConsultaEm={novaConsultaEm}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">

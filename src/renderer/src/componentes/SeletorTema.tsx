@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type JSX } from 'react'
 import { Check, ChevronDown, Plus, Trash2, Upload } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { TEMAS_NATIVOS } from '@shared/temas'
+import { useI18n } from '../i18n'
 
 interface Props {
   tema: Tema
@@ -36,6 +37,7 @@ export default function SeletorTema({
   aoCarregarEncontrado,
   aoRemover
 }: Props): JSX.Element {
+  const { t } = useI18n()
   const [aberto, setAberto] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
 
@@ -68,7 +70,7 @@ export default function SeletorTema({
       <button
         onClick={() => setAberto((valor) => !valor)}
         className="flex items-center gap-1.5 rounded-md border border-borda px-1.5 py-1 text-suave transition hover:border-marca hover:text-texto"
-        title={`Tema: ${tema.nome} (${tema.origem})`}
+        title={t('theme.title', { name: tema.nome, origin: tema.origem })}
       >
         <Amostra tema={tema} />
         <ChevronDown size={11} />
@@ -76,7 +78,7 @@ export default function SeletorTema({
 
       {aberto && (
         <div className="absolute right-0 top-full z-50 mt-1 max-h-[70vh] w-[262px] overflow-y-auto rounded-lg border border-borda bg-painel py-1 shadow-2xl">
-          <p className={tituloSecao}>Nativos</p>
+          <p className={tituloSecao}>{t('theme.native')}</p>
 
           {TEMAS_NATIVOS.map((opcao) => (
             <button
@@ -98,7 +100,7 @@ export default function SeletorTema({
 
           {importados.length > 0 && (
             <>
-              <p className={tituloSecao}>Importados</p>
+              <p className={tituloSecao}>{t('theme.imported')}</p>
 
               {importados.map((opcao) => (
                 <div
@@ -123,7 +125,7 @@ export default function SeletorTema({
                   <button
                     onClick={() => aoRemover(opcao.id)}
                     className="rounded p-1 text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100"
-                    title="Remover tema importado"
+                    title={t('theme.remove')}
                   >
                     <Trash2 size={11} />
                   </button>
@@ -134,7 +136,7 @@ export default function SeletorTema({
 
           {encontrados.length > 0 && (
             <>
-              <p className={tituloSecao}>Encontrados no VSCodium</p>
+              <p className={tituloSecao}>{t('theme.found')}</p>
 
               {encontrados.map((opcao) => (
                 <button
@@ -149,7 +151,9 @@ export default function SeletorTema({
                   <Plus size={12} className="shrink-0 text-suave group-hover:text-marca" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{opcao.nome}</span>
-                    <span className="block truncate text-[10px] text-suave/80">{opcao.extensao}</span>
+                    <span className="block truncate text-[10px] text-suave/80">
+                      {opcao.extensao}
+                    </span>
                   </span>
                 </button>
               ))}
@@ -159,7 +163,7 @@ export default function SeletorTema({
           <div className="mt-1 border-t border-borda pt-1">
             <button onClick={aoImportarArquivo} className={item}>
               <Upload size={12} className="shrink-0 text-suave" />
-              <span className="flex-1">Importar arquivo .json/.vsix</span>
+              <span className="flex-1">{t('theme.importFile')}</span>
             </button>
           </div>
         </div>
