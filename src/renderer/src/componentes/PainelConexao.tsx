@@ -66,7 +66,7 @@ export default function PainelConexao({
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col bg-fundo">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-fundo">
       <div className="flex h-8 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel2/40">
         {conexao.abas.map((item) => {
           const ativa = aba?.id === item.id

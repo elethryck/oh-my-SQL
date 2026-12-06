@@ -176,6 +176,13 @@ const en = {
   'csv.filter': 'CSV',
 
   'error.sessionClosed': 'Connection is not open. Connect again.',
+  'error.connectTimeout':
+    'Connection timed out after {seconds}s. Check if the host is reachable (firewall/VPN).',
+  'error.hostTimeout':
+    'No response from {host}:{port}. Check firewall/VPN and whether the server is running.',
+  'error.hostRefused':
+    'Connection refused by {host}:{port}. Is the server accepting network connections?',
+  'error.hostNotFound': 'Host {host} not found. Check the name or IP.',
   'error.noDefinition': 'No definition returned for {name}.',
   'error.definitionNotFound': 'Definition not found for {name}.'
 } as const
@@ -350,6 +357,13 @@ const ptBR: Record<ChaveI18n, string> = {
   'csv.filter': 'CSV',
 
   'error.sessionClosed': 'Conexão não está aberta. Conecte-se novamente.',
+  'error.connectTimeout':
+    'Tempo esgotado ao conectar ({seconds}s). Verifique se o host está acessível (firewall/VPN).',
+  'error.hostTimeout':
+    'Sem resposta de {host}:{port}. Verifique firewall/VPN e se o servidor está rodando.',
+  'error.hostRefused':
+    'Conexão recusada por {host}:{port}. O servidor está aceitando conexões de rede?',
+  'error.hostNotFound': 'Host {host} não encontrado. Verifique o nome ou IP.',
   'error.noDefinition': 'Nenhuma definição retornada para {name}.',
   'error.definitionNotFound': 'Definição não encontrada para {name}.'
 }

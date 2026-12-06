@@ -35,10 +35,71 @@ export function obter(perfilId: string): Sessao {
   return sessao
 }
 
+/** Troca os erros de socket por mensagens que dizem o que verificar. */
+function humanizarErro(erro: unknown, perfil: Perfil): Error {
+  const original = erro instanceof Error ? erro : new Error(String(erro))
+  const mensagem = original.message
+  const idioma = idiomaAtual()
+
+  if (/ETIMEDOUT|timeout/i.test(mensagem)) {
+    return new Error(
+      traduzir(idioma, 'error.hostTimeout', { host: perfil.host, port: perfil.porta })
+    )
+  }
+
+  if (/ECONNREFUSED/i.test(mensagem)) {
+    return new Error(
+      traduzir(idioma, 'error.hostRefused', { host: perfil.host, port: perfil.porta })
+    )
+  }
+
+  if (/ENOTFOUND|EAI_AGAIN/i.test(mensagem)) {
+    return new Error(traduzir(idioma, 'error.hostNotFound', { host: perfil.host }))
+  }
+
+  return original
+}
+
+/** Envolve a promessa de conexão com prazo, para a UI não ficar sem resposta. */
+function comPrazo<T>(promessa: Promise<T>, ms: number, mensagem: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const prazo = setTimeout(() => reject(new Error(mensagem)), ms)
+
+    promessa.then(
+      (valor) => {
+        clearTimeout(prazo)
+        resolve(valor)
+      },
+      (erro) => {
+        clearTimeout(prazo)
+        reject(erro)
+      }
+    )
+  })
+}
+
 export async function abrir(perfil: Perfil): Promise<SessaoInfo> {
   await fechar(perfil.id)
 
-  const conexao = await mysql.createConnection(opcoesDeConexao(perfil))
+  const limite = 15_000
+  const promessa = mysql.createConnection(opcoesDeConexao(perfil))
+  let estourou = false
+
+  // Se a conexão chegar depois do prazo, fecha para não vazar socket.
+  promessa
+    .then((tardia) => {
+      if (estourou) void tardia.end().catch(() => undefined)
+    })
+    .catch(() => undefined)
+
+  const conexao = await comPrazo(
+    promessa,
+    limite,
+    traduzir(idiomaAtual(), 'error.connectTimeout', { seconds: limite / 1000 })
+  ).catch((erro) => {
+    estourou = true
+    throw humanizarErro(erro, perfil)
+  })
 
   const info: SessaoInfo = {
     perfilId: perfil.id,

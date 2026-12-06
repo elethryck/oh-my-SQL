@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.1 — 2026-12-06
+
+### Corrigido
+
+- **Grid de resultados não rolava**: a seção do painel tinha `min-height: auto`
+  e crescia com o conteúdo, então o container do grid ficava com a altura de
+  todas as linhas e o app cortava o excedente. Com `min-h-0`, o grid passa a
+  rolar dentro da janela (testado com 378 linhas em `backoffice181.a_receber`).
+- Conexão que não responde agora falha com mensagem útil em vez do erro técnico:
+  "Sem resposta de host:porta…" para timeout, além de mensagens específicas
+  para conexão recusada e host não encontrado. Há um prazo de 15 s como rede de
+  segurança.
+
 ## 0.13.0 — 2026-12-06
 
 ### Alterado
