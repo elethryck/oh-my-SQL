@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.1 — 2026-12-06
+
+### Alterado
+
+- Ícone do aplicativo gerado a partir da arte do logo **sem o nome**, com fundo
+  transparente e enquadramento quadrado para ficar legível em tamanhos pequenos
+  (barra de tarefas, atalhos e barra superior).
+
 ## 0.19.0 — 2026-12-06
 
 ### Adicionado
