@@ -43,8 +43,10 @@ export default function BarraSuperior({
 }: Props): JSX.Element {
   const { t } = useI18n()
 
-  const botao =
-    'grid size-8 shrink-0 place-items-center rounded-md border border-transparent text-suave transition hover:bg-painel2 hover:text-texto disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
+  const base =
+    'grid size-8 shrink-0 place-items-center rounded-md border border-transparent text-suave transition disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
+
+  const botao = `${base} hover:bg-painel2 hover:text-texto`
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-3">
@@ -52,17 +54,17 @@ export default function BarraSuperior({
         <Server size={14} />
       </button>
 
+      <button onClick={aoFavoritos} className={botao} title={t('favorites.title')}>
+        <Star size={14} />
+      </button>
+
       <button
         onClick={aoExecutar}
         disabled={!podeExecutar || executando}
-        className={`${botao} bg-marca text-[var(--texto-marca)] hover:bg-marca-forte hover:text-[var(--texto-marca)] disabled:hover:bg-marca`}
+        className={`${base} hover:bg-marca hover:text-[var(--texto-marca)]`}
         title={`${rotuloExecutar} (F9)`}
       >
         {executando ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-      </button>
-
-      <button onClick={aoFavoritos} className={botao} title={t('favorites.title')}>
-        <Star size={14} />
       </button>
 
       <button

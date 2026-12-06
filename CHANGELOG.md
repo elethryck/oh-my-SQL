@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.1 — 2026-12-06
+
+### Alterado
+
+- Barra superior: ordem **conexões → favoritos → executar → executar script**.
+- O botão **Executar** deixou de ficar preenchido em repouso; o realce da marca
+  aparece apenas ao passar o mouse (e continua desabilitado sem aba executável).
+
 ## 0.20.0 — 2026-12-06
 
 ### Adicionado
