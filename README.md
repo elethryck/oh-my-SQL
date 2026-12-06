@@ -81,20 +81,31 @@ executada por inteiro quando o cursor está dentro dela.
 ## Formatação (F12)
 
 O `F12` formata a seleção ou, sem seleção, a instrução onde está o cursor — o
-mesmo alvo do `F9`. Regras aplicadas:
+mesmo alvo do `F9`. O layout segue o padrão Oracle: cláusulas recuadas à
+esquerda, campos alinhados sob o primeiro e condições alinhadas sob o `WHERE`.
 
-- uma cláusula por linha (`SELECT`, `FROM`, `WHERE`, `GROUP BY`, `ORDER BY`,
-  `LIMIT`, `UNION`, `JOIN`…);
-- listas de campos e de tabelas uma por linha, com recuo de 2 espaços;
-- **nada de quebra dentro de parênteses**, então parâmetros de função
-  (`IF(a, b, c)`) e listas `IN (...)` ficam intactos;
-- `AND` e `OR` sempre no início da linha, recuados; o `AND` de
+```sql
+SELECT p.nome,
+       COUNT(*) AS total,
+       IF(p.ativo = 1, 'sim', 'nao') AS status
+  FROM produtos p
+       INNER JOIN categorias c ON c.id = p.categoria_id
+ WHERE p.preco > 10.5
+   AND p.ativo = 1
+   OR p.destaque = 1
+ GROUP BY p.nome
+ ORDER BY total DESC
+ LIMIT 100;
+```
+
+- `FROM` e `WHERE` recuados para terminar na mesma coluna do `SELECT`;
+- `JOIN` alinhado sob a primeira tabela do `FROM`;
+- `AND` e `OR` no início da linha, sob o `WHERE`; o `AND` de
   `BETWEEN x AND y` não quebra;
+- **nada de quebra dentro de parênteses**, então parâmetros de função e listas
+  `IN (...)` ficam intactos;
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
-
-O estilo pode ser ajustado — basta mandar um exemplo "antes → depois" do
-resultado desejado.
 
 ## Menus de contexto
 

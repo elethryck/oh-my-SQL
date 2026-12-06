@@ -66,9 +66,10 @@ src/renderer/    React + Tailwind
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
-  e o mesmo alvo do `F9` (seleção ou instrução do cursor). Ao mudar o estilo,
-  mantenha as regras: uma cláusula por linha, lista de campos quebrada, nada
-  quebrado dentro de parênteses e `AND`/`OR` no começo da linha.
+  e o mesmo alvo do `F9` (seleção ou instrução do cursor). O layout é o padrão
+  Oracle: `FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
+  alinhadas sob o primeiro item, `AND`/`OR` no início da linha e nada quebrado
+  dentro de parênteses.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de

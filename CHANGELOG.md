@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.1 — 2026-12-06
+
+### Alterado
+
+- Layout do `F12` passou para o padrão Oracle: campos alinhados sob o primeiro,
+  `FROM`/`WHERE` recuados, `JOIN` alinhado sob a primeira tabela e `AND`/`OR`
+  sob o `WHERE`. Espaço antes do parêntese de listas (`INSERT INTO t (a, b)`,
+  `VALUES (1, 2)`), mantendo funções coladas (`COUNT(*)`).
+
 ## 0.10.0 — 2026-12-06
 
 ### Adicionado

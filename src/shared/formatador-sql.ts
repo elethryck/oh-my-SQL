@@ -68,11 +68,54 @@ const CLAUSULAS = new Set([
   'RETURNING'
 ])
 
-/** Cláusulas cujo conteúdo é uma lista separada por vírgulas. */
-const LISTAS = new Set(['SELECT', 'FROM', 'SET', 'VALUES', 'GROUP BY', 'ORDER BY', 'UPDATE'])
+/**
+ * Recuo de cada cláusula no estilo Oracle: `FROM`/`WHERE` recuados para
+ * terminar na mesma coluna de `SELECT`, `JOIN` alinhado sob a primeira tabela,
+ * `AND`/`OR` sob o `WHERE`.
+ */
+const INDENTE_CLAUSULA: Record<string, number> = {
+  SELECT: 0,
+  FROM: 2,
+  WHERE: 1,
+  HAVING: 0,
+  'GROUP BY': 1,
+  'ORDER BY': 1,
+  LIMIT: 1,
+  OFFSET: 1,
+  UNION: 0,
+  'UNION ALL': 0,
+  'UNION DISTINCT': 0,
+  'INSERT INTO': 0,
+  VALUES: 1,
+  UPDATE: 0,
+  SET: 3,
+  'DELETE FROM': 0,
+  JOIN: 7,
+  'INNER JOIN': 7,
+  'LEFT JOIN': 7,
+  'LEFT OUTER JOIN': 7,
+  'RIGHT JOIN': 7,
+  'RIGHT OUTER JOIN': 7,
+  'CROSS JOIN': 7,
+  STRAIGHT_JOIN: 7,
+  WINDOW: 1,
+  WITH: 0,
+  RETURNING: 1
+}
 
-/** Cláusulas em que a lista começa na linha seguinte. */
-const LISTA_NA_LINHA_SEGUINTE = new Set(['SELECT', 'SET', 'VALUES'])
+/**
+ * Coluna de alinhamento das listas: os campos seguintes ficam sob o primeiro
+ * item (depois de `SELECT `, `  FROM `, ` GROUP BY `…).
+ */
+const COLUNA_LISTA: Record<string, number> = {
+  SELECT: 7,
+  FROM: 7,
+  'GROUP BY': 10,
+  'ORDER BY': 11,
+  SET: 7,
+  VALUES: 7,
+  UPDATE: 7
+}
 
 interface Token {
   tipo: 'palavra' | 'numero' | 'texto' | 'identificador' | 'simbolo' | 'comentario'
@@ -222,7 +265,7 @@ export function formatarSql(texto: string): string {
   let recuo = 0
   const base = 0
   let profundidade = 0
-  let lista: string | null = null
+  let colunaLista: number | null = null
   let dentroDeBetween = false
 
   function finalizarLinha(): void {
@@ -276,14 +319,10 @@ export function formatarSql(texto: string): string {
       const ehClausula = profundidade === 0 && CLAUSULAS.has(palavra)
 
       if (ehClausula) {
-        quebrarLinha(base)
+        // Estilo Oracle: FROM/WHERE recuados, JOIN sob a tabela, AND/OR sob WHERE.
+        quebrarLinha(INDENTE_CLAUSULA[palavra] ?? 0)
         anexar(palavra)
-        lista = LISTAS.has(palavra) ? palavra : null
-
-        if (lista && LISTA_NA_LINHA_SEGUINTE.has(palavra)) {
-          quebrarLinha(base + 2)
-        }
-
+        colunaLista = COLUNA_LISTA[palavra] ?? null
         continue
       }
 
@@ -295,7 +334,7 @@ export function formatarSql(texto: string): string {
           continue
         }
 
-        quebrarLinha(base + 2)
+        quebrarLinha(3)
         anexar(palavra)
         continue
       }
@@ -309,7 +348,12 @@ export function formatarSql(texto: string): string {
       const valor = token.valor
 
       if (valor === '(') {
-        anexar('(', true)
+        // Cola só em chamada de função; `INSERT INTO t (a, b)` e `IN (...)` têm espaço.
+        const anterior = tokens[i - 1]
+        const chamada =
+          anterior?.tipo === 'palavra' && FUNCOES.has(anterior.valor.toUpperCase())
+
+        anexar('(', chamada)
         profundidade++
         continue
       }
@@ -322,14 +366,14 @@ export function formatarSql(texto: string): string {
 
       if (valor === ',') {
         anexar(',', true)
-        if (profundidade === 0 && lista) quebrarLinha(base + 2)
+        if (profundidade === 0 && colunaLista !== null) quebrarLinha(colunaLista)
         continue
       }
 
       if (valor === ';') {
         anexar(';', true)
         profundidade = 0
-        lista = null
+        colunaLista = null
         dentroDeBetween = false
         finalizarLinha()
         linhas.push('')
