@@ -54,6 +54,31 @@ A interface abre em **inglês** e pode ser trocada para **português** pelo sele
 ao lado do tema, na barra lateral. A escolha é persistida e vale também para o
 menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
+## Layout
+
+Uma barra superior de 48 px atravessa a janela com as ações globais:
+
+- logo e nome;
+- **Connections** — abre a lista de conexões;
+- **Run** — executa conforme o contexto (seleção ou instrução do cursor);
+- **Run script** — executa o script inteiro;
+- à direita, o seletor de temas e o botão de **configurações**.
+
+Abaixo dela ficam a barra lateral (só objetos) e, à direita, as abas de conexão
+com as sub-abas de consulta.
+
+## Configurações
+
+O botão de engrenagem abre a tela de configurações:
+
+- **Idioma** — inglês (padrão) ou português;
+- **Salvar workspace ao fechar** — grava conexões, banco selecionado e abas;
+- **Restaurar workspace ao abrir** — reconecta e recria as abas da última sessão;
+- **Workspace salvo** — descarta o arquivo salvo (a sessão atual continua igual).
+
+As preferências ficam no armazenamento local do app; o workspace em si fica em
+`workspace.json` na pasta de dados do usuário.
+
 ## Sessões salvas
 
 Ao fechar o app, o workspace é gravado em `workspace.json` na pasta de dados do

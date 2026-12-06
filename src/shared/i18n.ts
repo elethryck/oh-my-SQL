@@ -85,6 +85,20 @@ const en = {
   'theme.remove': 'Remove imported theme',
 
   'lang.title': 'Language',
+  'settings.title': 'Settings',
+  'settings.language': 'Language',
+  'settings.workspace': 'Workspace',
+  'settings.saveOnExit': 'Save workspace when closing',
+  'settings.saveOnExitHint':
+    'Saves open connections, the selected database and the tabs with their scripts.',
+  'settings.restoreOnStart': 'Restore workspace on startup',
+  'settings.restoreOnStartHint': 'Reconnects and recreates the tabs from the last session.',
+  'settings.clearWorkspace': 'Saved workspace',
+  'settings.clearWorkspaceHint':
+    'Removes the saved workspace file. The current session is not affected.',
+  'settings.clearWorkspaceAction': 'Discard',
+  'settings.cleared': 'Saved workspace discarded.',
+  'settings.close': 'Close',
 
   'sidebar.objects': 'Objects',
   'sidebar.empty': 'No connection open. Open a connection to browse databases and tables.',
@@ -244,6 +258,20 @@ const ptBR: Record<ChaveI18n, string> = {
   'theme.remove': 'Remover tema importado',
 
   'lang.title': 'Idioma',
+  'settings.title': 'Configurações',
+  'settings.language': 'Idioma',
+  'settings.workspace': 'Workspace',
+  'settings.saveOnExit': 'Salvar workspace ao fechar',
+  'settings.saveOnExitHint':
+    'Grava conexões abertas, banco selecionado e abas com os scripts.',
+  'settings.restoreOnStart': 'Restaurar workspace ao abrir',
+  'settings.restoreOnStartHint': 'Reconecta e recria as abas da última sessão.',
+  'settings.clearWorkspace': 'Workspace salvo',
+  'settings.clearWorkspaceHint':
+    'Remove o arquivo de workspace salvo. A sessão atual não é afetada.',
+  'settings.clearWorkspaceAction': 'Descartar',
+  'settings.cleared': 'Workspace salvo descartado.',
+  'settings.close': 'Fechar',
 
   'sidebar.objects': 'Objetos',
   'sidebar.empty':

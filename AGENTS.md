@@ -70,6 +70,10 @@ src/renderer/    React + Tailwind
   Oracle: `FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
   alinhadas sob o primeiro item, `AND`/`OR` no início da linha e nada quebrado
   dentro de parênteses.
+- **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
+  `BarraSuperior`). Preferências (idioma, salvar/restaurar workspace) ficam em
+  `localStorage` na chave `oh-my-sql:prefs`; idioma também em `config.json` para
+  o menu nativo.
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload`, e restaura após carregar os

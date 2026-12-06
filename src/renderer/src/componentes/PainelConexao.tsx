@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Database, Download, List, Loader2, Play, Plus, Square, X } from 'lucide-react'
+import { Database, Download, Loader2, Plus, Square, X } from 'lucide-react'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
@@ -20,6 +20,8 @@ interface Props {
   aoExecutar: (abaId: string, sql?: string) => void
   aoCancelar: (abaId: string) => void
   aoExportar: (abaId: string) => void
+  contexto: { selecao: string; declaracao: string }
+  aoMudarContexto: (contexto: { selecao: string; declaracao: string }) => void
 }
 
 const ALTURA_INICIAL = 300
@@ -36,17 +38,12 @@ export default function PainelConexao({
   aoMudarBanco,
   aoExecutar,
   aoCancelar,
-  aoExportar
+  aoExportar,
+  contexto,
+  aoMudarContexto
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
-  const [contexto, setContexto] = useState({ selecao: '', declaracao: '' })
-  const contextoRef = useRef(contexto)
-  const abaRef = useRef<AbaConsulta | null>(null)
-  const executarRef = useRef(aoExecutar)
-
-  contextoRef.current = contexto
-  executarRef.current = aoExecutar
   const inicio = useRef<{ y: number; altura: number } | null>(null)
 
   useEffect(() => {
@@ -71,55 +68,6 @@ export default function PainelConexao({
 
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
-
-  // Cada aba tem seu próprio editor; o contexto não atravessa abas.
-  useEffect(() => {
-    setContexto({ selecao: '', declaracao: '' })
-  }, [aba?.id])
-
-  /*
-   * F9 fora do editor usa o último contexto conhecido (seleção ou instrução
-   * sob o cursor). Dentro do editor o CodeMirror cuida do atalho e o evento
-   * nem chega aqui, por causa do stopPropagation.
-   */
-  useEffect(() => {
-    function aoTeclar(evento: KeyboardEvent): void {
-      if (evento.key !== 'F9') return
-
-      const alvo = evento.target as HTMLElement | null
-      if (alvo?.closest('.cm-editor')) return
-
-      const atual = abaRef.current
-      if (!atual) return
-
-      evento.preventDefault()
-
-      if (evento.shiftKey) {
-        executarRef.current(atual.id, atual.sql)
-        return
-      }
-
-      const atualContexto = contextoRef.current
-      executarRef.current(
-        atual.id,
-        atualContexto.selecao || atualContexto.declaracao || atual.sql
-      )
-    }
-
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  }, [])
-
-  abaRef.current = aba
-
-  const temSelecao = contexto.selecao.trim().length > 0
-  const temDeclaracao = contexto.declaracao.trim().length > 0
-
-  const rotuloExecutar = temSelecao
-    ? t('query.runSelection')
-    : temDeclaracao
-      ? t('query.runStatement')
-      : t('query.execute')
 
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-fundo">
@@ -179,32 +127,11 @@ export default function PainelConexao({
 
       {aba && (
         <>
-          <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2">
-            <button
-              onClick={() =>
-                aoExecutar(aba.id, contexto.selecao || contexto.declaracao || undefined)
-              }
-              disabled={aba.executando}
-              className="flex items-center gap-1.5 rounded-md bg-marca px-2.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-50"
-              title={`${rotuloExecutar} (F9)`}
-            >
-              {aba.executando ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
-              {rotuloExecutar}
-            </button>
-
-            <button
-              onClick={() => aoExecutar(aba.id, aba.sql)}
-              disabled={aba.executando || !aba.sql.trim()}
-              className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-              title={`${t('query.runAll')} (Ctrl+Shift+F9)`}
-            >
-              <List size={12} /> {t('query.runAll')}
-            </button>
-
+          <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2">
             {aba.executando && (
               <button
                 onClick={() => aoCancelar(aba.id)}
-                className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-xs text-suave transition hover:border-erro hover:text-erro"
+                className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1 text-xs text-suave transition hover:border-erro hover:text-erro"
                 title={t('query.cancel')}
               >
                 <Square size={11} /> {t('query.cancel')}
@@ -253,7 +180,7 @@ export default function PainelConexao({
               esquema={esquema}
               aoMudar={(texto) => aoMudarSql(aba.id, texto)}
               aoExecutar={(sql) => aoExecutar(aba.id, sql)}
-              aoMudarContexto={setContexto}
+              aoMudarContexto={aoMudarContexto}
             />
           </div>
 

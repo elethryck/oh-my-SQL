@@ -22,6 +22,11 @@ export interface ConexaoAberta {
   abaAtiva: string | null
 }
 
+export interface Preferencias {
+  salvarWorkspace: boolean
+  restaurarWorkspace: boolean
+}
+
 export interface Aviso {
   tipo: 'erro' | 'info'
   texto: string

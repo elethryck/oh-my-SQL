@@ -6,7 +6,7 @@ import * as consulta from './db/consulta'
 import { exportarCsv } from './exportar/csv'
 import * as temas from './temas/repositorio'
 import { definirIdioma, idiomaAtual } from './config'
-import { carregarWorkspace, salvarWorkspace } from './workspace'
+import { carregarWorkspace, limparWorkspace, salvarWorkspace } from './workspace'
 import { montarMenu } from './menu'
 import type { Idioma } from '../shared/i18n'
 import type {
@@ -123,6 +123,8 @@ export function registrarIpc(): void {
   ipcMain.on('workspace:salvar', (_evento, estado: WorkspaceSalvo) => salvarWorkspace(estado))
 
   ipcMain.handle('workspace:carregar', () => responder(() => carregarWorkspace()))
+
+  ipcMain.handle('workspace:limpar', () => responder(() => limparWorkspace()))
 
   ipcMain.handle('idioma:obter', () => responder(() => idiomaAtual()))
 

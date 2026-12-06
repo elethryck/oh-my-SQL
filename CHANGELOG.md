@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.12.0 — 2026-12-06
+
+### Adicionado
+
+- Barra superior de 48 px com logo, **Connections**, **Run**, **Run script**,
+  seletor de temas e botão de configurações. A barra lateral passou a mostrar
+  apenas os objetos.
+- Tela de configurações com idioma, salvar workspace ao fechar, restaurar
+  workspace ao abrir e ação para descartar o workspace salvo.
+
+### Corrigido
+
+- O seletor de idioma abria para fora da janela: ele ficava na borda esquerda da
+  barra lateral com ancoragem à direita. A escolha de idioma passou para a tela
+  de configurações.
+
 ## 0.11.0 — 2026-12-06
 
 ### Adicionado

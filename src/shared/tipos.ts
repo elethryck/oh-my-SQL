@@ -138,6 +138,7 @@ export interface ApiOhMySql {
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void
     carregar: () => Promise<Resposta<WorkspaceSalvo | null>>
+    limpar: () => Promise<Resposta<void>>
   }
   idioma: {
     obter: () => Promise<Resposta<string>>

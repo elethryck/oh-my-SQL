@@ -1,23 +1,12 @@
 import type { JSX } from 'react'
 import { ArrowRight, Database } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
-import type { Tema, TemaEncontrado } from '@shared/temas'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 import ArvoreObjetos from './ArvoreObjetos'
-import Logo from './Logo'
-import SeletorIdioma from './SeletorIdioma'
-import SeletorTema from './SeletorTema'
 
 interface Props {
   conexao: ConexaoAberta | null
-  tema: Tema
-  temasImportados: Tema[]
-  temasEncontrados: TemaEncontrado[]
-  aoEscolherTema: (id: string) => void
-  aoImportarTema: () => void
-  aoCarregarTemaEncontrado: (encontrado: TemaEncontrado) => void
-  aoRemoverTema: (id: string) => void
   aoAbrirTabela: (banco: string, tabela: string) => void
   aoSelecionarBanco: (banco: string) => void
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
@@ -30,13 +19,6 @@ interface Props {
 
 export default function BarraLateral({
   conexao,
-  tema,
-  temasImportados,
-  temasEncontrados,
-  aoEscolherTema,
-  aoImportarTema,
-  aoCarregarTemaEncontrado,
-  aoRemoverTema,
   aoAbrirTabela,
   aoSelecionarBanco,
   aoAbrirDefinicao,
@@ -50,30 +32,7 @@ export default function BarraLateral({
 
   return (
     <aside className="flex w-[290px] shrink-0 flex-col border-r border-borda bg-painel">
-      <header className="flex items-center gap-2.5 px-3 py-3">
-        <span className="text-marca">
-          <Logo tamanho={24} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-tight">{t('app.name')}</p>
-          <p className="truncate text-[10px] text-suave">{t('app.tagline')}</p>
-        </div>
-      </header>
-
-      <div className="flex items-center gap-1.5 px-3 pb-2">
-        <SeletorIdioma />
-        <SeletorTema
-          tema={tema}
-          importados={temasImportados}
-          encontrados={temasEncontrados}
-          aoEscolher={aoEscolherTema}
-          aoImportarArquivo={aoImportarTema}
-          aoCarregarEncontrado={aoCarregarTemaEncontrado}
-          aoRemover={aoRemoverTema}
-        />
-      </div>
-
-      <div className="flex items-center gap-1.5 border-t border-borda px-3 py-1.5">
+      <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-borda px-3">
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave">
           <Database size={11} /> {t('sidebar.objects')}
         </span>

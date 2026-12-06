@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { WorkspaceSalvo } from '../shared/tipos'
 
@@ -15,6 +15,10 @@ export function salvarWorkspace(estado: WorkspaceSalvo): void {
   } catch (erro) {
     console.error('Falha ao salvar o workspace:', erro)
   }
+}
+
+export function limparWorkspace(): void {
+  rmSync(arquivo(), { force: true })
 }
 
 export function carregarWorkspace(): WorkspaceSalvo | null {

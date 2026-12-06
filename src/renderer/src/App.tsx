@@ -10,16 +10,18 @@ import type {
 } from '@shared/tipos'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
-import type { AbaConsulta, Aviso, ConexaoAberta } from './tipos-ui'
+import type { AbaConsulta, Aviso, ConexaoAberta, Preferencias } from './tipos-ui'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
 import { modeloCriacao } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
 import { useI18n } from './i18n'
 import BarraConexoes from './componentes/BarraConexoes'
 import BarraLateral from './componentes/BarraLateral'
+import BarraSuperior from './componentes/BarraSuperior'
 import PainelConexao from './componentes/PainelConexao'
 import StatusBar from './componentes/StatusBar'
 import TelaConexoes from './componentes/TelaConexoes'
+import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
 import ModalPerfil from './componentes/ModalPerfil'
 
@@ -37,6 +39,21 @@ function proximoNumeroConsulta(abas: AbaConsulta[]): number {
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
+const PREFERENCIAS_PADRAO: Preferencias = { salvarWorkspace: true, restaurarWorkspace: true }
+
+function lerPreferencias(): Preferencias {
+  try {
+    const bruto = JSON.parse(localStorage.getItem('oh-my-sql:prefs') ?? '{}') as Partial<Preferencias>
+
+    return {
+      salvarWorkspace: bruto.salvarWorkspace !== false,
+      restaurarWorkspace: bruto.restaurarWorkspace !== false
+    }
+  } catch {
+    return PREFERENCIAS_PADRAO
+  }
+}
+
 export default function App(): JSX.Element {
   const { t } = useI18n()
 
@@ -50,9 +67,12 @@ export default function App(): JSX.Element {
   const [conexaoAtivaId, setConexaoAtivaId] = useState<string | null>(null)
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
   const [telaConexoes, setTelaConexoes] = useState(false)
+  const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
+  const [preferencias, setPreferencias] = useState<Preferencias>(lerPreferencias)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [pronto, setPronto] = useState(false)
+  const [contexto, setContexto] = useState({ selecao: '', declaracao: '' })
 
   const conexoesRef = useRef<ConexaoAberta[]>([])
   const conexaoAtivaRef = useRef<string | null>(null)
@@ -73,6 +93,10 @@ export default function App(): JSX.Element {
     aplicarTema(tema)
     localStorage.setItem('oh-my-sql:tema', tema.id)
   }, [tema])
+
+  useEffect(() => {
+    localStorage.setItem('oh-my-sql:prefs', JSON.stringify(preferencias))
+  }, [preferencias])
 
   /* ------------------------------- perfis e temas ------------------------------- */
 
@@ -163,7 +187,7 @@ export default function App(): JSX.Element {
 
       if (!jaRestaurou.current) {
         jaRestaurou.current = true
-        await restaurarWorkspace(lista)
+        if (lerPreferencias().restaurarWorkspace) await restaurarWorkspace(lista)
       }
 
       setPronto(true)
@@ -715,29 +739,68 @@ export default function App(): JSX.Element {
 
   // Grava com atraso curto para não escrever a cada tecla digitada.
   useEffect(() => {
-    if (!pronto) return
+    if (!pronto || !preferencias.salvarWorkspace) return
 
     const timer = window.setTimeout(() => {
       window.ohMySql.workspace.salvar(montarWorkspace())
     }, 700)
 
     return () => window.clearTimeout(timer)
-  }, [montarWorkspace, pronto])
+  }, [montarWorkspace, preferencias.salvarWorkspace, pronto])
 
   // Última gravação ao fechar a janela, caso o atraso acima não tenha rodado.
   useEffect(() => {
-    if (!pronto) return
+    if (!pronto || !preferencias.salvarWorkspace) return
 
     const salvarAgora = (): void => window.ohMySql.workspace.salvar(montarWorkspace())
     window.addEventListener('beforeunload', salvarAgora)
 
     return () => window.removeEventListener('beforeunload', salvarAgora)
-  }, [montarWorkspace, pronto])
+  }, [montarWorkspace, preferencias.salvarWorkspace, pronto])
+
+  const limparWorkspaceSalvo = useCallback(async () => {
+    try {
+      await desembrulhar(window.ohMySql.workspace.limpar())
+      avisar('info', t('settings.cleared'))
+    } catch (falha) {
+      avisar('erro', mensagemDe(falha))
+    }
+  }, [avisar, t])
+
+  const executarAtivo = useCallback(
+    (modo: 'contexto' | 'script') => {
+      const conexao = conexoesRef.current.find(
+        (item) => item.perfil.id === conexaoAtivaRef.current
+      )
+      const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
+      if (!conexao || !aba) return
+
+      const texto =
+        modo === 'script' ? aba.sql : contexto.selecao || contexto.declaracao || aba.sql
+
+      void executarAba(conexao.perfil.id, aba.id, texto)
+    },
+    [contexto, executarAba]
+  )
+
+  // O contexto pertence à aba; trocar de aba zera o rótulo do botão.
+  useEffect(() => {
+    setContexto({ selecao: '', declaracao: '' })
+  }, [conexaoAtivaId, abaAtiva?.id])
 
   /* -------------------------------- atalhos ---------------------------------- */
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key === 'F9') {
+        const alvo = evento.target as HTMLElement | null
+        if (alvo?.closest('.cm-editor')) return
+
+        evento.preventDefault()
+        executarAtivo(evento.shiftKey ? 'script' : 'contexto')
+        return
+      }
+
       if (!(evento.ctrlKey || evento.metaKey)) return
 
       const tecla = evento.key.toLowerCase()
@@ -767,22 +830,41 @@ export default function App(): JSX.Element {
 
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [fecharAba, novaConsulta])
+  }, [executarAtivo, fecharAba, novaConsulta])
+
+  const temSelecao = contexto.selecao.trim().length > 0
+  const temDeclaracao = contexto.declaracao.trim().length > 0
+
+  const rotuloExecutar = temSelecao
+    ? t('query.runSelection')
+    : temDeclaracao
+      ? t('query.runStatement')
+      : t('query.execute')
 
   /* --------------------------------- render ---------------------------------- */
 
   return (
     <div className="flex h-full flex-col">
+      <BarraSuperior
+        rotuloExecutar={rotuloExecutar}
+        podeExecutar={Boolean(conexaoAtiva && abaAtiva)}
+        executando={abaAtiva?.executando ?? false}
+        aoConexoes={() => setTelaConexoes(true)}
+        aoConfiguracoes={() => setTelaConfiguracoes(true)}
+        aoExecutar={() => executarAtivo('contexto')}
+        aoExecutarScript={() => executarAtivo('script')}
+        tema={tema}
+        temasImportados={temasImportados}
+        temasEncontrados={temasEncontrados}
+        aoEscolherTema={setIdTema}
+        aoImportarTema={() => void importarTemaDeArquivo()}
+        aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
+        aoRemoverTema={(id) => void removerTema(id)}
+      />
+
       <div className="flex min-h-0 flex-1">
         <BarraLateral
           conexao={conexaoAtiva}
-          tema={tema}
-          temasImportados={temasImportados}
-          temasEncontrados={temasEncontrados}
-          aoEscolherTema={setIdTema}
-          aoImportarTema={() => void importarTemaDeArquivo()}
-          aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
-          aoRemoverTema={(id) => void removerTema(id)}
           aoAbrirTabela={abrirTabela}
           aoSelecionarBanco={selecionarBanco}
           aoAbrirDefinicao={abrirDefinicao}
@@ -827,6 +909,8 @@ export default function App(): JSX.Element {
               aoExecutar={(abaId, sql) => void executarAba(conexaoAtiva.perfil.id, abaId, sql)}
               aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.perfil.id, abaId)}
               aoExportar={(abaId) => void exportarAba(conexaoAtiva.perfil.id, abaId)}
+              contexto={contexto}
+              aoMudarContexto={setContexto}
             />
           ) : (
             <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />
@@ -848,6 +932,15 @@ export default function App(): JSX.Element {
             setModal({ aberto: true })
           }}
           aoFechar={() => setTelaConexoes(false)}
+        />
+      )}
+
+      {telaConfiguracoes && (
+        <TelaConfiguracoes
+          preferencias={preferencias}
+          aoMudarPreferencias={setPreferencias}
+          aoLimparWorkspace={() => void limparWorkspaceSalvo()}
+          aoFechar={() => setTelaConfiguracoes(false)}
         />
       )}
 
