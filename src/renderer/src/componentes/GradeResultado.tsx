@@ -47,10 +47,18 @@ interface LinhaNova {
   id: string
   /** Valores por índice de coluna do resultado. */
   valores: Record<number, ValorCelula>
+  /** Linha existente depois da qual a nova deve aparecer; null = fim. */
+  apos: number | null
+}
+
+interface ReferenciaLinha {
+  tipo: 'existente' | 'nova'
+  indice: number
 }
 
 interface Celula {
-  linha: number
+  /** Posição na ordem exibida (existentes + novas intercaladas). */
+  posicao: number
   coluna: number
 }
 
@@ -104,6 +112,7 @@ export default function GradeResultado({
   const [ehNullEdicao, setEhNullEdicao] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [previa, setPrevia] = useState<PreviaEdicao | null>(null)
+  const [focoNova, setFocoNova] = useState<{ id: string; editar: boolean } | null>(null)
   const [carregandoPrevia, setCarregandoPrevia] = useState(false)
   const pedidoPendente = useRef<Omit<PedidoEdicao, 'perfilId'> | null>(null)
 
@@ -248,6 +257,7 @@ export default function GradeResultado({
   }, [alteracoes, excluidas, novas])
 
   function limparPendencias(): void {
+    setFocoNova(null)
     setAlteracoes({})
     setNovas([])
     setExcluidas(new Set())
@@ -256,23 +266,30 @@ export default function GradeResultado({
     setSelecionadas(new Set())
   }
 
-  function mesmaColuna(linha: number, coluna: number): boolean {
-    return Object.prototype.hasOwnProperty.call(alteracoes[linha] ?? {}, coluna)
+  function mesmaColuna(referencia: ReferenciaLinha, coluna: number): boolean {
+    if (referencia.tipo === 'nova') {
+      return Object.prototype.hasOwnProperty.call(
+        novas[referencia.indice]?.valores ?? {},
+        coluna
+      )
+    }
+    return Object.prototype.hasOwnProperty.call(alteracoes[referencia.indice] ?? {}, coluna)
   }
 
-  function valorAtual(linha: number, coluna: number): ValorCelula {
-    if (linha < resultado.linhas.length) {
-      if (mesmaColuna(linha, coluna)) return alteracoes[linha][coluna]
-      return resultado.linhas[linha][coluna]
+  function valorAtual(referencia: ReferenciaLinha, coluna: number): ValorCelula {
+    if (referencia.tipo === 'nova') {
+      return novas[referencia.indice]?.valores[coluna] ?? null
     }
 
-    return novas[linha - resultado.linhas.length]?.valores[coluna] ?? null
+    if (mesmaColuna(referencia, coluna)) return alteracoes[referencia.indice][coluna]
+    return resultado.linhas[referencia.indice][coluna]
   }
 
-  function definirValor(linha: number, coluna: number, valor: ValorCelula): void {
+  function definirValor(referencia: ReferenciaLinha, coluna: number, valor: ValorCelula): void {
     setErroEdicao(null)
 
-    if (linha < resultado.linhas.length) {
+    if (referencia.tipo === 'existente') {
+      const linha = referencia.indice
       setAlteracoes((atual) => {
         const original = resultado.linhas[linha][coluna]
         const valores = { ...(atual[linha] ?? {}) }
@@ -288,7 +305,7 @@ export default function GradeResultado({
       return
     }
 
-    const indice = linha - resultado.linhas.length
+    const indice = referencia.indice
     setNovas((atual) =>
       atual.map((item, posicao) =>
         posicao === indice ? { ...item, valores: { ...item.valores, [coluna]: valor } } : item
@@ -320,14 +337,17 @@ export default function GradeResultado({
     return podeEditar && indicesAlvo.includes(indice)
   }
 
-  function iniciarEdicao(linha: number, coluna: number, inicial?: string): void {
+  function iniciarEdicao(posicao: number, coluna: number, inicial?: string): void {
     if (previa || !colunaEditavel(coluna)) return
-    if (linha < resultado.linhas.length && excluidas.has(linha)) return
 
-    const valor = valorAtual(linha, coluna)
+    const referencia = ordem[posicao]
+    if (!referencia) return
+    if (referencia.tipo === 'existente' && excluidas.has(referencia.indice)) return
+
+    const valor = valorAtual(referencia, coluna)
     ignorarBlur.current = false
     confirmado.current = false
-    setCelula({ linha, coluna })
+    setCelula({ posicao, coluna })
     setTextoEdicao(inicial ?? (valor === null ? '' : String(valor)))
     setEhNullEdicao(inicial === undefined && valor === null)
     setEditando(true)
@@ -343,8 +363,11 @@ export default function GradeResultado({
       return
     }
 
+    const referencia = ordem[celula.posicao]
+    if (!referencia) return
+
     const valor = ehNullEdicao ? null : converter(textoEdicao, celula.coluna)
-    definirValor(celula.linha, celula.coluna, valor)
+    definirValor(referencia, celula.coluna, valor)
     setEditando(false)
   }
 
@@ -354,24 +377,27 @@ export default function GradeResultado({
     setEditando(false)
   }
 
-  function teclarCelula(evento: EventoTeclado<HTMLDivElement>, linha: number, coluna: number): void {
+  function teclarCelula(evento: EventoTeclado<HTMLDivElement>, posicao: number, coluna: number): void {
     if (previa || !colunaEditavel(coluna)) return
+
+    const referencia = ordem[posicao]
+    if (!referencia) return
 
     if (evento.key === 'F2' || evento.key === 'Enter') {
       evento.preventDefault()
-      iniciarEdicao(linha, coluna)
+      iniciarEdicao(posicao, coluna)
       return
     }
 
     if (evento.key === 'Delete') {
       evento.preventDefault()
-      definirValor(linha, coluna, null)
+      definirValor(referencia, coluna, null)
       return
     }
 
     if (evento.key.length === 1 && !evento.ctrlKey && !evento.metaKey && !evento.altKey) {
       evento.preventDefault()
-      iniciarEdicao(linha, coluna, evento.key)
+      iniciarEdicao(posicao, coluna, evento.key)
     }
   }
 
@@ -433,6 +459,13 @@ export default function GradeResultado({
     setEstrutura(null)
   }
 
+  function ehAutoIncremento(coluna: number): boolean {
+    const definicao = estrutura?.colunas.find(
+      (item) => item.nome === nomeReal(resultado.colunas[coluna])
+    )
+    return /auto_increment/i.test(definicao?.extra ?? '')
+  }
+
   function primeiraColunaEditavel(): number {
     if (!estrutura) return indicesAlvo[0] ?? 0
 
@@ -449,28 +482,25 @@ export default function GradeResultado({
   function inserirLinha(): void {
     if (!podeEditar || indicesAlvo.length === 0) return
 
-    const indice = resultado.linhas.length + novas.length
     sequenciaNova += 1
-    setNovas((atual) => [...atual, { id: `nova-${Date.now()}-${sequenciaNova}`, valores: {} }])
-    ignorarBlur.current = false
-    confirmado.current = false
-    setCelula({ linha: indice, coluna: primeiraColunaEditavel() })
-    setTextoEdicao('')
-    setEhNullEdicao(false)
-    setEditando(true)
+    const id = `nova-${Date.now()}-${sequenciaNova}`
+    setSelecionadas(new Set())
+    setNovas((atual) => [...atual, { id, valores: {}, apos: null }])
+    setFocoNova({ id, editar: true })
     setErroEdicao(null)
   }
 
   function duplicarLinha(): void {
-    if (!podeEditar) return
+    if (!podeEditar || ordem.length === 0) return
 
-    const referencia = selecionadas.size
+    const posicao = selecionadas.size
       ? [...selecionadas].sort((a, b) => a - b)[0]
-      : celula?.linha
+      : celula?.posicao
 
-    if (referencia === undefined || referencia < 0 || referencia >= resultado.linhas.length + novas.length) {
-      return
-    }
+    if (posicao === undefined) return
+
+    const referencia = ordem[posicao]
+    if (!referencia) return
 
     const valores: Record<number, ValorCelula> = {}
 
@@ -482,42 +512,54 @@ export default function GradeResultado({
       valores[indice] = valorAtual(referencia, indice)
     }
 
-    const indice = resultado.linhas.length + novas.length
+    // A cópia aparece logo abaixo da linha de origem; se a origem já é uma
+    // linha nova, herda a mesma âncora para ficar ao lado dela.
+    const apos =
+      referencia.tipo === 'existente'
+        ? referencia.indice
+        : (novas[referencia.indice]?.apos ?? null)
+
     sequenciaNova += 1
-    setNovas((atual) => [...atual, { id: `nova-${Date.now()}-${sequenciaNova}`, valores }])
-    confirmado.current = false
-    setCelula({ linha: indice, coluna: primeiraColunaEditavel() })
-    setEditando(false)
+    const id = `nova-${Date.now()}-${sequenciaNova}`
+    setSelecionadas(new Set())
+    setNovas((atual) => [...atual, { id, valores, apos }])
+    setFocoNova({ id, editar: false })
     setErroEdicao(null)
   }
 
   function excluirSelecionadas(): void {
     if (!podeEditar) return
 
-    const indices = selecionadas.size
+    const posicoes = selecionadas.size
       ? [...selecionadas]
       : celula
-        ? [celula.linha]
+        ? [celula.posicao]
         : []
 
-    if (indices.length === 0) return
+    if (posicoes.length === 0) return
 
-    const existentes = indices.filter((indice) => indice < resultado.linhas.length)
-    const novasRemovidas = indices
-      .filter((indice) => indice >= resultado.linhas.length)
-      .map((indice) => indice - resultado.linhas.length)
+    const referencias = posicoes.map((posicao) => ordem[posicao]).filter(Boolean)
+    const existentes = referencias
+      .filter((referencia) => referencia.tipo === 'existente')
+      .map((referencia) => referencia.indice)
+    const novasRemovidas = new Set(
+      referencias
+        .filter((referencia) => referencia.tipo === 'nova')
+        .map((referencia) => referencia.indice)
+    )
 
     if (existentes.length > 0) {
       setExcluidas((atual) => new Set([...atual, ...existentes]))
     }
 
-    if (novasRemovidas.length > 0) {
-      setNovas((atual) => atual.filter((_, indice) => !novasRemovidas.includes(indice)))
+    if (novasRemovidas.size > 0) {
+      setNovas((atual) => atual.filter((_, indice) => !novasRemovidas.has(indice)))
     }
 
     setSelecionadas(new Set())
     setCelula(null)
     setEditando(false)
+    setFocoNova(null)
     setErroEdicao(null)
   }
 
@@ -683,13 +725,69 @@ export default function GradeResultado({
   )
   const largurasGrade = [LARGURA_SELECAO, ...largurasFinais]
 
-  const totalLinhas = resultado.linhas.length + novas.length
+  // Linhas novas ficam logo abaixo da linha que lhes deu origem; as criadas
+  // pelo botão "inserir" vão para o fim.
+  const ordem = useMemo(() => {
+    const ancoradas = new Map<number, number[]>()
+    const soltas: number[] = []
+
+    novas.forEach((nova, indice) => {
+      if (nova.apos !== null && nova.apos >= 0 && nova.apos < resultado.linhas.length) {
+        const lista = ancoradas.get(nova.apos) ?? []
+        lista.push(indice)
+        ancoradas.set(nova.apos, lista)
+      } else {
+        soltas.push(indice)
+      }
+    })
+
+    const lista: ReferenciaLinha[] = []
+
+    resultado.linhas.forEach((_, indice) => {
+      lista.push({ tipo: 'existente', indice })
+      for (const nova of ancoradas.get(indice) ?? []) {
+        lista.push({ tipo: 'nova', indice: nova })
+      }
+    })
+
+    for (const nova of soltas) lista.push({ tipo: 'nova', indice: nova })
+
+    return lista
+  }, [resultado, novas])
+
+  const totalLinhas = ordem.length
 
   const virtual = useVirtualizer({
     count: totalLinhas,
     getScrollElement: () => rolagem.current,
     estimateSize: () => ALTURA_LINHA,
     overscan: 12
+  })
+
+  useEffect(() => {
+    if (!focoNova) return
+
+    const posicao = ordem.findIndex(
+      (referencia) => referencia.tipo === 'nova' && novas[referencia.indice]?.id === focoNova.id
+    )
+
+    if (posicao < 0) return
+
+    virtual.scrollToIndex(posicao)
+
+    ignorarBlur.current = false
+    confirmado.current = false
+    setCelula({ posicao, coluna: primeiraColunaEditavel() })
+
+    if (focoNova.editar) {
+      setTextoEdicao('')
+      setEhNullEdicao(false)
+      setEditando(true)
+    } else {
+      setEditando(false)
+    }
+
+    setFocoNova(null)
   })
 
   const larguraTotal = largurasGrade.reduce((soma, largura) => soma + largura, 0)
@@ -749,9 +847,10 @@ export default function GradeResultado({
     const escolhidas =
       selecionadas.size > 0
         ? [...selecionadas]
-            .filter((indice) => indice < resultado.linhas.length)
             .sort((a, b) => a - b)
-            .map((indice) => resultado.linhas[indice])
+            .map((posicao) => ordem[posicao])
+            .filter((referencia): referencia is ReferenciaLinha => referencia?.tipo === 'existente')
+            .map((referencia) => resultado.linhas[referencia.indice])
         : resultado.linhas
 
     aoExportar(
@@ -896,11 +995,12 @@ export default function GradeResultado({
 
           <div style={{ height: virtual.getTotalSize(), position: 'relative' }}>
             {virtual.getVirtualItems().map((item) => {
-              const nova = item.index >= resultado.linhas.length
-                ? novas[item.index - resultado.linhas.length]
-                : null
-              const excluida = excluidas.has(item.index)
-              const linhaOriginal = resultado.linhas[item.index] ?? []
+              const referencia = ordem[item.index]
+              if (!referencia) return null
+
+              const nova = referencia.tipo === 'nova' ? novas[referencia.indice] : null
+              const excluida =
+                referencia.tipo === 'existente' && excluidas.has(referencia.indice)
               const marcada = selecionadas.has(item.index)
 
               return (
@@ -943,11 +1043,9 @@ export default function GradeResultado({
                       : true
                     const valor = nova
                       ? (nova.valores[indice] ?? null)
-                      : mesmaColuna(item.index, indice)
-                        ? alteracoes[item.index][indice]
-                        : (linhaOriginal[indice] ?? null)
-                    const alterada = !excluida && mesmaColuna(item.index, indice)
-                    const ativa = celula?.linha === item.index && celula?.coluna === indice
+                      : valorAtual(referencia, indice)
+                    const alterada = !excluida && mesmaColuna(referencia, indice)
+                    const ativa = celula?.posicao === item.index && celula?.coluna === indice
                     const editandoEsta = editando && ativa
                     const editavel = podeEditar && indicesAlvo.includes(indice) && !excluida
 
@@ -957,7 +1055,7 @@ export default function GradeResultado({
                         tabIndex={editavel ? 0 : -1}
                         onClick={(evento) => {
                           evento.stopPropagation()
-                          setCelula({ linha: item.index, coluna: indice })
+                          setCelula({ posicao: item.index, coluna: indice })
                         }}
                         onDoubleClick={(evento) => {
                           evento.stopPropagation()
@@ -994,7 +1092,11 @@ export default function GradeResultado({
                             className="h-full w-full min-w-0 bg-fundo px-1.5 font-mono text-xs text-texto outline-none"
                           />
                         ) : !definido ? (
-                          <span className="text-suave/30">—</span>
+                          nova && ehAutoIncremento(indice) ? (
+                            <span className="italic text-suave/50">{t('edition.autoValue')}</span>
+                          ) : (
+                            <span className="text-suave/30">—</span>
+                          )
                         ) : valor === null ? (
                           <span className="italic text-suave/60">NULL</span>
                         ) : (

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.0 — 2026-12-06
+
+### Alterado
+
+- **Duplicar linha** agora insere a cópia na própria grade, logo abaixo da
+  linha de origem, já com os valores preenchidos e `(Auto)` nas colunas
+  auto-incremento. A cópia fica destacada e com foco na primeira coluna
+  editável; o usuário ajusta o que precisar (inclusive chaves únicas) e só
+  então salva com `F8`/botão.
+- Cópias enfileiradas da mesma linha mantêm a ordem de criação; o botão
+  inserir continua acrescentando ao fim.
+
 ## 0.22.0 — 2026-12-06
 
 ### Adicionado

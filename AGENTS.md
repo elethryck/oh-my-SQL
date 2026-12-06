@@ -93,6 +93,9 @@ src/renderer/    React + Tailwind
   Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL
   legível e o `EXPLAIN`; a interface mostra um diálogo de confirmação antes de
   gravar.
+- **Duplicar linha**: a cópia entra na grade logo abaixo da linha de origem
+  (`LinhaNova.apos`), com os valores copiados e auto-incremento vazio
+  (`(Auto)`); só é gravada ao salvar.
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.
