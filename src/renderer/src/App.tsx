@@ -628,10 +628,12 @@ export default function App(): JSX.Element {
         const ativa = conexoesRef.current.find(
           (conexao) => conexao.perfil.id === conexaoAtivaRef.current
         )
-        if (!ativa?.abaAtiva) return
+        const aba = ativa?.abas.find((item) => item.id === ativa.abaAtiva)
+        if (!ativa?.abaAtiva || !aba) return
 
         evento.preventDefault()
-        void executarAba(ativa.perfil.id, ativa.abaAtiva)
+        // Shift+F9 roda o script inteiro; F9 roda a instrução sob o cursor.
+        void executarAba(ativa.perfil.id, ativa.abaAtiva, evento.shiftKey ? aba.sql : undefined)
         return
       }
 

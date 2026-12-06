@@ -56,9 +56,12 @@ src/renderer/    React + Tailwind
   `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
 - **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem), para
   não recriar o documento nem perder cursor/histórico.
-- **Execução**: `Ctrl+Enter` e `F9` rodam a seleção, se houver, senão o documento.
-  `F9` é tratado no DOM do editor com `stopPropagation` para não duplicar com o
-  atalho global do app (que ignora eventos dentro de `.cm-editor`).
+- **Execução**: a ordem é seleção → instrução sob o cursor → documento.
+  `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
+  script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
+  strings, comentários e blocos `BEGIN ... END`. `F9` é tratado no DOM do editor
+  com `stopPropagation` para não duplicar com o atalho global (que ignora
+  eventos dentro de `.cm-editor`).
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.

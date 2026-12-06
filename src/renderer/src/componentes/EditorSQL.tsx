@@ -5,6 +5,7 @@ import { Compartment, EditorState, Prec, type Extension } from '@codemirror/stat
 import { MySQL, sql } from '@codemirror/lang-sql'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
+import { declaracaoNaPosicao } from '@shared/sql'
 import { extensaoTemaEditor } from '../editor-tema'
 
 interface Props {
@@ -15,8 +16,11 @@ interface Props {
   aoMudar: (texto: string) => void
   /** Recebe a seleção atual ou, se não houver seleção, o documento inteiro. */
   aoExecutar: (sql: string) => void
-  /** Recebe o texto selecionado (string vazia quando não há seleção). */
-  aoMudarSelecao?: (textoSelecionado: string) => void
+  /**
+   * Recebe o que está sob o cursor: a seleção (se houver) ou a instrução que
+   * contém o cursor. Usado para rotular o botão e decidir o que executar.
+   */
+  aoMudarContexto?: (contexto: { selecao: string; declaracao: string }) => void
 }
 
 function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extension {
@@ -41,27 +45,34 @@ export default function EditorSQL({
   esquema,
   aoMudar,
   aoExecutar,
-  aoMudarSelecao
+  aoMudarContexto
 }: Props): JSX.Element {
   const recipiente = useRef<HTMLDivElement>(null)
   const visao = useRef<EditorView | null>(null)
   const executarRef = useRef(aoExecutar)
   const mudarRef = useRef(aoMudar)
-  const selecaoRef = useRef(aoMudarSelecao)
-  const ultimaSelecao = useRef('')
+  const contextoRef = useRef(aoMudarContexto)
+  const ultimoContexto = useRef({ selecao: '', declaracao: '' })
   const compartimentoLinguagem = useRef(new Compartment())
   const compartimentoTema = useRef(new Compartment())
 
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
-  selecaoRef.current = aoMudarSelecao
+  contextoRef.current = aoMudarContexto
 
   useEffect(() => {
     if (!recipiente.current) return
 
-    function executarDoEditor(vm: EditorView): void {
+    function textoParaExecutar(vm: EditorView): string {
       const { from, to } = vm.state.selection.main
-      executarRef.current(vm.state.sliceDoc(from, to) || vm.state.doc.toString())
+      if (from !== to) return vm.state.sliceDoc(from, to)
+
+      // Sem seleção: a instrução onde o cursor está (pode ter várias linhas).
+      return declaracaoNaPosicao(vm.state.doc.toString(), from) ?? vm.state.doc.toString()
+    }
+
+    function executarDoEditor(vm: EditorView): void {
+      executarRef.current(textoParaExecutar(vm))
     }
 
     const estado = EditorState.create({
@@ -92,7 +103,11 @@ export default function EditorSQL({
             if (evento.key !== 'F9') return false
             evento.preventDefault()
             evento.stopPropagation()
-            executarDoEditor(vm)
+
+            // Ctrl+Shift+F9 / Shift+F9 executa o script inteiro.
+            if (evento.shiftKey) executarRef.current(vm.state.doc.toString())
+            else executarDoEditor(vm)
+
             return true
           }
         }),
@@ -101,11 +116,17 @@ export default function EditorSQL({
 
           if (atualizacao.selectionSet || atualizacao.docChanged) {
             const { from, to } = atualizacao.state.selection.main
-            const texto = from === to ? '' : atualizacao.state.sliceDoc(from, to)
+            const selecao = from === to ? '' : atualizacao.state.sliceDoc(from, to)
+            const declaracao = selecao
+              ? ''
+              : (declaracaoNaPosicao(atualizacao.state.doc.toString(), from) ?? '')
 
-            if (texto !== ultimaSelecao.current) {
-              ultimaSelecao.current = texto
-              selecaoRef.current?.(texto)
+            if (
+              selecao !== ultimoContexto.current.selecao ||
+              declaracao !== ultimoContexto.current.declaracao
+            ) {
+              ultimoContexto.current = { selecao, declaracao }
+              contextoRef.current?.({ selecao, declaracao })
             }
           }
         })

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Database, Download, Loader2, Play, Plus, Square, X } from 'lucide-react'
+import { Database, Download, List, Loader2, Play, Plus, Square, X } from 'lucide-react'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
@@ -40,7 +40,7 @@ export default function PainelConexao({
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
-  const [selecao, setSelecao] = useState('')
+  const [contexto, setContexto] = useState({ selecao: '', declaracao: '' })
   const inicio = useRef<{ y: number; altura: number } | null>(null)
 
   useEffect(() => {
@@ -66,12 +66,19 @@ export default function PainelConexao({
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
 
-  // Cada aba tem seu próprio editor; o estado de seleção não atravessa abas.
+  // Cada aba tem seu próprio editor; o contexto não atravessa abas.
   useEffect(() => {
-    setSelecao('')
+    setContexto({ selecao: '', declaracao: '' })
   }, [aba?.id])
 
-  const temSelecao = selecao.trim().length > 0
+  const temSelecao = contexto.selecao.trim().length > 0
+  const temDeclaracao = contexto.declaracao.trim().length > 0
+
+  const rotuloExecutar = temSelecao
+    ? t('query.runSelection')
+    : temDeclaracao
+      ? t('query.runStatement')
+      : t('query.execute')
 
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-fundo">
@@ -133,13 +140,24 @@ export default function PainelConexao({
         <>
           <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2">
             <button
-              onClick={() => aoExecutar(aba.id, temSelecao ? selecao : undefined)}
+              onClick={() =>
+                aoExecutar(aba.id, contexto.selecao || contexto.declaracao || undefined)
+              }
               disabled={aba.executando}
               className="flex items-center gap-1.5 rounded-md bg-marca px-2.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-50"
-              title={`${temSelecao ? t('query.runSelection') : t('query.execute')} (F9)`}
+              title={`${rotuloExecutar} (F9)`}
             >
               {aba.executando ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
-              {temSelecao ? t('query.runSelection') : t('query.execute')}
+              {rotuloExecutar}
+            </button>
+
+            <button
+              onClick={() => aoExecutar(aba.id, aba.sql)}
+              disabled={aba.executando || !aba.sql.trim()}
+              className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+              title={`${t('query.runAll')} (Ctrl+Shift+F9)`}
+            >
+              <List size={12} /> {t('query.runAll')}
             </button>
 
             {aba.executando && (
@@ -194,7 +212,7 @@ export default function PainelConexao({
               esquema={esquema}
               aoMudar={(texto) => aoMudarSql(aba.id, texto)}
               aoExecutar={(sql) => aoExecutar(aba.id, sql)}
-              aoMudarSelecao={setSelecao}
+              aoMudarContexto={setContexto}
             />
           </div>
 

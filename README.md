@@ -61,11 +61,17 @@ menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 | `Ctrl+K` | Abre a lista de conexões |
 | `Ctrl+T` | Nova consulta na conexão ativa |
 | `Ctrl+W` | Fecha a sub-aba ativa |
-| `Ctrl+Enter` / `F9` | Executa a consulta; se houver texto selecionado, executa só a seleção |
+| `Ctrl+Enter` / `F9` | Executa a seleção; sem seleção, a instrução onde está o cursor |
+| `Ctrl+Shift+F9` / `Shift+F9` | Executa o script inteiro |
 
-O botão **Run** muda para **Run selection** enquanto há seleção no editor. O `F9`
-também funciona com o foco fora do editor (grade, barra lateral), executando a
-consulta inteira.
+O botão principal muda de rótulo conforme o contexto: **Run selection** com texto
+selecionado, **Run statement** com o cursor em uma instrução. O botão **Run
+script** ao lado executa o documento inteiro.
+
+A instrução é delimitada pelo ponto e vírgula, mas o corte respeita strings,
+identificadores entre crases, comentários e blocos `BEGIN ... END` (usados em
+procedures, funções, triggers e eventos) — então uma rotina de várias linhas é
+executada por inteiro quando o cursor está dentro dela.
 
 ## Menus de contexto
 

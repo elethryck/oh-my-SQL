@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 — 2026-12-06
+
+### Adicionado
+
+- Execução da **instrução sob o cursor**: com o cursor em qualquer linha, `F9`
+  executa apenas aquela instrução, mesmo que ela ocupe várias linhas. A seleção
+  continua tendo prioridade.
+- Botão **Run script** (e `Ctrl+Shift+F9`/`Shift+F9`) para executar o documento
+  inteiro.
+- Divisor de instruções em `src/shared/sql.ts`, ciente de strings,
+  identificadores entre crases, comentários e blocos `BEGIN ... END`, para não
+  cortar procedures, funções, triggers e eventos no meio.
+- O botão principal muda de rótulo: Run selection, Run statement ou Run.
+
 ## 0.8.2 — 2026-12-06
 
 ### Corrigido
