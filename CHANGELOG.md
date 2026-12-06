@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.18.0 — 2026-12-06
+
+### Adicionado
+
+- Restauração progressiva: as abas do workspace aparecem imediatamente em
+  estado "Conectando…" (com spinner em cada aba) e ficam disponíveis assim que a
+  conexão responde, sem esperar as demais.
+- Conexões restauradas em paralelo (até 4 por vez, começando pela aba ativa).
+
+### Alterado
+
+- A splash fecha assim que as abas são colocadas na tela; o carregamento das
+  conexões continua em segundo plano, visível em cada aba.
+
 ## 0.17.1 — 2026-12-06
 
 ### Corrigido

@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Plus, Unlink, X } from 'lucide-react'
+import { Loader2, Plus, Unlink, X } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
@@ -38,12 +38,16 @@ export default function BarraConexoes({
               onClick={() => aoSelecionar(conexao.perfil.id)}
               className="flex min-w-0 items-center gap-2"
               title={
-                conexao.sessao
-                  ? `${conexao.perfil.usuario}@${conexao.perfil.host}:${conexao.perfil.porta}`
-                  : `${t('conn.closed')}: ${conexao.erro ?? ''}`
+                conexao.estado === 'conectando'
+                  ? `${conexao.perfil.host}:${conexao.perfil.porta} — ${t('conn.connecting')}`
+                  : conexao.sessao
+                    ? `${conexao.perfil.usuario}@${conexao.perfil.host}:${conexao.perfil.porta}`
+                    : `${t('conn.closed')}: ${conexao.erro ?? ''}`
               }
             >
-              {conexao.sessao ? (
+              {conexao.estado === 'conectando' ? (
+                <Loader2 size={11} className="shrink-0 animate-spin text-suave" />
+              ) : conexao.sessao ? (
                 <span
                   className="size-2 shrink-0 rounded-full"
                   style={{ backgroundColor: conexao.perfil.cor }}
@@ -52,7 +56,9 @@ export default function BarraConexoes({
                 <Unlink size={12} className="shrink-0 text-erro" />
               )}
               <span
-                className={`max-w-[170px] truncate ${conexao.sessao ? '' : 'text-erro/90'}`}
+                className={`max-w-[170px] truncate ${
+                  conexao.estado === 'fechada' ? 'text-erro/90' : ''
+                }`}
               >
                 {conexao.perfil.nome}
               </span>

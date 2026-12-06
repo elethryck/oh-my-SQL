@@ -41,6 +41,25 @@ function proximoNumeroConsulta(abas: AbaConsulta[]): number {
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
+/** Executa tarefas em paralelo com limite de concorrência. */
+async function emParalelo<T>(
+  itens: T[],
+  limite: number,
+  tarefa: (item: T) => Promise<unknown>
+): Promise<void> {
+  let indice = 0
+
+  const trabalhadores = Array.from({ length: Math.min(limite, itens.length) }, async () => {
+    while (indice < itens.length) {
+      const atual = itens[indice]
+      indice += 1
+      await tarefa(atual)
+    }
+  })
+
+  await Promise.all(trabalhadores)
+}
+
 const PREFERENCIAS_PADRAO: Preferencias = {
   salvarWorkspace: true,
   restaurarWorkspace: true,
@@ -129,6 +148,32 @@ export default function App(): JSX.Element {
     }
   }, [])
 
+  const conectarPerfil = useCallback(async (perfil: PerfilPublico): Promise<boolean> => {
+    const alterar = (mudanca: (conexao: ConexaoAberta) => ConexaoAberta): void => {
+      setConexoes((lista) =>
+        lista.map((conexao) => (conexao.perfil.id === perfil.id ? mudanca(conexao) : conexao))
+      )
+    }
+
+    alterar((conexao) => ({ ...conexao, estado: 'conectando', erro: undefined }))
+
+    try {
+      const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
+      const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+
+      alterar((conexao) => ({ ...conexao, sessao, bancos, estado: 'conectada', erro: undefined }))
+      return true
+    } catch (falha) {
+      alterar((conexao) => ({
+        ...conexao,
+        sessao: null,
+        estado: 'fechada',
+        erro: mensagemDe(falha)
+      }))
+      return false
+    }
+  }, [])
+
   const restaurarWorkspace = useCallback(
     async (lista: PerfilPublico[]) => {
       if (lista.length === 0) return
@@ -137,8 +182,8 @@ export default function App(): JSX.Element {
         const estado = await desembrulhar(window.ohMySql.workspace.carregar())
         if (!estado || estado.conexoes.length === 0) return
 
-        const abertas: ConexaoAberta[] = []
-        const falhas: string[] = []
+        // As abas entram na tela imediatamente, todas como "conectando".
+        const iniciais: ConexaoAberta[] = []
 
         for (const salva of estado.conexoes) {
           const perfil = lista.find((item) => item.id === salva.perfilId)
@@ -153,49 +198,34 @@ export default function App(): JSX.Element {
             tabela: aba.tabela,
             executando: false
           }))
-          const abaAtiva = abas[salva.abaAtiva]?.id ?? abas[0]?.id ?? null
 
-          try {
-            const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
-            const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
-
-            abertas.push({
-              perfil,
-              sessao,
-              bancos,
-              bancoSelecionado: salva.bancoSelecionado,
-              abas,
-              abaAtiva
-            })
-          } catch (falha) {
-            // Mantém a aba com os scripts, marcada como fechada.
-            falhas.push(perfil.nome)
-            abertas.push({
-              perfil,
-              sessao: null,
-              erro: mensagemDe(falha),
-              bancos: [],
-              bancoSelecionado: salva.bancoSelecionado,
-              abas,
-              abaAtiva
-            })
-          }
+          iniciais.push({
+            perfil,
+            sessao: null,
+            estado: 'conectando',
+            bancos: [],
+            bancoSelecionado: salva.bancoSelecionado,
+            abas,
+            abaAtiva: abas[salva.abaAtiva]?.id ?? abas[0]?.id ?? null
+          })
         }
 
-        if (abertas.length > 0) {
-          setConexoes(abertas)
-          const indice = estado.conexaoAtiva ?? 0
-          setConexaoAtivaId(abertas[indice]?.perfil.id ?? abertas[0].perfil.id)
-        }
+        if (iniciais.length === 0) return
 
-        if (falhas.length > 0) {
-          avisar('erro', t('toast.restoreFailed', { names: falhas.join(', ') }))
-        }
+        const indice = estado.conexaoAtiva ?? 0
+        const ativa = iniciais[indice] ?? iniciais[0]
+        const prioridade = [ativa, ...iniciais.filter((conexao) => conexao !== ativa)]
+
+        setConexoes(iniciais)
+        setConexaoAtivaId(ativa.perfil.id)
+
+        // Conecta em segundo plano: a ativa primeiro, até 4 em paralelo.
+        void emParalelo(prioridade, 4, (conexao) => conectarPerfil(conexao.perfil))
       } catch (falha) {
         console.error('Falha ao restaurar o workspace:', falha)
       }
     },
-    [avisar, t]
+    [conectarPerfil]
   )
 
   const jaRestaurou = useRef(false)
@@ -269,7 +299,15 @@ export default function App(): JSX.Element {
 
         setConexoes((lista) => [
           ...lista,
-          { perfil, sessao, bancos, bancoSelecionado: bancoInicial, abas: [aba], abaAtiva: aba.id }
+          {
+            perfil,
+            sessao,
+            estado: 'conectada',
+            bancos,
+            bancoSelecionado: bancoInicial,
+            abas: [aba],
+            abaAtiva: aba.id
+          }
         ])
         setConexaoAtivaId(perfil.id)
         return true
@@ -313,17 +351,12 @@ export default function App(): JSX.Element {
       const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
       if (!conexao) return
 
-      try {
-        const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(conexao.perfil))
-        const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfilId))
-
-        atualizarConexao(perfilId, (atual) => ({ ...atual, sessao, bancos, erro: undefined }))
-      } catch (falha) {
-        atualizarConexao(perfilId, (atual) => ({ ...atual, erro: mensagemDe(falha) }))
-        avisar('erro', mensagemDe(falha))
+      const conectou = await conectarPerfil(conexao.perfil)
+      if (!conectou) {
+        avisar('erro', t('toast.restoreFailed', { names: conexao.perfil.nome }))
       }
     },
-    [atualizarConexao, avisar]
+    [avisar, conectarPerfil, t]
   )
 
   const recarregarBancos = useCallback(async () => {
@@ -632,7 +665,13 @@ export default function App(): JSX.Element {
         // Reconecta para aplicar host/usuário/senha novos sem perder as abas.
         try {
           const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(salvo))
-          atualizarConexao(salvo.id, (conexao) => ({ ...conexao, perfil: salvo, sessao }))
+          atualizarConexao(salvo.id, (conexao) => ({
+            ...conexao,
+            perfil: salvo,
+            sessao,
+            estado: 'conectada',
+            erro: undefined
+          }))
         } catch (falha) {
           avisar('erro', t('toast.reconnectFailed', { error: mensagemDe(falha) }))
         }
@@ -867,7 +906,7 @@ export default function App(): JSX.Element {
     <div className="flex h-full flex-col">
       <BarraSuperior
         rotuloExecutar={rotuloExecutar}
-        podeExecutar={Boolean(conexaoAtiva?.sessao && abaAtiva)}
+        podeExecutar={Boolean(conexaoAtiva?.estado === 'conectada' && abaAtiva)}
         executando={abaAtiva?.executando ?? false}
         aoConexoes={() => setTelaConexoes(true)}
         aoConfiguracoes={() => setTelaConfiguracoes(true)}

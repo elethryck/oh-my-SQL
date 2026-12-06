@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { ArrowRight, Database, Unlink } from 'lucide-react'
+import { ArrowRight, Database, Loader2, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -46,7 +46,12 @@ export default function BarraLateral({
         )}
       </div>
 
-      {conexao && !conexao.sessao ? (
+      {conexao?.estado === 'conectando' ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 pb-10 text-center">
+          <Loader2 size={22} className="animate-spin text-suave/70" />
+          <p className="text-[11px] text-suave">{t('conn.connecting')}</p>
+        </div>
+      ) : conexao && !conexao.sessao ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 pb-10 text-center">
           <Unlink size={24} className="text-erro/70" />
           <p className="text-xs font-medium text-erro">{t('conn.closed')}</p>

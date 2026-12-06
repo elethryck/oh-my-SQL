@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Unlink } from 'lucide-react'
+import { Loader2, Unlink } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
@@ -16,15 +16,21 @@ export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Elemen
       {conexao ? (
         <>
           <span className="flex items-center gap-1.5">
-            <span
-              className="size-1.5 rounded-full"
-              style={{ backgroundColor: conexao.sessao ? 'var(--ok)' : 'var(--erro)' }}
-            />
+            {conexao.estado === 'conectando' ? (
+              <Loader2 size={10} className="animate-spin text-suave" />
+            ) : (
+              <span
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: conexao.sessao ? 'var(--ok)' : 'var(--erro)' }}
+              />
+            )}
             {conexao.perfil.nome}
           </span>
           <span>·</span>
           <span>{conexao.perfil.host}:{conexao.perfil.porta}</span>
-          {conexao.sessao ? (
+          {conexao.estado === 'conectando' ? (
+            <span className="text-suave">{t('conn.connecting')}</span>
+          ) : conexao.sessao ? (
             <>
               <span>·</span>
               <span>{conexao.sessao.versao}</span>

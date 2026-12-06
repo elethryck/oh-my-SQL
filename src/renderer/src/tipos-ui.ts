@@ -12,10 +12,13 @@ export interface AbaConsulta {
   executando: boolean
 }
 
+export type EstadoConexao = 'conectando' | 'conectada' | 'fechada'
+
 export interface ConexaoAberta {
   perfil: PerfilPublico
-  /** null quando a conexão salva não pôde ser restabelecida. */
+  /** null enquanto conecta e quando a conexão salva não pôde ser restabelecida. */
   sessao: SessaoInfo | null
+  estado: EstadoConexao
   erro?: string
   bancos: string[]
   /** Banco marcado na árvore; contexto de execução das instruções. */

@@ -57,10 +57,10 @@ menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
 Ao iniciar, uma splash breve (janela sem moldura, 720×480, fundo transparente)
 mostra o logo com uma barra de progresso enquanto a janela principal carrega.
-Ela fica pelo menos 1 s e só fecha quando o renderer avisa que terminou de
-restaurar o workspace — com conexões lentas, o logo permanece até o fim. A janela
-principal fica **oculta** até a splash sair, então o app não aparece por trás
-dela. Há um limite de segurança de 25 s.
+Ela fica pelo menos 1 s e fecha assim que as abas do workspace são colocadas na
+tela — as conexões seguem em segundo plano. A janela principal fica **oculta**
+até a splash sair, então o app não aparece por trás dela. Há um limite de
+segurança de 25 s.
 
 ## Layout
 
@@ -96,10 +96,13 @@ Ao fechar o app, o workspace é gravado em `workspace.json` na pasta de dados do
 usuário (`~/.config/oh-my-SQL` no Linux): conexões abertas, banco selecionado,
 abas de consulta, títulos e o SQL de cada uma.
 
-Na próxima abertura, o app reconecta nas conexões salvas e recria as abas com os
-scripts. Se alguma conexão não responder, a aba é mantida com os scripts e
-marcada como fechada: ícone de corrente quebrada em vermelho na aba, aviso
-"Conexão fechada" na barra lateral e no painel, com botão **Reconectar**. Os **resultados** não são gravados — apenas os scripts, que
+Na próxima abertura, as abas são recriadas **na hora**, cada conexão em estado
+"Conectando…" com animação própria. Até 4 conexões são abertas em paralelo,
+começando pela aba ativa, e cada uma fica disponível assim que responde — quem
+só usa uma ou duas não espera as demais. Se alguma não responder, a aba é
+mantida com os scripts e marcada como fechada: ícone de corrente quebrada em
+vermelho, aviso "Conexão fechada" na barra lateral e no painel, com botão
+**Reconectar**. Os **resultados** não são gravados — apenas os scripts, que
 podem ser executados de novo com `F9`.
 
 A gravação é feita com atraso de 700 ms após cada mudança (e novamente ao fechar

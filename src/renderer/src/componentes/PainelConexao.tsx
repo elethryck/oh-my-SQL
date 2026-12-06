@@ -111,19 +111,34 @@ export default function PainelConexao({
         </button>
       </div>
 
-      {!conexao.sessao && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
-          <Unlink size={12} />
+      {conexao.estado !== 'conectada' && (
+        <div
+          className={`flex shrink-0 items-center gap-2 border-b px-3 py-2 text-[11px] ${
+            conexao.estado === 'conectando'
+              ? 'border-borda bg-painel text-suave'
+              : 'border-erro/40 bg-erro/10 text-erro'
+          }`}
+        >
+          {conexao.estado === 'conectando' ? (
+            <Loader2 size={12} className="animate-spin" />
+          ) : (
+            <Unlink size={12} />
+          )}
+
           <span className="min-w-0 truncate">
-            {t('conn.closed')}
-            {conexao.erro ? ` — ${conexao.erro}` : ''}
+            {conexao.estado === 'conectando'
+              ? t('conn.connecting')
+              : `${t('conn.closed')}${conexao.erro ? ` — ${conexao.erro}` : ''}`}
           </span>
-          <button
-            onClick={aoReconectar}
-            className="ml-auto shrink-0 rounded border border-erro/40 px-2 py-0.5 transition hover:bg-erro/15"
-          >
-            {t('conn.reconnect')}
-          </button>
+
+          {conexao.estado === 'fechada' && (
+            <button
+              onClick={aoReconectar}
+              className="ml-auto shrink-0 rounded border border-erro/40 px-2 py-0.5 transition hover:bg-erro/15"
+            >
+              {t('conn.reconnect')}
+            </button>
+          )}
         </div>
       )}
 
