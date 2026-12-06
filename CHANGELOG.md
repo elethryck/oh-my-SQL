@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1 — 2026-12-06
+
+### Alterado
+
+- `F9` passou a valer com o foco em qualquer lugar do app: fora do editor,
+  reaproveita o último contexto do editor ativo — seleção (mesmo com várias
+  instruções, executa todas) ou a instrução onde o cursor estava.
+
 ## 0.9.0 — 2026-12-06
 
 ### Adicionado

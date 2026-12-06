@@ -59,9 +59,9 @@ src/renderer/    React + Tailwind
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
-  strings, comentários e blocos `BEGIN ... END`. `F9` é tratado no DOM do editor
-  com `stopPropagation` para não duplicar com o atalho global (que ignora
-  eventos dentro de `.cm-editor`).
+  strings, comentários e blocos `BEGIN ... END`. `F9` no editor usa
+  `stopPropagation`; fora dele, `PainelConexao` escuta o atalho e reaproveita o
+  último contexto (seleção/instrução) do editor ativo.
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.

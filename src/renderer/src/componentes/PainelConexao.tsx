@@ -41,6 +41,12 @@ export default function PainelConexao({
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
   const [contexto, setContexto] = useState({ selecao: '', declaracao: '' })
+  const contextoRef = useRef(contexto)
+  const abaRef = useRef<AbaConsulta | null>(null)
+  const executarRef = useRef(aoExecutar)
+
+  contextoRef.current = contexto
+  executarRef.current = aoExecutar
   const inicio = useRef<{ y: number; altura: number } | null>(null)
 
   useEffect(() => {
@@ -70,6 +76,41 @@ export default function PainelConexao({
   useEffect(() => {
     setContexto({ selecao: '', declaracao: '' })
   }, [aba?.id])
+
+  /*
+   * F9 fora do editor usa o último contexto conhecido (seleção ou instrução
+   * sob o cursor). Dentro do editor o CodeMirror cuida do atalho e o evento
+   * nem chega aqui, por causa do stopPropagation.
+   */
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key !== 'F9') return
+
+      const alvo = evento.target as HTMLElement | null
+      if (alvo?.closest('.cm-editor')) return
+
+      const atual = abaRef.current
+      if (!atual) return
+
+      evento.preventDefault()
+
+      if (evento.shiftKey) {
+        executarRef.current(atual.id, atual.sql)
+        return
+      }
+
+      const atualContexto = contextoRef.current
+      executarRef.current(
+        atual.id,
+        atualContexto.selecao || atualContexto.declaracao || atual.sql
+      )
+    }
+
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [])
+
+  abaRef.current = aba
 
   const temSelecao = contexto.selecao.trim().length > 0
   const temDeclaracao = contexto.declaracao.trim().length > 0

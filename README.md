@@ -68,6 +68,10 @@ O botão principal muda de rótulo conforme o contexto: **Run selection** com te
 selecionado, **Run statement** com o cursor em uma instrução. O botão **Run
 script** ao lado executa o documento inteiro.
 
+O `F9` vale com o foco em qualquer lugar do app: fora do editor ele usa o último
+contexto do editor (a seleção, se houver, senão a instrução onde o cursor estava).
+Uma seleção com várias instruções é executada por inteiro.
+
 A instrução é delimitada pelo ponto e vírgula, mas o corte respeita strings,
 identificadores entre crases, comentários e blocos `BEGIN ... END` (usados em
 procedures, funções, triggers e eventos) — então uma rotina de várias linhas é
