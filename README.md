@@ -243,7 +243,8 @@ Nativos:
 
 | Tema | Origem |
 |---|---|
-| One Monokai (padrão) | One Dark + cores do Monokai |
+| **oh-my-SQL (Default Theme)** (padrão) | Monokai Pro com o fundo do One Monokai |
+| One Monokai | One Dark + cores do Monokai |
 | Dracula | Zeno Rocha |
 | Monokai | Wimer Hazenberg |
 | Monokai Pro | Monokai Pro (paleta oficial) |

@@ -67,6 +67,42 @@ export interface TemasDisponiveis {
 
 export const TEMAS_NATIVOS: Tema[] = [
   {
+    id: 'builtin:oh-my-sql',
+    nome: 'oh-my-SQL (Default Theme)',
+    origem: 'Monokai Pro com o fundo do One Monokai',
+    tipo: 'escuro',
+    paleta: {
+      fundo: '#282c34',
+      painel: '#221f22',
+      painel2: '#403e41',
+      borda: '#5b595c',
+      texto: '#fcfcfa',
+      suave: '#c1c0c0',
+      marca: '#ffd866',
+      marcaForte: '#ffe28f',
+      textoMarca: '#221f22',
+      ok: '#a9dc76',
+      alerta: '#fc9867',
+      erro: '#ff6188',
+      selecao: '#5b595c'
+    },
+    editor: {
+      fundo: '#282c34',
+      texto: '#fcfcfa',
+      selecao: '#5b595c',
+      linhaAtiva: '#403e41',
+      comentario: '#727072',
+      palavraChave: '#ff6188',
+      textoString: '#ffd866',
+      numero: '#ab9df2',
+      funcao: '#a9dc76',
+      operador: '#ff6188',
+      variavel: '#fcfcfa',
+      tipo: '#78dce8',
+      gutter: '#727072'
+    }
+  },
+  {
     id: 'builtin:one-monokai',
     nome: 'One Monokai',
     origem: 'One Dark + cores do Monokai',
@@ -284,11 +320,16 @@ export const TEMAS_NATIVOS: Tema[] = [
   }
 ]
 
-export const TEMA_PADRAO = 'builtin:one-monokai'
+export const TEMA_PADRAO = 'builtin:oh-my-sql'
 
 export function temaPorId(id: string | null | undefined, extras: Tema[] = []): Tema {
   const todos = [...TEMAS_NATIVOS, ...extras]
-  return todos.find((tema) => tema.id === id) ?? todos[0] ?? TEMAS_NATIVOS[0]
+  return (
+    todos.find((tema) => tema.id === id) ??
+    todos.find((tema) => tema.id === TEMA_PADRAO) ??
+    todos[0] ??
+    TEMAS_NATIVOS[0]
+  )
 }
 
 /**
@@ -296,7 +337,7 @@ export function temaPorId(id: string | null | undefined, extras: Tema[] = []): T
  * os identificadores atuais.
  */
 export function normalizarIdTema(valor: string | null): string {
-  if (valor === 'escuro') return 'builtin:one-monokai'
+  if (valor === 'escuro') return TEMA_PADRAO
   if (valor === 'claro') return 'builtin:one-light'
   if (valor && (valor.startsWith('builtin:') || valor.startsWith('importado:'))) return valor
   return TEMA_PADRAO

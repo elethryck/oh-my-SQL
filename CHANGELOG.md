@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.0 — 2026-12-06
+
+### Adicionado
+
+- Tema **oh-my-SQL (Default Theme)**: a paleta do Monokai Pro com o fundo do
+  One Monokai (`#282c34`) no editor e na área de conteúdo. Passa a ser o tema
+  padrão para instalações novas; o Monokai Pro original continua disponível no
+  seletor.
+
 ## 0.27.0 — 2026-12-06
 
 ### Adicionado
