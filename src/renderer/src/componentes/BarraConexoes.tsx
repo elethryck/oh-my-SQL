@@ -1,0 +1,66 @@
+import type { JSX } from 'react'
+import { Plus, X } from 'lucide-react'
+import type { ConexaoAberta } from '../tipos-ui'
+
+interface Props {
+  conexoes: ConexaoAberta[]
+  ativa: string | null
+  aoSelecionar: (perfilId: string) => void
+  aoFechar: (perfilId: string) => void
+  aoAbrirTela: () => void
+}
+
+export default function BarraConexoes({
+  conexoes,
+  ativa,
+  aoSelecionar,
+  aoFechar,
+  aoAbrirTela
+}: Props): JSX.Element {
+  return (
+    <div className="flex h-9 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel">
+      {conexoes.map((conexao) => {
+        const selecionada = conexao.perfil.id === ativa
+
+        return (
+          <div
+            key={conexao.perfil.id}
+            className={`group flex min-w-0 shrink-0 items-center gap-2 border-r border-borda px-3 text-xs transition ${
+              selecionada
+                ? 'bg-fundo text-texto shadow-[inset_0_2px_0_0_var(--marca)]'
+                : 'text-suave hover:bg-painel2'
+            }`}
+          >
+            <button
+              onClick={() => aoSelecionar(conexao.perfil.id)}
+              className="flex min-w-0 items-center gap-2"
+              title={`${conexao.perfil.usuario}@${conexao.perfil.host}:${conexao.perfil.porta}`}
+            >
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: conexao.perfil.cor }}
+              />
+              <span className="max-w-[170px] truncate">{conexao.perfil.nome}</span>
+            </button>
+
+            <button
+              onClick={() => aoFechar(conexao.perfil.id)}
+              className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel2 hover:text-texto group-hover:opacity-100"
+              title="Fechar conexão"
+            >
+              <X size={11} />
+            </button>
+          </div>
+        )
+      })}
+
+      <button
+        onClick={aoAbrirTela}
+        className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
+        title="Nova conexão (Ctrl+K)"
+      >
+        <Plus size={13} />
+      </button>
+    </div>
+  )
+}

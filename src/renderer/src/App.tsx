@@ -2,15 +2,27 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import type { EsquemaCompletacao, Perfil, PerfilPublico, SessaoInfo } from '@shared/tipos'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
-import type { Aba, Aviso } from './tipos-ui'
+import type { AbaConsulta, Aviso, ConexaoAberta } from './tipos-ui'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
+import BarraConexoes from './componentes/BarraConexoes'
 import BarraLateral from './componentes/BarraLateral'
-import AreaTrabalho from './componentes/AreaTrabalho'
+import PainelConexao from './componentes/PainelConexao'
 import StatusBar from './componentes/StatusBar'
+import TelaConexoes from './componentes/TelaConexoes'
+import TelaInicial from './componentes/TelaInicial'
 import ModalPerfil from './componentes/ModalPerfil'
 
 let sequencia = 0
 const novoId = (): string => `aba-${Date.now()}-${sequencia++}`
+
+/** Próximo nome livre para uma consulta, considerando as abas da conexão. */
+function proximaConsulta(abas: AbaConsulta[]): string {
+  const numeros = abas
+    .filter((aba) => aba.tipo === 'consulta')
+    .map((aba) => Number(/(\d+)$/.exec(aba.titulo)?.[1] ?? 0))
+
+  return `Consulta ${Math.max(0, ...numeros) + 1}`
+}
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
@@ -21,25 +33,19 @@ export default function App(): JSX.Element {
   const [temasImportados, setTemasImportados] = useState<Tema[]>([])
   const [temasEncontrados, setTemasEncontrados] = useState<TemaEncontrado[]>([])
   const [perfis, setPerfis] = useState<PerfilPublico[]>([])
-  const [perfilAtivo, setPerfilAtivo] = useState<PerfilPublico | null>(null)
-  const [sessao, setSessao] = useState<SessaoInfo | null>(null)
-  const [bancos, setBancos] = useState<string[]>([])
+  const [conexoes, setConexoes] = useState<ConexaoAberta[]>([])
+  const [conexaoAtivaId, setConexaoAtivaId] = useState<string | null>(null)
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
-  const [abas, setAbas] = useState<Aba[]>([])
-  const [abaAtiva, setAbaAtiva] = useState<string | null>(null)
+  const [telaConexoes, setTelaConexoes] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
-  const [conectando, setConectando] = useState(false)
-  const [contadorConsultas, setContadorConsultas] = useState(1)
 
-  const sessaoRef = useRef<SessaoInfo | null>(null)
-  const abasRef = useRef<Aba[]>([])
-  const abaAtivaRef = useRef<string | null>(null)
+  const conexoesRef = useRef<ConexaoAberta[]>([])
+  const conexaoAtivaRef = useRef<string | null>(null)
   const avisoTimer = useRef<number | null>(null)
 
-  sessaoRef.current = sessao
-  abasRef.current = abas
-  abaAtivaRef.current = abaAtiva
+  conexoesRef.current = conexoes
+  conexaoAtivaRef.current = conexaoAtivaId
 
   const avisar = useCallback((tipo: Aviso['tipo'], texto: string) => {
     setAviso({ tipo, texto })
@@ -54,6 +60,16 @@ export default function App(): JSX.Element {
     localStorage.setItem('oh-my-sql:tema', tema.id)
   }, [tema])
 
+  /* ------------------------------- perfis e temas ------------------------------- */
+
+  const recarregarPerfis = useCallback(async () => {
+    try {
+      setPerfis(await desembrulhar(window.ohMySql.perfis.listar()))
+    } catch (falha) {
+      avisar('erro', mensagemDe(falha))
+    }
+  }, [avisar])
+
   const recarregarTemas = useCallback(async () => {
     try {
       const disponiveis = await desembrulhar(window.ohMySql.temas.listar())
@@ -65,170 +81,201 @@ export default function App(): JSX.Element {
   }, [])
 
   useEffect(() => {
-    void recarregarTemas()
-  }, [recarregarTemas])
-
-  const recarregarPerfis = useCallback(async () => {
-    try {
-      setPerfis(await desembrulhar(window.ohMySql.perfis.listar()))
-    } catch (falha) {
-      avisar('erro', mensagemDe(falha))
-    }
-  }, [avisar])
-
-  useEffect(() => {
     void recarregarPerfis()
-  }, [recarregarPerfis])
+    void recarregarTemas()
+  }, [recarregarPerfis, recarregarTemas])
 
-  const carregarBancos = useCallback(
-    async (perfilId: string) => {
-      try {
-        setBancos(await desembrulhar(window.ohMySql.schema.bancos(perfilId)))
-      } catch (falha) {
-        avisar('erro', mensagemDe(falha))
-      }
-    },
-    [avisar]
-  )
+  /* --------------------------------- conexões --------------------------------- */
 
-  const conectar = useCallback(
-    async (perfil: PerfilPublico) => {
-      setConectando(true)
-      setPerfilAtivo(perfil)
-      setEsquemas({})
-
-      try {
-        const info = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
-        setSessao(info)
-        await carregarBancos(perfil.id)
-      } catch (falha) {
-        setSessao(null)
-        setBancos([])
-        avisar('erro', mensagemDe(falha))
-      } finally {
-        setConectando(false)
-      }
-    },
-    [avisar, carregarBancos]
-  )
-
-  const desconectar = useCallback(async () => {
-    if (perfilAtivo) {
-      await desembrulhar(window.ohMySql.conexoes.fechar(perfilAtivo.id)).catch(() => undefined)
-    }
-    setSessao(null)
-    setBancos([])
-    setPerfilAtivo(null)
-  }, [perfilAtivo])
-
-  const executarTexto = useCallback(
-    async (abaId: string, texto: string) => {
-      const atual = sessaoRef.current
-      const sql = texto.trim()
-      if (!atual || !sql) return
-
-      setAbas((lista) =>
-        lista.map((aba) => (aba.id === abaId ? { ...aba, executando: true, erro: undefined } : aba))
+  const atualizarConexao = useCallback(
+    (perfilId: string, mudanca: (conexao: ConexaoAberta) => ConexaoAberta) => {
+      setConexoes((lista) =>
+        lista.map((conexao) => (conexao.perfil.id === perfilId ? mudanca(conexao) : conexao))
       )
-
-      try {
-        const resultado = await desembrulhar(
-          window.ohMySql.consulta.executar({ perfilId: atual.perfilId, sql, limite: 5000 })
-        )
-        setAbas((lista) =>
-          lista.map((aba) => (aba.id === abaId ? { ...aba, executando: false, resultado } : aba))
-        )
-      } catch (falha) {
-        setAbas((lista) =>
-          lista.map((aba) =>
-            aba.id === abaId ? { ...aba, executando: false, erro: mensagemDe(falha) } : aba
-          )
-        )
-      }
     },
     []
   )
 
-  const novaConsulta = useCallback((): void => {
-    const id = novoId()
-    setContadorConsultas((valor) => valor + 1)
-    setAbas((lista) => [
-      ...lista,
-      {
-        id,
-        tipo: 'consulta',
-        titulo: `Consulta ${contadorConsultas}`,
-        sql: '',
-        executando: false
-      }
-    ])
-    setAbaAtiva(id)
-  }, [contadorConsultas])
-
-  const abrirTabela = useCallback(
-    (banco: string, tabela: string) => {
-      const id = novoId()
-      const sql = `SELECT *\n  FROM \`${banco}\`.\`${tabela}\`\n LIMIT 500;`
-
-      setAbas((lista) => [
-        ...lista,
-        {
-          id,
-          tipo: 'dados',
-          titulo: `${banco}.${tabela}`,
-          sql,
-          banco,
-          tabela,
-          executando: false
-        }
-      ])
-      setAbaAtiva(id)
-      void executarTexto(id, sql)
+  const atualizarAba = useCallback(
+    (perfilId: string, abaId: string, mudanca: Partial<AbaConsulta>) => {
+      atualizarConexao(perfilId, (conexao) => ({
+        ...conexao,
+        abas: conexao.abas.map((aba) => (aba.id === abaId ? { ...aba, ...mudanca } : aba))
+      }))
     },
-    [executarTexto]
+    [atualizarConexao]
   )
 
-  const fecharAba = useCallback((id: string) => {
-    setAbas((lista) => {
-      const indice = lista.findIndex((aba) => aba.id === id)
-      const restante = lista.filter((aba) => aba.id !== id)
-
-      if (abaAtivaRef.current === id) {
-        const vizinha = restante[Math.min(indice, restante.length - 1)]
-        setAbaAtiva(vizinha?.id ?? null)
+  const abrirConexao = useCallback(
+    async (perfil: PerfilPublico): Promise<boolean> => {
+      const jaAberta = conexoesRef.current.find((conexao) => conexao.perfil.id === perfil.id)
+      if (jaAberta) {
+        setConexaoAtivaId(perfil.id)
+        return true
       }
-
-      return restante
-    })
-  }, [])
-
-  const executarAba = useCallback(
-    (id: string, sql?: string) => {
-      const aba = abasRef.current.find((item) => item.id === id)
-      if (!aba) return
-      void executarTexto(id, sql ?? aba.sql)
-    },
-    [executarTexto]
-  )
-
-  const cancelarAba = useCallback(
-    async (id: string) => {
-      const atual = sessaoRef.current
-      if (!atual) return
 
       try {
-        await desembrulhar(window.ohMySql.consulta.cancelar(atual.perfilId))
-      } catch {
-        avisar('info', 'Nada para cancelar.')
+        const sessao: SessaoInfo = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
+        const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+
+        const aba: AbaConsulta = {
+          id: novoId(),
+          tipo: 'consulta',
+          titulo: 'Consulta 1',
+          sql: '',
+          executando: false
+        }
+
+        setConexoes((lista) => [
+          ...lista,
+          { perfil, sessao, bancos, abas: [aba], abaAtiva: aba.id }
+        ])
+        setConexaoAtivaId(perfil.id)
+        return true
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+        return false
       }
-      setAbas((lista) => lista.map((aba) => (aba.id === id ? { ...aba, executando: false } : aba)))
     },
     [avisar]
   )
 
+  const fecharConexao = useCallback(
+    async (perfilId: string) => {
+      await desembrulhar(window.ohMySql.conexoes.fechar(perfilId)).catch(() => undefined)
+
+      setConexoes((lista) => {
+        const restante = lista.filter((conexao) => conexao.perfil.id !== perfilId)
+
+        if (conexaoAtivaRef.current === perfilId) {
+          setConexaoAtivaId(restante.at(-1)?.perfil.id ?? null)
+        }
+
+        return restante
+      })
+    },
+    []
+  )
+
+  const recarregarBancos = useCallback(async () => {
+    const ativa = conexoesRef.current.find((conexao) => conexao.perfil.id === conexaoAtivaRef.current)
+    if (!ativa) return
+
+    try {
+      const bancos = await desembrulhar(window.ohMySql.schema.bancos(ativa.perfil.id))
+      atualizarConexao(ativa.perfil.id, (conexao) => ({ ...conexao, bancos }))
+    } catch (falha) {
+      avisar('erro', mensagemDe(falha))
+    }
+  }, [atualizarConexao, avisar])
+
+  /* ---------------------------------- abas ----------------------------------- */
+
+  const novaConsulta = useCallback((perfilId?: string) => {
+    const alvo = perfilId ?? conexaoAtivaRef.current
+    if (!alvo) return
+
+    setConexoes((lista) =>
+      lista.map((conexao) => {
+        if (conexao.perfil.id !== alvo) return conexao
+
+        const aba: AbaConsulta = {
+          id: novoId(),
+          tipo: 'consulta',
+          titulo: proximaConsulta(conexao.abas),
+          sql: '',
+          executando: false
+        }
+
+        return { ...conexao, abas: [...conexao.abas, aba], abaAtiva: aba.id }
+      })
+    )
+  }, [])
+
+  const fecharAba = useCallback((perfilId: string, abaId: string) => {
+    setConexoes((lista) =>
+      lista.map((conexao) => {
+        if (conexao.perfil.id !== perfilId) return conexao
+
+        const indice = conexao.abas.findIndex((aba) => aba.id === abaId)
+        const restante = conexao.abas.filter((aba) => aba.id !== abaId)
+        const proxima =
+          conexao.abaAtiva === abaId
+            ? (restante[Math.min(indice, restante.length - 1)]?.id ?? null)
+            : conexao.abaAtiva
+
+        return { ...conexao, abas: restante, abaAtiva: proxima }
+      })
+    )
+  }, [])
+
+  const executarAba = useCallback(
+    async (perfilId: string, abaId: string, sqlInformado?: string) => {
+      const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
+      const sql = (sqlInformado ?? aba?.sql ?? '').trim()
+
+      if (!conexao || !sql) return
+
+      atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
+
+      try {
+        const resultado = await desembrulhar(
+          window.ohMySql.consulta.executar({ perfilId, sql, limite: 5000 })
+        )
+        atualizarAba(perfilId, abaId, { executando: false, resultado })
+      } catch (falha) {
+        atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+      }
+    },
+    [atualizarAba]
+  )
+
+  const abrirTabela = useCallback(
+    (banco: string, tabela: string) => {
+      const alvo = conexaoAtivaRef.current
+      if (!alvo) return
+
+      const aba: AbaConsulta = {
+        id: novoId(),
+        tipo: 'dados',
+        titulo: `${banco}.${tabela}`,
+        sql: `SELECT *\n  FROM \`${banco}\`.\`${tabela}\`\n LIMIT 500;`,
+        banco,
+        tabela,
+        executando: false
+      }
+
+      setConexoes((lista) =>
+        lista.map((conexao) =>
+          conexao.perfil.id === alvo
+            ? { ...conexao, abas: [...conexao.abas, aba], abaAtiva: aba.id }
+            : conexao
+        )
+      )
+
+      void executarAba(alvo, aba.id, aba.sql)
+    },
+    [executarAba]
+  )
+
+  const cancelarAba = useCallback(
+    async (perfilId: string, abaId: string) => {
+      try {
+        await desembrulhar(window.ohMySql.consulta.cancelar(perfilId))
+      } catch {
+        avisar('info', 'Nada para cancelar.')
+      }
+
+      atualizarAba(perfilId, abaId, { executando: false })
+    },
+    [atualizarAba, avisar]
+  )
+
   const exportarAba = useCallback(
-    async (id: string) => {
-      const aba = abasRef.current.find((item) => item.id === id)
+    async (perfilId: string, abaId: string) => {
+      const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
       if (!aba?.resultado || aba.resultado.linhas.length === 0) return
 
       try {
@@ -247,19 +294,31 @@ export default function App(): JSX.Element {
     [avisar]
   )
 
+  /* -------------------------------- perfis ---------------------------------- */
+
   const salvarPerfil = useCallback(
     async (perfil: Perfil) => {
       const salvo = await desembrulhar(window.ohMySql.perfis.salvar(perfil))
+      const eraNova = !perfil.id
+
       await recarregarPerfis()
       setModal({ aberto: false })
 
-      // Se o perfil editado é o que está aberto, reconecta com os novos dados.
-      if (perfilAtivo?.id === salvo.id) {
-        setPerfilAtivo(salvo)
-        if (sessaoRef.current) void conectar(salvo)
+      const aberta = conexoesRef.current.find((conexao) => conexao.perfil.id === salvo.id)
+
+      if (aberta) {
+        // Reconecta para aplicar host/usuário/senha novos sem perder as abas.
+        try {
+          const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(salvo))
+          atualizarConexao(salvo.id, (conexao) => ({ ...conexao, perfil: salvo, sessao }))
+        } catch (falha) {
+          avisar('erro', `Conexão atualizada, mas não reconectou: ${mensagemDe(falha)}`)
+        }
+      } else if (eraNova && conexoesRef.current.length === 0) {
+        setTelaConexoes(true)
       }
     },
-    [conectar, perfilAtivo, recarregarPerfis]
+    [atualizarConexao, avisar, recarregarPerfis]
   )
 
   const removerPerfil = useCallback(
@@ -268,53 +327,27 @@ export default function App(): JSX.Element {
       if (!confirmado) return
 
       try {
-        await desembrulhar(window.ohMySql.perfis.remover(perfil.id))
-        if (perfilAtivo?.id === perfil.id) {
-          setSessao(null)
-          setBancos([])
-          setPerfilAtivo(null)
+        if (conexoesRef.current.some((conexao) => conexao.perfil.id === perfil.id)) {
+          await fecharConexao(perfil.id)
         }
+
+        await desembrulhar(window.ohMySql.perfis.remover(perfil.id))
         await recarregarPerfis()
       } catch (falha) {
         avisar('erro', mensagemDe(falha))
       }
     },
-    [avisar, perfilAtivo, recarregarPerfis]
+    [avisar, fecharConexao, recarregarPerfis]
   )
-
-  const abaSelecionada = abas.find((aba) => aba.id === abaAtiva) ?? null
-  const bancoPadrao =
-    sessao?.bancoAtual ??
-    bancos.find((banco) => !ESQUEMAS_SISTEMA.has(banco.toLowerCase())) ??
-    bancos[0]
-  const bancoAtivo = abaSelecionada?.banco ?? bancoPadrao
-  const chaveEsquema = sessao && bancoAtivo ? `${sessao.perfilId}:${bancoAtivo}` : null
-  const esquema = chaveEsquema ? (esquemas[chaveEsquema] ?? null) : null
-
-  // Carrega tabelas e colunas da base em uso para o autocomplete do editor.
-  useEffect(() => {
-    if (!sessao || !bancoAtivo || !chaveEsquema || esquemas[chaveEsquema]) return
-
-    let cancelado = false
-
-    void window.ohMySql.schema.completacao(sessao.perfilId, bancoAtivo).then((resposta) => {
-      if (cancelado || !resposta.ok) return
-      setEsquemas((atual) => ({ ...atual, [chaveEsquema]: resposta.dados }))
-    })
-
-    return () => {
-      cancelado = true
-    }
-  }, [sessao, bancoAtivo, chaveEsquema, esquemas])
 
   const importarTemaDeArquivo = useCallback(async () => {
     try {
-      const tema = await desembrulhar(window.ohMySql.temas.importarArquivo())
-      if (!tema) return
+      const temaImportado = await desembrulhar(window.ohMySql.temas.importarArquivo())
+      if (!temaImportado) return
 
       await recarregarTemas()
-      setIdTema(tema.id)
-      avisar('info', `Tema "${tema.nome}" importado.`)
+      setIdTema(temaImportado.id)
+      avisar('info', `Tema "${temaImportado.nome}" importado.`)
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
     }
@@ -323,9 +356,11 @@ export default function App(): JSX.Element {
   const carregarTemaEncontrado = useCallback(
     async (encontrado: TemaEncontrado) => {
       try {
-        const tema = await desembrulhar(window.ohMySql.temas.carregar(encontrado.caminho, encontrado.nome))
+        const temaImportado = await desembrulhar(
+          window.ohMySql.temas.carregar(encontrado.caminho, encontrado.nome)
+        )
         await recarregarTemas()
-        setIdTema(tema.id)
+        setIdTema(temaImportado.id)
       } catch (falha) {
         avisar('erro', mensagemDe(falha))
       }
@@ -346,25 +381,64 @@ export default function App(): JSX.Element {
     [avisar, idTema, recarregarTemas]
   )
 
-  const mudarBancoAba = useCallback((id: string, banco: string) => {
-    setAbas((lista) => lista.map((aba) => (aba.id === id ? { ...aba, banco } : aba)))
-  }, [])
+  /* -------------------------------- derivados -------------------------------- */
+
+  const conexaoAtiva = conexoes.find((conexao) => conexao.perfil.id === conexaoAtivaId) ?? null
+  const abaAtiva = conexaoAtiva?.abas.find((aba) => aba.id === conexaoAtiva.abaAtiva) ?? null
+
+  const bancoPadrao =
+    conexaoAtiva?.sessao.bancoAtual ??
+    conexaoAtiva?.bancos.find((banco) => !ESQUEMAS_SISTEMA.has(banco.toLowerCase())) ??
+    conexaoAtiva?.bancos[0]
+
+  const bancoAtivo = abaAtiva?.banco ?? bancoPadrao
+  const chaveEsquema = conexaoAtiva && bancoAtivo ? `${conexaoAtiva.perfil.id}:${bancoAtivo}` : null
+  const esquema = chaveEsquema ? (esquemas[chaveEsquema] ?? null) : null
+
+  useEffect(() => {
+    if (!conexaoAtiva || !bancoAtivo || !chaveEsquema || esquemas[chaveEsquema]) return
+
+    let cancelado = false
+    const perfilId = conexaoAtiva.perfil.id
+
+    void window.ohMySql.schema.completacao(perfilId, bancoAtivo).then((resposta) => {
+      if (cancelado || !resposta.ok) return
+      setEsquemas((atual) => ({ ...atual, [chaveEsquema]: resposta.dados }))
+    })
+
+    return () => {
+      cancelado = true
+    }
+  }, [conexaoAtiva, bancoAtivo, chaveEsquema, esquemas])
+
+  /* -------------------------------- atalhos ---------------------------------- */
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      const modificador = evento.ctrlKey || evento.metaKey
-      if (!modificador) return
+      if (!(evento.ctrlKey || evento.metaKey)) return
 
       const tecla = evento.key.toLowerCase()
 
-      if (tecla === 't' && !evento.shiftKey) {
+      if (tecla === 'k') {
+        evento.preventDefault()
+        setTelaConexoes((valor) => !valor)
+        return
+      }
+
+      if (tecla === 't') {
         evento.preventDefault()
         novaConsulta()
+        return
       }
 
       if (tecla === 'w') {
-        evento.preventDefault()
-        if (abaAtivaRef.current) fecharAba(abaAtivaRef.current)
+        const ativa = conexoesRef.current.find(
+          (conexao) => conexao.perfil.id === conexaoAtivaRef.current
+        )
+        if (ativa?.abaAtiva) {
+          evento.preventDefault()
+          fecharAba(ativa.perfil.id, ativa.abaAtiva)
+        }
       }
     }
 
@@ -372,53 +446,82 @@ export default function App(): JSX.Element {
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [fecharAba, novaConsulta])
 
+  /* --------------------------------- render ---------------------------------- */
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1">
         <BarraLateral
-          perfis={perfis}
-          perfilAtivo={perfilAtivo}
-          sessao={sessao}
-          bancos={bancos}
+          conexao={conexaoAtiva}
           tema={tema}
           temasImportados={temasImportados}
           temasEncontrados={temasEncontrados}
-          conectando={conectando}
           aoEscolherTema={setIdTema}
           aoImportarTema={() => void importarTemaDeArquivo()}
           aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
           aoRemoverTema={(id) => void removerTema(id)}
-          aoConectar={(perfil) => void conectar(perfil)}
-          aoDesconectar={() => void desconectar()}
-          aoNovoPerfil={() => setModal({ aberto: true })}
-          aoEditarPerfil={(perfil) => setModal({ aberto: true, perfil })}
-          aoRemoverPerfil={(perfil) => void removerPerfil(perfil)}
           aoAbrirTabela={abrirTabela}
-          aoRecarregarBancos={() => sessao && void carregarBancos(sessao.perfilId)}
+          aoRecarregarBancos={() => void recarregarBancos()}
+          aoAbrirConexoes={() => setTelaConexoes(true)}
         />
 
-        <AreaTrabalho
-          abas={abas}
-          abaAtiva={abaAtiva}
-          tema={tema}
-          sessao={sessao}
-          bancos={bancos}
-          esquema={esquema}
-          bancoPadrao={bancoPadrao}
-          aoSelecionar={setAbaAtiva}
-          aoFechar={fecharAba}
-          aoNovaConsulta={novaConsulta}
-          aoMudarSql={(id, texto) =>
-            setAbas((lista) => lista.map((aba) => (aba.id === id ? { ...aba, sql: texto } : aba)))
-          }
-          aoMudarBanco={mudarBancoAba}
-          aoExecutar={executarAba}
-          aoCancelar={(id) => void cancelarAba(id)}
-          aoExportar={(id) => void exportarAba(id)}
-        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {conexoes.length > 0 && (
+            <BarraConexoes
+              conexoes={conexoes}
+              ativa={conexaoAtivaId}
+              aoSelecionar={setConexaoAtivaId}
+              aoFechar={(perfilId) => void fecharConexao(perfilId)}
+              aoAbrirTela={() => setTelaConexoes(true)}
+            />
+          )}
+
+          {conexaoAtiva ? (
+            <PainelConexao
+              conexao={conexaoAtiva}
+              tema={tema}
+              esquema={esquema}
+              bancoPadrao={bancoPadrao}
+              aoSelecionarAba={(abaId) =>
+                atualizarConexao(conexaoAtiva.perfil.id, (conexao) => ({
+                  ...conexao,
+                  abaAtiva: abaId
+                }))
+              }
+              aoFecharAba={(abaId) => fecharAba(conexaoAtiva.perfil.id, abaId)}
+              aoNovaConsulta={() => novaConsulta(conexaoAtiva.perfil.id)}
+              aoMudarSql={(abaId, texto) =>
+                atualizarAba(conexaoAtiva.perfil.id, abaId, { sql: texto })
+              }
+              aoMudarBanco={(abaId, banco) =>
+                atualizarAba(conexaoAtiva.perfil.id, abaId, { banco })
+              }
+              aoExecutar={(abaId, sql) => void executarAba(conexaoAtiva.perfil.id, abaId, sql)}
+              aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.perfil.id, abaId)}
+              aoExportar={(abaId) => void exportarAba(conexaoAtiva.perfil.id, abaId)}
+            />
+          ) : (
+            <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />
+          )}
+        </div>
       </div>
 
-      <StatusBar perfil={perfilAtivo} sessao={sessao} totalAbas={abas.length} />
+      <StatusBar conexao={conexaoAtiva} totalConexoes={conexoes.length} />
+
+      {telaConexoes && (
+        <TelaConexoes
+          perfis={perfis}
+          abertas={conexoes.map((conexao) => conexao.perfil.id)}
+          aoAbrir={abrirConexao}
+          aoEditar={(perfil) => setModal({ aberto: true, perfil })}
+          aoRemover={(perfil) => void removerPerfil(perfil)}
+          aoNova={() => {
+            setTelaConexoes(false)
+            setModal({ aberto: true })
+          }}
+          aoFechar={() => setTelaConexoes(false)}
+        />
+      )}
 
       {modal.aberto && (
         <ModalPerfil

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 2026-12-06
+
+### Alterado
+
+- Navegação refeita: as conexões saíram da barra lateral e viraram **abas de
+  primeiro nível**. Cada conexão aberta guarda suas próprias sub-abas de
+  consulta, com sessão e bancos independentes.
+- A barra lateral agora é só de objetos e ocupa a altura inteira.
+- A tela inicial ganhou o botão **Nova conexão**, que abre a lista de conexões
+  salvas, com filtro por nome, servidor, usuário ou banco, navegação por setas e
+  abertura por `Enter` ou duplo clique (`Ctrl+K` abre de qualquer lugar).
+- `Ctrl+T` cria uma consulta na conexão ativa e `Ctrl+W` fecha a sub-aba ativa.
+- Voltar a editar uma conexão aberta reconecta mantendo as abas.
+
 ## 0.2.1 — 2026-12-06
 
 ### Corrigido

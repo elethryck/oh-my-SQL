@@ -1,28 +1,33 @@
 import type { JSX } from 'react'
-import type { PerfilPublico, SessaoInfo } from '@shared/tipos'
+import type { ConexaoAberta } from '../tipos-ui'
 import { marca } from '../marca'
 
 interface Props {
-  perfil: PerfilPublico | null
-  sessao: SessaoInfo | null
-  totalAbas: number
+  conexao: ConexaoAberta | null
+  totalConexoes: number
 }
 
-export default function StatusBar({ perfil, sessao, totalAbas }: Props): JSX.Element {
+function plural(quantidade: number, singular: string, plural: string): string {
+  return `${quantidade} ${quantidade === 1 ? singular : plural}`
+}
+
+export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Element {
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-borda bg-painel px-3 text-[10.5px] text-suave">
-      {sessao && perfil ? (
+      {conexao ? (
         <>
           <span className="flex items-center gap-1.5">
             <span className="size-1.5 rounded-full" style={{ backgroundColor: 'var(--ok)' }} />
-            {perfil.nome}
+            {conexao.perfil.nome}
           </span>
           <span>·</span>
-          <span>{perfil.host}:{perfil.porta}</span>
+          <span>{conexao.perfil.host}:{conexao.perfil.porta}</span>
           <span>·</span>
-          <span>{sessao.versao}</span>
+          <span>{conexao.sessao.versao}</span>
           <span>·</span>
-          <span>thread {sessao.threadId}</span>
+          <span>thread {conexao.sessao.threadId}</span>
+          <span>·</span>
+          <span>{plural(conexao.abas.length, 'aba', 'abas')}</span>
         </>
       ) : (
         <span className="flex items-center gap-1.5">
@@ -32,7 +37,7 @@ export default function StatusBar({ perfil, sessao, totalAbas }: Props): JSX.Ele
       )}
 
       <span className="ml-auto">
-        {totalAbas} aba(s) · {marca.nome} {marca.versao}
+        {plural(totalConexoes, 'conexão', 'conexões')} · {marca.nome} {marca.versao}
       </span>
     </footer>
   )

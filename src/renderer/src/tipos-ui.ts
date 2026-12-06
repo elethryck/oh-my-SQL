@@ -1,6 +1,6 @@
-import type { ResultadoConsulta } from '@shared/tipos'
+import type { PerfilPublico, ResultadoConsulta, SessaoInfo } from '@shared/tipos'
 
-export interface Aba {
+export interface AbaConsulta {
   id: string
   tipo: 'consulta' | 'dados'
   titulo: string
@@ -10,6 +10,14 @@ export interface Aba {
   resultado?: ResultadoConsulta
   erro?: string
   executando: boolean
+}
+
+export interface ConexaoAberta {
+  perfil: PerfilPublico
+  sessao: SessaoInfo
+  bancos: string[]
+  abas: AbaConsulta[]
+  abaAtiva: string | null
 }
 
 export interface Aviso {

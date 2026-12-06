@@ -1,42 +1,35 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Database, Download, Loader2, Play, Square, X } from 'lucide-react'
-import type { EsquemaCompletacao, SessaoInfo } from '@shared/tipos'
+import { Database, Download, Loader2, Play, Plus, Square, X } from 'lucide-react'
+import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
-import type { Aba } from '../tipos-ui'
+import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
 import EditorSQL from './EditorSQL'
 import GradeResultado from './GradeResultado'
 
 interface Props {
-  abas: Aba[]
-  abaAtiva: string | null
+  conexao: ConexaoAberta
   tema: Tema
-  sessao: SessaoInfo | null
-  bancos: string[]
-  /** Esquema da base usada para autocomplete da aba ativa. */
   esquema: EsquemaCompletacao | null
-  bancoPadrao: string | undefined
-  aoSelecionar: (id: string) => void
-  aoFechar: (id: string) => void
+  bancoPadrao?: string
+  aoSelecionarAba: (abaId: string) => void
+  aoFecharAba: (abaId: string) => void
   aoNovaConsulta: () => void
-  aoMudarSql: (id: string, texto: string) => void
-  aoMudarBanco: (id: string, banco: string) => void
-  aoExecutar: (id: string, sql?: string) => void
-  aoCancelar: (id: string) => void
-  aoExportar: (id: string) => void
+  aoMudarSql: (abaId: string, texto: string) => void
+  aoMudarBanco: (abaId: string, banco: string) => void
+  aoExecutar: (abaId: string, sql?: string) => void
+  aoCancelar: (abaId: string) => void
+  aoExportar: (abaId: string) => void
 }
 
 const ALTURA_INICIAL = 300
 
-export default function AreaTrabalho({
-  abas,
-  abaAtiva,
+export default function PainelConexao({
+  conexao,
   tema,
-  sessao,
-  bancos,
   esquema,
   bancoPadrao,
-  aoSelecionar,
-  aoFechar,
+  aoSelecionarAba,
+  aoFecharAba,
   aoNovaConsulta,
   aoMudarSql,
   aoMudarBanco,
@@ -67,31 +60,39 @@ export default function AreaTrabalho({
     }
   }, [])
 
-  const aba = abas.find((item) => item.id === abaAtiva) ?? null
+  const aba: AbaConsulta | null =
+    conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
 
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-fundo">
-      <div className="flex h-9 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel">
-        {abas.map((item) => {
-          const ativa = item.id === abaAtiva
+      <div className="flex h-8 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel2/40">
+        {conexao.abas.map((item) => {
+          const ativa = aba?.id === item.id
 
           return (
             <div
               key={item.id}
-              className={`group flex min-w-0 shrink-0 items-center gap-2 border-r border-borda px-3 text-xs transition ${
-                ativa ? 'bg-fundo text-texto' : 'text-suave hover:bg-painel2'
+              className={`group flex min-w-0 shrink-0 items-center gap-1.5 border-r border-borda px-2.5 text-[11.5px] transition ${
+                ativa
+                  ? 'bg-fundo text-texto shadow-[inset_0_-2px_0_0_var(--marca)]'
+                  : 'text-suave hover:bg-painel2'
               }`}
             >
-              <button onClick={() => aoSelecionar(item.id)} className="flex min-w-0 items-center gap-1.5">
-                {item.executando && <Loader2 size={11} className="animate-spin text-marca" />}
-                <span className="max-w-[190px] truncate">{item.titulo}</span>
-              </button>
               <button
-                onClick={() => aoFechar(item.id)}
-                className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel2 hover:text-texto group-hover:opacity-100"
-                title="Fechar aba"
+                onClick={() => aoSelecionarAba(item.id)}
+                className="flex min-w-0 items-center gap-1.5"
+                title={item.titulo}
               >
-                <X size={11} />
+                {item.executando && <Loader2 size={10} className="animate-spin text-marca" />}
+                <span className="max-w-[180px] truncate">{item.titulo}</span>
+              </button>
+
+              <button
+                onClick={() => aoFecharAba(item.id)}
+                className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel hover:text-texto group-hover:opacity-100"
+                title="Fechar aba (Ctrl+W)"
+              >
+                <X size={10} />
               </button>
             </div>
           )
@@ -99,28 +100,22 @@ export default function AreaTrabalho({
 
         <button
           onClick={aoNovaConsulta}
-          className="flex shrink-0 items-center px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
+          className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
           title="Nova consulta (Ctrl+T)"
         >
-          +
+          <Plus size={12} />
         </button>
       </div>
 
       {!aba && (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-          <p className="text-sm text-suave">
-            {sessao
-              ? 'Abra uma nova consulta ou dê duplo clique em uma tabela na lateral.'
-              : 'Conecte-se a um servidor para começar.'}
-          </p>
-          {sessao && (
-            <div className="flex items-center gap-2 text-[11px] text-suave/70">
-              <kbd className="rounded border border-borda bg-painel px-1.5 py-0.5 font-mono">Ctrl</kbd>
-              <span>+</span>
-              <kbd className="rounded border border-borda bg-painel px-1.5 py-0.5 font-mono">T</kbd>
-              <span>nova consulta</span>
-            </div>
-          )}
+          <p className="text-sm text-suave">Nenhuma consulta aberta nesta conexão.</p>
+          <button
+            onClick={aoNovaConsulta}
+            className="flex items-center gap-1.5 rounded-md bg-marca px-3 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
+          >
+            <Plus size={13} /> Nova consulta
+          </button>
         </div>
       )}
 
@@ -129,7 +124,7 @@ export default function AreaTrabalho({
           <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2">
             <button
               onClick={() => aoExecutar(aba.id)}
-              disabled={aba.executando || !sessao}
+              disabled={aba.executando}
               className="flex items-center gap-1.5 rounded-md bg-marca px-2.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-50"
               title="Executar (Ctrl+Enter)"
             >
@@ -159,7 +154,7 @@ export default function AreaTrabalho({
                   className="max-w-[170px] rounded border border-borda bg-fundo px-1.5 py-1 text-[11px] text-texto outline-none focus:border-marca"
                 >
                   {!aba.banco && !bancoPadrao && <option value="">sem base</option>}
-                  {bancos.map((banco) => (
+                  {conexao.bancos.map((banco) => (
                     <option key={banco} value={banco}>
                       {banco}
                     </option>

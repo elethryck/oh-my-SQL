@@ -24,7 +24,14 @@ src/main/        processo principal (Node)
   temas/         repositorio.ts, conversor.ts, cores.ts, jsonc.ts
 src/preload/     ponte contextBridge → window.ohMySql
 src/shared/      tipos compartilhados (tipos.ts, temas.ts)
-src/renderer/    React + Tailwind (src/componentes, src/temas.ts, src/editor-tema.ts)
+src/renderer/    React + Tailwind
+  src/componentes/
+    BarraConexoes.tsx   abas de conexão (primeiro nível)
+    PainelConexao.tsx   sub-abas de consulta, editor e grade
+    TelaConexoes.tsx    lista de conexões com filtro (Ctrl+K)
+    BarraLateral.tsx    árvore de objetos da conexão ativa
+    TelaInicial.tsx     estado vazio com o botão de nova conexão
+  src/temas.ts, src/editor-tema.ts
 ```
 
 ## Convenções
@@ -45,6 +52,11 @@ src/renderer/    React + Tailwind (src/componentes, src/temas.ts, src/editor-tem
   `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
 - **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem), para
   não recriar o documento nem perder cursor/histórico.
+- **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
+  guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
+  objetos. Não reintroduza a lista de conexões na lateral.
+- **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
+  (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados).
 

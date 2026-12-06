@@ -11,6 +11,8 @@ Validado contra um MariaDB 11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
   sistema (`safeStorage`: DPAPI no Windows, libsecret no Linux).
+- Navegação por conexões em abas, cada uma com suas sub-abas de consulta
+  (veja [Navegação](#navegação)).
 - Navegador de objetos: bases, tabelas, views, procedimentos, funções, triggers
   e eventos, com filtro e contagem aproximada de linhas.
 - Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
@@ -25,6 +27,17 @@ Validado contra um MariaDB 11.8.8 real:
 - Exportação do resultado para CSV (UTF-8 com BOM, separador `;` — abre direto
   no Excel em português).
 - Cancelamento de consulta em andamento via `KILL QUERY`.
+
+## Navegação
+
+- A tela inicial traz o botão **Nova conexão**, que abre a lista de conexões
+  salvas. Em qualquer momento, `Ctrl+K` abre a mesma lista.
+- Na lista, o filtro busca por nome, servidor, usuário ou banco; as setas
+  navegam, `Enter` ou duplo clique abrem a conexão.
+- Cada conexão aberta vira uma **aba no topo**. Dentro dela, cada consulta roda
+  em uma **sub-aba** — `Ctrl+T` cria, `Ctrl+W` fecha.
+- A barra lateral mostra apenas os **objetos** da conexão ativa, ocupando a
+  altura inteira. Duplo clique em uma tabela abre uma sub-aba com os dados.
 
 ## Temas
 
