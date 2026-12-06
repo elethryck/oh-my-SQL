@@ -5,6 +5,15 @@ import { fecharTodas } from './db/sessoes'
 
 let janela: BrowserWindow | null = null
 
+/*
+ * Ambientes sem aceleração 3D (máquinas virtuais, Wayland sem DMA-BUF) podem
+ * não compor a primeira pintura, e aí `ready-to-show` nunca dispara. A flag
+ * `--sem-gpu` força renderização por software, suficiente para esta interface.
+ */
+if (process.argv.includes('--sem-gpu') || process.env.OH_MY_SQL_SEM_GPU === '1') {
+  app.disableHardwareAcceleration()
+}
+
 function criarJanela(): void {
   janela = new BrowserWindow({
     width: 1400,
@@ -23,8 +32,26 @@ function criarJanela(): void {
     }
   })
 
-  janela.on('ready-to-show', () => janela?.show())
+  let exibida = false
+  const mostrar = (): void => {
+    if (exibida || !janela) return
+    exibida = true
+    janela.show()
+  }
+
+  janela.once('ready-to-show', mostrar)
+
+  // Rede de segurança: se o evento não chegar (composição falhou), mostra mesmo
+  // assim, para o processo não ficar invisível sem qualquer feedback.
+  const prazo = setTimeout(mostrar, 2500)
+
+  janela.webContents.on('did-fail-load', (_evento, codigo, descricao) => {
+    console.error(`Falha ao carregar a interface (${codigo}): ${descricao}`)
+    mostrar()
+  })
+
   janela.on('closed', () => {
+    clearTimeout(prazo)
     janela = null
   })
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1 — 2026-12-06
+
+### Corrigido
+
+- A janela podia nunca aparecer em máquinas virtuais sem aceleração 3D
+  (Wayland com `vmwgfx`, por exemplo): o evento `ready-to-show` não disparava e
+  a janela ficava criada mas invisível. Agora há um prazo de 2,5 s que exibe a
+  janela de qualquer forma, além de log em `did-fail-load`.
+- Flag `--sem-gpu` (ou `OH_MY_SQL_SEM_GPU=1`) para forçar renderização por
+  software quando o ambiente gráfico não compõe a janela.
+
 ## 0.2.0 — 2026-12-06
 
 ### Adicionado
