@@ -4,13 +4,15 @@ import type {
   ObjetoBanco,
   Perfil,
   PerfilPublico,
+  Preferencias,
   SessaoInfo,
   TipoObjeto,
   WorkspaceSalvo
 } from '@shared/tipos'
+import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '@shared/fontes'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
-import type { AbaConsulta, Aviso, ConexaoAberta, Preferencias } from './tipos-ui'
+import type { AbaConsulta, Aviso, ConexaoAberta } from './tipos-ui'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
 import { modeloCriacao } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
@@ -39,7 +41,14 @@ function proximoNumeroConsulta(abas: AbaConsulta[]): number {
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
-const PREFERENCIAS_PADRAO: Preferencias = { salvarWorkspace: true, restaurarWorkspace: true }
+const PREFERENCIAS_PADRAO: Preferencias = {
+  salvarWorkspace: true,
+  restaurarWorkspace: true,
+  fonteInterface: FONTES_INTERFACE[0].valor,
+  tamanhoInterface: TAMANHO_INTERFACE.padrao,
+  fonteEditor: FONTES_EDITOR[0].valor,
+  tamanhoEditor: TAMANHO_EDITOR.padrao
+}
 
 export default function App(): JSX.Element {
   const { t } = useI18n()
@@ -81,6 +90,15 @@ export default function App(): JSX.Element {
     aplicarTema(tema)
     localStorage.setItem('oh-my-sql:tema', tema.id)
   }, [tema])
+
+  // Tipografia aplicada como variáveis CSS (interface e editor).
+  useEffect(() => {
+    const raiz = document.documentElement
+    raiz.style.setProperty('--fonte-ui', preferencias.fonteInterface)
+    raiz.style.setProperty('--tamanho-ui', `${preferencias.tamanhoInterface}px`)
+    raiz.style.setProperty('--fonte-editor', preferencias.fonteEditor)
+    raiz.style.setProperty('--tamanho-editor', `${preferencias.tamanhoEditor}px`)
+  }, [preferencias])
 
   // Preferências vivem no config.json do processo principal (gravação síncrona).
   useEffect(() => {

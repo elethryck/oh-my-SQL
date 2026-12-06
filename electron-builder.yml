@@ -8,6 +8,7 @@ directories:
 
 files:
   - out/**/*
+  - build/icon.png
   - package.json
 
 win:

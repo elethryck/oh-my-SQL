@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.0 — 2026-12-06
+
+### Adicionado
+
+- Identidade visual com os novos logos: wordmark na tela inicial, ícone na barra
+  superior e novo ícone do aplicativo (janela, barra de tarefas e atalhos),
+  gerado a partir da arte fornecida.
+- Configurações → **Aparência**: seleção de fonte e tamanho para a interface e
+  para o editor SQL, com prévia e limites de tamanho. As escolhas são gravadas
+  no `config.json` e aplicadas por variáveis CSS.
+
 ## 0.14.0 — 2026-12-06
 
 ### Adicionado

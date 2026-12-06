@@ -71,7 +71,9 @@ src/renderer/    React + Tailwind
   alinhadas sob o primeiro item, `AND`/`OR` no início da linha e nada quebrado
   dentro de parênteses.
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
-  `BarraSuperior`). Idioma e preferências de workspace ficam em `config.json`
+  `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
+  CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`) e
+  preferências de workspace ficam em `config.json`
   (processo principal, IPC `config:*` e `idioma:*`); o renderer usa o valor do
   config como fonte da verdade no arranque e só começa a gravar depois de
   hidratar.

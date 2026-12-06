@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { Keyboard, Plus } from 'lucide-react'
-import Logo from './Logo'
+import logo from '../assets/logo.png'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -12,14 +12,11 @@ export default function TelaInicial({ aoAbrirConexoes }: Props): JSX.Element {
 
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-4 bg-fundo px-6 text-center">
-      <span className="text-marca/90">
-        <Logo tamanho={64} />
-      </span>
-
-      <div>
-        <h1 className="text-lg font-semibold">{t('app.name')}</h1>
-        <p className="mt-1 text-xs text-suave">{t('app.tagline')}</p>
+      <div className="rounded-2xl bg-white px-7 py-5 shadow-2xl">
+        <img src={logo} alt={t('app.name')} className="h-32 w-auto" />
       </div>
+
+      <p className="text-xs text-suave">{t('app.tagline')}</p>
 
       <button
         onClick={aoAbrirConexoes}

@@ -15,6 +15,7 @@ import type {
   Perfil,
   Resposta,
   SessaoInfo,
+  Preferencias,
   TipoObjeto,
   WorkspaceSalvo
 } from '../shared/tipos'
@@ -128,7 +129,7 @@ export function registrarIpc(): void {
 
   ipcMain.handle('config:obter', () => responder(() => preferencias()))
 
-  ipcMain.handle('config:definir', (_evento, parcial: Partial<{ salvarWorkspace: boolean; restaurarWorkspace: boolean }>) =>
+  ipcMain.handle('config:definir', (_evento, parcial: Partial<Preferencias>) =>
     responder(() => definirPreferencias(parcial))
   )
 

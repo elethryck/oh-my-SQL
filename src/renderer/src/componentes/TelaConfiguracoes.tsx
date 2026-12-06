@@ -1,7 +1,13 @@
 import type { JSX } from 'react'
 import { Check, Settings, Trash2, X } from 'lucide-react'
 import { IDIOMAS } from '@shared/i18n'
-import type { Preferencias } from '../tipos-ui'
+import type { Preferencias } from '@shared/tipos'
+import {
+  FONTES_EDITOR,
+  FONTES_INTERFACE,
+  TAMANHO_EDITOR,
+  TAMANHO_INTERFACE
+} from '@shared/fontes'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -62,6 +68,98 @@ export default function TelaConfiguracoes({
                 {idioma === opcao.id && <Check size={13} className="text-marca" />}
               </button>
             ))}
+          </div>
+
+          <p className={secao}>{t('settings.appearance')}</p>
+
+          <div className="mb-4 space-y-4 rounded-md border border-borda p-3">
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <span className="text-xs">{t('settings.uiFont')}</span>
+                <span className="text-[10px] text-suave">{t('settings.size')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={preferencias.fonteInterface}
+                  onChange={(evento) =>
+                    aoMudarPreferencias({ ...preferencias, fonteInterface: evento.target.value })
+                  }
+                  className="min-w-0 flex-1 rounded border border-borda bg-fundo px-2 py-1 text-xs outline-none focus:border-marca"
+                >
+                  {FONTES_INTERFACE.map((fonte) => (
+                    <option key={fonte.valor} value={fonte.valor}>
+                      {fonte.nome}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={TAMANHO_INTERFACE.minimo}
+                  max={TAMANHO_INTERFACE.maximo}
+                  value={preferencias.tamanhoInterface}
+                  onChange={(evento) =>
+                    aoMudarPreferencias({
+                      ...preferencias,
+                      tamanhoInterface: Number(evento.target.value) || TAMANHO_INTERFACE.padrao
+                    })
+                  }
+                  className="w-16 rounded border border-borda bg-fundo px-2 py-1 text-xs outline-none focus:border-marca"
+                />
+              </div>
+              <p
+                className="mt-2 truncate rounded bg-fundo px-2 py-1.5 text-texto"
+                style={{
+                  fontFamily: preferencias.fonteInterface,
+                  fontSize: preferencias.tamanhoInterface
+                }}
+              >
+                {t('settings.uiSample')}
+              </p>
+            </div>
+
+            <div className="border-t border-borda/60 pt-3">
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <span className="text-xs">{t('settings.editorFont')}</span>
+                <span className="text-[10px] text-suave">{t('settings.size')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={preferencias.fonteEditor}
+                  onChange={(evento) =>
+                    aoMudarPreferencias({ ...preferencias, fonteEditor: evento.target.value })
+                  }
+                  className="min-w-0 flex-1 rounded border border-borda bg-fundo px-2 py-1 text-xs outline-none focus:border-marca"
+                >
+                  {FONTES_EDITOR.map((fonte) => (
+                    <option key={fonte.valor} value={fonte.valor}>
+                      {fonte.nome}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={TAMANHO_EDITOR.minimo}
+                  max={TAMANHO_EDITOR.maximo}
+                  value={preferencias.tamanhoEditor}
+                  onChange={(evento) =>
+                    aoMudarPreferencias({
+                      ...preferencias,
+                      tamanhoEditor: Number(evento.target.value) || TAMANHO_EDITOR.padrao
+                    })
+                  }
+                  className="w-16 rounded border border-borda bg-fundo px-2 py-1 text-xs outline-none focus:border-marca"
+                />
+              </div>
+              <p
+                className="mt-2 truncate rounded bg-fundo px-2 py-1.5 text-texto"
+                style={{
+                  fontFamily: preferencias.fonteEditor,
+                  fontSize: preferencias.tamanhoEditor
+                }}
+              >
+                {t('settings.editorSample')}
+              </p>
+            </div>
           </div>
 
           <p className={secao}>{t('settings.workspace')}</p>

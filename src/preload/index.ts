@@ -4,6 +4,7 @@ import type {
   PedidoConsulta,
   PedidoCsv,
   Perfil,
+  Preferencias,
   WorkspaceSalvo
 } from '../shared/tipos'
 
@@ -47,8 +48,7 @@ const api: ApiOhMySql = {
   },
   config: {
     obter: () => ipcRenderer.invoke('config:obter'),
-    definir: (parcial: { salvarWorkspace?: boolean; restaurarWorkspace?: boolean }) =>
-      ipcRenderer.invoke('config:definir', parcial)
+    definir: (parcial: Partial<Preferencias>) => ipcRenderer.invoke('config:definir', parcial)
   },
   temas: {
     listar: () => ipcRenderer.invoke('temas:listar'),

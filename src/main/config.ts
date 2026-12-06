@@ -2,11 +2,25 @@ import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from '../shared/i18n'
+import type { Preferencias } from '../shared/tipos'
+import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '../shared/fontes'
 
-interface Config {
+interface Config extends Preferencias {
   idioma: Idioma
-  salvarWorkspace: boolean
-  restaurarWorkspace: boolean
+}
+
+const PADRAO: Preferencias = {
+  salvarWorkspace: true,
+  restaurarWorkspace: true,
+  fonteInterface: FONTES_INTERFACE[0].valor,
+  tamanhoInterface: TAMANHO_INTERFACE.padrao,
+  fonteEditor: FONTES_EDITOR[0].valor,
+  tamanhoEditor: TAMANHO_EDITOR.padrao
+}
+
+function numero(valor: unknown, padrao: number, minimo: number, maximo: number): number {
+  const bruto = typeof valor === 'number' && Number.isFinite(valor) ? valor : padrao
+  return Math.min(maximo, Math.max(minimo, Math.round(bruto)))
 }
 
 let cache: Config | null = null
@@ -24,13 +38,27 @@ export function lerConfig(): Config {
       cache = {
         idioma: normalizarIdioma(bruto.idioma),
         salvarWorkspace: bruto.salvarWorkspace !== false,
-        restaurarWorkspace: bruto.restaurarWorkspace !== false
+        restaurarWorkspace: bruto.restaurarWorkspace !== false,
+        fonteInterface: bruto.fonteInterface || PADRAO.fonteInterface,
+        tamanhoInterface: numero(
+          bruto.tamanhoInterface,
+          PADRAO.tamanhoInterface,
+          TAMANHO_INTERFACE.minimo,
+          TAMANHO_INTERFACE.maximo
+        ),
+        fonteEditor: bruto.fonteEditor || PADRAO.fonteEditor,
+        tamanhoEditor: numero(
+          bruto.tamanhoEditor,
+          PADRAO.tamanhoEditor,
+          TAMANHO_EDITOR.minimo,
+          TAMANHO_EDITOR.maximo
+        )
       }
     } else {
-      cache = { idioma: IDIOMA_PADRAO, salvarWorkspace: true, restaurarWorkspace: true }
+      cache = { idioma: IDIOMA_PADRAO, ...PADRAO }
     }
   } catch {
-    cache = { idioma: IDIOMA_PADRAO, salvarWorkspace: true, restaurarWorkspace: true }
+    cache = { idioma: IDIOMA_PADRAO, ...PADRAO }
   }
 
   return cache
@@ -51,17 +79,38 @@ export function definirIdioma(idioma: Idioma): void {
   gravar()
 }
 
-export function preferencias(): { salvarWorkspace: boolean; restaurarWorkspace: boolean } {
+export function preferencias(): Preferencias {
   const atual = lerConfig()
-  return { salvarWorkspace: atual.salvarWorkspace, restaurarWorkspace: atual.restaurarWorkspace }
+  return {
+    salvarWorkspace: atual.salvarWorkspace,
+    restaurarWorkspace: atual.restaurarWorkspace,
+    fonteInterface: atual.fonteInterface,
+    tamanhoInterface: atual.tamanhoInterface,
+    fonteEditor: atual.fonteEditor,
+    tamanhoEditor: atual.tamanhoEditor
+  }
 }
 
-export function definirPreferencias(parcial: Partial<{ salvarWorkspace: boolean; restaurarWorkspace: boolean }>): void {
+export function definirPreferencias(parcial: Partial<Preferencias>): void {
   const atual = lerConfig()
   cache = {
     ...atual,
     salvarWorkspace: parcial.salvarWorkspace ?? atual.salvarWorkspace,
-    restaurarWorkspace: parcial.restaurarWorkspace ?? atual.restaurarWorkspace
+    restaurarWorkspace: parcial.restaurarWorkspace ?? atual.restaurarWorkspace,
+    fonteInterface: parcial.fonteInterface ?? atual.fonteInterface,
+    tamanhoInterface: numero(
+      parcial.tamanhoInterface ?? atual.tamanhoInterface,
+      atual.tamanhoInterface,
+      TAMANHO_INTERFACE.minimo,
+      TAMANHO_INTERFACE.maximo
+    ),
+    fonteEditor: parcial.fonteEditor ?? atual.fonteEditor,
+    tamanhoEditor: numero(
+      parcial.tamanhoEditor ?? atual.tamanhoEditor,
+      atual.tamanhoEditor,
+      TAMANHO_EDITOR.minimo,
+      TAMANHO_EDITOR.maximo
+    )
   }
   gravar()
 }

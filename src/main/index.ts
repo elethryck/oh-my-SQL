@@ -24,6 +24,7 @@ function criarJanela(): void {
     minHeight: 620,
     show: false,
     title: 'oh-my-SQL',
+    icon: join(app.getAppPath(), 'build', 'icon.png'),
     backgroundColor: '#0b0e14',
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {

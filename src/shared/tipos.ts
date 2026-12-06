@@ -81,6 +81,16 @@ export interface PedidoCsv {
   nomeSugerido: string
 }
 
+/** Preferências do usuário, guardadas no config.json do processo principal. */
+export interface Preferencias {
+  salvarWorkspace: boolean
+  restaurarWorkspace: boolean
+  fonteInterface: string
+  tamanhoInterface: number
+  fonteEditor: string
+  tamanhoEditor: number
+}
+
 /** Workspace salvo ao fechar o app: conexões, abas e scripts. */
 export interface AbaSalva {
   tipo: 'consulta' | 'dados'
@@ -145,11 +155,8 @@ export interface ApiOhMySql {
     definir: (idioma: string) => Promise<Resposta<void>>
   }
   config: {
-    obter: () => Promise<Resposta<{ salvarWorkspace: boolean; restaurarWorkspace: boolean }>>
-    definir: (parcial: {
-      salvarWorkspace?: boolean
-      restaurarWorkspace?: boolean
-    }) => Promise<Resposta<void>>
+    obter: () => Promise<Resposta<Preferencias>>
+    definir: (parcial: Partial<Preferencias>) => Promise<Resposta<void>>
   }
   temas: {
     listar: () => Promise<Resposta<TemasDisponiveis>>
