@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — 2026-12-06
+
+### Adicionado
+
+- Execução de seleção explícita: com texto selecionado no editor, o botão passa
+  a **Run selection** e executa apenas o trecho.
+- Atalho `F9` para executar, junto com `Ctrl+Enter`. Dentro do editor respeita a
+  seleção; com o foco fora dele, executa a consulta inteira.
+- Seção de atalhos no README.
+
 ## 0.7.0 — 2026-12-06
 
 ### Adicionado

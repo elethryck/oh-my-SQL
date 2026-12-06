@@ -54,6 +54,19 @@ A interface abre em **inglês** e pode ser trocada para **português** pelo sele
 ao lado do tema, na barra lateral. A escolha é persistida e vale também para o
 menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
+## Atalhos
+
+| Atalho | Ação |
+|---|---|
+| `Ctrl+K` | Abre a lista de conexões |
+| `Ctrl+T` | Nova consulta na conexão ativa |
+| `Ctrl+W` | Fecha a sub-aba ativa |
+| `Ctrl+Enter` / `F9` | Executa a consulta; se houver texto selecionado, executa só a seleção |
+
+O botão **Run** muda para **Run selection** enquanto há seleção no editor. O `F9`
+também funciona com o foco fora do editor (grade, barra lateral), executando a
+consulta inteira.
+
 ## Menus de contexto
 
 Clique com o botão direito em qualquer nó da árvore:

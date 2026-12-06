@@ -56,6 +56,9 @@ src/renderer/    React + Tailwind
   `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
 - **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem), para
   não recriar o documento nem perder cursor/histórico.
+- **Execução**: `Ctrl+Enter` e `F9` rodam a seleção, se houver, senão o documento.
+  `F9` é tratado no DOM do editor com `stopPropagation` para não duplicar com o
+  atalho global do app (que ignora eventos dentro de `.cm-editor`).
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.

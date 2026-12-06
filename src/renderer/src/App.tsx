@@ -619,6 +619,22 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
+      // F9 roda a consulta ativa com o foco onde estiver. Dentro do editor, o
+      // próprio CodeMirror trata o atalho (e respeita a seleção).
+      if (evento.key === 'F9') {
+        const alvo = evento.target as HTMLElement | null
+        if (alvo?.closest('.cm-editor')) return
+
+        const ativa = conexoesRef.current.find(
+          (conexao) => conexao.perfil.id === conexaoAtivaRef.current
+        )
+        if (!ativa?.abaAtiva) return
+
+        evento.preventDefault()
+        void executarAba(ativa.perfil.id, ativa.abaAtiva)
+        return
+      }
+
       if (!(evento.ctrlKey || evento.metaKey)) return
 
       const tecla = evento.key.toLowerCase()
@@ -648,7 +664,7 @@ export default function App(): JSX.Element {
 
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [fecharAba, novaConsulta])
+  }, [executarAba, fecharAba, novaConsulta])
 
   /* --------------------------------- render ---------------------------------- */
 

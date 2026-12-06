@@ -122,6 +122,7 @@ const en = {
 
   'query.new': 'New query',
   'query.execute': 'Run',
+  'query.runSelection': 'Run selection',
   'query.cancel': 'Cancel',
   'query.none': 'No query open in this connection.',
   'query.noneHint': 'Run the query to see the result.',
@@ -278,6 +279,7 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'query.new': 'Nova consulta',
   'query.execute': 'Executar',
+  'query.runSelection': 'Executar seleção',
   'query.cancel': 'Cancelar',
   'query.none': 'Nenhuma consulta aberta nesta conexão.',
   'query.noneHint': 'Execute a consulta para ver o resultado.',

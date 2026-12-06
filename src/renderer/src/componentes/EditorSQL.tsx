@@ -15,6 +15,8 @@ interface Props {
   aoMudar: (texto: string) => void
   /** Recebe a seleção atual ou, se não houver seleção, o documento inteiro. */
   aoExecutar: (sql: string) => void
+  /** Avisa quando o usuário passa a ter (ou deixa de ter) texto selecionado. */
+  aoMudarSelecao?: (temSelecao: boolean) => void
 }
 
 function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extension {
@@ -38,20 +40,29 @@ export default function EditorSQL({
   banco,
   esquema,
   aoMudar,
-  aoExecutar
+  aoExecutar,
+  aoMudarSelecao
 }: Props): JSX.Element {
   const recipiente = useRef<HTMLDivElement>(null)
   const visao = useRef<EditorView | null>(null)
   const executarRef = useRef(aoExecutar)
   const mudarRef = useRef(aoMudar)
+  const selecaoRef = useRef(aoMudarSelecao)
+  const ultimaSelecao = useRef(false)
   const compartimentoLinguagem = useRef(new Compartment())
   const compartimentoTema = useRef(new Compartment())
 
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
+  selecaoRef.current = aoMudarSelecao
 
   useEffect(() => {
     if (!recipiente.current) return
+
+    function executarDoEditor(vm: EditorView): void {
+      const { from, to } = vm.state.selection.main
+      executarRef.current(vm.state.sliceDoc(from, to) || vm.state.doc.toString())
+    }
 
     const estado = EditorState.create({
       doc: valor,
@@ -65,15 +76,38 @@ export default function EditorSQL({
             {
               key: 'Mod-Enter',
               run: (vm) => {
-                const { from, to } = vm.state.selection.main
-                executarRef.current(vm.state.sliceDoc(from, to) || vm.state.doc.toString())
+                executarDoEditor(vm)
                 return true
               }
             }
           ])
         ),
+        /*
+         * F9 é tratado no DOM (e não no keymap) para poder interromper a
+         * propagação: sem isso, o atalho global do app também dispararia e a
+         * consulta rodaria duas vezes.
+         */
+        EditorView.domEventHandlers({
+          keydown: (evento, vm) => {
+            if (evento.key !== 'F9') return false
+            evento.preventDefault()
+            evento.stopPropagation()
+            executarDoEditor(vm)
+            return true
+          }
+        }),
         EditorView.updateListener.of((atualizacao) => {
           if (atualizacao.docChanged) mudarRef.current(atualizacao.state.doc.toString())
+
+          if (atualizacao.selectionSet || atualizacao.docChanged) {
+            const { from, to } = atualizacao.state.selection.main
+            const temSelecao = from !== to
+
+            if (temSelecao !== ultimaSelecao.current) {
+              ultimaSelecao.current = temSelecao
+              selecaoRef.current?.(temSelecao)
+            }
+          }
         })
       ]
     })
