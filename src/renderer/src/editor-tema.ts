@@ -33,7 +33,13 @@ export function extensaoTemaEditor(tema: Tema): Extension {
       },
       '.cm-selectionBackground': { backgroundColor: editor.selecao },
       '.cm-content ::selection': { backgroundColor: editor.selecao },
-      '.cm-activeLine': { backgroundColor: editor.linhaAtiva },
+      /*
+       * A camada de seleção do CodeMirror fica abaixo das linhas, então
+       * qualquer preenchimento na linha ativa cobre o trecho selecionado. O
+       * tema base escuro pinta `.cm-activeLine` com `#99eeff33`, que lava a
+       * seleção; anulamos e deixamos o destaque só na numeração.
+       */
+      '.cm-line.cm-activeLine': { backgroundColor: 'transparent' },
       '.cm-activeLineGutter': { backgroundColor: editor.linhaAtiva, color: editor.texto },
       '.cm-gutters': {
         backgroundColor: 'transparent',

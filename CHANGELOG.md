@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.2 — 2026-12-06
+
+### Corrigido
+
+- Seleção invisível ao marcar a própria linha do cursor. O CodeMirror desenha a
+  seleção numa camada abaixo das linhas e o tema base pinta `.cm-activeLine` com
+  `#99eeff33`, o que lavava o azul da seleção. A linha ativa deixou de ter
+  preenchimento (o destaque fica na numeração) e a regra de seleção passou a
+  vencer a do tema base por especificidade.
+
 ## 0.8.1 — 2026-12-06
 
 ### Corrigido
