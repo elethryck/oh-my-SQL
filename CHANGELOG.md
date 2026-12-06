@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0 — 2026-12-06
+
+### Adicionado
+
+- Tema nativo **Monokai Pro**, com a paleta oficial: fundo `#2d2a2e`, texto
+  `#fcfcfa`, rosa `#ff6188`, laranja `#fc9867`, amarelo `#ffd866`, verde
+  `#a9dc76`, ciano `#78dce8`, roxo `#ab9df2` e a escala de cinzas
+  `#19181a–#fcfcfa`. Interface e sintaxe do editor usam a mesma família.
+
 ## 0.26.0 — 2026-12-06
 
 ### Adicionado

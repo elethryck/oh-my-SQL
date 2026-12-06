@@ -246,6 +246,7 @@ Nativos:
 | One Monokai (padrão) | One Dark + cores do Monokai |
 | Dracula | Zeno Rocha |
 | Monokai | Wimer Hazenberg |
+| Monokai Pro | Monokai Pro (paleta oficial) |
 | Darcula | JetBrains |
 | One Light | Atom One Light |
 
