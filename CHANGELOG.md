@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2 — 2026-12-06
+
+### Corrigido
+
+- `OR` recuado com 4 espaços na formatação, alinhando o fim da palavra com
+  `WHERE` e `AND` (mesmo alinhamento à direita do padrão Oracle).
+
 ## 0.10.1 — 2026-12-06
 
 ### Alterado

@@ -334,7 +334,8 @@ export function formatarSql(texto: string): string {
           continue
         }
 
-        quebrarLinha(3)
+        // Alinhamento pela direita: AND e OR terminam na coluna do WHERE.
+        quebrarLinha(palavra === 'AND' ? 3 : 4)
         anexar(palavra)
         continue
       }

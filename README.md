@@ -92,7 +92,7 @@ SELECT p.nome,
        INNER JOIN categorias c ON c.id = p.categoria_id
  WHERE p.preco > 10.5
    AND p.ativo = 1
-   OR p.destaque = 1
+    OR p.destaque = 1
  GROUP BY p.nome
  ORDER BY total DESC
  LIMIT 100;
