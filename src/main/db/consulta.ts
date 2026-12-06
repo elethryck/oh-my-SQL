@@ -91,6 +91,7 @@ function colunasPorNome(campos: Campo[]): string[] {
 
 export interface OpcoesConsulta {
   limite?: number
+  banco?: string
 }
 
 export async function executar(
@@ -100,6 +101,12 @@ export async function executar(
 ): Promise<ResultadoConsulta> {
   const limite = opcoes.limite ?? 5_000
   const { conexao } = obter(perfilId)
+
+  // O banco selecionado na árvore é o contexto de execução da conexão.
+  if (opcoes.banco) {
+    const identificador = `\`${opcoes.banco.replace(/`/g, '``')}\``
+    await conexao.query(`USE ${identificador}`)
+  }
 
   const inicio = performance.now()
   const [resultado, campos] = await conexao.query({ sql, rowsAsArray: true })

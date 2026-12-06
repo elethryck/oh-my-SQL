@@ -133,9 +133,15 @@ export default function App(): JSX.Element {
           executando: false
         }
 
+        const bancoInicial =
+          (perfil.base && bancos.includes(perfil.base) ? perfil.base : null) ??
+          bancos.find((banco) => !ESQUEMAS_SISTEMA.has(banco.toLowerCase())) ??
+          bancos[0] ??
+          null
+
         setConexoes((lista) => [
           ...lista,
-          { perfil, sessao, bancos, abas: [aba], abaAtiva: aba.id }
+          { perfil, sessao, bancos, bancoSelecionado: bancoInicial, abas: [aba], abaAtiva: aba.id }
         ])
         setConexaoAtivaId(perfil.id)
         return true
@@ -162,6 +168,16 @@ export default function App(): JSX.Element {
       })
     },
     []
+  )
+
+  const selecionarBanco = useCallback(
+    (banco: string) => {
+      const ativa = conexaoAtivaRef.current
+      if (!ativa) return
+
+      atualizarConexao(ativa, (conexao) => ({ ...conexao, bancoSelecionado: banco }))
+    },
+    [atualizarConexao]
   )
 
   const recarregarBancos = useCallback(async () => {
@@ -227,8 +243,11 @@ export default function App(): JSX.Element {
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
 
       try {
+        const bancosDaConexao = conexao.bancoSelecionado
+        const banco = aba?.banco ?? bancosDaConexao ?? undefined
+
         const resultado = await desembrulhar(
-          window.ohMySql.consulta.executar({ perfilId, sql, limite: 5000 })
+          window.ohMySql.consulta.executar({ perfilId, sql, limite: 5000, banco })
         )
         atualizarAba(perfilId, abaId, { executando: false, resultado })
       } catch (falha) {
@@ -256,7 +275,12 @@ export default function App(): JSX.Element {
       setConexoes((lista) =>
         lista.map((conexao) =>
           conexao.perfil.id === alvo
-            ? { ...conexao, abas: [...conexao.abas, aba], abaAtiva: aba.id }
+            ? {
+                ...conexao,
+                bancoSelecionado: banco,
+                abas: [...conexao.abas, aba],
+                abaAtiva: aba.id
+              }
             : conexao
         )
       )
@@ -293,7 +317,12 @@ export default function App(): JSX.Element {
       setConexoes((lista) =>
         lista.map((conexao) =>
           conexao.perfil.id === alvo
-            ? { ...conexao, abas: [...conexao.abas, aba], abaAtiva: aba.id }
+            ? {
+                ...conexao,
+                bancoSelecionado: banco,
+                abas: [...conexao.abas, aba],
+                abaAtiva: aba.id
+              }
             : conexao
         )
       )
@@ -431,6 +460,7 @@ export default function App(): JSX.Element {
   const abaAtiva = conexaoAtiva?.abas.find((aba) => aba.id === conexaoAtiva.abaAtiva) ?? null
 
   const bancoPadrao =
+    conexaoAtiva?.bancoSelecionado ??
     conexaoAtiva?.sessao.bancoAtual ??
     conexaoAtiva?.bancos.find((banco) => !ESQUEMAS_SISTEMA.has(banco.toLowerCase())) ??
     conexaoAtiva?.bancos[0]
@@ -505,6 +535,7 @@ export default function App(): JSX.Element {
           aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
           aoRemoverTema={(id) => void removerTema(id)}
           aoAbrirTabela={abrirTabela}
+          aoSelecionarBanco={selecionarBanco}
           aoAbrirDefinicao={abrirDefinicao}
           aoRecarregarBancos={() => void recarregarBancos()}
           aoAbrirConexoes={() => setTelaConexoes(true)}

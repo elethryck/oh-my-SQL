@@ -71,7 +71,12 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle('consulta:executar', (_evento, pedido: PedidoConsulta) =>
-    responder(() => consulta.executar(pedido.perfilId, pedido.sql, { limite: pedido.limite }))
+    responder(() =>
+      consulta.executar(pedido.perfilId, pedido.sql, {
+        limite: pedido.limite,
+        banco: pedido.banco
+      })
+    )
   )
 
   ipcMain.handle('consulta:cancelar', (_evento, perfilId: string) =>

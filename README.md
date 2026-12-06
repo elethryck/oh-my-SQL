@@ -43,6 +43,10 @@ Validado contra um MariaDB 11.8.8 real:
   Procedimentos, Funções, Triggers e Eventos — com a contagem de cada uma.
 - Duplo clique em tabela/view abre uma sub-aba com os dados; em rotina, trigger
   ou evento, abre a definição via `SHOW CREATE`.
+- **Clicar numa base a seleciona** como contexto de execução da conexão. O app
+  envia `USE` antes de cada instrução, então consultas sem nome de banco rodam
+  na base selecionada. A seleção aparece na árvore, no seletor do editor e na
+  barra de status.
 
 ## Temas
 

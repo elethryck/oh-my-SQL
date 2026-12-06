@@ -25,6 +25,8 @@ export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Elemen
           <span>·</span>
           <span>{conexao.sessao.versao}</span>
           <span>·</span>
+          <span className="text-marca">{conexao.bancoSelecionado ?? 'sem banco'}</span>
+          <span>·</span>
           <span>thread {conexao.sessao.threadId}</span>
           <span>·</span>
           <span>{plural(conexao.abas.length, 'aba', 'abas')}</span>

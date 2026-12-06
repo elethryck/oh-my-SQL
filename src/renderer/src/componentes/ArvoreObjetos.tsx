@@ -18,6 +18,8 @@ import { desembrulhar, mensagemDe } from '../lib/api'
 interface Props {
   perfilId: string
   bancos: string[]
+  bancoSelecionado: string | null
+  aoSelecionarBanco: (banco: string) => void
   aoAbrirTabela: (banco: string, tabela: string) => void
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
@@ -43,6 +45,8 @@ const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'm
 export default function ArvoreObjetos({
   perfilId,
   bancos,
+  bancoSelecionado,
+  aoSelecionarBanco,
   aoAbrirTabela,
   aoAbrirDefinicao,
   aoRecarregarBancos
@@ -92,6 +96,13 @@ export default function ArvoreObjetos({
     if (!objetos[banco]) {
       await carregar(banco)
     }
+  }
+
+  function selecionarBanco(banco: string): void {
+    aoSelecionarBanco(banco)
+
+    // Selecionar também abre a base, se estiver recolhida.
+    if (!bancosAbertos.has(banco)) void alternarBanco(banco)
   }
 
   function alternarGrupo(banco: string, tipo: TipoObjeto): void {
@@ -153,28 +164,46 @@ export default function ArvoreObjetos({
 
           return (
             <div key={banco}>
-              <button
-                onClick={() => void alternarBanco(banco)}
-                className="group flex w-full items-center gap-1.5 px-2 py-1 text-left text-xs transition hover:bg-painel2"
-                aria-expanded={aberto}
+              <div
+                className={`group flex items-center border-l-2 transition ${
+                  bancoSelecionado === banco
+                    ? 'border-l-marca bg-selecao'
+                    : 'border-l-transparent hover:bg-painel2'
+                }`}
               >
-                {aberto ? (
-                  <ChevronDown size={12} className="shrink-0 text-suave" />
-                ) : (
-                  <ChevronRight size={12} className="shrink-0 text-suave" />
-                )}
-                <Database
-                  size={13}
-                  className={sistema ? 'shrink-0 text-suave/60' : 'shrink-0 text-marca'}
-                />
-                <span className={`truncate ${sistema ? 'text-suave/80' : ''}`}>{banco}</span>
-                {carregando.has(banco) && (
-                  <Loader2 size={11} className="ml-auto animate-spin text-suave" />
-                )}
-                {!carregando.has(banco) && lista.length > 0 && (
-                  <span className="ml-auto text-[10px] text-suave/60">{lista.length}</span>
-                )}
-              </button>
+                <button
+                  onClick={() => void alternarBanco(banco)}
+                  className="shrink-0 py-1 pl-1.5 pr-0.5 text-suave transition hover:text-texto"
+                  title={aberto ? 'Recolher base' : 'Expandir base'}
+                  aria-expanded={aberto}
+                >
+                  {aberto ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                </button>
+
+                <button
+                  onClick={() => selecionarBanco(banco)}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left text-xs"
+                  title={`Usar ${banco} nas instruções`}
+                >
+                  <Database
+                    size={13}
+                    className={sistema ? 'shrink-0 text-suave/60' : 'shrink-0 text-marca'}
+                  />
+                  <span
+                    className={`truncate ${sistema ? 'text-suave/80' : ''} ${
+                      bancoSelecionado === banco ? 'font-medium' : ''
+                    }`}
+                  >
+                    {banco}
+                  </span>
+                  {carregando.has(banco) && (
+                    <Loader2 size={11} className="ml-auto animate-spin text-suave" />
+                  )}
+                  {!carregando.has(banco) && lista.length > 0 && (
+                    <span className="ml-auto text-[10px] text-suave/60">{lista.length}</span>
+                  )}
+                </button>
+              </div>
 
               {aberto && (
                 <div className="mb-1 ml-[15px] border-l border-borda pl-1">

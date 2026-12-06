@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — 2026-12-06
+
+### Adicionado
+
+- Seleção de banco na árvore: clicar numa base a marca como contexto de
+  execução da conexão (borda e fundo de destaque, nome em negrito).
+- Execução passa a enviar o banco selecionado e o processo principal aplica
+  `USE` antes de cada instrução, então consultas sem nome de banco rodam na
+  base marcada. Verificado com `SELECT DATABASE()`.
+- A base selecionada aparece no seletor do editor e na barra de status.
+- Abrir dados de tabela ou definição de rotina também seleciona a base do objeto.
+- A seta de expandir/recolher ficou separada do clique que seleciona.
+
 ## 0.4.0 — 2026-12-06
 
 ### Adicionado

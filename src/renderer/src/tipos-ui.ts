@@ -16,6 +16,8 @@ export interface ConexaoAberta {
   perfil: PerfilPublico
   sessao: SessaoInfo
   bancos: string[]
+  /** Banco marcado na árvore; contexto de execução das instruções. */
+  bancoSelecionado: string | null
   abas: AbaConsulta[]
   abaAtiva: string | null
 }

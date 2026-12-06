@@ -71,6 +71,8 @@ export interface PedidoConsulta {
   perfilId: string
   sql: string
   limite?: number
+  /** Banco em que a instrução deve rodar (vira `USE` antes da query). */
+  banco?: string
 }
 
 export interface PedidoCsv {

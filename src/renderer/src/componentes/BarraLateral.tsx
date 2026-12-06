@@ -18,6 +18,7 @@ interface Props {
   aoCarregarTemaEncontrado: (encontrado: TemaEncontrado) => void
   aoRemoverTema: (id: string) => void
   aoAbrirTabela: (banco: string, tabela: string) => void
+  aoSelecionarBanco: (banco: string) => void
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
   aoAbrirConexoes: () => void
@@ -33,6 +34,7 @@ export default function BarraLateral({
   aoCarregarTemaEncontrado,
   aoRemoverTema,
   aoAbrirTabela,
+  aoSelecionarBanco,
   aoAbrirDefinicao,
   aoRecarregarBancos,
   aoAbrirConexoes
@@ -77,6 +79,8 @@ export default function BarraLateral({
           key={conexao.perfil.id}
           perfilId={conexao.perfil.id}
           bancos={conexao.bancos}
+          bancoSelecionado={conexao.bancoSelecionado}
+          aoSelecionarBanco={aoSelecionarBanco}
           aoAbrirTabela={aoAbrirTabela}
           aoAbrirDefinicao={aoAbrirDefinicao}
           aoRecarregarBancos={aoRecarregarBancos}

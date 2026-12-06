@@ -55,6 +55,9 @@ src/renderer/    React + Tailwind
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.
+- **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de
+  execução. `executarAba` envia `banco` (aba ou conexão) e o processo principal
+  roda `USE` antes da instrução. Abrir tabela/definição também seleciona a base.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
