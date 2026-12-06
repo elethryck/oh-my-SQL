@@ -87,6 +87,9 @@ export default function DialogoPreviaEdicao({
                 </p>
               ) : (
                 <div className="overflow-x-auto border-t border-borda/40">
+                  <div className="px-2.5 pt-1 text-[9px] uppercase tracking-wide text-suave/60">
+                    {t('edition.previewExplain')}
+                  </div>
                   <table className="w-full border-collapse font-mono text-[10px]">
                     <thead>
                       <tr className="text-left text-suave">
