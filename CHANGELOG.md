@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.1 — 2026-12-06
+
+### Corrigido
+
+- Preferências de workspace passaram do `localStorage` para o `config.json`,
+  gravado de forma síncrona pelo processo principal — o valor não se perde mais
+  ao fechar logo após a troca.
+- O idioma do `config.json` agora é a fonte da verdade no arranque: antes, o
+  efeito de gravação do `localStorage` sobrescrevia o config antes da leitura,
+  e o app abria sempre no idioma anterior.
+
 ## 0.12.0 — 2026-12-06
 
 ### Adicionado

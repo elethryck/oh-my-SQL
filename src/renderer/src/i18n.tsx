@@ -27,12 +27,34 @@ export function ProvedorIdioma({ children }: { children: ReactNode }): JSX.Eleme
   const [idioma, setIdioma] = useState<Idioma>(() =>
     normalizarIdioma(localStorage.getItem('oh-my-sql:idioma'))
   )
+  const [hidratado, setHidratado] = useState(false)
+
+  /*
+   * O config.json do processo principal é a fonte da verdade no arranque.
+   * A gravação só começa depois da hidratação, senão o valor do localStorage
+   * sobrescreveria o config antes de ser lido.
+   */
+  useEffect(() => {
+    void (async () => {
+      try {
+        const resposta = await window.ohMySql?.idioma.obter()
+        if (resposta?.ok && resposta.dados !== idioma) setIdioma(resposta.dados as Idioma)
+      } catch {
+        // Sem config acessível: segue com o valor local.
+      } finally {
+        setHidratado(true)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
+    if (!hidratado) return
+
     localStorage.setItem('oh-my-sql:idioma', idioma)
     document.documentElement.lang = idioma
     void window.ohMySql?.idioma.definir(idioma)
-  }, [idioma])
+  }, [hidratado, idioma])
 
   const t = useCallback(
     (chave: ChaveI18n, parametros?: ParametrosTraducao) => traduzir(idioma, chave, parametros),

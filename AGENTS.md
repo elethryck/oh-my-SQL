@@ -71,9 +71,10 @@ src/renderer/    React + Tailwind
   alinhadas sob o primeiro item, `AND`/`OR` no início da linha e nada quebrado
   dentro de parênteses.
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
-  `BarraSuperior`). Preferências (idioma, salvar/restaurar workspace) ficam em
-  `localStorage` na chave `oh-my-sql:prefs`; idioma também em `config.json` para
-  o menu nativo.
+  `BarraSuperior`). Idioma e preferências de workspace ficam em `config.json`
+  (processo principal, IPC `config:*` e `idioma:*`); o renderer usa o valor do
+  config como fonte da verdade no arranque e só começa a gravar depois de
+  hidratar.
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload`, e restaura após carregar os

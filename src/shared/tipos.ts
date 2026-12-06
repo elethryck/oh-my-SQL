@@ -144,6 +144,13 @@ export interface ApiOhMySql {
     obter: () => Promise<Resposta<string>>
     definir: (idioma: string) => Promise<Resposta<void>>
   }
+  config: {
+    obter: () => Promise<Resposta<{ salvarWorkspace: boolean; restaurarWorkspace: boolean }>>
+    definir: (parcial: {
+      salvarWorkspace?: boolean
+      restaurarWorkspace?: boolean
+    }) => Promise<Resposta<void>>
+  }
   temas: {
     listar: () => Promise<Resposta<TemasDisponiveis>>
     /** Importa (e persiste) o tema de um arquivo .json/.vsix ou de uma extensão instalada. */

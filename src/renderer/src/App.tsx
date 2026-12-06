@@ -41,19 +41,6 @@ const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'm
 
 const PREFERENCIAS_PADRAO: Preferencias = { salvarWorkspace: true, restaurarWorkspace: true }
 
-function lerPreferencias(): Preferencias {
-  try {
-    const bruto = JSON.parse(localStorage.getItem('oh-my-sql:prefs') ?? '{}') as Partial<Preferencias>
-
-    return {
-      salvarWorkspace: bruto.salvarWorkspace !== false,
-      restaurarWorkspace: bruto.restaurarWorkspace !== false
-    }
-  } catch {
-    return PREFERENCIAS_PADRAO
-  }
-}
-
 export default function App(): JSX.Element {
   const { t } = useI18n()
 
@@ -68,7 +55,8 @@ export default function App(): JSX.Element {
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
-  const [preferencias, setPreferencias] = useState<Preferencias>(lerPreferencias)
+  const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
+  const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [pronto, setPronto] = useState(false)
@@ -94,9 +82,11 @@ export default function App(): JSX.Element {
     localStorage.setItem('oh-my-sql:tema', tema.id)
   }, [tema])
 
+  // Preferências vivem no config.json do processo principal (gravação síncrona).
   useEffect(() => {
-    localStorage.setItem('oh-my-sql:prefs', JSON.stringify(preferencias))
-  }, [preferencias])
+    if (!prefsCarregadas) return
+    void window.ohMySql.config.definir(preferencias)
+  }, [preferencias, prefsCarregadas])
 
   /* ------------------------------- perfis e temas ------------------------------- */
 
@@ -185,9 +175,13 @@ export default function App(): JSX.Element {
     void (async () => {
       const lista = await recarregarPerfis()
 
+      const config = await desembrulhar(window.ohMySql.config.obter()).catch(() => null)
+      if (config) setPreferencias(config)
+      setPrefsCarregadas(true)
+
       if (!jaRestaurou.current) {
         jaRestaurou.current = true
-        if (lerPreferencias().restaurarWorkspace) await restaurarWorkspace(lista)
+        if (config?.restaurarWorkspace !== false) await restaurarWorkspace(lista)
       }
 
       setPronto(true)

@@ -76,8 +76,8 @@ O botão de engrenagem abre a tela de configurações:
 - **Restaurar workspace ao abrir** — reconecta e recria as abas da última sessão;
 - **Workspace salvo** — descarta o arquivo salvo (a sessão atual continua igual).
 
-As preferências ficam no armazenamento local do app; o workspace em si fica em
-`workspace.json` na pasta de dados do usuário.
+As preferências ficam em `config.json`, junto do idioma e do tema, na pasta de
+dados do usuário; o workspace em si fica em `workspace.json` no mesmo lugar.
 
 ## Sessões salvas
 

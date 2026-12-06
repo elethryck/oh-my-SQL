@@ -45,6 +45,11 @@ const api: ApiOhMySql = {
     obter: () => ipcRenderer.invoke('idioma:obter'),
     definir: (idioma: string) => ipcRenderer.invoke('idioma:definir', idioma)
   },
+  config: {
+    obter: () => ipcRenderer.invoke('config:obter'),
+    definir: (parcial: { salvarWorkspace?: boolean; restaurarWorkspace?: boolean }) =>
+      ipcRenderer.invoke('config:definir', parcial)
+  },
   temas: {
     listar: () => ipcRenderer.invoke('temas:listar'),
     carregar: (caminho: string, nome?: string) => ipcRenderer.invoke('temas:carregar', caminho, nome),
