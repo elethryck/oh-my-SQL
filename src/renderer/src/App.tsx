@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import type {
   EsquemaCompletacao,
   Favorito,
+  FormatoExportacao,
+  ValorCelula,
   ObjetoBanco,
   Perfil,
   PerfilPublico,
@@ -956,6 +958,28 @@ export default function App(): JSX.Element {
     [atualizarAba, avisar, t]
   )
 
+  /* -------------------------------- exportação ------------------------------- */
+
+  const exportarGrade = useCallback(
+    async (formato: FormatoExportacao, colunas: string[], linhas: ValorCelula[][], nome: string) => {
+      try {
+        const caminho = await desembrulhar(
+          window.ohMySql.exportar.grade({
+            formato,
+            colunas,
+            linhas,
+            nomeSugerido: nome
+          })
+        )
+
+        if (caminho) avisar('info', t('toast.exported', { path: caminho }))
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [avisar, t]
+  )
+
   /* -------------------------------- atalhos ---------------------------------- */
 
   useEffect(() => {
@@ -1088,6 +1112,7 @@ export default function App(): JSX.Element {
               aoRenomearAba={(abaId, titulo) =>
                 atualizarAba(conexaoAtiva.perfil.id, abaId, { titulo })
               }
+              aoExportar={exportarGrade}
             />
           ) : (
             <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />

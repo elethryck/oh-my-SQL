@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.20.0 — 2026-12-06
+
+### Adicionado
+
+- **Exportação pela grade**: checkbox por linha (com `Ctrl`/`Shift` para
+  seleção múltipla), selecionar todas e botões **CSV**, **XLSX**, **XML** e
+  **TXT** no rodapé. Sem linhas marcadas, exporta o resultado inteiro.
+- CSV com BOM e separador `;` (abre direto no Excel em pt-BR), TXT separado por
+  tabulação, XML com uma `<linha>` por registro e XLSX via SheetJS.
+
+### Alterado
+
+- O antigo IPC `exportar:csv` foi substituído por `exportar:grade`, que atende
+  os quatro formatos e reaproveita a seleção da grade.
+
 ## 0.19.3 — 2026-12-06
 
 ### Alterado

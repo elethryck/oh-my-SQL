@@ -75,7 +75,10 @@ export interface PedidoConsulta {
   banco?: string
 }
 
-export interface PedidoCsv {
+export type FormatoExportacao = 'csv' | 'txt' | 'xml' | 'xlsx'
+
+export interface PedidoExportacao {
+  formato: FormatoExportacao
   colunas: string[]
   linhas: ValorCelula[][]
   nomeSugerido: string
@@ -160,7 +163,7 @@ export interface ApiOhMySql {
     cancelar: (perfilId: string) => Promise<Resposta<void>>
   }
   exportar: {
-    csv: (pedido: PedidoCsv) => Promise<Resposta<string | null>>
+    grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>
   }
   favoritos: {
     listar: () => Promise<Resposta<Favorito[]>>

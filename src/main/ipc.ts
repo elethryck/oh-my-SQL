@@ -3,7 +3,7 @@ import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
 import * as consulta from './db/consulta'
-import { exportarCsv } from './exportar/csv'
+import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
 import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from './config'
@@ -13,7 +13,7 @@ import type { Idioma } from '../shared/i18n'
 import type {
   EntradaFavorito,
   PedidoConsulta,
-  PedidoCsv,
+  PedidoExportacao,
   Perfil,
   Resposta,
   SessaoInfo,
@@ -107,8 +107,8 @@ export function registrarIpc(): void {
     })
   )
 
-  ipcMain.handle('exportar:csv', (_evento, pedido: PedidoCsv) =>
-    responder(() => exportarCsv(pedido))
+  ipcMain.handle('exportar:grade', (_evento, pedido: PedidoExportacao) =>
+    responder(() => exportarGrade(pedido))
   )
 
   ipcMain.handle('temas:listar', () => responder(() => temas.listarDisponiveis()))

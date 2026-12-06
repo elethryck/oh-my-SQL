@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { Loader2, Plus, Star, Unlink, X } from 'lucide-react'
-import type { EsquemaCompletacao } from '@shared/tipos'
+import type { EsquemaCompletacao, FormatoExportacao, ValorCelula } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -23,6 +23,12 @@ interface Props {
   aoReconectar: () => void
   aoFavoritar: () => void
   aoRenomearAba: (abaId: string, titulo: string) => void
+  aoExportar: (
+    formato: FormatoExportacao,
+    colunas: string[],
+    linhas: ValorCelula[][],
+    nome: string
+  ) => void
 }
 
 const ALTURA_INICIAL = 300
@@ -42,7 +48,8 @@ export default function PainelConexao({
   aoMudarContexto,
   aoReconectar,
   aoFavoritar,
-  aoRenomearAba
+  aoRenomearAba,
+  aoExportar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
@@ -237,7 +244,14 @@ export default function PainelConexao({
               </div>
             )}
 
-            {!aba.erro && aba.resultado && <GradeResultado resultado={aba.resultado} />}
+            {!aba.erro && aba.resultado && (
+              <GradeResultado
+                resultado={aba.resultado}
+                aoExportar={(formato, colunas, linhas) =>
+                  aoExportar(formato, colunas, linhas, aba.titulo)
+                }
+              />
+            )}
 
             {!aba.erro && !aba.resultado && (
               <div className="flex h-full items-center justify-center text-xs text-suave/60">

@@ -1,23 +1,31 @@
 import { useMemo, useRef, useState, type JSX, type MouseEvent as EventoMouse } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import type { ResultadoConsulta } from '@shared/tipos'
+import type { FormatoExportacao, ResultadoConsulta, ValorCelula } from '@shared/tipos'
 import { formatarTempo } from '../lib/api'
 import { useI18n } from '../i18n'
 
 interface Props {
   resultado: ResultadoConsulta
+  aoExportar: (
+    formato: FormatoExportacao,
+    colunas: string[],
+    linhas: ValorCelula[][]
+  ) => void
 }
 
 const ALTURA_LINHA = 26
 const LARGURA_MINIMA = 60
 const LARGURA_MAXIMA = 420
+const LARGURA_SELECAO = 34
 
 /** Larguras ajustadas pelo usuário, mantidas entre abas e consultas da sessão. */
 const largurasPorColuna = new Map<string, number>()
 
-export default function GradeResultado({ resultado }: Props): JSX.Element {
+export default function GradeResultado({ resultado, aoExportar }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
+  const ancora = useRef<number | null>(null)
+  const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
   const [ajustes, setAjustes] = useState<Record<string, number>>(() =>
     Object.fromEntries(largurasPorColuna)
   )
@@ -48,7 +56,6 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
         if (tamanho > maior) maior = tamanho
       }
 
-      // O cabeçalho carrega o nome e a etiqueta de tipo, então precisa de folga extra.
       const larguraCabecalho = coluna.nome.length * 7.2 + coluna.tipo.length * 6 + 44
       const larguraConteudo = maior * 7.2 + 26
 
@@ -59,10 +66,84 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
     })
   }, [resultado])
 
-  // A largura automática é a base; o usuário pode sobrepor coluna a coluna.
   const largurasFinais = resultado.colunas.map(
     (coluna, indice) => ajustes[coluna.nome] ?? larguras[indice]
   )
+  const largurasGrade = [LARGURA_SELECAO, ...largurasFinais]
+
+  const virtual = useVirtualizer({
+    count: resultado.linhas.length,
+    getScrollElement: () => rolagem.current,
+    estimateSize: () => ALTURA_LINHA,
+    overscan: 12
+  })
+
+  const larguraTotal = largurasGrade.reduce((soma, largura) => soma + largura, 0)
+  const grade = {
+    display: 'grid',
+    gridTemplateColumns: largurasGrade.map((largura) => `${largura}px`).join(' '),
+    width: larguraTotal
+  } as const
+
+  function selecionarLinha(evento: EventoMouse, indice: number): void {
+    if (evento.shiftKey && ancora.current !== null) {
+      const [inicio, fim] = [ancora.current, indice].sort((a, b) => a - b)
+      setSelecionadas((atual) => {
+        const proximo = new Set(atual)
+        for (let i = inicio; i <= fim; i++) proximo.add(i)
+        return proximo
+      })
+      return
+    }
+
+    if (evento.ctrlKey || evento.metaKey) {
+      setSelecionadas((atual) => {
+        const proximo = new Set(atual)
+        if (proximo.has(indice)) proximo.delete(indice)
+        else proximo.add(indice)
+        return proximo
+      })
+      ancora.current = indice
+      return
+    }
+
+    ancora.current = indice
+    setSelecionadas(new Set([indice]))
+  }
+
+  function alternarLinha(indice: number): void {
+    setSelecionadas((atual) => {
+      const proximo = new Set(atual)
+      if (proximo.has(indice)) proximo.delete(indice)
+      else proximo.add(indice)
+      return proximo
+    })
+    ancora.current = indice
+  }
+
+  const todasSelecionadas =
+    resultado.linhas.length > 0 && selecionadas.size === resultado.linhas.length
+
+  function alternarTodas(): void {
+    setSelecionadas(
+      todasSelecionadas
+        ? new Set()
+        : new Set(resultado.linhas.map((_, indice) => indice))
+    )
+  }
+
+  function exportar(formato: FormatoExportacao): void {
+    const escolhidas =
+      selecionadas.size > 0
+        ? [...selecionadas].sort((a, b) => a - b).map((indice) => resultado.linhas[indice])
+        : resultado.linhas
+
+    aoExportar(
+      formato,
+      resultado.colunas.map((coluna) => coluna.nome),
+      escolhidas
+    )
+  }
 
   function iniciarRedimensionamento(
     evento: EventoMouse<HTMLElement>,
@@ -94,20 +175,6 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
     document.addEventListener('mouseup', soltar)
   }
 
-  const virtual = useVirtualizer({
-    count: resultado.linhas.length,
-    getScrollElement: () => rolagem.current,
-    estimateSize: () => ALTURA_LINHA,
-    overscan: 12
-  })
-
-  const larguraTotal = largurasFinais.reduce((soma, largura) => soma + largura, 0)
-  const grade = {
-    display: 'grid',
-    gridTemplateColumns: largurasFinais.map((largura) => `${largura}px`).join(' '),
-    width: larguraTotal
-  } as const
-
   const linhasTexto = (n: number): string =>
     n === 1 ? t('grade.rowOne') : t('grade.rowMany', { n: n.toLocaleString() })
 
@@ -137,6 +204,16 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
             style={grade}
             className="sticky top-0 z-10 border-b border-borda bg-painel2 text-[11px] font-semibold uppercase tracking-wide text-suave"
           >
+            <div className="flex items-center justify-center border-r border-borda/70">
+              <input
+                type="checkbox"
+                checked={todasSelecionadas}
+                onChange={alternarTodas}
+                className="size-3 accent-[var(--marca)]"
+                title={t('grid.selectAll')}
+              />
+            </div>
+
             {resultado.colunas.map((coluna, indice) => (
               <div
                 key={coluna.nome}
@@ -163,10 +240,12 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
           <div style={{ height: virtual.getTotalSize(), position: 'relative' }}>
             {virtual.getVirtualItems().map((item) => {
               const linha = resultado.linhas[item.index]
+              const marcada = selecionadas.has(item.index)
 
               return (
                 <div
                   key={item.key}
+                  onClick={(evento) => selecionarLinha(evento, item.index)}
                   style={{
                     ...grade,
                     position: 'absolute',
@@ -174,10 +253,21 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
                     transform: `translateY(${item.start}px)`,
                     height: ALTURA_LINHA
                   }}
-                  className={`border-b border-borda/40 font-mono text-xs hover:bg-painel2 ${
-                    item.index % 2 === 1 ? 'bg-painel/40' : ''
-                  }`}
+                  className={`cursor-default border-b border-borda/40 font-mono text-xs ${
+                    marcada ? 'bg-marca/15' : item.index % 2 === 1 ? 'bg-painel/40' : ''
+                  } hover:bg-painel2`}
                 >
+                  <div className="flex items-center justify-center border-r border-borda/40">
+                    <input
+                      type="checkbox"
+                      checked={marcada}
+                      onChange={() => alternarLinha(item.index)}
+                      onClick={(evento) => evento.stopPropagation()}
+                      className="size-3 accent-[var(--marca)]"
+                      title={t('grid.selectRow')}
+                    />
+                  </div>
+
                   {linha.map((valor, indice) => (
                     <div
                       key={indice}
@@ -213,7 +303,52 @@ export default function GradeResultado({ resultado }: Props): JSX.Element {
         </span>
         <span>·</span>
         <span>{formatarTempo(resultado.tempoMs)}</span>
-        {resultado.aviso && <span className="ml-auto text-alerta">{resultado.aviso}</span>}
+
+        {selecionadas.size > 0 && (
+          <>
+            <span>·</span>
+            <span className="text-marca">
+              {selecionadas.size === 1
+                ? t('grid.selectedOne')
+                : t('grid.selectedMany', { n: selecionadas.size })}
+            </span>
+            <button
+              onClick={() => setSelecionadas(new Set())}
+              className="rounded px-1 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto"
+            >
+              {t('grid.clearSelection')}
+            </button>
+          </>
+        )}
+
+        {resultado.aviso && <span className="text-alerta">{resultado.aviso}</span>}
+
+        <div className="ml-auto flex items-center gap-1">
+          <span className="mr-1 text-[10px] uppercase tracking-wide text-suave/60">
+            {t('grid.export')}
+          </span>
+          {(['csv', 'xlsx', 'xml', 'txt'] as const).map((formato) => (
+            <button
+              key={formato}
+              onClick={() => exportar(formato)}
+              disabled={resultado.linhas.length === 0}
+              className="rounded border border-borda px-1.5 py-0.5 text-[10px] uppercase text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+              title={
+                selecionadas.size > 0
+                  ? t('grid.exportSelected', {
+                      n: selecionadas.size,
+                      formato: formato.toUpperCase()
+                    })
+                  : t('grid.exportAll', {
+                      n: resultado.linhas.length,
+                      formato: formato.toUpperCase()
+                    })
+              }
+            >
+              {formato}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )

@@ -28,6 +28,9 @@ Validado contra um MariaDB 11.8.8 real:
   editor e grid e **colunas redimensionáveis** (arraste a borda do cabeçalho;
   duplo clique volta à largura automática).
 - Cancelamento de consulta em andamento via `KILL QUERY`.
+- Exportação do resultado por linha de seleção (checkbox na grade) em **CSV**,
+  **Excel (xlsx)**, **XML** e **TXT**, ou do conjunto inteiro quando nada está
+  marcado. `Ctrl`/`Shift` no clique também selecionam linhas.
 
 ## Navegação
 
@@ -264,7 +267,7 @@ src/
       sessoes.ts   conexões mysql2, cancelamento por KILL QUERY
       metadados.ts information_schema (objetos, colunas, autocomplete)
       consulta.ts  execução, serialização e limite de linhas
-    exportar/csv.ts
+    exportar/grade.ts  CSV, TXT, XML e XLSX do resultado
     temas/
       repositorio.ts  temas importados, varredura do VSCodium, .vsix
       conversor.ts    tema do VS Code → paleta do app + sintaxe
@@ -291,6 +294,7 @@ instaladores (Windows Authenticode / repositório APT assinado).
 
 - Resultados limitados a 5.000 linhas por consulta (o restante é sinalizado).
 - Sem edição inline na grade, sem importação de CSV/SQL, sem designer de tabelas.
+- A exportação usa os valores já carregados na grade (máximo de 5.000 linhas).
 - Sem túnel SSH nem configuração fina de TLS (há um interruptor SSL/TLS).
 - Temas com sintaxe em `.tmTheme` (plist) não são lidos: a interface é importada,
   a sintaxe cai no padrão do tema.

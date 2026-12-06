@@ -3,7 +3,7 @@ import type {
   ApiOhMySql,
   EntradaFavorito,
   PedidoConsulta,
-  PedidoCsv,
+  PedidoExportacao,
   Perfil,
   Preferencias,
   WorkspaceSalvo
@@ -36,7 +36,7 @@ const api: ApiOhMySql = {
     cancelar: (perfilId: string) => ipcRenderer.invoke('consulta:cancelar', perfilId)
   },
   exportar: {
-    csv: (pedido: PedidoCsv) => ipcRenderer.invoke('exportar:csv', pedido)
+    grade: (pedido: PedidoExportacao) => ipcRenderer.invoke('exportar:grade', pedido)
   },
   favoritos: {
     listar: () => ipcRenderer.invoke('favoritos:listar'),

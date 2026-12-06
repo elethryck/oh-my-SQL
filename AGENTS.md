@@ -84,6 +84,9 @@ src/renderer/    React + Tailwind
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload`, e restaura após carregar os
   perfis. Resultados não são persistidos.
+- **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
+  XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
+  carregadas — todas ou só as marcadas pelos checkboxes.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de
