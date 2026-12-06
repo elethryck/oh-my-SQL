@@ -89,7 +89,7 @@ export const TEMAS_NATIVOS: Tema[] = [
     editor: {
       fundo: '#282c34',
       texto: '#abb2bf',
-      selecao: '#3e4451',
+      selecao: '#264f78',
       linhaAtiva: '#2c313a',
       comentario: '#676f7d',
       palavraChave: '#c678dd',
@@ -233,7 +233,7 @@ export const TEMAS_NATIVOS: Tema[] = [
     editor: {
       fundo: '#fafafa',
       texto: '#383a42',
-      selecao: '#e5e5eb',
+      selecao: '#cfe3ff',
       linhaAtiva: '#f0f0f1',
       comentario: '#a0a1a7',
       palavraChave: '#a626a4',

@@ -15,8 +15,8 @@ interface Props {
   aoMudar: (texto: string) => void
   /** Recebe a seleção atual ou, se não houver seleção, o documento inteiro. */
   aoExecutar: (sql: string) => void
-  /** Avisa quando o usuário passa a ter (ou deixa de ter) texto selecionado. */
-  aoMudarSelecao?: (temSelecao: boolean) => void
+  /** Recebe o texto selecionado (string vazia quando não há seleção). */
+  aoMudarSelecao?: (textoSelecionado: string) => void
 }
 
 function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extension {
@@ -48,7 +48,7 @@ export default function EditorSQL({
   const executarRef = useRef(aoExecutar)
   const mudarRef = useRef(aoMudar)
   const selecaoRef = useRef(aoMudarSelecao)
-  const ultimaSelecao = useRef(false)
+  const ultimaSelecao = useRef('')
   const compartimentoLinguagem = useRef(new Compartment())
   const compartimentoTema = useRef(new Compartment())
 
@@ -101,11 +101,11 @@ export default function EditorSQL({
 
           if (atualizacao.selectionSet || atualizacao.docChanged) {
             const { from, to } = atualizacao.state.selection.main
-            const temSelecao = from !== to
+            const texto = from === to ? '' : atualizacao.state.sliceDoc(from, to)
 
-            if (temSelecao !== ultimaSelecao.current) {
-              ultimaSelecao.current = temSelecao
-              selecaoRef.current?.(temSelecao)
+            if (texto !== ultimaSelecao.current) {
+              ultimaSelecao.current = texto
+              selecaoRef.current?.(texto)
             }
           }
         })

@@ -40,7 +40,7 @@ export default function PainelConexao({
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
-  const [temSelecao, setTemSelecao] = useState(false)
+  const [selecao, setSelecao] = useState('')
   const inicio = useRef<{ y: number; altura: number } | null>(null)
 
   useEffect(() => {
@@ -68,8 +68,10 @@ export default function PainelConexao({
 
   // Cada aba tem seu próprio editor; o estado de seleção não atravessa abas.
   useEffect(() => {
-    setTemSelecao(false)
+    setSelecao('')
   }, [aba?.id])
+
+  const temSelecao = selecao.trim().length > 0
 
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-fundo">
@@ -131,7 +133,7 @@ export default function PainelConexao({
         <>
           <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2">
             <button
-              onClick={() => aoExecutar(aba.id)}
+              onClick={() => aoExecutar(aba.id, temSelecao ? selecao : undefined)}
               disabled={aba.executando}
               className="flex items-center gap-1.5 rounded-md bg-marca px-2.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-50"
               title={`${temSelecao ? t('query.runSelection') : t('query.execute')} (F9)`}
@@ -192,7 +194,7 @@ export default function PainelConexao({
               esquema={esquema}
               aoMudar={(texto) => aoMudarSql(aba.id, texto)}
               aoExecutar={(sql) => aoExecutar(aba.id, sql)}
-              aoMudarSelecao={setTemSelecao}
+              aoMudarSelecao={setSelecao}
             />
           </div>
 

@@ -22,9 +22,17 @@ export function extensaoTemaEditor(tema: Tema): Extension {
       },
       '.cm-content': { caretColor: editor.texto },
       '.cm-cursor, .cm-dropCursor': { borderLeftColor: editor.texto },
-      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+      /*
+       * O CodeMirror tem um tema base escuro com o seletor
+       * `&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground`
+       * (especificidade 4). Sem repetir o seletor completo aqui, a seleção
+       * ficaria com o cinza do tema base.
+       */
+      '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
         backgroundColor: editor.selecao
       },
+      '.cm-selectionBackground': { backgroundColor: editor.selecao },
+      '.cm-content ::selection': { backgroundColor: editor.selecao },
       '.cm-activeLine': { backgroundColor: editor.linhaAtiva },
       '.cm-activeLineGutter': { backgroundColor: editor.linhaAtiva, color: editor.texto },
       '.cm-gutters': {

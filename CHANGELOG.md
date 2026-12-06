@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.1 — 2026-12-06
+
+### Corrigido
+
+- O botão **Run** executava sempre o documento inteiro, ignorando a seleção; só
+  `F9`/`Ctrl+Enter` respeitavam o trecho. Agora o botão também executa exatamente
+  o texto selecionado (inclusive quando a seleção é SQL inválido, que é o
+  comportamento esperado).
+- O destaque da seleção no editor era quase invisível: o tema base escuro do
+  CodeMirror tem uma regra mais específica para `.cm-selectionBackground` e
+  vencia a do tema da aplicação. A regra passou a usar o mesmo seletor, e as
+  cores de seleção dos temas nativos ficaram mais evidentes.
+
 ## 0.8.0 — 2026-12-06
 
 ### Adicionado
