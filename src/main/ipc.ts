@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
+import * as edicao from './db/edicao'
 import * as consulta from './db/consulta'
 import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
@@ -13,6 +14,7 @@ import type { Idioma } from '../shared/i18n'
 import type {
   EntradaFavorito,
   PedidoConsulta,
+  PedidoEdicao,
   PedidoExportacao,
   Perfil,
   Resposta,
@@ -109,6 +111,18 @@ export function registrarIpc(): void {
 
   ipcMain.handle('exportar:grade', (_evento, pedido: PedidoExportacao) =>
     responder(() => exportarGrade(pedido))
+  )
+
+  ipcMain.handle('edicao:tabelas', (_evento, perfilId: string, banco: string) =>
+    responder(() => edicao.listarTabelas(perfilId, banco))
+  )
+
+  ipcMain.handle('edicao:estrutura', (_evento, perfilId: string, banco: string, tabela: string) =>
+    responder(() => edicao.estrutura(perfilId, banco, tabela))
+  )
+
+  ipcMain.handle('edicao:aplicar', (_evento, pedido: PedidoEdicao) =>
+    responder(() => edicao.aplicar(pedido))
   )
 
   ipcMain.handle('temas:listar', () => responder(() => temas.listarDisponiveis()))

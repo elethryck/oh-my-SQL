@@ -31,6 +31,12 @@ Validado contra um MariaDB 11.8.8 real:
 - Exportação do resultado por linha de seleção (checkbox na grade) em **CSV**,
   **Excel (xlsx)**, **XML** e **TXT**, ou do conjunto inteiro quando nada está
   marcado. `Ctrl`/`Shift` no clique também selecionam linhas.
+- **Edição inline** no resultado: o seletor de banco/tabela acima da grade
+  habilita a edição quando a tabela tem chave primária e as colunas dela estão
+  no resultado. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
+  `Enter` confirma, `Esc` cancela; `F8` (ou o botão) aplica as alterações em
+  transação. Inserir, duplicar e excluir linhas também ficam pendentes até
+  salvar.
 
 ## Navegação
 
@@ -268,6 +274,7 @@ src/
       metadados.ts information_schema (objetos, colunas, autocomplete)
       consulta.ts  execução, serialização e limite de linhas
     exportar/grade.ts  CSV, TXT, XML e XLSX do resultado
+    db/edicao.ts       estrutura, tabelas e gravação transacional da grade
     temas/
       repositorio.ts  temas importados, varredura do VSCodium, .vsix
       conversor.ts    tema do VS Code → paleta do app + sintaxe
@@ -293,7 +300,10 @@ instaladores (Windows Authenticode / repositório APT assinado).
 ## Limitações conhecidas
 
 - Resultados limitados a 5.000 linhas por consulta (o restante é sinalizado).
-- Sem edição inline na grade, sem importação de CSV/SQL, sem designer de tabelas.
+- Sem importação de CSV/SQL e sem designer de tabelas.
+- A edição inline exige chave primária e só altera linhas cujas colunas da chave
+  estejam no resultado; junções e agregações ficam em somente leitura até o
+  usuário escolher a tabela com o seletor.
 - A exportação usa os valores já carregados na grade (máximo de 5.000 linhas).
 - Sem túnel SSH nem configuração fina de TLS (há um interruptor SSL/TLS).
 - Temas com sintaxe em `.tmTheme` (plist) não são lidos: a interface é importada,

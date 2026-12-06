@@ -84,6 +84,12 @@ src/renderer/    React + Tailwind
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload`, e restaura após carregar os
   perfis. Resultados não são persistidos.
+- **Edição inline**: `src/main/db/edicao.ts` lê a tabela via
+  `information_schema`, monta `UPDATE`/`INSERT`/`DELETE` por chave primária e
+  aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a
+  tabela tem PK e todas as colunas dela estão no resultado; `detectarTabelaConsulta`
+  em `src/shared/sql.ts` pré-seleciona a tabela de `SELECT` simples e devolve
+  `null` para joins/agregações. Edições ficam pendentes até `F8`/Salvar.
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.

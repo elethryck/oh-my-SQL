@@ -75,6 +75,39 @@ export interface PedidoConsulta {
   banco?: string
 }
 
+export interface LinhaChave {
+  [coluna: string]: ValorCelula
+}
+
+export interface AtualizacaoEdicao {
+  /** Valores originais das colunas da chave primária, para localizar a linha. */
+  chave: LinhaChave
+  /** Somente as colunas alteradas. */
+  valores: LinhaChave
+}
+
+export interface PedidoEdicao {
+  perfilId: string
+  banco: string
+  tabela: string
+  atualizacoes: AtualizacaoEdicao[]
+  insercoes: LinhaChave[]
+  exclusoes: LinhaChave[]
+}
+
+export interface ResultadoEdicao {
+  atualizadas: number
+  inseridas: number
+  excluidas: number
+}
+
+export interface EstruturaEdicao {
+  banco: string
+  tabela: string
+  colunas: ColunaTabela[]
+  chavePrimaria: string[]
+}
+
 export type FormatoExportacao = 'csv' | 'txt' | 'xml' | 'xlsx'
 
 export interface PedidoExportacao {
@@ -164,6 +197,15 @@ export interface ApiOhMySql {
   }
   exportar: {
     grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>
+  }
+  edicao: {
+    tabelas: (perfilId: string, banco: string) => Promise<Resposta<string[]>>
+    estrutura: (
+      perfilId: string,
+      banco: string,
+      tabela: string
+    ) => Promise<Resposta<EstruturaEdicao>>
+    aplicar: (pedido: PedidoEdicao) => Promise<Resposta<ResultadoEdicao>>
   }
   favoritos: {
     listar: () => Promise<Resposta<Favorito[]>>

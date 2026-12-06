@@ -181,3 +181,49 @@ export function declaracaoNaPosicao(texto: string, posicao: number): string | nu
   const trecho = texto.slice(encontrada.inicio, encontrada.fim).trim()
   return temCodigo(trecho) ? trecho : null
 }
+
+export interface TabelaDetectada {
+  banco: string | null
+  tabela: string
+}
+
+function semCrase(identificador: string): string {
+  const limpo = identificador.trim()
+  if (limpo.startsWith('`') && limpo.endsWith('`')) {
+    return limpo.slice(1, -1).replace(/``/g, '`')
+  }
+  return limpo
+}
+
+/**
+ * Tenta descobrir a tabela de origem de um `SELECT` simples, para pré-selecionar
+ * o alvo da edição inline. É deliberadamente conservador: junções, uniões,
+ * subconsultas e agregações devolvem `null`, deixando o seletor em "somente
+ * leitura" até o usuário escolher a tabela.
+ */
+export function detectarTabelaConsulta(
+  texto: string,
+  bancoPadrao?: string | null
+): TabelaDetectada | null {
+  if (dividirDeclaracoes(texto).length !== 1) return null
+
+  const sql = texto.trim().replace(/;+\s*$/, '')
+  if (!/^select\b/i.test(sql)) return null
+  if (/\b(union|join|group\s+by|having|distinct|straight_join)\b/i.test(sql)) return null
+
+  const de = sql.match(/\bfrom\b/gi)
+  if (!de || de.length !== 1) return null
+
+  const alvo =
+    /(?:^|\s)from\s+(`(?:[^`]|``)+`|[A-Za-z0-9_$]+)(?:\s*\.\s*(`(?:[^`]|``)+`|[A-Za-z0-9_$]+))?(?:\s+(?:as\s+)?[A-Za-z0-9_$]+)?\s*(?:where\b|order\s+by\b|limit\b|for\s+update\b|$)/i.exec(
+      sql
+    )
+
+  if (!alvo) return null
+
+  const primeira = semCrase(alvo[1])
+  const segunda = alvo[2] ? semCrase(alvo[2]) : null
+
+  if (segunda) return { banco: primeira, tabela: segunda }
+  return { banco: bancoPadrao ?? null, tabela: primeira }
+}

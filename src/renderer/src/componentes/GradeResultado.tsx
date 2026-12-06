@@ -1,16 +1,48 @@
-import { useMemo, useRef, useState, type JSX, type MouseEvent as EventoMouse } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type KeyboardEvent as EventoTeclado,
+  type MouseEvent as EventoMouse
+} from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import type { FormatoExportacao, ResultadoConsulta, ValorCelula } from '@shared/tipos'
-import { formatarTempo } from '../lib/api'
+import type {
+  EstruturaEdicao,
+  FormatoExportacao,
+  LinhaChave,
+  PedidoEdicao,
+  ResultadoConsulta,
+  ResultadoEdicao,
+  ValorCelula
+} from '@shared/tipos'
+import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import BarraEdicao from './BarraEdicao'
 
 interface Props {
   resultado: ResultadoConsulta
+  perfilId: string
+  bancos: string[]
+  bancoPadrao?: string
+  tabelaInicial: { banco: string; tabela: string } | null
   aoExportar: (
     formato: FormatoExportacao,
     colunas: string[],
     linhas: ValorCelula[][]
   ) => void
+  aoAplicarEdicao: (pedido: Omit<PedidoEdicao, 'perfilId'>) => Promise<ResultadoEdicao>
+}
+
+interface LinhaNova {
+  id: string
+  valores: Record<string, ValorCelula>
+}
+
+interface Celula {
+  linha: number
+  coluna: number
 }
 
 const ALTURA_LINHA = 26
@@ -18,17 +50,507 @@ const LARGURA_MINIMA = 60
 const LARGURA_MAXIMA = 420
 const LARGURA_SELECAO = 34
 
+const COLUNA_NUMERICA = /^(tiny|small|medium|big)?int\b|^decimal|^numeric|^float|^double|^real|^year|^bit\b/i
+const COLUNA_TEXTO = /char|text|enum|set|json/i
+
 /** Larguras ajustadas pelo usuário, mantidas entre abas e consultas da sessão. */
 const largurasPorColuna = new Map<string, number>()
 
-export default function GradeResultado({ resultado, aoExportar }: Props): JSX.Element {
+let sequenciaNova = 0
+
+export default function GradeResultado({
+  resultado,
+  perfilId,
+  bancos,
+  bancoPadrao,
+  tabelaInicial,
+  aoExportar,
+  aoAplicarEdicao
+}: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
   const ancora = useRef<number | null>(null)
+  const ignorarBlur = useRef(false)
+  const confirmado = useRef(false)
+  const salvarRef = useRef<() => void>(() => {})
+
   const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
   const [ajustes, setAjustes] = useState<Record<string, number>>(() =>
     Object.fromEntries(largurasPorColuna)
   )
+
+  const [bancoEdicao, setBancoEdicao] = useState(tabelaInicial?.banco ?? bancoPadrao ?? '')
+  const [tabelaEdicao, setTabelaEdicao] = useState(tabelaInicial?.tabela ?? '')
+  const [tabelas, setTabelas] = useState<string[]>([])
+  const [estrutura, setEstrutura] = useState<EstruturaEdicao | null>(null)
+  const [carregandoTabelas, setCarregandoTabelas] = useState(false)
+  const [carregandoEstrutura, setCarregandoEstrutura] = useState(false)
+  const [erroEdicao, setErroEdicao] = useState<string | null>(null)
+
+  const [alteracoes, setAlteracoes] = useState<Record<number, Record<string, ValorCelula>>>({})
+  const [novas, setNovas] = useState<LinhaNova[]>([])
+  const [excluidas, setExcluidas] = useState<Set<number>>(new Set())
+  const [celula, setCelula] = useState<Celula | null>(null)
+  const [editando, setEditando] = useState(false)
+  const [textoEdicao, setTextoEdicao] = useState('')
+  const [ehNullEdicao, setEhNullEdicao] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+
+  const nomesColunas = useMemo(
+    () => new Set(resultado.colunas.map((coluna) => coluna.nome)),
+    [resultado]
+  )
+
+  const chaveCompleta = useMemo(
+    () =>
+      Boolean(
+        estrutura &&
+          estrutura.chavePrimaria.length > 0 &&
+          estrutura.chavePrimaria.every((coluna) => nomesColunas.has(coluna))
+      ),
+    [estrutura, nomesColunas]
+  )
+
+  const podeEditar = Boolean(
+    tabelaEdicao && estrutura && !carregandoEstrutura && chaveCompleta && resultado.colunas.length > 0
+  )
+
+  const bloqueio = useMemo(() => {
+    if (carregandoEstrutura) return t('edition.loading')
+    if (!tabelaEdicao || !estrutura) return null
+    if (resultado.colunas.length === 0) return t('edition.noRows')
+    if (estrutura.chavePrimaria.length === 0) return t('edition.noPk')
+    if (!chaveCompleta) return t('edition.pkMissing')
+    return null
+  }, [carregandoEstrutura, chaveCompleta, estrutura, resultado.colunas.length, t, tabelaEdicao])
+
+  /* ------------------------------- carregamentos ----------------------------- */
+
+  useEffect(() => {
+    setAlteracoes({})
+    setNovas([])
+    setExcluidas(new Set())
+    setSelecionadas(new Set())
+    setCelula(null)
+    setEditando(false)
+    setErroEdicao(null)
+    setBancoEdicao(tabelaInicial?.banco ?? bancoPadrao ?? '')
+    setTabelaEdicao(tabelaInicial?.tabela ?? '')
+  }, [resultado, tabelaInicial?.banco, tabelaInicial?.tabela, bancoPadrao])
+
+  useEffect(() => {
+    let ativo = true
+
+    if (!bancoEdicao) {
+      setTabelas([])
+      return
+    }
+
+    setCarregandoTabelas(true)
+
+    desembrulhar(window.ohMySql.edicao.tabelas(perfilId, bancoEdicao))
+      .then((lista) => {
+        if (ativo) setTabelas(lista)
+      })
+      .catch((falha) => {
+        if (ativo) {
+          setTabelas([])
+          setErroEdicao(mensagemDe(falha))
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregandoTabelas(false)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [perfilId, bancoEdicao])
+
+  useEffect(() => {
+    let ativo = true
+
+    if (!bancoEdicao || !tabelaEdicao) {
+      setEstrutura(null)
+      return
+    }
+
+    setCarregandoEstrutura(true)
+    setErroEdicao(null)
+
+    desembrulhar(window.ohMySql.edicao.estrutura(perfilId, bancoEdicao, tabelaEdicao))
+      .then((definicao) => {
+        if (ativo) setEstrutura(definicao)
+      })
+      .catch((falha) => {
+        if (ativo) {
+          setEstrutura(null)
+          setErroEdicao(mensagemDe(falha))
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregandoEstrutura(false)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [perfilId, bancoEdicao, tabelaEdicao])
+
+  /* --------------------------------- pendências ------------------------------ */
+
+  const pendentes = useMemo(() => {
+    let total = novas.length + excluidas.size
+
+    for (const [linha, valores] of Object.entries(alteracoes)) {
+      if (!excluidas.has(Number(linha))) total += Object.keys(valores).length
+    }
+
+    return total
+  }, [alteracoes, excluidas, novas])
+
+  function limparPendencias(): void {
+    setAlteracoes({})
+    setNovas([])
+    setExcluidas(new Set())
+    setCelula(null)
+    setEditando(false)
+    setSelecionadas(new Set())
+  }
+
+  function mesmaColuna(linha: number, nome: string): boolean {
+    return Object.prototype.hasOwnProperty.call(alteracoes[linha] ?? {}, nome)
+  }
+
+  function valorAtual(linha: number, coluna: number): ValorCelula {
+    const nome = resultado.colunas[coluna].nome
+
+    if (linha < resultado.linhas.length) {
+      if (mesmaColuna(linha, nome)) return alteracoes[linha][nome]
+      return resultado.linhas[linha][coluna]
+    }
+
+    return novas[linha - resultado.linhas.length]?.valores[nome] ?? null
+  }
+
+  function definirValor(linha: number, coluna: number, valor: ValorCelula): void {
+    const nome = resultado.colunas[coluna].nome
+    setErroEdicao(null)
+
+    if (linha < resultado.linhas.length) {
+      setAlteracoes((atual) => {
+        const original = resultado.linhas[linha][coluna]
+        const valores = { ...(atual[linha] ?? {}) }
+
+        if (original === valor) delete valores[nome]
+        else valores[nome] = valor
+
+        const proximo = { ...atual }
+        if (Object.keys(valores).length > 0) proximo[linha] = valores
+        else delete proximo[linha]
+        return proximo
+      })
+      return
+    }
+
+    const indice = linha - resultado.linhas.length
+    setNovas((atual) =>
+      atual.map((item, posicao) =>
+        posicao === indice ? { ...item, valores: { ...item.valores, [nome]: valor } } : item
+      )
+    )
+  }
+
+  /* ---------------------------------- edição --------------------------------- */
+
+  function converter(texto: string, coluna: number): ValorCelula {
+    const nome = resultado.colunas[coluna].nome
+    const definicao = estrutura?.colunas.find((item) => item.nome === nome)
+    const tipo = definicao?.tipo ?? ''
+
+    if (texto === '') {
+      return COLUNA_TEXTO.test(tipo) ? '' : null
+    }
+
+    if (COLUNA_NUMERICA.test(tipo)) {
+      const numero = Number(texto.replace(',', '.'))
+      if (Number.isFinite(numero)) return numero
+    }
+
+    return texto
+  }
+
+  function iniciarEdicao(linha: number, coluna: number, inicial?: string): void {
+    if (!podeEditar) return
+    if (linha < resultado.linhas.length && excluidas.has(linha)) return
+
+    const valor = valorAtual(linha, coluna)
+    ignorarBlur.current = false
+    confirmado.current = false
+    setCelula({ linha, coluna })
+    setTextoEdicao(inicial ?? (valor === null ? '' : String(valor)))
+    setEhNullEdicao(inicial === undefined && valor === null)
+    setEditando(true)
+  }
+
+  function confirmarEdicao(): void {
+    if (confirmado.current || !editando || !celula) return
+
+    confirmado.current = true
+
+    if (ignorarBlur.current) {
+      ignorarBlur.current = false
+      return
+    }
+
+    const valor = ehNullEdicao ? null : converter(textoEdicao, celula.coluna)
+    definirValor(celula.linha, celula.coluna, valor)
+    setEditando(false)
+  }
+
+  function cancelarEdicao(): void {
+    ignorarBlur.current = true
+    confirmado.current = true
+    setEditando(false)
+  }
+
+  function teclarCelula(evento: EventoTeclado<HTMLDivElement>, linha: number, coluna: number): void {
+    if (!podeEditar) return
+
+    if (evento.key === 'F2' || evento.key === 'Enter') {
+      evento.preventDefault()
+      iniciarEdicao(linha, coluna)
+      return
+    }
+
+    if (evento.key === 'Delete') {
+      evento.preventDefault()
+      definirValor(linha, coluna, null)
+      return
+    }
+
+    if (evento.key.length === 1 && !evento.ctrlKey && !evento.metaKey && !evento.altKey) {
+      evento.preventDefault()
+      iniciarEdicao(linha, coluna, evento.key)
+    }
+  }
+
+  function teclarEdicao(evento: EventoTeclado<HTMLInputElement>): void {
+    evento.stopPropagation()
+
+    if (evento.key === 'Enter') {
+      evento.preventDefault()
+      confirmarEdicao()
+      return
+    }
+
+    if (evento.key === 'Escape') {
+      evento.preventDefault()
+      cancelarEdicao()
+      return
+    }
+
+    if (evento.key === 'Tab') {
+      evento.preventDefault()
+      confirmarEdicao()
+      return
+    }
+
+    if (evento.ctrlKey && evento.key === '0') {
+      evento.preventDefault()
+      setEhNullEdicao(true)
+      setTextoEdicao('')
+    }
+  }
+
+  /* -------------------------------- ações da barra --------------------------- */
+
+  function podeTrocarDeAlvo(): boolean {
+    if (pendentes === 0) return true
+    return window.confirm(t('edition.discard'))
+  }
+
+  function mudarBanco(banco: string): void {
+    if (banco === bancoEdicao) return
+    if (!podeTrocarDeAlvo()) return
+
+    limparPendencias()
+    setErroEdicao(null)
+    setBancoEdicao(banco)
+    setTabelaEdicao('')
+    setEstrutura(null)
+  }
+
+  function mudarTabela(tabela: string): void {
+    if (tabela === tabelaEdicao) return
+    if (!podeTrocarDeAlvo()) return
+
+    limparPendencias()
+    setErroEdicao(null)
+    setTabelaEdicao(tabela)
+    setEstrutura(null)
+  }
+
+  function primeiraColunaEditavel(): number {
+    if (!estrutura) return 0
+
+    const indice = resultado.colunas.findIndex((coluna) => {
+      const definicao = estrutura.colunas.find((item) => item.nome === coluna.nome)
+      return !/auto_increment|generated/i.test(definicao?.extra ?? '')
+    })
+
+    return indice >= 0 ? indice : 0
+  }
+
+  function inserirLinha(): void {
+    if (!podeEditar) return
+
+    const indice = resultado.linhas.length + novas.length
+    sequenciaNova += 1
+    setNovas((atual) => [...atual, { id: `nova-${Date.now()}-${sequenciaNova}`, valores: {} }])
+    ignorarBlur.current = false
+    confirmado.current = false
+    setCelula({ linha: indice, coluna: primeiraColunaEditavel() })
+    setTextoEdicao('')
+    setEhNullEdicao(false)
+    setEditando(true)
+    setErroEdicao(null)
+  }
+
+  function duplicarLinha(): void {
+    if (!podeEditar) return
+
+    const referencia = selecionadas.size
+      ? [...selecionadas].sort((a, b) => a - b)[0]
+      : celula?.linha
+
+    if (referencia === undefined || referencia < 0 || referencia >= resultado.linhas.length + novas.length) {
+      return
+    }
+
+    const valores: Record<string, ValorCelula> = {}
+
+    resultado.colunas.forEach((coluna, indice) => {
+      const definicao = estrutura?.colunas.find((item) => item.nome === coluna.nome)
+      if (/auto_increment/i.test(definicao?.extra ?? '')) return
+      valores[coluna.nome] = valorAtual(referencia, indice)
+    })
+
+    const indice = resultado.linhas.length + novas.length
+    sequenciaNova += 1
+    setNovas((atual) => [...atual, { id: `nova-${Date.now()}-${sequenciaNova}`, valores }])
+    confirmado.current = false
+    setCelula({ linha: indice, coluna: primeiraColunaEditavel() })
+    setEditando(false)
+    setErroEdicao(null)
+  }
+
+  function excluirSelecionadas(): void {
+    if (!podeEditar) return
+
+    const indices = selecionadas.size
+      ? [...selecionadas]
+      : celula
+        ? [celula.linha]
+        : []
+
+    if (indices.length === 0) return
+
+    const existentes = indices.filter((indice) => indice < resultado.linhas.length)
+    const novasRemovidas = indices
+      .filter((indice) => indice >= resultado.linhas.length)
+      .map((indice) => indice - resultado.linhas.length)
+
+    if (existentes.length > 0) {
+      setExcluidas((atual) => new Set([...atual, ...existentes]))
+    }
+
+    if (novasRemovidas.length > 0) {
+      setNovas((atual) => atual.filter((_, indice) => !novasRemovidas.includes(indice)))
+    }
+
+    setSelecionadas(new Set())
+    setCelula(null)
+    setEditando(false)
+    setErroEdicao(null)
+  }
+
+  function chaveDaLinha(linha: number): LinhaChave {
+    const chave: LinhaChave = {}
+
+    for (const coluna of estrutura?.chavePrimaria ?? []) {
+      const indice = resultado.colunas.findIndex((item) => item.nome === coluna)
+      if (indice < 0) throw new Error(t('edition.pkMissing'))
+      chave[coluna] = resultado.linhas[linha][indice]
+    }
+
+    return chave
+  }
+
+  async function salvar(): Promise<void> {
+    if (!estrutura || !podeEditar || salvando) return
+
+    const atualizacoes: PedidoEdicao['atualizacoes'] = []
+
+    for (const [linhaTexto, valores] of Object.entries(alteracoes)) {
+      const linha = Number(linhaTexto)
+      if (excluidas.has(linha)) continue
+      atualizacoes.push({ chave: chaveDaLinha(linha), valores })
+    }
+
+    const exclusoes = [...excluidas].map((linha) => chaveDaLinha(linha))
+    const insercoes = novas.map((nova) => nova.valores)
+
+    if (
+      exclusoes.length > 0 &&
+      !window.confirm(t('edition.confirmDelete', { n: exclusoes.length }))
+    ) {
+      return
+    }
+
+    setSalvando(true)
+    setErroEdicao(null)
+
+    try {
+      await aoAplicarEdicao({
+        banco: bancoEdicao,
+        tabela: tabelaEdicao,
+        atualizacoes,
+        insercoes,
+        exclusoes
+      })
+
+      limparPendencias()
+    } catch (falha) {
+      setErroEdicao(mensagemDe(falha))
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  salvarRef.current = () => {
+    void salvar()
+  }
+
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key !== 'F8' || !podeEditar || pendentes === 0 || salvando) return
+
+      evento.preventDefault()
+
+      if (editando) {
+        confirmarEdicao()
+        window.setTimeout(() => salvarRef.current(), 0)
+      } else {
+        void salvar()
+      }
+    }
+
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  })
+
+  /* -------------------------------- larguras --------------------------------- */
 
   function ajustarLargura(nome: string, largura: number): void {
     largurasPorColuna.set(nome, largura)
@@ -71,8 +593,10 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
   )
   const largurasGrade = [LARGURA_SELECAO, ...largurasFinais]
 
+  const totalLinhas = resultado.linhas.length + novas.length
+
   const virtual = useVirtualizer({
-    count: resultado.linhas.length,
+    count: totalLinhas,
     getScrollElement: () => rolagem.current,
     estimateSize: () => ALTURA_LINHA,
     overscan: 12
@@ -84,6 +608,8 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
     gridTemplateColumns: largurasGrade.map((largura) => `${largura}px`).join(' '),
     width: larguraTotal
   } as const
+
+  /* ------------------------------- seleção ----------------------------------- */
 
   function selecionarLinha(evento: EventoMouse, indice: number): void {
     if (evento.shiftKey && ancora.current !== null) {
@@ -121,21 +647,21 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
     ancora.current = indice
   }
 
-  const todasSelecionadas =
-    resultado.linhas.length > 0 && selecionadas.size === resultado.linhas.length
+  const todasSelecionadas = totalLinhas > 0 && selecionadas.size === totalLinhas
 
   function alternarTodas(): void {
     setSelecionadas(
-      todasSelecionadas
-        ? new Set()
-        : new Set(resultado.linhas.map((_, indice) => indice))
+      todasSelecionadas ? new Set() : new Set(Array.from({ length: totalLinhas }, (_, i) => i))
     )
   }
 
   function exportar(formato: FormatoExportacao): void {
     const escolhidas =
       selecionadas.size > 0
-        ? [...selecionadas].sort((a, b) => a - b).map((indice) => resultado.linhas[indice])
+        ? [...selecionadas]
+            .filter((indice) => indice < resultado.linhas.length)
+            .sort((a, b) => a - b)
+            .map((indice) => resultado.linhas[indice])
         : resultado.linhas
 
     aoExportar(
@@ -144,6 +670,8 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
       escolhidas
     )
   }
+
+  /* ------------------------------- redimensionar ----------------------------- */
 
   function iniciarRedimensionamento(
     evento: EventoMouse<HTMLElement>,
@@ -198,6 +726,38 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
 
   return (
     <div className="flex h-full flex-col">
+      <BarraEdicao
+        bancos={bancos}
+        banco={bancoEdicao}
+        tabela={tabelaEdicao}
+        tabelas={tabelas}
+        carregando={carregandoTabelas || carregandoEstrutura}
+        bloqueio={bloqueio}
+        pendentes={pendentes}
+        podeInserir={podeEditar}
+        podeDuplicar={podeEditar && totalLinhas > 0}
+        podeExcluir={podeEditar && (selecionadas.size > 0 || celula !== null)}
+        podeSalvar={podeEditar && pendentes > 0}
+        salvando={salvando}
+        aoMudarBanco={mudarBanco}
+        aoMudarTabela={mudarTabela}
+        aoInserir={inserirLinha}
+        aoDuplicar={duplicarLinha}
+        aoExcluir={excluirSelecionadas}
+        aoSalvar={() => void salvar()}
+        aoCancelar={() => {
+          if (pendentes > 0 && !window.confirm(t('edition.discard'))) return
+          limparPendencias()
+          setErroEdicao(null)
+        }}
+      />
+
+      {erroEdicao && (
+        <div className="shrink-0 border-b border-erro/30 bg-erro/10 px-2 py-1 text-[11px] text-erro">
+          {erroEdicao}
+        </div>
+      )}
+
       <div ref={rolagem} className="min-h-0 flex-1 overflow-auto">
         <div style={{ minWidth: larguraTotal }}>
           <div
@@ -239,7 +799,11 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
 
           <div style={{ height: virtual.getTotalSize(), position: 'relative' }}>
             {virtual.getVirtualItems().map((item) => {
-              const linha = resultado.linhas[item.index]
+              const nova = item.index >= resultado.linhas.length
+                ? novas[item.index - resultado.linhas.length]
+                : null
+              const excluida = excluidas.has(item.index)
+              const linhaOriginal = resultado.linhas[item.index] ?? []
               const marcada = selecionadas.has(item.index)
 
               return (
@@ -254,7 +818,15 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
                     height: ALTURA_LINHA
                   }}
                   className={`cursor-default border-b border-borda/40 font-mono text-xs ${
-                    marcada ? 'bg-marca/15' : item.index % 2 === 1 ? 'bg-painel/40' : ''
+                    excluida
+                      ? 'opacity-40 line-through'
+                      : marcada
+                        ? 'bg-marca/15'
+                        : nova
+                          ? 'bg-marca/5'
+                          : item.index % 2 === 1
+                            ? 'bg-painel/40'
+                            : ''
                   } hover:bg-painel2`}
                 >
                   <div className="flex items-center justify-center border-r border-borda/40">
@@ -268,21 +840,69 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
                     />
                   </div>
 
-                  {linha.map((valor, indice) => (
-                    <div
-                      key={indice}
-                      className={`truncate border-r border-borda/40 px-2 py-1 ${
-                        typeof valor === 'number' ? 'text-right' : ''
-                      }`}
-                      title={valor === null ? 'NULL' : String(valor)}
-                    >
-                      {valor === null ? (
-                        <span className="italic text-suave/60">NULL</span>
-                      ) : (
-                        String(valor)
-                      )}
-                    </div>
-                  ))}
+                  {resultado.colunas.map((coluna, indice) => {
+                    const definido = nova
+                      ? Object.prototype.hasOwnProperty.call(nova.valores, coluna.nome)
+                      : true
+                    const valor = nova
+                      ? (nova.valores[coluna.nome] ?? null)
+                      : mesmaColuna(item.index, coluna.nome)
+                        ? alteracoes[item.index][coluna.nome]
+                        : (linhaOriginal[indice] ?? null)
+                    const alterada = !excluida && mesmaColuna(item.index, coluna.nome)
+                    const ativa = celula?.linha === item.index && celula?.coluna === indice
+                    const editandoEsta = editando && ativa
+
+                    return (
+                      <div
+                        key={indice}
+                        tabIndex={podeEditar && !excluida ? 0 : -1}
+                        onClick={(evento) => {
+                          evento.stopPropagation()
+                          setCelula({ linha: item.index, coluna: indice })
+                        }}
+                        onDoubleClick={(evento) => {
+                          evento.stopPropagation()
+                          iniciarEdicao(item.index, indice)
+                        }}
+                        onKeyDown={(evento) => teclarCelula(evento, item.index, indice)}
+                        className={`relative truncate border-r border-borda/40 outline-none ${
+                          editandoEsta ? 'p-0' : 'px-2 py-1'
+                        } ${typeof valor === 'number' ? 'text-right' : ''} ${
+                          ativa && !editandoEsta ? 'ring-1 ring-inset ring-marca/70' : ''
+                        } ${alterada ? 'bg-marca/10' : ''} ${
+                          nova && definido && valor === null ? 'text-suave' : ''
+                        }`}
+                        title={valor === null ? 'NULL' : String(valor)}
+                      >
+                        {editandoEsta ? (
+                          <input
+                            autoFocus
+                            value={ehNullEdicao ? '' : textoEdicao}
+                            placeholder={ehNullEdicao ? 'NULL' : ''}
+                            onChange={(evento) => {
+                              setTextoEdicao(evento.target.value)
+                              setEhNullEdicao(false)
+                            }}
+                            onFocus={(evento) => evento.currentTarget.select()}
+                            onBlur={confirmarEdicao}
+                            onKeyDown={teclarEdicao}
+                            className="h-full w-full min-w-0 bg-fundo px-1.5 font-mono text-xs text-texto outline-none"
+                          />
+                        ) : !definido ? (
+                          <span className="text-suave/30">—</span>
+                        ) : valor === null ? (
+                          <span className="italic text-suave/60">NULL</span>
+                        ) : (
+                          String(valor)
+                        )}
+
+                        {alterada && (
+                          <span className="pointer-events-none absolute right-0 top-0 size-0 border-l-[5px] border-t-[5px] border-l-transparent border-t-marca" />
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               )
             })}
@@ -292,7 +912,7 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
 
       <div className="flex shrink-0 items-center gap-3 border-t border-borda px-3 py-1 text-[11px] text-suave">
         <span>
-          {linhasTexto(resultado.linhas.length)}
+          {linhasTexto(totalLinhas)}
           {resultado.truncado ? '+' : ''}
         </span>
         <span>·</span>
@@ -303,6 +923,10 @@ export default function GradeResultado({ resultado, aoExportar }: Props): JSX.El
         </span>
         <span>·</span>
         <span>{formatarTempo(resultado.tempoMs)}</span>
+
+        {podeEditar && (
+          <span className="hidden text-[10px] text-suave/50 xl:inline">{t('edition.hint')}</span>
+        )}
 
         {selecionadas.size > 0 && (
           <>

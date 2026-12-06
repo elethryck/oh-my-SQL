@@ -3,6 +3,7 @@ import type {
   ApiOhMySql,
   EntradaFavorito,
   PedidoConsulta,
+  PedidoEdicao,
   PedidoExportacao,
   Perfil,
   Preferencias,
@@ -37,6 +38,13 @@ const api: ApiOhMySql = {
   },
   exportar: {
     grade: (pedido: PedidoExportacao) => ipcRenderer.invoke('exportar:grade', pedido)
+  },
+  edicao: {
+    tabelas: (perfilId: string, banco: string) =>
+      ipcRenderer.invoke('edicao:tabelas', perfilId, banco),
+    estrutura: (perfilId: string, banco: string, tabela: string) =>
+      ipcRenderer.invoke('edicao:estrutura', perfilId, banco, tabela),
+    aplicar: (pedido: PedidoEdicao) => ipcRenderer.invoke('edicao:aplicar', pedido)
   },
   favoritos: {
     listar: () => ipcRenderer.invoke('favoritos:listar'),

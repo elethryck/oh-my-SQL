@@ -8,6 +8,8 @@ export interface AbaConsulta {
   banco?: string
   tabela?: string
   resultado?: ResultadoConsulta
+  /** SQL que gerou o resultado exibido (pode ser só a seleção). */
+  sqlResultado?: string
   erro?: string
   executando: boolean
 }

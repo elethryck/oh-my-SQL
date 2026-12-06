@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type JSX } from 'react'
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { Loader2, Plus, Star, Unlink, X } from 'lucide-react'
-import type { EsquemaCompletacao, FormatoExportacao, ValorCelula } from '@shared/tipos'
+import type {
+  EsquemaCompletacao,
+  FormatoExportacao,
+  PedidoEdicao,
+  ResultadoEdicao,
+  ValorCelula
+} from '@shared/tipos'
+import { detectarTabelaConsulta } from '@shared/sql'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -29,6 +36,10 @@ interface Props {
     linhas: ValorCelula[][],
     nome: string
   ) => void
+  aoAplicarEdicao: (
+    abaId: string,
+    pedido: Omit<PedidoEdicao, 'perfilId'>
+  ) => Promise<ResultadoEdicao>
 }
 
 const ALTURA_INICIAL = 300
@@ -49,7 +60,8 @@ export default function PainelConexao({
   aoReconectar,
   aoFavoritar,
   aoRenomearAba,
-  aoExportar
+  aoExportar,
+  aoAplicarEdicao
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
@@ -79,6 +91,24 @@ export default function PainelConexao({
 
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
+
+  // Só a tabela que produziu o resultado vale para a edição; o editor pode
+  // estar com outro texto enquanto a grade continua mostrando a consulta antiga.
+  const tabelaInicial = useMemo(() => {
+    if (!aba?.resultado) return null
+
+    if (aba.tipo === 'dados' && aba.banco && aba.tabela) {
+      return { banco: aba.banco, tabela: aba.tabela }
+    }
+
+    if (!aba.sqlResultado) return null
+
+    const detectada = detectarTabelaConsulta(aba.sqlResultado, aba.banco ?? bancoPadrao ?? null)
+    const banco = detectada?.banco ?? aba.banco ?? bancoPadrao
+
+    if (!detectada || !banco) return null
+    return { banco, tabela: detectada.tabela }
+  }, [aba?.resultado, aba?.sqlResultado, aba?.banco, aba?.tabela, aba?.tipo, bancoPadrao])
 
   function confirmarRenomeio(): void {
     if (!renomeando) return
@@ -247,9 +277,14 @@ export default function PainelConexao({
             {!aba.erro && aba.resultado && (
               <GradeResultado
                 resultado={aba.resultado}
+                perfilId={conexao.perfil.id}
+                bancos={conexao.bancos}
+                bancoPadrao={bancoPadrao}
+                tabelaInicial={tabelaInicial}
                 aoExportar={(formato, colunas, linhas) =>
                   aoExportar(formato, colunas, linhas, aba.titulo)
                 }
+                aoAplicarEdicao={(pedido) => aoAplicarEdicao(aba.id, pedido)}
               />
             )}
 

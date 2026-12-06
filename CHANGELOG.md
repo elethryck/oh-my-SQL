@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.21.0 — 2026-12-06
+
+### Adicionado
+
+- **Edição inline na grade**: seletor de banco e tabela acima do resultado
+  (auto-preenchido para `SELECT` de uma tabela só), edição por célula com duplo
+  clique/`F2`, `Ctrl+0` para `NULL`, `Enter` confirma e `Esc` cancela.
+- Botões **inserir linha**, **duplicar**, **excluir selecionadas**, **salvar**
+  (`F8`) e **cancelar**. Alterações ficam pendentes, destacadas na grade, até o
+  salvamento; exclusões pedem confirmação.
+- Gravação em transação, localizando cada linha pela chave primária original.
+  A edição só habilita quando a tabela tem PK e as colunas dela aparecem no
+  resultado; joins, agregações e views ficam em somente leitura.
+
+### Corrigido
+
+- O valor editado passa a aparecer imediatamente na célula (antes só o marcador
+  de alteração era exibido).
+
 ## 0.20.1 — 2026-12-06
 
 ### Alterado

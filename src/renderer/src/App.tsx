@@ -5,9 +5,11 @@ import type {
   FormatoExportacao,
   ValorCelula,
   ObjetoBanco,
+  PedidoEdicao,
   Perfil,
   PerfilPublico,
   Preferencias,
+  ResultadoEdicao,
   SessaoInfo,
   TipoObjeto,
   WorkspaceSalvo
@@ -452,7 +454,7 @@ export default function App(): JSX.Element {
         const resultado = await desembrulhar(
           window.ohMySql.consulta.executar({ perfilId, sql, limite: 5000, banco })
         )
-        atualizarAba(perfilId, abaId, { executando: false, resultado })
+        atualizarAba(perfilId, abaId, { executando: false, resultado, sqlResultado: sql })
       } catch (falha) {
         atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
       }
@@ -958,6 +960,38 @@ export default function App(): JSX.Element {
     [atualizarAba, avisar, t]
   )
 
+  /* --------------------------------- edição ---------------------------------- */
+
+  const aplicarEdicao = useCallback(
+    async (
+      perfilId: string,
+      abaId: string,
+      pedido: Omit<PedidoEdicao, 'perfilId'>
+    ): Promise<ResultadoEdicao> => {
+      const aplicado = await desembrulhar(
+        window.ohMySql.edicao.aplicar({ perfilId, ...pedido })
+      )
+
+      const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
+      const sql = aba?.sqlResultado ?? aba?.sql
+
+      if (sql) await executarAba(perfilId, abaId, sql)
+
+      avisar(
+        'info',
+        t('edition.saved', {
+          updated: aplicado.atualizadas,
+          inserted: aplicado.inseridas,
+          deleted: aplicado.excluidas
+        })
+      )
+
+      return aplicado
+    },
+    [avisar, executarAba, t]
+  )
+
   /* -------------------------------- exportação ------------------------------- */
 
   const exportarGrade = useCallback(
@@ -1113,6 +1147,9 @@ export default function App(): JSX.Element {
                 atualizarAba(conexaoAtiva.perfil.id, abaId, { titulo })
               }
               aoExportar={exportarGrade}
+              aoAplicarEdicao={(abaId, pedido) =>
+                aplicarEdicao(conexaoAtiva.perfil.id, abaId, pedido)
+              }
             />
           ) : (
             <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />
