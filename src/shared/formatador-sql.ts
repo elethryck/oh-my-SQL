@@ -1,0 +1,390 @@
+/**
+ * Formatador de SQL (MySQL) usado pelo atalho F12.
+ *
+ * Regras:
+ * - uma cláusula por linha (SELECT, FROM, WHERE, GROUP BY…);
+ * - campos e listas um por linha, com recuo de 2 espaços;
+ * - nada de quebra dentro de parênteses: parâmetros de função e listas
+ *   `IN (...)` continuam inteiros;
+ * - `AND` e `OR` sempre no início da linha, recuados;
+ * - `AND` de `BETWEEN … AND …` não quebra;
+ * - palavras-chave e funções conhecidas em maiúsculas.
+ */
+
+const PALAVRAS = new Set(
+  (
+    'SELECT FROM WHERE GROUP BY ORDER HAVING LIMIT OFFSET UNION ALL DISTINCT AS AND OR NOT ' +
+    'NULL IS IN LIKE BETWEEN EXISTS CASE WHEN THEN ELSE END JOIN INNER LEFT RIGHT FULL OUTER ' +
+    'CROSS ON USING INSERT INTO VALUES UPDATE SET DELETE CREATE ALTER DROP TABLE VIEW INDEX ' +
+    'PRIMARY KEY FOREIGN REFERENCES DEFAULT AUTO_INCREMENT ENGINE CHARSET COLLATE TRUNCATE ' +
+    'SHOW USE DATABASE PROCEDURE FUNCTION TRIGGER EVENT BEGIN DECLARE RETURN CALL DESCRIBE ' +
+    'EXPLAIN ASC DESC TRUE FALSE REPLACE IGNORE DUPLICATE STRAIGHT_JOIN NATURAL LOCK SHARE ' +
+    'MODE FOR OF WITH RECURSIVE OVER PARTITION WINDOW INTERVAL DIV MOD REGEXP RLIKE UNSIGNED ' +
+    'SIGNED INT INTEGER BIGINT SMALLINT TINYINT DECIMAL NUMERIC FLOAT DOUBLE CHAR VARCHAR ' +
+    'TEXT BLOB DATE DATETIME TIMESTAMP TIME YEAR BOOLEAN BOOL JSON ENUM BINARY ' +
+    'CURRENT_TIMESTAMP CURRENT_DATE CURRENT_TIME LOCAL GLOBAL SESSION'
+  ).split(/\s+/)
+)
+
+const FUNCOES = new Set(
+  (
+    'COUNT SUM AVG MIN MAX COALESCE IFNULL NULLIF NOW CURDATE CURTIME DATE_FORMAT STR_TO_DATE ' +
+    'CONCAT CONCAT_WS LENGTH CHAR_LENGTH SUBSTRING SUBSTR TRIM LTRIM RTRIM UPPER LOWER ROUND ' +
+    'FLOOR CEIL CEILING ABS CAST CONVERT IF GROUP_CONCAT JSON_EXTRACT JSON_UNQUOTE JSON_OBJECT ' +
+    'JSON_ARRAY ROW_NUMBER RANK DENSE_RANK LAG LEAD FIRST_VALUE LAST_VALUE NTILE DATE_ADD ' +
+    'DATE_SUB DATEDIFF TIMESTAMPDIFF UNIX_TIMESTAMP FROM_UNIXTIME LAST_INSERT_ID FOUND_ROWS ' +
+    'UUID REPLACE LOCATE INSTR LPAD RPAD REVERSE FORMAT'
+  ).split(/\s+/)
+)
+
+/** Cláusulas que sempre começam uma nova linha. */
+const CLAUSULAS = new Set([
+  'SELECT',
+  'FROM',
+  'WHERE',
+  'GROUP BY',
+  'ORDER BY',
+  'HAVING',
+  'LIMIT',
+  'OFFSET',
+  'UNION',
+  'UNION ALL',
+  'UNION DISTINCT',
+  'INSERT INTO',
+  'VALUES',
+  'UPDATE',
+  'SET',
+  'DELETE FROM',
+  'JOIN',
+  'INNER JOIN',
+  'LEFT JOIN',
+  'LEFT OUTER JOIN',
+  'RIGHT JOIN',
+  'RIGHT OUTER JOIN',
+  'CROSS JOIN',
+  'STRAIGHT_JOIN',
+  'WINDOW',
+  'WITH',
+  'RETURNING'
+])
+
+/** Cláusulas cujo conteúdo é uma lista separada por vírgulas. */
+const LISTAS = new Set(['SELECT', 'FROM', 'SET', 'VALUES', 'GROUP BY', 'ORDER BY', 'UPDATE'])
+
+/** Cláusulas em que a lista começa na linha seguinte. */
+const LISTA_NA_LINHA_SEGUINTE = new Set(['SELECT', 'SET', 'VALUES'])
+
+interface Token {
+  tipo: 'palavra' | 'numero' | 'texto' | 'identificador' | 'simbolo' | 'comentario'
+  valor: string
+}
+
+const OPERADORES = [
+  '<=>',
+  '->>',
+  '>=',
+  '<=',
+  '<>',
+  '!=',
+  '||',
+  '&&',
+  ':=',
+  '->',
+  '=',
+  '<',
+  '>',
+  '+',
+  '-',
+  '*',
+  '/',
+  '%'
+]
+
+function tokenizar(texto: string): Token[] {
+  const tokens: Token[] = []
+  let i = 0
+
+  while (i < texto.length) {
+    const atual = texto[i]
+
+    if (/\s/.test(atual)) {
+      i++
+      continue
+    }
+
+    if ((atual === '-' && texto[i + 1] === '-') || atual === '#') {
+      const fim = texto.indexOf('\n', i)
+      const limite = fim === -1 ? texto.length : fim
+      tokens.push({ tipo: 'comentario', valor: texto.slice(i, limite).trimEnd() })
+      i = limite
+      continue
+    }
+
+    if (atual === '/' && texto[i + 1] === '*') {
+      const fim = texto.indexOf('*/', i + 2)
+      const limite = fim === -1 ? texto.length : fim + 2
+      tokens.push({ tipo: 'comentario', valor: texto.slice(i, limite) })
+      i = limite
+      continue
+    }
+
+    if (atual === "'" || atual === '"' || atual === '`') {
+      let fim = i + 1
+
+      while (fim < texto.length) {
+        if (texto[fim] === '\\') {
+          fim += 2
+          continue
+        }
+        if (texto[fim] === atual) {
+          if (atual !== '`' && texto[fim + 1] === atual) {
+            fim += 2
+            continue
+          }
+          fim++
+          break
+        }
+        fim++
+      }
+
+      tokens.push({ tipo: atual === '`' ? 'identificador' : 'texto', valor: texto.slice(i, fim) })
+      i = fim
+      continue
+    }
+
+    if (/[0-9]/.test(atual)) {
+      let fim = i
+      while (fim < texto.length && /[0-9.eE]/.test(texto[fim])) {
+        if (/[eE]/.test(texto[fim]) && /[+-]/.test(texto[fim + 1] ?? '')) fim++
+        fim++
+      }
+      tokens.push({ tipo: 'numero', valor: texto.slice(i, fim) })
+      i = fim
+      continue
+    }
+
+    if (/[A-Za-z_$]/.test(atual)) {
+      let fim = i
+      while (fim < texto.length && /[A-Za-z0-9_$]/.test(texto[fim])) fim++
+      tokens.push({ tipo: 'palavra', valor: texto.slice(i, fim) })
+      i = fim
+      continue
+    }
+
+    const operador = OPERADORES.find((op) => texto.startsWith(op, i))
+    if (operador) {
+      tokens.push({ tipo: 'simbolo', valor: operador })
+      i += operador.length
+      continue
+    }
+
+    tokens.push({ tipo: 'simbolo', valor: atual })
+    i++
+  }
+
+  return tokens
+}
+
+function clausulaComposta(
+  tokens: Token[],
+  indice: number
+): { texto: string; consumidos: number } | null {
+  const palavra = tokens[indice]?.tipo === 'palavra' ? tokens[indice].valor.toUpperCase() : ''
+  const proxima =
+    tokens[indice + 1]?.tipo === 'palavra' ? tokens[indice + 1].valor.toUpperCase() : ''
+  const terceira =
+    tokens[indice + 2]?.tipo === 'palavra' ? tokens[indice + 2].valor.toUpperCase() : ''
+
+  if (palavra === 'GROUP' && proxima === 'BY') return { texto: 'GROUP BY', consumidos: 2 }
+  if (palavra === 'ORDER' && proxima === 'BY') return { texto: 'ORDER BY', consumidos: 2 }
+
+  if (palavra === 'UNION' && (proxima === 'ALL' || proxima === 'DISTINCT')) {
+    return { texto: `UNION ${proxima}`, consumidos: 2 }
+  }
+
+  if (palavra === 'INSERT' && proxima === 'INTO') return { texto: 'INSERT INTO', consumidos: 2 }
+  if (palavra === 'DELETE' && proxima === 'FROM') return { texto: 'DELETE FROM', consumidos: 2 }
+
+  if (['INNER', 'LEFT', 'RIGHT', 'CROSS'].includes(palavra)) {
+    if (proxima === 'JOIN') return { texto: `${palavra} JOIN`, consumidos: 2 }
+    if (palavra !== 'CROSS' && proxima === 'OUTER' && terceira === 'JOIN') {
+      return { texto: `${palavra} OUTER JOIN`, consumidos: 3 }
+    }
+  }
+
+  return null
+}
+
+export function formatarSql(texto: string): string {
+  const tokens = tokenizar(texto)
+  const linhas: string[] = []
+  let linha = ''
+  let recuo = 0
+  const base = 0
+  let profundidade = 0
+  let lista: string | null = null
+  let dentroDeBetween = false
+
+  function finalizarLinha(): void {
+    const conteudo = linha.trim()
+    if (conteudo) linhas.push(' '.repeat(recuo) + conteudo)
+    linha = ''
+  }
+
+  function anexar(valor: string, colado = false): void {
+    if (!linha) {
+      linha = valor
+      return
+    }
+
+    if (/\s$/.test(linha)) {
+      linha += valor
+      return
+    }
+
+    const ultimo = linha[linha.length - 1]
+    const colar = colado || ultimo === '(' || ultimo === '.' || /^[,;.)]/.test(valor)
+    linha += colar ? valor : ` ${valor}`
+  }
+
+  function quebrarLinha(novoRecuo: number): void {
+    finalizarLinha()
+    recuo = novoRecuo
+  }
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+
+    if (token.tipo === 'comentario') {
+      quebrarLinha(base)
+      anexar(token.valor)
+      finalizarLinha()
+      recuo = base
+      continue
+    }
+
+    if (token.tipo === 'palavra') {
+      const composta = clausulaComposta(tokens, i)
+      const palavra = composta?.texto ?? token.valor.toUpperCase()
+
+      if (composta) i += composta.consumidos - 1
+
+      if (profundidade === 0 && palavra === 'BETWEEN') {
+        dentroDeBetween = true
+      }
+
+      const ehClausula = profundidade === 0 && CLAUSULAS.has(palavra)
+
+      if (ehClausula) {
+        quebrarLinha(base)
+        anexar(palavra)
+        lista = LISTAS.has(palavra) ? palavra : null
+
+        if (lista && LISTA_NA_LINHA_SEGUINTE.has(palavra)) {
+          quebrarLinha(base + 2)
+        }
+
+        continue
+      }
+
+      if (profundidade === 0 && (palavra === 'AND' || palavra === 'OR')) {
+        // O AND de BETWEEN x AND y não é uma condição nova.
+        if (dentroDeBetween && palavra === 'AND') {
+          dentroDeBetween = false
+          anexar(palavra)
+          continue
+        }
+
+        quebrarLinha(base + 2)
+        anexar(palavra)
+        continue
+      }
+
+      const maiuscula = PALAVRAS.has(palavra) || FUNCOES.has(palavra)
+      anexar(maiuscula ? palavra : token.valor)
+      continue
+    }
+
+    if (token.tipo === 'simbolo') {
+      const valor = token.valor
+
+      if (valor === '(') {
+        anexar('(', true)
+        profundidade++
+        continue
+      }
+
+      if (valor === ')') {
+        profundidade = Math.max(0, profundidade - 1)
+        anexar(')', true)
+        continue
+      }
+
+      if (valor === ',') {
+        anexar(',', true)
+        if (profundidade === 0 && lista) quebrarLinha(base + 2)
+        continue
+      }
+
+      if (valor === ';') {
+        anexar(';', true)
+        profundidade = 0
+        lista = null
+        dentroDeBetween = false
+        finalizarLinha()
+        linhas.push('')
+        recuo = base
+        continue
+      }
+
+      if (valor === '.') {
+        anexar('.', true)
+        continue
+      }
+
+      if (OPERADORES.includes(valor)) {
+        const anterior = tokens[i - 1]
+        const proximo = tokens[i + 1]
+
+        // Sinal negativo/positivo de literal não vira operador binário.
+        const unario =
+          (valor === '-' || valor === '+') &&
+          (!anterior || (anterior.tipo === 'simbolo' && anterior.valor !== ')'))
+
+        // `*` de COUNT(*), SELECT * e tabela.* não é multiplicação.
+        const curinga =
+          valor === '*' &&
+          (!anterior ||
+            anterior.valor === '(' ||
+            anterior.valor === '.' ||
+            anterior.valor === ',' ||
+            proximo?.valor === ')')
+
+        if (unario || curinga) {
+          anexar(valor, true)
+          continue
+        }
+
+        linha = `${linha.trimEnd()} ${valor} `
+        continue
+      }
+
+      anexar(valor)
+      continue
+    }
+
+    anexar(token.valor)
+  }
+
+  finalizarLinha()
+
+  // Remove linhas vazias duplicadas e as do começo/fim.
+  const limpas: string[] = []
+  for (const atual of linhas) {
+    if (atual === '' && (limpas.length === 0 || limpas[limpas.length - 1] === '')) continue
+    limpas.push(atual)
+  }
+  while (limpas[limpas.length - 1] === '') limpas.pop()
+
+  return limpas.join('\n')
+}

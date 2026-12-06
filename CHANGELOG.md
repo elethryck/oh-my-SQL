@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0 — 2026-12-06
+
+### Adicionado
+
+- Formatação de SQL com `F12`, no mesmo alvo do `F9` (seleção ou instrução sob o
+  cursor). Regras: uma cláusula por linha, campos um por linha, parâmetros de
+  função intactos (sem quebra dentro de parênteses), `AND`/`OR` no início da
+  linha e palavras-chave em maiúsculas.
+- Formatador em `src/shared/formatador-sql.ts`, com tokenizador próprio que
+  preserva strings, identificadores entre crases e comentários, e não quebra o
+  `AND` de `BETWEEN … AND …`.
+
 ## 0.9.1 — 2026-12-06
 
 ### Alterado

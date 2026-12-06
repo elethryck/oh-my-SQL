@@ -5,7 +5,8 @@ import { Compartment, EditorState, Prec, type Extension } from '@codemirror/stat
 import { MySQL, sql } from '@codemirror/lang-sql'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
-import { declaracaoNaPosicao } from '@shared/sql'
+import { declaracaoNaPosicao, intervaloDaDeclaracao } from '@shared/sql'
+import { formatarSql } from '@shared/formatador-sql'
 import { extensaoTemaEditor } from '../editor-tema'
 
 interface Props {
@@ -75,6 +76,47 @@ export default function EditorSQL({
       executarRef.current(textoParaExecutar(vm))
     }
 
+    function formatarNoEditor(vm: EditorView): void {
+      const doc = vm.state.doc.toString()
+      const { from, to } = vm.state.selection.main
+
+      let inicio = from
+      let fim = to
+
+      if (from === to) {
+        const intervalo = intervaloDaDeclaracao(doc, from)
+        if (!intervalo) return
+        inicio = intervalo.inicio
+        fim = intervalo.fim
+      }
+
+      const trecho = vm.state.sliceDoc(inicio, fim)
+      if (!trecho.trim()) return
+
+      const formatado = formatarSql(trecho)
+      if (!formatado) return
+
+      // Mantém a linha em branco antes da instrução e garante que a próxima
+      // instrução (se houver) comece em uma linha nova.
+      const brancos = (trecho.match(/^\s*/)?.[0].match(/\n/g) ?? []).length
+      const restante = doc.slice(fim)
+      const precisaQuebra = restante.length > 0 && !/^\s*\n/.test(restante)
+
+      // Ao quebrar, consome os espaços/tabs logo após a instrução para a
+      // próxima não começar com recuo perdido.
+      let fimInsercao = fim
+      if (precisaQuebra) {
+        while (fimInsercao < doc.length && /[ \t]/.test(doc[fimInsercao])) fimInsercao++
+      }
+
+      const inserir = (brancos >= 2 ? '\n' : '') + formatado + (precisaQuebra ? '\n' : '')
+
+      vm.dispatch({
+        changes: { from: inicio, to: fimInsercao, insert: inserir },
+        selection: { anchor: inicio + inserir.length }
+      })
+    }
+
     const estado = EditorState.create({
       doc: valor,
       extensions: [
@@ -100,6 +142,13 @@ export default function EditorSQL({
          */
         EditorView.domEventHandlers({
           keydown: (evento, vm) => {
+            if (evento.key === 'F12') {
+              evento.preventDefault()
+              evento.stopPropagation()
+              formatarNoEditor(vm)
+              return true
+            }
+
             if (evento.key !== 'F9') return false
             evento.preventDefault()
             evento.stopPropagation()

@@ -65,6 +65,10 @@ src/renderer/    React + Tailwind
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.
+- **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
+  e o mesmo alvo do `F9` (seleção ou instrução do cursor). Ao mudar o estilo,
+  mantenha as regras: uma cláusula por linha, lista de campos quebrada, nada
+  quebrado dentro de parênteses e `AND`/`OR` no começo da linha.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de

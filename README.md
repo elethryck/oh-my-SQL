@@ -63,6 +63,7 @@ menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 | `Ctrl+W` | Fecha a sub-aba ativa |
 | `Ctrl+Enter` / `F9` | Executa a seleção; sem seleção, a instrução onde está o cursor |
 | `Ctrl+Shift+F9` / `Shift+F9` | Executa o script inteiro |
+| `F12` | Formata a seleção ou a instrução do cursor |
 
 O botão principal muda de rótulo conforme o contexto: **Run selection** com texto
 selecionado, **Run statement** com o cursor em uma instrução. O botão **Run
@@ -76,6 +77,24 @@ A instrução é delimitada pelo ponto e vírgula, mas o corte respeita strings,
 identificadores entre crases, comentários e blocos `BEGIN ... END` (usados em
 procedures, funções, triggers e eventos) — então uma rotina de várias linhas é
 executada por inteiro quando o cursor está dentro dela.
+
+## Formatação (F12)
+
+O `F12` formata a seleção ou, sem seleção, a instrução onde está o cursor — o
+mesmo alvo do `F9`. Regras aplicadas:
+
+- uma cláusula por linha (`SELECT`, `FROM`, `WHERE`, `GROUP BY`, `ORDER BY`,
+  `LIMIT`, `UNION`, `JOIN`…);
+- listas de campos e de tabelas uma por linha, com recuo de 2 espaços;
+- **nada de quebra dentro de parênteses**, então parâmetros de função
+  (`IF(a, b, c)`) e listas `IN (...)` ficam intactos;
+- `AND` e `OR` sempre no início da linha, recuados; o `AND` de
+  `BETWEEN x AND y` não quebra;
+- palavras-chave e funções conhecidas em maiúsculas; strings, crases e
+  comentários preservados.
+
+O estilo pode ser ajustado — basta mandar um exemplo "antes → depois" do
+resultado desejado.
 
 ## Menus de contexto
 

@@ -160,15 +160,23 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
   return declaracoes
 }
 
-/** Instrução que contém a posição informada, já sem espaços nas pontas. */
-export function declaracaoNaPosicao(texto: string, posicao: number): string | null {
+/** Intervalo da instrução que contém a posição informada. */
+export function intervaloDaDeclaracao(texto: string, posicao: number): Declaracao | null {
   const declaracoes = dividirDeclaracoes(texto)
   if (declaracoes.length === 0) return null
 
   const alvo = Math.max(0, Math.min(posicao, texto.length))
-  const encontrada =
+
+  return (
     declaracoes.find((declaracao) => alvo >= declaracao.inicio && alvo <= declaracao.fim) ??
     declaracoes[declaracoes.length - 1]
+  )
+}
+
+/** Instrução que contém a posição informada, já sem espaços nas pontas. */
+export function declaracaoNaPosicao(texto: string, posicao: number): string | null {
+  const encontrada = intervaloDaDeclaracao(texto, posicao)
+  if (!encontrada) return null
 
   const trecho = texto.slice(encontrada.inicio, encontrada.fim).trim()
   return temCodigo(trecho) ? trecho : null
