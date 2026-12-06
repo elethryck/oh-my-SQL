@@ -14,7 +14,9 @@ export interface AbaConsulta {
 
 export interface ConexaoAberta {
   perfil: PerfilPublico
-  sessao: SessaoInfo
+  /** null quando a conexão salva não pôde ser restabelecida. */
+  sessao: SessaoInfo | null
+  erro?: string
   bancos: string[]
   /** Banco marcado na árvore; contexto de execução das instruções. */
   bancoSelecionado: string | null

@@ -37,6 +37,9 @@ const api: ApiOhMySql = {
   exportar: {
     csv: (pedido: PedidoCsv) => ipcRenderer.invoke('exportar:csv', pedido)
   },
+  app: {
+    pronto: () => ipcRenderer.send('app:pronto')
+  },
   workspace: {
     salvar: (estado: WorkspaceSalvo) => ipcRenderer.send('workspace:salvar', estado),
     carregar: () => ipcRenderer.invoke('workspace:carregar'),

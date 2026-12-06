@@ -145,6 +145,10 @@ export interface ApiOhMySql {
   exportar: {
     csv: (pedido: PedidoCsv) => Promise<Resposta<string | null>>
   }
+  app: {
+    /** Avisa o processo principal que a restauração terminou. */
+    pronto: () => void
+  }
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void
     carregar: () => Promise<Resposta<WorkspaceSalvo | null>>

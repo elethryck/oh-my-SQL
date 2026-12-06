@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { ArrowRight, Database } from 'lucide-react'
+import { ArrowRight, Database, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -15,6 +15,7 @@ interface Props {
   aoAbrirConexoes: () => void
   aoCriar: (banco: string, tipo: ObjetoBanco['tipo']) => void
   aoNovaConsultaEm: (banco: string) => void
+  aoReconectar: () => void
 }
 
 export default function BarraLateral({
@@ -26,7 +27,8 @@ export default function BarraLateral({
   aoRecarregarBancos,
   aoAbrirConexoes,
   aoCriar,
-  aoNovaConsultaEm
+  aoNovaConsultaEm,
+  aoReconectar
 }: Props): JSX.Element {
   const { t } = useI18n()
 
@@ -44,7 +46,21 @@ export default function BarraLateral({
         )}
       </div>
 
-      {conexao ? (
+      {conexao && !conexao.sessao ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 pb-10 text-center">
+          <Unlink size={24} className="text-erro/70" />
+          <p className="text-xs font-medium text-erro">{t('conn.closed')}</p>
+          {conexao.erro && (
+            <p className="text-[10px] leading-relaxed text-suave/80">{conexao.erro}</p>
+          )}
+          <button
+            onClick={aoReconectar}
+            className="rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+          >
+            {t('conn.reconnect')}
+          </button>
+        </div>
+      ) : conexao ? (
         <ArvoreObjetos
           key={conexao.perfil.id}
           perfilId={conexao.perfil.id}

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.17.0 — 2026-12-06
+
+### Adicionado
+
+- Conexões que não puderam ser restauradas aparecem como aba marcada: ícone de
+  corrente quebrada em vermelho, texto em vermelho, aviso na barra lateral e no
+  painel e botão **Reconectar**. As abas e scripts salvos são preservados.
+- A splash agora espera a restauração do workspace terminar (mínimo de 1 s,
+  limite de segurança de 25 s) e a barra de progresso ficou indeterminada.
+
+### Corrigido
+
+- Execução e carregamento de metadados ficam bloqueados enquanto a conexão da
+  aba está fechada, sem perder o conteúdo do editor.
+
 ## 0.16.3 — 2026-12-06
 
 ### Alterado

@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus, Unlink, X } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
@@ -37,13 +37,25 @@ export default function BarraConexoes({
             <button
               onClick={() => aoSelecionar(conexao.perfil.id)}
               className="flex min-w-0 items-center gap-2"
-              title={`${conexao.perfil.usuario}@${conexao.perfil.host}:${conexao.perfil.porta}`}
+              title={
+                conexao.sessao
+                  ? `${conexao.perfil.usuario}@${conexao.perfil.host}:${conexao.perfil.porta}`
+                  : `${t('conn.closed')}: ${conexao.erro ?? ''}`
+              }
             >
+              {conexao.sessao ? (
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: conexao.perfil.cor }}
+                />
+              ) : (
+                <Unlink size={12} className="shrink-0 text-erro" />
+              )}
               <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: conexao.perfil.cor }}
-              />
-              <span className="max-w-[170px] truncate">{conexao.perfil.nome}</span>
+                className={`max-w-[170px] truncate ${conexao.sessao ? '' : 'text-erro/90'}`}
+              >
+                {conexao.perfil.nome}
+              </span>
             </button>
 
             <button

@@ -1,4 +1,5 @@
 import type { JSX } from 'react'
+import { Unlink } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
@@ -15,23 +16,36 @@ export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Elemen
       {conexao ? (
         <>
           <span className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full" style={{ backgroundColor: 'var(--ok)' }} />
+            <span
+              className="size-1.5 rounded-full"
+              style={{ backgroundColor: conexao.sessao ? 'var(--ok)' : 'var(--erro)' }}
+            />
             {conexao.perfil.nome}
           </span>
           <span>·</span>
           <span>{conexao.perfil.host}:{conexao.perfil.porta}</span>
-          <span>·</span>
-          <span>{conexao.sessao.versao}</span>
-          <span>·</span>
-          <span className="text-marca">{conexao.bancoSelecionado ?? t('status.noDatabase')}</span>
-          <span>·</span>
-          <span>{t('status.thread', { n: conexao.sessao.threadId })}</span>
-          <span>·</span>
-          <span>
-            {conexao.abas.length === 1
-              ? t('status.tabOne')
-              : t('status.tabMany', { n: conexao.abas.length })}
-          </span>
+          {conexao.sessao ? (
+            <>
+              <span>·</span>
+              <span>{conexao.sessao.versao}</span>
+              <span>·</span>
+              <span className="text-marca">
+                {conexao.bancoSelecionado ?? t('status.noDatabase')}
+              </span>
+              <span>·</span>
+              <span>{t('status.thread', { n: conexao.sessao.threadId })}</span>
+              <span>·</span>
+              <span>
+                {conexao.abas.length === 1
+                  ? t('status.tabOne')
+                  : t('status.tabMany', { n: conexao.abas.length })}
+              </span>
+            </>
+          ) : (
+            <span className="flex items-center gap-1.5 text-erro">
+              <Unlink size={11} /> {t('conn.closed')}
+            </span>
+          )}
         </>
       ) : (
         <span className="flex items-center gap-1.5">

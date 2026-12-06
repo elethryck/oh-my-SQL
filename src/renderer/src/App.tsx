@@ -144,19 +144,20 @@ export default function App(): JSX.Element {
           const perfil = lista.find((item) => item.id === salva.perfilId)
           if (!perfil) continue
 
+          const abas: AbaConsulta[] = salva.abas.map((aba) => ({
+            id: novoId(),
+            tipo: aba.tipo,
+            titulo: aba.titulo,
+            sql: aba.sql,
+            banco: aba.banco,
+            tabela: aba.tabela,
+            executando: false
+          }))
+          const abaAtiva = abas[salva.abaAtiva]?.id ?? abas[0]?.id ?? null
+
           try {
             const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
             const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
-
-            const abas: AbaConsulta[] = salva.abas.map((aba) => ({
-              id: novoId(),
-              tipo: aba.tipo,
-              titulo: aba.titulo,
-              sql: aba.sql,
-              banco: aba.banco,
-              tabela: aba.tabela,
-              executando: false
-            }))
 
             abertas.push({
               perfil,
@@ -164,10 +165,20 @@ export default function App(): JSX.Element {
               bancos,
               bancoSelecionado: salva.bancoSelecionado,
               abas,
-              abaAtiva: abas[salva.abaAtiva]?.id ?? abas[0]?.id ?? null
+              abaAtiva
             })
-          } catch {
+          } catch (falha) {
+            // Mantém a aba com os scripts, marcada como fechada.
             falhas.push(perfil.nome)
+            abertas.push({
+              perfil,
+              sessao: null,
+              erro: mensagemDe(falha),
+              bancos: [],
+              bancoSelecionado: salva.bancoSelecionado,
+              abas,
+              abaAtiva
+            })
           }
         }
 
@@ -203,6 +214,7 @@ export default function App(): JSX.Element {
       }
 
       setPronto(true)
+      window.ohMySql.app.pronto()
     })()
 
     void recarregarTemas()
@@ -296,9 +308,27 @@ export default function App(): JSX.Element {
     [atualizarConexao]
   )
 
+  const reconectar = useCallback(
+    async (perfilId: string) => {
+      const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
+      if (!conexao) return
+
+      try {
+        const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(conexao.perfil))
+        const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfilId))
+
+        atualizarConexao(perfilId, (atual) => ({ ...atual, sessao, bancos, erro: undefined }))
+      } catch (falha) {
+        atualizarConexao(perfilId, (atual) => ({ ...atual, erro: mensagemDe(falha) }))
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [atualizarConexao, avisar]
+  )
+
   const recarregarBancos = useCallback(async () => {
     const ativa = conexoesRef.current.find((conexao) => conexao.perfil.id === conexaoAtivaRef.current)
-    if (!ativa) return
+    if (!ativa?.sessao) return
 
     try {
       const bancos = await desembrulhar(window.ohMySql.schema.bancos(ativa.perfil.id))
@@ -354,7 +384,7 @@ export default function App(): JSX.Element {
       const aba = conexao?.abas.find((item) => item.id === abaId)
       const sql = (sqlInformado ?? aba?.sql ?? '').trim()
 
-      if (!conexao || !sql) return
+      if (!conexao?.sessao || !sql) return
 
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
 
@@ -376,7 +406,7 @@ export default function App(): JSX.Element {
   const abrirTabela = useCallback(
     (banco: string, tabela: string) => {
       const alvo = conexaoAtivaRef.current
-      if (!alvo) return
+      if (!alvo || !conexoesRef.current.find((c) => c.perfil.id === alvo)?.sessao) return
 
       const aba: AbaConsulta = {
         id: novoId(),
@@ -409,7 +439,7 @@ export default function App(): JSX.Element {
   const abrirDefinicao = useCallback(
     (banco: string, objeto: ObjetoBanco) => {
       const alvo = conexaoAtivaRef.current
-      if (!alvo) return
+      if (!alvo || !conexoesRef.current.find((c) => c.perfil.id === alvo)?.sessao) return
 
       const verbo: Record<TipoObjeto, string> = {
         tabela: 'TABLE',
@@ -491,7 +521,7 @@ export default function App(): JSX.Element {
   const abrirEdicao = useCallback(
     async (banco: string, objeto: ObjetoBanco) => {
       const alvo = conexaoAtivaRef.current
-      if (!alvo) return
+      if (!alvo || !conexoesRef.current.find((c) => c.perfil.id === alvo)?.sessao) return
 
       try {
         const definicao = await desembrulhar(
@@ -680,7 +710,7 @@ export default function App(): JSX.Element {
 
   const bancoPadrao =
     conexaoAtiva?.bancoSelecionado ??
-    conexaoAtiva?.sessao.bancoAtual ??
+    conexaoAtiva?.sessao?.bancoAtual ??
     conexaoAtiva?.bancos.find((banco) => !ESQUEMAS_SISTEMA.has(banco.toLowerCase())) ??
     conexaoAtiva?.bancos[0]
 
@@ -689,7 +719,7 @@ export default function App(): JSX.Element {
   const esquema = chaveEsquema ? (esquemas[chaveEsquema] ?? null) : null
 
   useEffect(() => {
-    if (!conexaoAtiva || !bancoAtivo || !chaveEsquema || esquemas[chaveEsquema]) return
+    if (!conexaoAtiva?.sessao || !bancoAtivo || !chaveEsquema || esquemas[chaveEsquema]) return
 
     let cancelado = false
     const perfilId = conexaoAtiva.perfil.id
@@ -763,7 +793,7 @@ export default function App(): JSX.Element {
         (item) => item.perfil.id === conexaoAtivaRef.current
       )
       const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
-      if (!conexao || !aba) return
+      if (!conexao?.sessao || !aba) return
 
       const texto =
         modo === 'script' ? aba.sql : contexto.selecao || contexto.declaracao || aba.sql
@@ -837,7 +867,7 @@ export default function App(): JSX.Element {
     <div className="flex h-full flex-col">
       <BarraSuperior
         rotuloExecutar={rotuloExecutar}
-        podeExecutar={Boolean(conexaoAtiva && abaAtiva)}
+        podeExecutar={Boolean(conexaoAtiva?.sessao && abaAtiva)}
         executando={abaAtiva?.executando ?? false}
         aoConexoes={() => setTelaConexoes(true)}
         aoConfiguracoes={() => setTelaConfiguracoes(true)}
@@ -867,6 +897,7 @@ export default function App(): JSX.Element {
           aoAbrirConexoes={() => setTelaConexoes(true)}
           aoCriar={criarObjeto}
           aoNovaConsultaEm={novaConsultaEm}
+          aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.perfil.id)}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -903,6 +934,7 @@ export default function App(): JSX.Element {
               aoExecutar={(abaId, sql) => void executarAba(conexaoAtiva.perfil.id, abaId, sql)}
               contexto={contexto}
               aoMudarContexto={setContexto}
+              aoReconectar={() => void reconectar(conexaoAtiva.perfil.id)}
             />
           ) : (
             <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />

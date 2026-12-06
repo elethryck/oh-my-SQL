@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
 import { idiomaAtual } from './config'
@@ -39,7 +39,13 @@ function criarSplash(): void {
   }
 }
 
-function encerrarSplash(): void {
+let splashFechado = false
+
+/** Fecha a splash depois do tempo mínimo; o renderer avisa quando restaurou. */
+function fecharSplash(): void {
+  if (splashFechado) return
+  splashFechado = true
+
   const restante = Math.max(0, SPLASH_MINIMO - (Date.now() - inicioAbertura))
   setTimeout(() => splash?.destroy(), restante)
 }
@@ -76,7 +82,6 @@ function criarJanela(): void {
   const mostrar = (): void => {
     if (exibida || !janela) return
     exibida = true
-    encerrarSplash()
     janela.show()
   }
 
@@ -118,6 +123,10 @@ app.whenReady().then(() => {
   montarMenu(idiomaAtual())
   criarSplash()
   criarJanela()
+
+  // A splash fica até o renderer terminar de restaurar o workspace.
+  ipcMain.on('app:pronto', () => fecharSplash())
+  setTimeout(fecharSplash, 25_000)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) criarJanela()

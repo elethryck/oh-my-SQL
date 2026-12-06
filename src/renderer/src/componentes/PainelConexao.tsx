@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Loader2, Plus, X } from 'lucide-react'
+import { Loader2, Plus, Unlink, X } from 'lucide-react'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
@@ -20,6 +20,7 @@ interface Props {
   aoExecutar: (abaId: string, sql?: string) => void
   contexto: { selecao: string; declaracao: string }
   aoMudarContexto: (contexto: { selecao: string; declaracao: string }) => void
+  aoReconectar: () => void
 }
 
 const ALTURA_INICIAL = 300
@@ -36,7 +37,8 @@ export default function PainelConexao({
   aoMudarBanco,
   aoExecutar,
   contexto,
-  aoMudarContexto
+  aoMudarContexto,
+  aoReconectar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
@@ -108,6 +110,22 @@ export default function PainelConexao({
           <Plus size={12} />
         </button>
       </div>
+
+      {!conexao.sessao && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
+          <Unlink size={12} />
+          <span className="min-w-0 truncate">
+            {t('conn.closed')}
+            {conexao.erro ? ` — ${conexao.erro}` : ''}
+          </span>
+          <button
+            onClick={aoReconectar}
+            className="ml-auto shrink-0 rounded border border-erro/40 px-2 py-0.5 transition hover:bg-erro/15"
+          >
+            {t('conn.reconnect')}
+          </button>
+        </div>
+      )}
 
       {!aba && (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">

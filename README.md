@@ -57,7 +57,9 @@ menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
 Ao iniciar, uma splash breve (janela sem moldura, 720×480, fundo transparente)
 mostra o logo com uma barra de progresso enquanto a janela principal carrega.
-Ela fica pelo menos 1 s e fecha quando a interface está pronta.
+Ela fica pelo menos 1 s e só fecha quando o renderer avisa que terminou de
+restaurar o workspace — com conexões lentas, o logo permanece até o fim. Há um
+limite de segurança de 25 s.
 
 ## Layout
 
@@ -94,8 +96,9 @@ usuário (`~/.config/oh-my-SQL` no Linux): conexões abertas, banco selecionado,
 abas de consulta, títulos e o SQL de cada uma.
 
 Na próxima abertura, o app reconecta nas conexões salvas e recria as abas com os
-scripts. Se alguma conexão não responder, as demais são restauradas e um aviso
-lista as que falharam. Os **resultados** não são gravados — apenas os scripts, que
+scripts. Se alguma conexão não responder, a aba é mantida com os scripts e
+marcada como fechada: ícone de corrente quebrada em vermelho na aba, aviso
+"Conexão fechada" na barra lateral e no painel, com botão **Reconectar**. Os **resultados** não são gravados — apenas os scripts, que
 podem ser executados de novo com `F9`.
 
 A gravação é feita com atraso de 700 ms após cada mudança (e novamente ao fechar
