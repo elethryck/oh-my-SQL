@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import { ArrowRight, Database } from 'lucide-react'
+import type { ObjetoBanco } from '@shared/tipos'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import type { ConexaoAberta } from '../tipos-ui'
 import { marca } from '../marca'
@@ -17,6 +18,7 @@ interface Props {
   aoCarregarTemaEncontrado: (encontrado: TemaEncontrado) => void
   aoRemoverTema: (id: string) => void
   aoAbrirTabela: (banco: string, tabela: string) => void
+  aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
   aoAbrirConexoes: () => void
 }
@@ -31,6 +33,7 @@ export default function BarraLateral({
   aoCarregarTemaEncontrado,
   aoRemoverTema,
   aoAbrirTabela,
+  aoAbrirDefinicao,
   aoRecarregarBancos,
   aoAbrirConexoes
 }: Props): JSX.Element {
@@ -75,6 +78,7 @@ export default function BarraLateral({
           perfilId={conexao.perfil.id}
           bancos={conexao.bancos}
           aoAbrirTabela={aoAbrirTabela}
+          aoAbrirDefinicao={aoAbrirDefinicao}
           aoRecarregarBancos={aoRecarregarBancos}
         />
       ) : (

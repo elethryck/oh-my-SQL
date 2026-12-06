@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
-import type { EsquemaCompletacao, Perfil, PerfilPublico, SessaoInfo } from '@shared/tipos'
+import type {
+  EsquemaCompletacao,
+  ObjetoBanco,
+  Perfil,
+  PerfilPublico,
+  SessaoInfo,
+  TipoObjeto
+} from '@shared/tipos'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
 import type { AbaConsulta, Aviso, ConexaoAberta } from './tipos-ui'
@@ -259,6 +266,43 @@ export default function App(): JSX.Element {
     [executarAba]
   )
 
+  const abrirDefinicao = useCallback(
+    (banco: string, objeto: ObjetoBanco) => {
+      const alvo = conexaoAtivaRef.current
+      if (!alvo) return
+
+      const verbo: Record<TipoObjeto, string> = {
+        tabela: 'TABLE',
+        view: 'VIEW',
+        procedimento: 'PROCEDURE',
+        funcao: 'FUNCTION',
+        trigger: 'TRIGGER',
+        evento: 'EVENT'
+      }
+
+      const sql = `SHOW CREATE ${verbo[objeto.tipo]} \`${banco}\`.\`${objeto.nome}\`;`
+      const aba: AbaConsulta = {
+        id: novoId(),
+        tipo: 'consulta',
+        titulo: `${banco}.${objeto.nome}`,
+        sql,
+        banco,
+        executando: false
+      }
+
+      setConexoes((lista) =>
+        lista.map((conexao) =>
+          conexao.perfil.id === alvo
+            ? { ...conexao, abas: [...conexao.abas, aba], abaAtiva: aba.id }
+            : conexao
+        )
+      )
+
+      void executarAba(alvo, aba.id, sql)
+    },
+    [executarAba]
+  )
+
   const cancelarAba = useCallback(
     async (perfilId: string, abaId: string) => {
       try {
@@ -461,6 +505,7 @@ export default function App(): JSX.Element {
           aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
           aoRemoverTema={(id) => void removerTema(id)}
           aoAbrirTabela={abrirTabela}
+          aoAbrirDefinicao={abrirDefinicao}
           aoRecarregarBancos={() => void recarregarBancos()}
           aoAbrirConexoes={() => setTelaConexoes(true)}
         />

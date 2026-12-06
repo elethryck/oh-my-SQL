@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 — 2026-12-06
+
+### Adicionado
+
+- Explorador de objetos com grupos expansíveis por categoria: Tabelas, Views,
+  Procedimentos, Funções, Triggers e Eventos, cada um com contagem e estado de
+  expansão próprio. Grupos vazios ficam desabilitados.
+- Duplo clique em rotina, trigger ou evento abre uma aba com a definição
+  (`SHOW CREATE`), do mesmo jeito que tabelas e views abrem os dados.
+- O filtro de objetos abre automaticamente os grupos que têm correspondência e
+  esconde os demais.
+
 ## 0.3.0 — 2026-12-06
 
 ### Alterado

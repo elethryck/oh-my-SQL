@@ -13,8 +13,10 @@ Validado contra um MariaDB 11.8.8 real:
   sistema (`safeStorage`: DPAPI no Windows, libsecret no Linux).
 - Navegação por conexões em abas, cada uma com suas sub-abas de consulta
   (veja [Navegação](#navegação)).
-- Navegador de objetos: bases, tabelas, views, procedimentos, funções, triggers
-  e eventos, com filtro e contagem aproximada de linhas.
+- Explorador de objetos com grupos expansíveis por categoria (Tabelas, Views,
+  Procedimentos, Funções, Triggers e Eventos), contagem por grupo e filtro.
+  Duplo clique em tabela/view abre os dados; em rotina, trigger ou evento abre
+  a definição (`SHOW CREATE`).
 - Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
   sintaxe e execução por `Ctrl+Enter` (executa a seleção, se houver).
 - Autocomplete de schema: tabelas e colunas da base em uso, com seletor de base
@@ -37,7 +39,10 @@ Validado contra um MariaDB 11.8.8 real:
 - Cada conexão aberta vira uma **aba no topo**. Dentro dela, cada consulta roda
   em uma **sub-aba** — `Ctrl+T` cria, `Ctrl+W` fecha.
 - A barra lateral mostra apenas os **objetos** da conexão ativa, ocupando a
-  altura inteira. Duplo clique em uma tabela abre uma sub-aba com os dados.
+  altura inteira. Ao expandir uma base aparecem as categorias — Tabelas, Views,
+  Procedimentos, Funções, Triggers e Eventos — com a contagem de cada uma.
+- Duplo clique em tabela/view abre uma sub-aba com os dados; em rotina, trigger
+  ou evento, abre a definição via `SHOW CREATE`.
 
 ## Temas
 
