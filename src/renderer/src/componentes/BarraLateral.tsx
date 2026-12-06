@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import { ArrowRight, Database, Loader2, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
-import type { ConexaoAberta } from '../tipos-ui'
+import type { ConexaoAberta, RevisaoArvore } from '../tipos-ui'
 import { useI18n } from '../i18n'
 import ArvoreObjetos from './ArvoreObjetos'
 
@@ -16,6 +16,7 @@ interface Props {
   aoCriar: (banco: string, tipo: ObjetoBanco['tipo']) => void
   aoNovaConsultaEm: (banco: string) => void
   aoReconectar: () => void
+  revisaoArvore: RevisaoArvore | null
 }
 
 export default function BarraLateral({
@@ -28,7 +29,8 @@ export default function BarraLateral({
   aoAbrirConexoes,
   aoCriar,
   aoNovaConsultaEm,
-  aoReconectar
+  aoReconectar,
+  revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
 
@@ -78,6 +80,7 @@ export default function BarraLateral({
           aoRecarregarBancos={aoRecarregarBancos}
           aoCriar={aoCriar}
           aoNovaConsultaEm={aoNovaConsultaEm}
+          revisaoArvore={revisaoArvore}
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 pb-10 text-center">

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.26.0 — 2026-12-06
+
+### Adicionado
+
+- A árvore de objetos recarrega automaticamente após `CREATE`, `DROP`,
+  `ALTER` ou `RENAME` (funções, procedures, triggers, eventos, views e
+  tabelas), abrindo o banco e o grupo do objeto afetado.
+- O banco alvo é lido do próprio DDL quando o nome é qualificado
+  (`cortex_teste.fn_teste`), mesmo que a aba esteja apontando para outro.
+- O cache de autocomplete do banco é invalidado depois do DDL.
+
 ## 0.25.0 — 2026-12-06
 
 ### Adicionado

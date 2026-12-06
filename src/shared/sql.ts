@@ -1,3 +1,5 @@
+import type { TipoObjeto } from './tipos'
+
 /**
  * Divisão de scripts SQL em instruções.
  *
@@ -411,4 +413,51 @@ export function detectarTabelasConsulta(
     vistas.add(chave)
     return true
   })
+}
+
+
+const TIPO_DDL: Record<string, TipoObjeto> = {
+  table: 'tabela',
+  view: 'view',
+  procedure: 'procedimento',
+  function: 'funcao',
+  trigger: 'trigger',
+  event: 'evento'
+}
+
+/** Verdadeiro quando o script contém CREATE/DROP/ALTER/RENAME (DDL). */
+export function contemDdl(texto: string): boolean {
+  return dividirDeclaracoes(texto).some(({ inicio, fim }) => {
+    const trecho = mascararSql(texto.slice(inicio, fim)).trim()
+    return /^(create|drop|alter|rename)\b/i.test(trecho)
+  })
+}
+
+/** Tipo de objeto citado no DDL, para abrir o grupo certo na árvore. */
+export function tipoDoDdl(texto: string): TipoObjeto | null {
+  const encontrado = /\b(table|view|procedure|function|trigger|event)\b/i.exec(mascararSql(texto))
+  if (!encontrado) return null
+  return TIPO_DDL[encontrado[1].toLowerCase()] ?? null
+}
+
+/**
+ * Banco alvo de um DDL, quando o nome é qualificado (`base.objeto`). Sem
+ * qualificação, vale o banco de contexto da execução.
+ */
+export function bancoDoDdl(texto: string, bancoPadrao?: string | null): string | null {
+  const mascarado = mascararSql(texto)
+  const tipo = /\b(table|view|procedure|function|trigger|event)\b/i.exec(mascarado)
+  if (!tipo) return bancoPadrao ?? null
+
+  let p = pularEspacos(mascarado, tipo.index + tipo[0].length)
+  const condicional = /^if\s+(not\s+)?exists\b/i.exec(mascarado.slice(p))
+  if (condicional) p = pularEspacos(mascarado, p + condicional[0].length)
+
+  const primeiro = lerIdentificador(mascarado, p)
+  if (!primeiro) return bancoPadrao ?? null
+
+  const depois = pularEspacos(mascarado, primeiro.fim)
+  if (mascarado[depois] === '.') return semCrase(primeiro.nome)
+
+  return bancoPadrao ?? null
 }

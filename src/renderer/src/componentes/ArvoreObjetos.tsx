@@ -1,4 +1,11 @@
-import { useCallback, useMemo, useState, type JSX, type MouseEvent as EventoMouse } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type JSX,
+  type MouseEvent as EventoMouse
+} from 'react'
 import {
   Braces,
   CalendarClock,
@@ -18,6 +25,7 @@ import {
   Zap
 } from 'lucide-react'
 import type { ObjetoBanco, TipoObjeto } from '@shared/tipos'
+import type { RevisaoArvore } from '../tipos-ui'
 import type { ChaveI18n } from '@shared/i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
@@ -34,6 +42,7 @@ interface Props {
   aoRecarregarBancos: () => void
   aoCriar: (banco: string, tipo: TipoObjeto) => void
   aoNovaConsultaEm: (banco: string) => void
+  revisaoArvore: RevisaoArvore | null
 }
 
 interface Grupo {
@@ -77,7 +86,8 @@ export default function ArvoreObjetos({
   aoEditarObjeto,
   aoRecarregarBancos,
   aoCriar,
-  aoNovaConsultaEm
+  aoNovaConsultaEm,
+  revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
 
@@ -111,6 +121,31 @@ export default function ArvoreObjetos({
     },
     [perfilId]
   )
+
+  useEffect(() => {
+    if (!revisaoArvore || revisaoArvore.perfilId !== perfilId) return
+
+    const { banco, tipo } = revisaoArvore
+
+    setBancosAbertos((atual) => {
+      if (atual.has(banco)) return atual
+      const proximo = new Set(atual)
+      proximo.add(banco)
+      return proximo
+    })
+
+    if (tipo) {
+      setGruposAbertos((atual) => {
+        const chave = `${banco}:${tipo}`
+        if (atual.has(chave)) return atual
+        const proximo = new Set(atual)
+        proximo.add(chave)
+        return proximo
+      })
+    }
+
+    void carregar(banco)
+  }, [revisaoArvore, perfilId, carregar])
 
   async function alternarBanco(banco: string): Promise<void> {
     const proximo = new Set(bancosAbertos)

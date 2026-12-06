@@ -1,4 +1,4 @@
-import type { PerfilPublico, ResultadoConsulta, SessaoInfo } from '@shared/tipos'
+import type { PerfilPublico, ResultadoConsulta, SessaoInfo, TipoObjeto } from '@shared/tipos'
 
 export interface AbaConsulta {
   id: string
@@ -34,4 +34,13 @@ export interface ConexaoAberta {
 export interface Aviso {
   tipo: 'erro' | 'info'
   texto: string
+}
+
+
+/** Pedido de recarga da árvore depois de um DDL (CREATE/DROP/ALTER). */
+export interface RevisaoArvore {
+  perfilId: string
+  banco: string
+  tipo?: TipoObjeto
+  versao: number
 }

@@ -111,6 +111,11 @@ src/renderer/    React + Tailwind
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.
+- **Árvore após DDL**: ao executar instruções com `CREATE`/`DROP`/`ALTER`/
+  `RENAME`, o `App` publica uma `RevisaoArvore` (perfil, banco, tipo); a
+  `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
+  `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
+  `EsquemaCompletacao` daquele banco é invalidado.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de

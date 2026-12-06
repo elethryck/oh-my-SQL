@@ -175,6 +175,14 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## Árvore de objetos
+
+Depois de executar um `CREATE`, `DROP`, `ALTER` ou `RENAME`, a árvore recarrega
+sozinha o banco afetado (mesmo que o nome seja qualificado e o contexto seja
+outro), abre o grupo do tipo criado (funções, procedures, triggers…) e atualiza
+o cache de autocomplete. Rotinas criadas/editadas pelo menu de contexto usam
+esse mesmo caminho quando o script é executado com `F9`.
+
 ## Senha da conexão
 
 O formulário de conexão tem a opção **Salvar a senha**. Desmarcada, a senha é

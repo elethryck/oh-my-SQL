@@ -17,7 +17,8 @@ import type {
 import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '@shared/fontes'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
-import type { AbaConsulta, Aviso, ConexaoAberta } from './tipos-ui'
+import type { AbaConsulta, Aviso, ConexaoAberta, RevisaoArvore } from './tipos-ui'
+import { bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
 import { modeloCriacao } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
@@ -94,6 +95,7 @@ export default function App(): JSX.Element {
   const [conexoes, setConexoes] = useState<ConexaoAberta[]>([])
   const [conexaoAtivaId, setConexaoAtivaId] = useState<string | null>(null)
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
+  const [revisaoArvore, setRevisaoArvore] = useState<RevisaoArvore | null>(null)
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
   const [telaFavoritos, setTelaFavoritos] = useState(false)
@@ -557,10 +559,11 @@ export default function App(): JSX.Element {
       protegerWorkspace()
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
 
-      try {
-        const bancosDaConexao = conexao.bancoSelecionado
-        const banco = aba?.banco ?? bancosDaConexao ?? undefined
+      const bancosDaConexao = conexao.bancoSelecionado
+      const banco = aba?.banco ?? bancosDaConexao ?? undefined
+      const ddl = contemDdl(sql)
 
+      try {
         const resultado = await desembrulhar(
           window.ohMySql.consulta.executar({ perfilId, sql, limite: 5000, banco })
         )
@@ -572,6 +575,30 @@ export default function App(): JSX.Element {
         })
       } catch (falha) {
         atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+      } finally {
+        // CREATE/DROP/ALTER/RENAME mudam a lista de objetos; recarrega a base
+        // afetada e invalida o cache de autocomplete.
+        if (ddl) {
+          const bancoDdl = bancoDoDdl(sql, banco ?? conexao.bancoSelecionado ?? null)
+          const tipo = tipoDoDdl(sql) ?? undefined
+
+          if (bancoDdl) {
+            setRevisaoArvore((atual) => ({
+              perfilId,
+              banco: bancoDdl,
+              tipo,
+              versao: (atual?.versao ?? 0) + 1
+            }))
+
+            setEsquemas((atual) => {
+              const chave = `${perfilId}:${bancoDdl}`
+              if (!(chave in atual)) return atual
+              const proximo = { ...atual }
+              delete proximo[chave]
+              return proximo
+            })
+          }
+        }
       }
     },
     [atualizarAba, protegerWorkspace]
@@ -1238,6 +1265,7 @@ export default function App(): JSX.Element {
           aoCriar={criarObjeto}
           aoNovaConsultaEm={novaConsultaEm}
           aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.perfil.id)}
+          revisaoArvore={revisaoArvore}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
