@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 — 2026-12-06
+
+### Adicionado
+
+- Splash de abertura: janela sem moldura com o logo e barra de progresso,
+  exibida por pelo menos 1 s enquanto a janela principal carrega.
+
 ## 0.15.0 — 2026-12-06
 
 ### Adicionado

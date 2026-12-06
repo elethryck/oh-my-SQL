@@ -6,6 +6,41 @@ import { montarMenu } from './menu'
 import { fecharTodas } from './db/sessoes'
 
 let janela: BrowserWindow | null = null
+let splash: BrowserWindow | null = null
+let inicioAbertura = Date.now()
+
+const SPLASH_MINIMO = 1000
+
+function criarSplash(): void {
+  splash = new BrowserWindow({
+    width: 360,
+    height: 240,
+    frame: false,
+    resizable: false,
+    movable: false,
+    show: true,
+    center: true,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    backgroundColor: '#0b0e14',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+  })
+
+  splash.on('closed', () => {
+    splash = null
+  })
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void splash.loadURL(`${process.env.ELECTRON_RENDERER_URL}/splash.html`)
+  } else {
+    void splash.loadFile(join(__dirname, '../renderer/splash.html'))
+  }
+}
+
+function encerrarSplash(): void {
+  const restante = Math.max(0, SPLASH_MINIMO - (Date.now() - inicioAbertura))
+  setTimeout(() => splash?.destroy(), restante)
+}
 
 /*
  * Ambientes sem aceleração 3D (máquinas virtuais, Wayland sem DMA-BUF) podem
@@ -39,6 +74,7 @@ function criarJanela(): void {
   const mostrar = (): void => {
     if (exibida || !janela) return
     exibida = true
+    encerrarSplash()
     janela.show()
   }
 
@@ -72,8 +108,10 @@ function criarJanela(): void {
 
 
 app.whenReady().then(() => {
+  inicioAbertura = Date.now()
   registrarIpc()
   montarMenu(idiomaAtual())
+  criarSplash()
   criarJanela()
 
   app.on('activate', () => {

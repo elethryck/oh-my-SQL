@@ -53,6 +53,12 @@ A interface abre em **inglês** e pode ser trocada para **português** pelo sele
 ao lado do tema, na barra lateral. A escolha é persistida e vale também para o
 menu da aplicação (`File`/`Arquivo`, `Edit`/`Editar`, `View`/`Exibir`).
 
+## Abertura
+
+Ao iniciar, uma splash breve (janela sem moldura, ~360×240) mostra o logo com uma
+barra de progresso enquanto a janela principal carrega. Ela fica pelo menos 1 s e
+fecha quando a interface está pronta.
+
 ## Layout
 
 Uma barra superior de 48 px atravessa a janela com as ações globais, todas em
