@@ -1,6 +1,6 @@
 appId: dev.elethryck.ohmysql
 productName: oh-my-SQL
-copyright: Copyright © 2026
+copyright: Copyright © 2026 elethryck
 
 directories:
   output: dist

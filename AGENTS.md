@@ -93,8 +93,10 @@ src/renderer/    React + Tailwind
 
 ## Licença
 
-MIT. Todo código adicionado ao projeto é original e deve permanecer assim: não
-inclua trechos de terceiros sem compatibilidade de licença e atribuição.
+Apache License 2.0 (veja `LICENSE` e `NOTICE`). O crédito é obrigatório: preserve
+os avisos de copyright e o `NOTICE` em cópias e trabalhos derivados. Todo código
+adicionado ao projeto é original; não inclua trechos de terceiros sem
+compatibilidade de licença e atribuição.
 
 ## Comandos
 

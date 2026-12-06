@@ -302,4 +302,10 @@ aplicação em `src/renderer/src/temas.ts`. Para trocar a marca, ajuste também:
 
 ## Licença
 
-MIT — veja [LICENSE](LICENSE).
+**Apache License 2.0** — veja [LICENSE](LICENSE) e o arquivo [NOTICE](NOTICE).
+
+Permissiva como a MIT (uso comercial, modificação, distribuição e uso privado),
+com duas diferenças que garantem o crédito: é obrigatório manter os avisos de
+copyright e o conteúdo do `NOTICE` em cópias ou trabalhos derivados, e há uma
+concessão explícita de patentes. Ao redistribuir, preserve o `NOTICE` e o
+`LICENSE` junto do software.

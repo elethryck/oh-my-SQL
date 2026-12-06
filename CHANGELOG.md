@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.3 — 2026-12-06
+
+### Alterado
+
+- Licença trocada de MIT para **Apache License 2.0**, mantendo as mesmas
+  permissões (uso comercial, modificação, distribuição, uso privado) e tornando
+  obrigatória a preservação do crédito: avisos de copyright e o arquivo `NOTICE`.
+  Adicionado `NOTICE` com a atribuição e crédito visível nas configurações.
+
 ## 0.18.2 — 2026-12-06
 
 ### Corrigido

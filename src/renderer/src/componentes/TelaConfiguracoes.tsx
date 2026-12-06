@@ -226,7 +226,10 @@ export default function TelaConfiguracoes({
           </div>
         </div>
 
-        <footer className="flex justify-end border-t border-borda bg-painel2/40 px-4 py-2.5">
+        <footer className="flex items-center gap-3 border-t border-borda bg-painel2/40 px-4 py-2.5">
+          <span className="mr-auto text-[10px] text-suave/70">
+            © 2026 elethryck · Apache-2.0
+          </span>
           <button
             onClick={aoFechar}
             className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"

@@ -1,13 +1,13 @@
 {
   "name": "oh-my-sql",
   "productName": "oh-my-SQL",
-  "version": "0.18.2",
+  "version": "0.18.3",
   "description": "Cliente SQL para MySQL e MariaDB, com versões para Windows e Linux",
   "author": {
     "name": "elethryck",
     "email": "55218316+elethryck@users.noreply.github.com"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "homepage": "https://github.com/elethryck/oh-my-SQL",
   "repository": {
     "type": "git",
