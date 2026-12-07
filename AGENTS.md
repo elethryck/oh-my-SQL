@@ -171,10 +171,11 @@ src/renderer/    React + Tailwind
   vêm recolhidas por padrão e só renderizam o conteúdo quando abertas. O grupo
   Triggers oferece **Create Trigger** pelo botão `+` ou menu de contexto, com
   scaffold de `modeloTriggerTabela` já vinculado à tabela (formato
-  `CREATE ... TRIGGER ...`: banco/tabela preenchidos, nome
+  `CREATE ... TRIGGER ...` sem aspas/crases: banco/tabela preenchidos, nome
   `<tabela>_EVENT_ACTION`, placeholder `BEFORE/AFTER INSERT/UPDATE/DELETE`,
   comentário de `DEFINER`, sem `DELIMITER`); as linhas usam os mesmos itens de
-  menu dos triggers globais. O menu de um índice oferece criar/editar/excluir/
+  menu dos triggers globais. O **Create trigger** do grupo global usa o mesmo
+  modelo, com `<TABLE_NAME>` no nome e no `ON`. O menu de um índice oferece criar/editar/excluir/
   gerenciar: as três primeiras abrem o designer na aba Índices e a exclusão roda
   `DROP INDEX` (ou `DROP PRIMARY KEY`) após confirmação.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.42.0 — 2026-12-07
+
+### Alterado
+
+- O **Create trigger** do grupo geral de Triggers agora usa o mesmo scaffold do
+  grupo Triggers da tabela: `CREATE ... TRIGGER ...` sem aspas/crases, banco
+  preenchido e `<TABLE_NAME>_EVENT_ACTION`/`ON banco.<TABLE_NAME>` no geral. Na
+  tabela, o nome e o `ON` usam a tabela real.
+
 ## 0.41.0 — 2026-12-07
 
 ### Adicionado

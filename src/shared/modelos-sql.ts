@@ -48,7 +48,11 @@ BEGIN
 END;`
 
     case 'trigger':
-      return corpoTrigger(banco, '{TRIGGER_NAME}', ref('<Table Name>'))
+      return corpoTrigger(
+        banco,
+        '<TABLE_NAME>_EVENT_ACTION',
+        `${banco}.<TABLE_NAME>`
+      )
 
     case 'evento':
       return `CREATE EVENT ${ref('new_event')}
@@ -62,5 +66,5 @@ END;`
 
 /** Scaffold de trigger já vinculado à tabela escolhida na árvore. */
 export function modeloTriggerTabela(banco: string, tabela: string): string {
-  return corpoTrigger(banco, `${tabela}_EVENT_ACTION`, referencia(banco, tabela))
+  return corpoTrigger(banco, `${tabela}_EVENT_ACTION`, `${banco}.${tabela}`)
 }
