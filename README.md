@@ -7,16 +7,25 @@ e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
-Validado contra um MariaDB 11.8.8 real:
+**Versão 0.40.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
   sistema (`safeStorage`: DPAPI no Windows, libsecret no Linux).
 - Navegação por conexões em abas, cada uma com suas sub-abas de consulta
   (veja [Navegação](#navegação)).
 - Explorador de objetos com grupos expansíveis por categoria (Tabelas, Views,
-  Procedimentos, Funções, Triggers e Eventos), contagem por grupo e filtro.
-  Duplo clique em tabela/view abre os dados; em rotina, trigger ou evento abre
-  a definição (`SHOW CREATE`).
+  Procedimentos, Funções, Triggers e Eventos), contagem por grupo, filtro por
+  escopo e destaque do objeto selecionado. Duplo clique em tabela/view abre os
+  dados; em rotina, trigger ou evento abre a definição (`SHOW CREATE`).
+- Ao expandir uma tabela: **Columns**, **Indexes** e **Triggers** em seções
+  recolhíveis (fechadas por padrão), com menu de contexto dos índices e scaffold
+  de trigger vinculado à tabela.
+- **Designer de tabelas** para criar/alterar colunas, índices, chaves
+  estrangeiras, engine/charset/collation e comentário, com prévia do SQL.
+- **Backup, cópia e importação**: dump SQL por objeto, cópia entre conexões ou
+  bancos e importação de scripts `.sql` em streaming, com progresso e
+  cancelamento.
 - Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
   sintaxe e execução por `Ctrl+Enter` (executa a seleção, se houver).
 - Autocomplete de schema: tabelas e colunas da base **selecionada na árvore**.
@@ -36,13 +45,30 @@ Validado contra um MariaDB 11.8.8 real:
   habilitada quando a tabela escolhida tem chave primária no resultado; colunas
   de outras tabelas do join ficam em somente leitura. O `F9` abre sempre em
   **Read only**; o `F8` executa igual e seleciona a primeira tabela da consulta
-  para edição. Abrir uma tabela pela árvore também já entra em modo de edição. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
-  `Enter` confirma, `Esc` cancela; o botão **Salvar** aplica as alterações em
+  para edição. Abrir uma tabela pela árvore também já entra em modo de edição.
+  Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`, `Enter`
+  confirma, `Esc` cancela; o botão **Salvar** aplica as alterações em
   transação. Inserir, duplicar e excluir linhas também ficam pendentes até
   salvar. Cancelar alterações e trocar de tabela não pedem confirmação. Quando
   o lote altera **mais de uma linha**, o app mostra a prévia com o SQL gerado e
   o `EXPLAIN` de cada instrução antes de aplicar (uma linha é aplicada direto);
   ali é possível voltar ou descartar.
+
+## Plano imediato (até amanhã)
+
+Prioridades para o próximo ciclo:
+
+1. **Importação de CSV** — escolher arquivo, delimitador e mapeamento de
+   colunas, inserindo em lote e reaproveitando o progresso/cancelamento da
+   importação SQL.
+2. **Teste de carga da árvore** — validar o comportamento com tabelas de 500+
+   colunas; se necessário, adicionar busca/filtro dentro de
+   Columns/Indexes/Triggers.
+3. **Fechamento da release** — rodar `typecheck`/`build`, validar no MariaDB
+   local e no perfil Windows, gerar AppImage/NSIS e atualizar o CHANGELOG.
+
+Backlog próximo: túnel SSH e TLS configurável (CA/cliente), editor de índices
+com prefixo/expressão e suporte à sintaxe de temas `.tmTheme`.
 
 ## Navegação
 
@@ -89,7 +115,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - à direita, seletor de temas e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
-(`oh-my-SQL v0.18.1`). Abaixo
+(`oh-my-SQL v0.40.0`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta.
 
@@ -433,31 +459,44 @@ os artefatos.
 ```
 src/
   main/            processo principal (Node)
-    importar/      divisor de dump (.sql) e execução em streaming
     index.ts       janela, menu, ciclo de vida
     ipc.ts         handlers IPC com resposta padronizada
+    menu.ts        menu nativo da aplicação
     perfis.ts      perfis salvos + cifra de senha
+    config.ts      preferências, idioma e tema
+    workspace.ts   sessões, abas e recuperação após queda
+    favoritos.ts   favoritos de SQL
     db/
       sessoes.ts   conexões mysql2, cancelamento por KILL QUERY
-      metadados.ts information_schema (objetos, colunas, autocomplete)
+      metadados.ts information_schema (objetos, colunas, detalhes da tabela)
       consulta.ts  execução, serialização e limite de linhas
-    exportar/grade.ts  CSV, TXT, XML e XLSX do resultado
-    exportar/insercoes.ts  resultado como INSERTs
+      edicao.ts    estrutura, tabelas e gravação transacional da grade
+      designer.ts  estrutura completa para o designer de tabelas
     dump/
-      sql.ts      escape, INSERTs, DROP, DELIMITER
-      banco.ts    dump completo do banco em streaming
-    db/edicao.ts       estrutura, tabelas e gravação transacional da grade
-    temas/
-      repositorio.ts  temas importados, varredura do VSCodium, .vsix
-      conversor.ts    tema do VS Code → paleta do app + sintaxe
-      cores.ts        mistura, alfa, contraste
-      jsonc.ts        leitura de JSON com comentários
+      sql.ts       escape, INSERTs, DROP, DELIMITER
+      banco.ts     dump completo do banco em streaming
+      copiar.ts    cópia de objetos entre conexões/bancos
+    importar/
+      divisor.ts   divisão de scripts com DELIMITER
+      sql.ts       importação em streaming
+    exportar/
+      grade.ts     CSV, TXT, XML e XLSX do resultado
+      insercoes.ts resultado como INSERTs
+    temas/         importação de temas do VS Code/VSCodium
   preload/         ponte segura (contextBridge) → window.ohMySql
-  shared/          tipos compartilhados (inclui as paletas dos temas)
+  shared/
+    tipos.ts       contratos IPC e tipos de domínio
+    i18n.ts        chaves EN/PT-BR
+    sql.ts         divisão de instruções e detecção de DDL
+    modelos-sql.ts scaffolds de CREATE
+    designer-sql.ts validação e geração de CREATE/ALTER
+    temas.ts       paletas da interface e da sintaxe
+    fontes.ts      fontes e tamanhos
+    formatador-sql.ts formatação (F12)
   renderer/        React 19 + Tailwind 4
     src/temas.ts       aplica a paleta como variáveis CSS
     src/editor-tema.ts tema do CodeMirror derivado da paleta
-    src/componentes/   barra lateral, seletor de tema, editor, grade…
+    src/componentes/   barra lateral, editor, grade, diálogos…
 ```
 
 ## Segurança
@@ -472,7 +511,12 @@ instaladores (Windows Authenticode / repositório APT assinado).
 ## Limitações conhecidas
 
 - Resultados limitados a 5.000 linhas por consulta (o restante é sinalizado).
-- Sem importação de CSV e sem designer de tabelas (importação de SQL já existe).
+- Sem importação de CSV (a importação de SQL já existe).
+- A árvore carrega os detalhes da tabela ao expandir; as seções recolhem a
+  renderização, mas tabelas com milhares de colunas ainda podem pedir busca ou
+  virtualização dentro de Columns.
+- O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
+  índices por expressão ainda não têm editor dedicado.
 - A importação executa um comando por vez; arquivos que abusem de um único INSERT
   gigante dependem do `max_allowed_packet` do servidor de destino.
 - A edição inline exige chave primária e só altera linhas cujas colunas da chave

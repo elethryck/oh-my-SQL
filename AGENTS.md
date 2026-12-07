@@ -206,6 +206,11 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
 ## Pendências conhecidas
 
 - Resultados limitados a 5.000 linhas por consulta.
-- Sem edição inline na grade, importação de CSV/SQL, designer de tabelas.
+- Sem importação de CSV (a importação de SQL já existe).
+- A árvore carrega os detalhes ao expandir a tabela; as seções recolhem a
+  renderização, mas tabelas com milhares de colunas ainda podem pedir busca ou
+  virtualização dentro de Columns.
+- O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
+  índices por expressão ainda não têm editor dedicado.
 - Sem túnel SSH; TLS apenas liga/desliga.
 - Temas `.tmTheme` (plist) importam a interface, não a sintaxe.
