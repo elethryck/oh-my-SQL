@@ -99,9 +99,11 @@ src/renderer/    React + Tailwind
   aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a
   tabela tem PK e todas as colunas dela estão no resultado; `detectarTabelasConsulta`
   em `src/shared/sql.ts` lista as tabelas de `FROM`/`JOIN` e alimenta o seletor
-  (uma tabela só é pré-selecionada; joins entram como somente leitura no
-  `F9`). `F8` executa igual e liga `edicaoAutomatica`, que seleciona a primeira
-  tabela da consulta. Edições ficam pendentes até o botão Salvar.
+  (`F9` sempre entra em somente leitura). `F8` executa igual e liga
+  `edicaoAutomatica`, que seleciona a primeira tabela da consulta; abrir tabela
+  pela árvore também liga essa flag. Edições ficam pendentes até o botão Salvar;
+  cancelar ou trocar de tabela não pedem confirmação, e só a prévia de lotes com
+  mais de uma linha (`edicao:previa`) interrompe o salvamento.
   Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL
   legível e o `EXPLAIN`; a interface mostra um diálogo de confirmação antes de
   gravar.

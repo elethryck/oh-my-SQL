@@ -34,15 +34,15 @@ Validado contra um MariaDB 11.8.8 real:
 - **Edição inline** no resultado: o seletor de banco/tabela acima da grade
   lista apenas as tabelas citadas no `FROM`/`JOIN` da consulta. A edição é
   habilitada quando a tabela escolhida tem chave primária no resultado; colunas
-  de outras tabelas do join ficam em somente leitura. `F9` mantém o padrão
-  somente leitura para joins; `F8` executa igual e seleciona a primeira tabela
-  da consulta para edição. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
+  de outras tabelas do join ficam em somente leitura. O `F9` abre sempre em
+  **Read only**; o `F8` executa igual e seleciona a primeira tabela da consulta
+  para edição. Abrir uma tabela pela árvore também já entra em modo de edição. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
   `Enter` confirma, `Esc` cancela; o botão **Salvar** aplica as alterações em
-  transação (`F8` agora executa a consulta e já entra em modo de edição,
-  selecionando a primeira tabela da consulta). Inserir, duplicar e excluir
-  linhas também ficam pendentes até salvar. Quando o lote altera **mais de uma
-  linha**, o app mostra uma prévia com o SQL gerado e o `EXPLAIN` de cada
-  instrução antes de aplicar, com opção de voltar ou descartar as alterações.
+  transação. Inserir, duplicar e excluir linhas também ficam pendentes até
+  salvar. Cancelar alterações e trocar de tabela não pedem confirmação. Quando
+  o lote altera **mais de uma linha**, o app mostra a prévia com o SQL gerado e
+  o `EXPLAIN` de cada instrução antes de aplicar (uma linha é aplicada direto);
+  ali é possível voltar ou descartar.
 
 ## Navegação
 
@@ -142,9 +142,9 @@ O botão principal muda de rótulo conforme o contexto: **Run selection** com te
 selecionado, **Run statement** com o cursor em uma instrução. O botão **Run
 script** ao lado executa o documento inteiro.
 
-O `F8` é o atalho de execução já em modo de edição: em joins, seleciona a
-primeira tabela da consulta em vez de deixar a grade em **Read only**. O `F9`
-mantém o comportamento conservador.
+O `F8` é o atalho de execução já em modo de edição: seleciona a primeira
+tabela da consulta em vez de deixar a grade em **Read only**. O `F9` sempre
+abre em **Read only**.
 
 O `F9` vale com o foco em qualquer lugar do app: fora do editor ele usa o último
 contexto do editor (a seleção, se houver, senão a instrução onde o cursor estava).

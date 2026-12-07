@@ -682,7 +682,7 @@ export default function App(): JSX.Element {
         )
       )
 
-      void executarAba(alvo, aba.id, aba.sql, { inicio: 0, fim: aba.sql.length })
+      void executarAba(alvo, aba.id, aba.sql, { inicio: 0, fim: aba.sql.length }, true)
     },
     [executarAba]
   )

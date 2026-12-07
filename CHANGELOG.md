@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.32.0 — 2026-12-06
+
+### Alterado
+
+- **`F9` volta a abrir sempre em Read only**, inclusive para consultas de uma
+  tabela; o duplo clique na célula não entra mais em edição sozinho. O `F8`
+  é quem executa e seleciona a primeira tabela para edição.
+- Abrir uma tabela pela árvore continua entrando direto em modo de edição.
+- Cancelar as alterações pendentes ou trocar de banco/tabela **não pede
+  confirmação**; as pendências são descartadas direto.
+- O salvamento não pede confirmação para uma linha (inclusive exclusão única).
+  A prévia com SQL/`EXPLAIN` aparece somente quando o lote altera mais de uma
+  linha.
+
 ## 0.31.0 — 2026-12-06
 
 ### Alterado

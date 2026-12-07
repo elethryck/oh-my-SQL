@@ -97,8 +97,7 @@ export default function GradeResultado({
   const confirmado = useRef(false)
   const salvarRef = useRef<() => void>(() => {})
 
-  const unica = tabelasConsulta.length === 1 ? tabelasConsulta[0] : null
-  const inicial = edicaoAutomatica ? (tabelasConsulta[0] ?? unica) : unica
+  const inicial = edicaoAutomatica ? (tabelasConsulta[0] ?? null) : null
 
   const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
   const [ajustes, setAjustes] = useState<Record<string, number>>(() =>
@@ -226,9 +225,7 @@ export default function GradeResultado({
       ? { banco: bancoEdicao, tabela: tabelaEdicao }
       : edicaoAutomatica
         ? (tabelasConsulta[0] ?? null)
-        : tabelasConsulta.length === 1
-          ? tabelasConsulta[0]
-          : null
+        : null
 
     setBancoEdicao(selecionada?.banco ?? tabelasConsulta[0]?.banco ?? bancoPadrao ?? '')
     setTabelaEdicao(selecionada?.tabela ?? '')
@@ -453,14 +450,8 @@ export default function GradeResultado({
 
   /* -------------------------------- ações da barra --------------------------- */
 
-  function podeTrocarDeAlvo(): boolean {
-    if (pendentes === 0) return true
-    return window.confirm(t('edition.discard'))
-  }
-
   function mudarBanco(banco: string): void {
     if (banco === bancoEdicao) return
-    if (!podeTrocarDeAlvo()) return
 
     limparPendencias()
     setErroEdicao(null)
@@ -473,7 +464,6 @@ export default function GradeResultado({
 
   function mudarTabela(tabela: string): void {
     if (tabela === tabelaEdicao) return
-    if (!podeTrocarDeAlvo()) return
 
     limparPendencias()
     setErroEdicao(null)
@@ -659,12 +649,8 @@ export default function GradeResultado({
     const total = atualizacoes.length + insercoes.length + exclusoes.length
     if (total === 0) return
 
-    // Uma exclusão isolada mantém a confirmação simples; lotes com mais de uma
-    // linha passam pela prévia com SQL e EXPLAIN.
-    if (total === 1 && exclusoes.length === 1) {
-      if (!window.confirm(t('edition.confirmDelete', { n: 1 }))) return
-    }
-
+    // Só lotes com mais de uma linha passam pela prévia com SQL e EXPLAIN;
+    // uma linha é aplicada direto.
     if (total > 1) {
       setCarregandoPrevia(true)
       setErroEdicao(null)
@@ -953,7 +939,6 @@ export default function GradeResultado({
           }
         }}
         aoCancelar={() => {
-          if (pendentes > 0 && !window.confirm(t('edition.discard'))) return
           limparPendencias()
           setErroEdicao(null)
         }}
