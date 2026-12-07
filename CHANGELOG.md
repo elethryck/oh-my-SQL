@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.36.0 — 2026-12-07
+
+### Adicionado
+
+- **Importação de script SQL**: escolhe `.sql`, conexão e banco inicial
+  opcional; leitura em streaming com suporte a `DELIMITER`, strings e
+  comentários; progresso/cancelamento e opção de parar no primeiro erro (ou
+  continuar e listar os erros). A árvore do destino é atualizada ao concluir.
+- **Barra superior** com botões para criar banco, backup, importar e copiar,
+  preenchendo o espaço entre a execução e o seletor de tema.
+- Diálogo **Criar banco** e IPC `schema:criarBanco`; após criar, o banco entra na
+  lista e é selecionado.
+
 ## 0.35.0 — 2026-12-07
 
 ### Adicionado

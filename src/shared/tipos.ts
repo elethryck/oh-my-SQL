@@ -148,6 +148,36 @@ export interface ResultadoCopiaBanco {
   cancelado?: boolean
 }
 
+export interface ArquivoImportacao {
+  caminho: string
+  nome: string
+  tamanho: number
+}
+
+export interface PedidoImportacao {
+  perfilId: string
+  /** Banco inicial opcional; o próprio script pode usar CREATE DATABASE/USE. */
+  banco?: string
+  caminho: string
+  pararNoErro: boolean
+}
+
+export interface ProgressoImportacao {
+  etapa: 'lendo' | 'executando' | 'finalizando' | 'cancelado'
+  bytes: number
+  total: number
+  comandos: number
+}
+
+export interface ResultadoImportacao {
+  caminho: string
+  comandos: number
+  bytes: number
+  duracaoMs: number
+  erros: string[]
+  cancelado?: boolean
+}
+
 export interface PedidoInsertsResultado {
   perfilId: string
   banco: string
@@ -290,6 +320,7 @@ export interface ApiOhMySql {
   }
   schema: {
     bancos: (perfilId: string) => Promise<Resposta<string[]>>
+    criarBanco: (perfilId: string, nome: string) => Promise<Resposta<string>>
     objetos: (perfilId: string, banco: string) => Promise<Resposta<ObjetoBanco[]>>
     colunas: (perfilId: string, banco: string, tabela: string) => Promise<Resposta<ColunaTabela[]>>
     completacao: (perfilId: string, banco: string) => Promise<Resposta<EsquemaCompletacao>>
@@ -306,6 +337,12 @@ export interface ApiOhMySql {
   }
   exportar: {
     grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>
+  }
+  importar: {
+    escolherArquivo: () => Promise<Resposta<ArquivoImportacao | null>>
+    sql: (pedido: PedidoImportacao) => Promise<Resposta<ResultadoImportacao>>
+    cancelar: (perfilId: string) => Promise<Resposta<void>>
+    aoProgresso: (ouvinte: (progresso: ProgressoImportacao) => void) => () => void
   }
   copiar: {
     banco: (pedido: PedidoCopiarBanco) => Promise<Resposta<ResultadoCopiaBanco>>

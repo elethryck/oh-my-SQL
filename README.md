@@ -210,6 +210,21 @@ Excel (XLSX), XML, TXT e **SQL (INSERTs)**. No SQL, escolhe-se a tabela alvo
 (selecionada na grade ou a única da consulta), se inclui `CREATE TABLE`/`DROP`,
 e INSERT linha a linha ou em lote; usa as linhas marcadas ou todas.
 
+## Importar script SQL
+
+O botão **Importar** na barra superior (ou o menu de contexto do banco) abre um
+diálogo para escolher um arquivo `.sql` e a conexão de destino. O banco inicial é
+opcional — use quando o script não tiver `USE`/`CREATE DATABASE`.
+
+- Leitura em streaming, comando por comando, com **progresso** e **cancelar**.
+- Suporta `DELIMITER` (procedures, funções, triggers, eventos), strings,
+  comentários e `/*! ... */`.
+- Opção **parar no primeiro erro**; desmarcada, continua e lista os erros.
+- Ao concluir, a árvore da base de destino é atualizada.
+
+A barra superior ganhou também **criar banco**, **backup** e **copiar banco**
+para a conexão/banco ativo.
+
 ## Copiar banco entre conexões
 
 **Menu do banco → Copy Database…** copia objetos entre **quaisquer conexões
@@ -370,6 +385,7 @@ os artefatos.
 ```
 src/
   main/            processo principal (Node)
+    importar/      divisor de dump (.sql) e execução em streaming
     index.ts       janela, menu, ciclo de vida
     ipc.ts         handlers IPC com resposta padronizada
     perfis.ts      perfis salvos + cifra de senha
@@ -408,7 +424,9 @@ instaladores (Windows Authenticode / repositório APT assinado).
 ## Limitações conhecidas
 
 - Resultados limitados a 5.000 linhas por consulta (o restante é sinalizado).
-- Sem importação de CSV/SQL e sem designer de tabelas.
+- Sem importação de CSV e sem designer de tabelas (importação de SQL já existe).
+- A importação executa um comando por vez; arquivos que abusem de um único INSERT
+  gigante dependem do `max_allowed_packet` do servidor de destino.
 - A edição inline exige chave primária e só altera linhas cujas colunas da chave
   estejam no resultado; junções e agregações ficam em somente leitura até o
   usuário escolher a tabela com o seletor.

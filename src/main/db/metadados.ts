@@ -1,6 +1,7 @@
 import { obter } from './sessoes'
 import type { ColunaTabela, EsquemaCompletacao, ObjetoBanco, TipoObjeto } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
+import { identificador } from '../dump/sql'
 import { idiomaAtual } from '../config'
 
 const VERBO_CRIACAO: Record<TipoObjeto, string> = {
@@ -57,6 +58,15 @@ const ESQUEMAS_SISTEMA = new Set([
 
 export function ehEsquemaSistema(nome: string): boolean {
   return ESQUEMAS_SISTEMA.has(nome.toLowerCase())
+}
+
+export async function criarBanco(perfilId: string, nome: string): Promise<string> {
+  const limpo = nome.trim()
+  if (!limpo) throw new Error(traduzir(idiomaAtual(), 'createDb.errName'))
+
+  const { conexao } = obter(perfilId)
+  await conexao.query(`CREATE DATABASE IF NOT EXISTS ${identificador(limpo)}`)
+  return limpo
 }
 
 export async function listarBancos(perfilId: string): Promise<string[]> {

@@ -112,6 +112,13 @@ src/renderer/    React + Tailwind
   (`(Auto)`); colunas de índices únicos (inclusive compostos, via
   `information_schema.STATISTICS`) ganham destaque âmbar; só é gravada ao
   salvar.
+- **Importar SQL**: `src/main/importar/divisor.ts` divide o arquivo em comandos
+  respeitando strings, comentários e `DELIMITER`; `importar/sql.ts` lê em
+  streaming, executa comando a comando e envia `importar:progresso`. Opção de
+  parar no primeiro erro; `importar:cancelar` usa `sessoes.cancelar`. O diálogo
+  `DialogoImportarSql` escolhe arquivo/conexão/banco inicial.
+- **Barra superior**: além de conexões/favoritos/executar, tem **criar banco**,
+  **backup**, **importar** e **copiar**, atuando na conexão/banco ativo.
 - **Dump/backup**: `src/main/dump/banco.ts` gera `.sql` do banco com streaming
   (`conexao.connection.query().stream()`), escolha por objeto, modo
   estrutura/dados/ambos, DROP, INSERT linha/bulk, FK checks, `DEFINER`, BLOB

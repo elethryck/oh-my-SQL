@@ -1,10 +1,11 @@
-import { ipcMain } from 'electron'
+import { dialog, ipcMain } from 'electron'
 import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
 import * as edicao from './db/edicao'
 import { cancelarDump, exportarBanco } from './dump/banco'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
+import { cancelarImportacao, importarSql } from './importar/sql'
 import { exportarInserts } from './exportar/insercoes'
 import * as consulta from './db/consulta'
 import { exportarGrade } from './exportar/grade'
@@ -14,12 +15,16 @@ import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from '.
 import { carregarWorkspace, limparWorkspace, salvarWorkspace } from './workspace'
 import { montarMenu } from './menu'
 import type { Idioma } from '../shared/i18n'
+import { stat } from 'node:fs/promises'
+import { basename } from 'node:path'
 import type {
+  ArquivoImportacao,
   EntradaFavorito,
   PedidoConsulta,
   PedidoCopiarBanco,
   PedidoDumpBanco,
   PedidoEdicao,
+  PedidoImportacao,
   PedidoInsertsResultado,
   PedidoExportacao,
   Perfil,
@@ -85,6 +90,10 @@ export function registrarIpc(): void {
     responder(() => metadados.listarBancos(perfilId))
   )
 
+  ipcMain.handle('schema:criarBanco', (_evento, perfilId: string, nome: string) =>
+    responder(() => metadados.criarBanco(perfilId, nome))
+  )
+
   ipcMain.handle('schema:objetos', (_evento, perfilId: string, banco: string) =>
     responder(() => metadados.listarObjetos(perfilId, banco))
   )
@@ -146,6 +155,38 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle('copiar:cancelar', () => responder(async () => cancelarCopia()))
+
+  ipcMain.handle('importar:escolherArquivo', () =>
+    responder<ArquivoImportacao | null>(async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog({
+        title: 'Import SQL',
+        properties: ['openFile'],
+        filters: [{ name: 'SQL', extensions: ['sql', 'txt'] }]
+      })
+
+      if (canceled || filePaths.length === 0) return null
+
+      const caminho = filePaths[0]
+      const informacao = await stat(caminho)
+      return { caminho, nome: basename(caminho), tamanho: informacao.size }
+    })
+  )
+
+  ipcMain.handle('importar:sql', (evento, pedido: PedidoImportacao) =>
+    responder(() =>
+      importarSql(pedido, (progresso) => {
+        if (!evento.sender.isDestroyed()) evento.sender.send('importar:progresso', progresso)
+      })
+    )
+  )
+
+  ipcMain.handle('importar:cancelar', (_evento, perfilId: string) =>
+    responder(async () => {
+      cancelarImportacao()
+      const perfil = perfis.obterComSenha(perfilId)
+      if (perfil) await sessoes.cancelar(perfil)
+    })
+  )
 
   ipcMain.handle('edicao:estrutura', (_evento, perfilId: string, banco: string, tabela: string) =>
     responder(() => edicao.estrutura(perfilId, banco, tabela))

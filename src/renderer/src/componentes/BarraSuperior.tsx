@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { List, Loader2, Play, Server, Settings, Square, Star } from 'lucide-react'
+import { Copy, Database, Download, List, Loader2, Play, Server, Settings, Square, Star, Upload } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { useI18n } from '../i18n'
 import SeletorTema from './SeletorTema'
@@ -21,6 +21,12 @@ interface Props {
   aoImportarTema: () => void
   aoCarregarTemaEncontrado: (encontrado: TemaEncontrado) => void
   aoRemoverTema: (id: string) => void
+  podeGerenciar: boolean
+  temBanco: boolean
+  aoCriarBanco: () => void
+  aoBackup: () => void
+  aoImportar: () => void
+  aoCopiarBanco: () => void
 }
 
 export default function BarraSuperior({
@@ -39,7 +45,13 @@ export default function BarraSuperior({
   aoEscolherTema,
   aoImportarTema,
   aoCarregarTemaEncontrado,
-  aoRemoverTema
+  aoRemoverTema,
+  podeGerenciar,
+  temBanco,
+  aoCriarBanco,
+  aoBackup,
+  aoImportar,
+  aoCopiarBanco
 }: Props): JSX.Element {
   const { t } = useI18n()
 
@@ -85,6 +97,44 @@ export default function BarraSuperior({
           <Square size={12} />
         </button>
       )}
+
+      <span className="mx-1 h-5 w-px shrink-0 bg-borda" />
+
+      <button
+        onClick={aoCriarBanco}
+        disabled={!podeGerenciar}
+        className={botao}
+        title={t('app.createDatabase')}
+      >
+        <Database size={14} />
+      </button>
+
+      <button
+        onClick={aoBackup}
+        disabled={!temBanco}
+        className={botao}
+        title={t('app.backupDatabase')}
+      >
+        <Download size={14} />
+      </button>
+
+      <button
+        onClick={aoImportar}
+        disabled={!podeGerenciar}
+        className={botao}
+        title={t('app.importSql')}
+      >
+        <Upload size={14} />
+      </button>
+
+      <button
+        onClick={aoCopiarBanco}
+        disabled={!temBanco}
+        className={botao}
+        title={t('app.copyDatabase')}
+      >
+        <Copy size={14} />
+      </button>
 
       <div className="ml-auto flex items-center gap-1.5">
         <SeletorTema

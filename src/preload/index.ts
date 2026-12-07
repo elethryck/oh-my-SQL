@@ -4,7 +4,9 @@ import type {
   EntradaFavorito,
   PedidoCopiarBanco,
   PedidoDumpBanco,
+  PedidoImportacao,
   PedidoInsertsResultado,
+  ProgressoImportacao,
   ProgressoDump,
   PedidoConsulta,
   PedidoEdicao,
@@ -28,6 +30,8 @@ const api: ApiOhMySql = {
   },
   schema: {
     bancos: (perfilId: string) => ipcRenderer.invoke('schema:bancos', perfilId),
+    criarBanco: (perfilId: string, nome: string) =>
+      ipcRenderer.invoke('schema:criarBanco', perfilId, nome),
     objetos: (perfilId: string, banco: string) => ipcRenderer.invoke('schema:objetos', perfilId, banco),
     colunas: (perfilId: string, banco: string, tabela: string) =>
       ipcRenderer.invoke('schema:colunas', perfilId, banco, tabela),
@@ -42,6 +46,17 @@ const api: ApiOhMySql = {
   },
   exportar: {
     grade: (pedido: PedidoExportacao) => ipcRenderer.invoke('exportar:grade', pedido)
+  },
+  importar: {
+    escolherArquivo: () => ipcRenderer.invoke('importar:escolherArquivo'),
+    sql: (pedido: PedidoImportacao) => ipcRenderer.invoke('importar:sql', pedido),
+    cancelar: (perfilId: string) => ipcRenderer.invoke('importar:cancelar', perfilId),
+    aoProgresso: (ouvinte: (progresso: ProgressoImportacao) => void) => {
+      const manipulador = (_evento: unknown, progresso: ProgressoImportacao): void =>
+        ouvinte(progresso)
+      ipcRenderer.on('importar:progresso', manipulador)
+      return () => ipcRenderer.removeListener('importar:progresso', manipulador)
+    }
   },
   copiar: {
     banco: (pedido: PedidoCopiarBanco) => ipcRenderer.invoke('copiar:banco', pedido),

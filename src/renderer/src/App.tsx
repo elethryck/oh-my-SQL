@@ -41,7 +41,9 @@ import TelaFavoritos from './componentes/TelaFavoritos'
 import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
 import DialogoCopiarBanco from './componentes/DialogoCopiarBanco'
+import DialogoCriarBanco from './componentes/DialogoCriarBanco'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
+import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoSenha from './componentes/DialogoSenha'
 import ModalPerfil from './componentes/ModalPerfil'
 
@@ -125,6 +127,11 @@ export default function App(): JSX.Element {
   const [senhaPendente, setSenhaPendente] = useState<PerfilPublico | null>(null)
   const [dumpBanco, setDumpBanco] = useState<{ perfilId: string; banco: string } | null>(null)
   const [copiarBanco, setCopiarBanco] = useState<{ perfilId: string; banco: string } | null>(null)
+  const [criarBancoDialog, setCriarBancoDialog] = useState<{
+    perfilId: string
+    nome: string
+  } | null>(null)
+  const [importarSql, setImportarSql] = useState(false)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
@@ -1222,6 +1229,55 @@ export default function App(): JSX.Element {
     [avisar, executarAba, t]
   )
 
+  /* ------------------------------ banco: ações ------------------------------- */
+
+  const bancoCriado = useCallback(
+    async (perfilId: string, nome: string) => {
+      try {
+        const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfilId))
+        atualizarConexao(perfilId, (conexao) => ({
+          ...conexao,
+          bancos,
+          bancoSelecionado: nome
+        }))
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+
+      setCriarBancoDialog(null)
+      avisar('info', t('createDb.created', { name: nome }))
+    },
+    [atualizarConexao, avisar, t]
+  )
+
+  const importacaoConcluida = useCallback(
+    async (perfilId: string, banco?: string) => {
+      try {
+        const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfilId))
+        atualizarConexao(perfilId, (conexao) => ({ ...conexao, bancos }))
+      } catch {
+        // A importação já terminou; a lista de bancos pode ser atualizada depois.
+      }
+
+      if (banco) {
+        setRevisaoArvore((atual) => ({
+          perfilId,
+          banco,
+          versao: (atual?.versao ?? 0) + 1
+        }))
+
+        setEsquemas((atual) => {
+          const chave = `${perfilId}:${banco}`
+          if (!(chave in atual)) return atual
+          const proximo = { ...atual }
+          delete proximo[chave]
+          return proximo
+        })
+      }
+    },
+    [atualizarConexao]
+  )
+
   /* -------------------------------- exportação ------------------------------- */
 
   const exportarGrade = useCallback(
@@ -1321,6 +1377,27 @@ export default function App(): JSX.Element {
         aoImportarTema={() => void importarTemaDeArquivo()}
         aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
         aoRemoverTema={(id) => void removerTema(id)}
+        podeGerenciar={Boolean(conexaoAtiva?.sessao)}
+        temBanco={Boolean(bancoAtivo)}
+        aoCriarBanco={() => {
+          if (!conexaoAtiva?.sessao) return
+          setCriarBancoDialog({
+            perfilId: conexaoAtiva.perfil.id,
+            nome: conexaoAtiva.perfil.nome
+          })
+        }}
+        aoBackup={() => {
+          if (!conexaoAtiva?.sessao || !bancoAtivo) return
+          setDumpBanco({ perfilId: conexaoAtiva.perfil.id, banco: bancoAtivo })
+        }}
+        aoImportar={() => {
+          if (!conexoes.some((conexao) => conexao.sessao)) return
+          setImportarSql(true)
+        }}
+        aoCopiarBanco={() => {
+          if (!conexaoAtiva?.sessao || !bancoAtivo) return
+          setCopiarBanco({ perfilId: conexaoAtiva.perfil.id, banco: bancoAtivo })
+        }}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -1441,6 +1518,29 @@ export default function App(): JSX.Element {
           aoMudarPreferencias={setPreferencias}
           aoLimparWorkspace={() => void limparWorkspaceSalvo()}
           aoFechar={() => setTelaConfiguracoes(false)}
+        />
+      )}
+
+      {criarBancoDialog && (
+        <DialogoCriarBanco
+          perfilId={criarBancoDialog.perfilId}
+          nomeConexao={criarBancoDialog.nome}
+          aoCriar={(nome) => bancoCriado(criarBancoDialog.perfilId, nome)}
+          aoFechar={() => setCriarBancoDialog(null)}
+        />
+      )}
+
+      {importarSql && (
+        <DialogoImportarSql
+          conexoes={conexoes
+            .filter((conexao) => conexao.sessao)
+            .map((conexao) => ({
+              perfilId: conexao.perfil.id,
+              nome: conexao.perfil.nome
+            }))}
+          perfilInicial={conexaoAtivaId ?? undefined}
+          aoConcluir={(perfilId, banco) => void importacaoConcluida(perfilId, banco)}
+          aoFechar={() => setImportarSql(false)}
         />
       )}
 
