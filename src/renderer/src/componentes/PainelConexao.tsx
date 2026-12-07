@@ -325,7 +325,7 @@ export default function PainelConexao({
             {!aba.erro && aba.resultado && (
               <GradeResultado
                 resultado={aba.resultado}
-                perfilId={conexao.perfil.id}
+                perfilId={conexao.id}
                 tabelasConsulta={tabelasConsulta}
                 bancoPadrao={bancoPadrao}
                 edicaoAutomatica={aba.edicaoAutomatica}

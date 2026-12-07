@@ -25,7 +25,8 @@ const api: ApiOhMySql = {
   conexoes: {
     testar: (perfil: Perfil) => ipcRenderer.invoke('conexoes:testar', perfil),
     bancos: (perfil: Perfil) => ipcRenderer.invoke('conexoes:bancos', perfil),
-    abrir: (perfil: Perfil) => ipcRenderer.invoke('conexoes:abrir', perfil),
+    abrir: (perfil: Perfil, conexaoId?: string) =>
+      ipcRenderer.invoke('conexoes:abrir', perfil, conexaoId),
     fechar: (perfilId: string) => ipcRenderer.invoke('conexoes:fechar', perfilId),
     ativas: () => ipcRenderer.invoke('conexoes:ativas')
   },

@@ -28,11 +28,19 @@ export default function BarraConexoes({
       }}
     >
       {conexoes.map((conexao) => {
-        const selecionada = conexao.perfil.id === ativa
+        const selecionada = conexao.id === ativa
+        const iguais = conexoes.filter(
+          (item) => item.perfil.id === conexao.perfil.id
+        )
+        const indice = iguais.findIndex((item) => item.id === conexao.id) + 1
+        const nome =
+          iguais.length > 1
+            ? `${conexao.perfil.nome} (${indice})`
+            : conexao.perfil.nome
 
         return (
           <div
-            key={conexao.perfil.id}
+            key={conexao.id}
             className={`group flex min-w-0 shrink-0 items-center gap-2 border-r border-borda px-3 text-xs transition ${
               selecionada
                 ? 'bg-fundo text-texto shadow-[inset_0_2px_0_0_var(--marca)]'
@@ -40,7 +48,7 @@ export default function BarraConexoes({
             }`}
           >
             <button
-              onClick={() => aoSelecionar(conexao.perfil.id)}
+              onClick={() => aoSelecionar(conexao.id)}
               className="flex min-w-0 items-center gap-2"
               title={
                 conexao.estado === 'conectando'
@@ -65,12 +73,12 @@ export default function BarraConexoes({
                   conexao.estado === 'fechada' ? 'text-erro/90' : ''
                 }`}
               >
-                {conexao.perfil.nome}
+                {nome}
               </span>
             </button>
 
             <button
-              onClick={() => aoFechar(conexao.perfil.id)}
+              onClick={() => aoFechar(conexao.id)}
               className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel2 hover:text-texto group-hover:opacity-100"
               title={t('tab.closeConnection')}
             >

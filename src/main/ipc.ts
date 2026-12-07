@@ -89,12 +89,14 @@ export function registrarIpc(): void {
     })
   )
 
-  ipcMain.handle('conexoes:abrir', (_evento, perfil: Perfil) =>
-    responder<SessaoInfo>(() => {
-      // Senha digitada para uma conexão sem senha salva: fica só na memória.
-      if (perfil.senha !== undefined) perfis.guardarSenhaSessao(perfil.id, perfil.senha)
-      return sessoes.abrir(exigirSenha(perfil))
-    })
+  ipcMain.handle(
+    'conexoes:abrir',
+    (_evento, perfil: Perfil, conexaoId?: string) =>
+      responder<SessaoInfo>(() => {
+        // Senha digitada para uma conexão sem senha salva: fica só na memória.
+        if (perfil.senha !== undefined) perfis.guardarSenhaSessao(perfil.id, perfil.senha)
+        return sessoes.abrir(exigirSenha(perfil), conexaoId)
+      })
   )
 
   ipcMain.handle('conexoes:fechar', (_evento, perfilId: string) =>
@@ -156,11 +158,8 @@ export function registrarIpc(): void {
     )
   )
 
-  ipcMain.handle('consulta:cancelar', (_evento, perfilId: string) =>
-    responder(async () => {
-      const perfil = perfis.obterComSenha(perfilId)
-      if (perfil) await sessoes.cancelar(perfil)
-    })
+  ipcMain.handle('consulta:cancelar', (_evento, conexaoId: string) =>
+    responder(() => sessoes.cancelar(conexaoId))
   )
 
   ipcMain.handle('exportar:grade', (_evento, pedido: PedidoExportacao) =>
@@ -215,11 +214,10 @@ export function registrarIpc(): void {
     )
   )
 
-  ipcMain.handle('importar:cancelar', (_evento, perfilId: string) =>
+  ipcMain.handle('importar:cancelar', (_evento, conexaoId: string) =>
     responder(async () => {
       cancelarImportacao()
-      const perfil = perfis.obterComSenha(perfilId)
-      if (perfil) await sessoes.cancelar(perfil)
+      await sessoes.cancelar(conexaoId)
     })
   )
 

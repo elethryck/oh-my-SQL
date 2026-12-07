@@ -10,6 +10,8 @@ interface Sessao {
   /** Pool separado para information_schema, para não bloquear consultas. */
   meta: Pool
   info: SessaoInfo
+  /** Perfil com a senha, necessário para abrir a conexão auxiliar de KILL. */
+  perfil: Perfil
 }
 
 const sessoes = new Map<string, Sessao>()
@@ -108,8 +110,11 @@ function comPrazo<T>(promessa: Promise<T>, ms: number, mensagem: string): Promis
   })
 }
 
-export async function abrir(perfil: Perfil): Promise<SessaoInfo> {
-  await fechar(perfil.id)
+export async function abrir(
+  perfil: Perfil,
+  conexaoId = perfil.id
+): Promise<SessaoInfo> {
+  await fechar(conexaoId)
 
   const limite = 15_000
   const promessa = mysql.createConnection(opcoesDeConexao(perfil))
@@ -132,7 +137,7 @@ export async function abrir(perfil: Perfil): Promise<SessaoInfo> {
   })
 
   const info: SessaoInfo = {
-    perfilId: perfil.id,
+    perfilId: conexaoId,
     versao: 'desconhecida',
     bancoAtual: perfil.base || null,
     threadId: conexao.threadId ?? 0,
@@ -158,7 +163,7 @@ export async function abrir(perfil: Perfil): Promise<SessaoInfo> {
     waitForConnections: true
   })
 
-  sessoes.set(perfil.id, { conexao, meta, info })
+  sessoes.set(conexaoId, { conexao, meta, info, perfil })
   return info
 }
 
@@ -185,11 +190,11 @@ export async function fecharTodas(): Promise<void> {
  * Cancela a consulta corrente sem derrubar a conexão: abre uma conexão
  * auxiliar e envia KILL QUERY na thread da sessão.
  */
-export async function cancelar(perfil: Perfil): Promise<void> {
-  const sessao = sessoes.get(perfil.id)
+export async function cancelar(conexaoId: string): Promise<void> {
+  const sessao = sessoes.get(conexaoId)
   if (!sessao) return
 
-  const auxiliar = await mysql.createConnection(opcoesDeConexao(perfil))
+  const auxiliar = await mysql.createConnection(opcoesDeConexao(sessao.perfil))
   try {
     await auxiliar.query('KILL QUERY ?', [sessao.info.threadId])
   } finally {

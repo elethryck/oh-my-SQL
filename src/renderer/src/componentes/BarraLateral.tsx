@@ -88,8 +88,8 @@ export default function BarraLateral({
         </div>
       ) : conexao ? (
         <ArvoreObjetos
-          key={conexao.perfil.id}
-          perfilId={conexao.perfil.id}
+          key={conexao.id}
+          perfilId={conexao.id}
           bancos={conexao.bancos}
           bancoSelecionado={conexao.bancoSelecionado}
           aoSelecionarBanco={aoSelecionarBanco}

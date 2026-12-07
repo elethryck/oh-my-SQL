@@ -216,6 +216,13 @@ src/renderer/    React + Tailwind
   `ConexaoAberta.bancos` para exibir só os escolhidos; em branco, todos. A lupa
   do formulário chama `conexoes:bancos`, que abre uma conexão temporária, lista
   os bancos acessíveis e fecha; duplo clique adiciona ao campo.
+- **Conexões múltiplas**: `ConexaoAberta.id` é a identidade da aba/sessão e
+  pode repetir o perfil; `conexaoAtivaId`, `sessoes` (`sessoes.abrir(perfil,
+  conexaoId)`), `schema:*`, `consulta:*` e `edicao:*` usam esse id. O perfil
+  continua sendo a identidade para senha/perfis. Abrir uma conexão salva cria
+  sempre uma nova aba (`abrirConexao` não foca a existente); salvar uma conexão
+  nova abre a aba automaticamente. A barra sufixa abas repetidas com `(1)`,
+  `(2)`.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,

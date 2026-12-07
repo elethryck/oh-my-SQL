@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.50.0 — 2026-12-07
+
+### Adicionado
+
+- **Várias conexões no mesmo servidor**: abrir uma conexão salva cria uma nova
+  aba/sessão mesmo que o perfil já esteja aberto; cada aba tem id próprio e as
+  repetidas recebem sufixos `(1)`, `(2)`.
+- Ao salvar uma conexão nova, ela é aberta automaticamente, sem precisar voltar
+  à tela de conexões.
+
 ## 0.49.0 — 2026-12-07
 
 ### Adicionado

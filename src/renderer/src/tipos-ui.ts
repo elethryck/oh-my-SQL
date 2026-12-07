@@ -34,6 +34,8 @@ export interface OpcoesDesignerTabela {
 export type EstadoConexao = 'conectando' | 'conectada' | 'fechada'
 
 export interface ConexaoAberta {
+  /** Identidade da aba/sessão; pode repetir o perfil em outra conexão. */
+  id: string
   perfil: PerfilPublico
   /** null enquanto conecta e quando a conexão salva não pôde ser restabelecida. */
   sessao: SessaoInfo | null
