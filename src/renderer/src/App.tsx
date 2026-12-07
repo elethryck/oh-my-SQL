@@ -25,7 +25,7 @@ import type {
   OrigemExecucao,
   RevisaoArvore
 } from './tipos-ui'
-import { bancoDoDdl, contemDdl, dividirDeclaracoes, tipoDoDdl } from '@shared/sql'
+import { bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
 import { modeloCriacao } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
@@ -57,14 +57,16 @@ function proximoNumeroConsulta(abas: AbaConsulta[]): number {
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
-/** Número (1-based) da instrução que contém a posição informada. */
-function numeroDaDeclaracao(texto: string, posicao: number): number {
-  const declaracoes = dividirDeclaracoes(texto)
-  const indice = declaracoes.findIndex(
-    (declaracao) => posicao >= declaracao.inicio && posicao < declaracao.fim
-  )
+/** Linha (1-based) da posição informada no texto. */
+function linhaDaPosicao(texto: string, posicao: number): number {
+  const limite = Math.max(0, Math.min(posicao, texto.length))
+  let linha = 1
 
-  return indice >= 0 ? indice + 1 : Math.max(1, declaracoes.length)
+  for (let i = 0; i < limite; i++) {
+    if (texto[i] === '\n') linha++
+  }
+
+  return linha
 }
 
 /** Executa tarefas em paralelo com limite de concorrência. */
@@ -587,7 +589,7 @@ export default function App(): JSX.Element {
       // pontas) para conseguir localizá-lo no editor depois.
       let sqlInicio: number | undefined
       let sqlFim: number | undefined
-      let sqlNumero: number | undefined
+      let sqlLinha: number | undefined
 
       if (origem && aba) {
         const bruto = aba.sql.slice(origem.inicio, origem.fim)
@@ -596,11 +598,7 @@ export default function App(): JSX.Element {
 
         sqlInicio = Math.min(origem.fim, inicioAjustado)
         sqlFim = Math.max(sqlInicio, fimAjustado)
-        sqlNumero =
-          origem.numero ??
-          (origem.inicio === 0 && origem.fim >= aba.sql.length
-            ? Math.max(1, dividirDeclaracoes(aba.sql).length)
-            : numeroDaDeclaracao(aba.sql, origem.inicio))
+        sqlLinha = linhaDaPosicao(aba.sql, sqlInicio)
       }
 
       protegerWorkspace()
@@ -620,7 +618,7 @@ export default function App(): JSX.Element {
           sqlResultado: sql,
           sqlInicio,
           sqlFim,
-          sqlNumero,
+          sqlLinha,
           bancoResultado: banco
         })
       } catch (falha) {
@@ -682,7 +680,7 @@ export default function App(): JSX.Element {
         )
       )
 
-      void executarAba(alvo, aba.id, aba.sql, { inicio: 0, fim: aba.sql.length, numero: 1 })
+      void executarAba(alvo, aba.id, aba.sql, { inicio: 0, fim: aba.sql.length })
     },
     [executarAba]
   )
@@ -724,7 +722,7 @@ export default function App(): JSX.Element {
         )
       )
 
-      void executarAba(alvo, aba.id, sql, { inicio: 0, fim: sql.length, numero: 1 })
+      void executarAba(alvo, aba.id, sql, { inicio: 0, fim: sql.length })
     },
     [executarAba]
   )
@@ -1070,18 +1068,13 @@ export default function App(): JSX.Element {
       const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
       if (!conexao?.sessao || !aba) return
 
-      const declaracoes = dividirDeclaracoes(aba.sql)
       const texto =
         modo === 'script' ? aba.sql : contexto.selecao || contexto.declaracao || aba.sql
 
       const origem: OrigemExecucao =
-        modo === 'script' || !contexto.selecao && !contexto.declaracao
-          ? { inicio: 0, fim: aba.sql.length, numero: Math.max(1, declaracoes.length) }
-          : {
-              inicio: contexto.inicio,
-              fim: contexto.fim,
-              numero: numeroDaDeclaracao(aba.sql, contexto.inicio)
-            }
+        modo === 'script' || (!contexto.selecao && !contexto.declaracao)
+          ? { inicio: 0, fim: aba.sql.length }
+          : { inicio: contexto.inicio, fim: contexto.fim }
 
       void executarAba(conexao.perfil.id, aba.id, texto, origem)
     },
@@ -1199,8 +1192,7 @@ export default function App(): JSX.Element {
       if (sql && aba) {
         await executarAba(perfilId, abaId, sql, {
           inicio: aba.sqlInicio ?? 0,
-          fim: aba.sqlFim ?? aba.sql.length,
-          numero: aba.sqlNumero
+          fim: aba.sqlFim ?? aba.sql.length
         })
       }
 

@@ -293,7 +293,7 @@ export default function PainelConexao({
                 bancoPadrao={bancoPadrao}
                 execucao={{
                   sql: aba.sqlResultado ?? '',
-                  numero: aba.sqlNumero,
+                  linha: aba.sqlLinha,
                   inicio: aba.sqlInicio,
                   fim: aba.sqlFim
                 }}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0 — 2026-12-06
+
+### Alterado
+
+- A prévia do SQL do resultado agora usa a **linha do editor** (`L1`, `L3`…)
+  em vez de tags `#SQLn`: o rótulo indica onde a instrução começa, sem precisar
+  numerar as instruções. O tooltip traz o SQL completo e a linha; o duplo
+  clique continua localizando a instrução no editor.
+
 ## 0.29.0 — 2026-12-06
 
 ### Adicionado

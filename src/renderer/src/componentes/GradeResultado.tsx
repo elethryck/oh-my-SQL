@@ -931,7 +931,7 @@ export default function GradeResultado({
         tabela={tabelaEdicao}
         tabelas={tabelasDoBanco}
         sql={execucao?.sql}
-        sqlNumero={execucao?.numero}
+        sqlLinha={execucao?.linha}
         aoLocalizarSql={aoLocalizarSql}
         carregando={carregandoEstrutura}
         bloqueio={bloqueio}

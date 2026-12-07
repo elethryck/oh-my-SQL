@@ -13,8 +13,8 @@ export interface AbaConsulta {
   /** Intervalo do SQL executado no documento, para localizá-lo no editor. */
   sqlInicio?: number
   sqlFim?: number
-  /** Número da instrução no script do editor (1 = primeira). */
-  sqlNumero?: number
+  /** Linha (1-based) onde o SQL executado começa no editor. */
+  sqlLinha?: number
   /** Banco em que o resultado foi executado, para resolver nomes sem schema. */
   bancoResultado?: string
   erro?: string
@@ -62,13 +62,12 @@ export interface ContextoEditor {
 export interface OrigemExecucao {
   inicio: number
   fim: number
-  numero?: number
 }
 
 /** Dados da execução que produziu o resultado exibido na grade. */
 export interface ExecucaoResultado {
   sql: string
-  numero?: number
+  linha?: number
   inicio?: number
   fim?: number
 }
