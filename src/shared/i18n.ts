@@ -73,6 +73,7 @@ const en = {
   'form.savePasswordHint':
     'If unchecked, the password is kept only until the app closes.',
   'form.ssl': 'SSL/TLS',
+  'form.oldPassword': 'Old password (pre-4.1)',
   'form.color': 'Color',
   'form.test': 'Test connection',
   'form.cancel': 'Cancel',
@@ -561,6 +562,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.savePasswordHint':
     'Se desmarcado, a senha fica apenas até o app ser fechado.',
   'form.ssl': 'SSL/TLS',
+  'form.oldPassword': 'Senha antiga (pré-4.1)',
   'form.color': 'Cor',
   'form.test': 'Testar conexão',
   'form.cancel': 'Cancelar',

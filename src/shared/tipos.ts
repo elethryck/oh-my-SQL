@@ -10,6 +10,8 @@ export interface Perfil {
   usuario: string
   base?: string
   ssl: boolean
+  /** Usuários com mysql_old_password (hash pré-4.1). */
+  senhaAntiga: boolean
   cor: string
   /** Só existe no processo principal. O renderer nunca recebe a senha. */
   senha?: string

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.41.0 — 2026-12-07
+
+### Adicionado
+
+- **Cópia rápida na grade**: `Ctrl+C` copia o valor da célula ativa sem precisar
+  selecionar o texto; funciona também em resultados somente leitura.
+- **Navegação da árvore por teclado**: `↑`/`↓` movem a seleção, `→`
+  expande/entra no primeiro filho e `←` recolhe ou sobe para o pai.
+- **Conexões com senha antiga**: opção **Senha antiga (pré-4.1)** e plugin
+  `mysql_old_password` no processo principal.
+
+### Corrigido
+
+- Os checkboxes de seleção de linha da grade não desmarcam mais as linhas já
+  selecionadas ao marcar uma a uma. A coluna de seleção inteira agora alterna a
+  linha, evitando que um clique ao lado do checkbox caia na linha e zere a
+  seleção.
+
 ## 0.40.0 — 2026-12-07
 
 ### Alterado

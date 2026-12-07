@@ -420,10 +420,17 @@ export default function GradeResultado({
   }
 
   function teclarCelula(evento: EventoTeclado<HTMLDivElement>, posicao: number, coluna: number): void {
-    if (previa || !colunaEditavel(coluna)) return
-
     const referencia = ordem[posicao]
     if (!referencia) return
+
+    if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'c') {
+      evento.preventDefault()
+      const valor = valorAtual(referencia, coluna)
+      void navigator.clipboard.writeText(valor === null ? '' : String(valor))
+      return
+    }
+
+    if (previa || !colunaEditavel(coluna)) return
 
     if (evento.key === 'F2' || evento.key === 'Enter') {
       evento.preventDefault()
@@ -879,6 +886,8 @@ export default function GradeResultado({
   /* ------------------------------- seleção ----------------------------------- */
 
   function selecionarLinha(evento: EventoMouse, indice: number): void {
+    if ((evento.target as HTMLElement).closest('[data-selecao], input[type="checkbox"]')) return
+
     if (evento.shiftKey && ancora.current !== null) {
       const [inicio, fim] = [ancora.current, indice].sort((a, b) => a - b)
       setSelecionadas((atual) => {
@@ -1107,11 +1116,38 @@ export default function GradeResultado({
                             : ''
                   } hover:bg-painel2`}
                 >
-                  <div className="flex items-center justify-center border-r border-borda/40">
+                  <div
+                    data-selecao
+                    className="flex cursor-pointer items-center justify-center border-r border-borda/40"
+                    onClick={(evento) => {
+                      if (
+                        (evento.target as HTMLElement).closest(
+                          'input[type="checkbox"]'
+                        )
+                      ) {
+                        return
+                      }
+                      evento.stopPropagation()
+                      alternarLinha(item.index)
+                    }}
+                    onMouseDown={(evento) => {
+                      if (
+                        !(evento.target as HTMLElement).closest(
+                          'input[type="checkbox"]'
+                        )
+                      ) {
+                        evento.stopPropagation()
+                      }
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={marcada}
-                      onChange={() => alternarLinha(item.index)}
+                      onChange={(evento) => {
+                        evento.stopPropagation()
+                        alternarLinha(item.index)
+                      }}
+                      onMouseDown={(evento) => evento.stopPropagation()}
                       onClick={(evento) => evento.stopPropagation()}
                       className="size-3 accent-[var(--marca)]"
                       title={t('grid.selectRow')}
@@ -1139,6 +1175,7 @@ export default function GradeResultado({
                         tabIndex={editavel ? 0 : -1}
                         onClick={(evento) => {
                           evento.stopPropagation()
+                          evento.currentTarget.focus()
                           setCelula({ posicao: item.index, coluna: indice })
                         }}
                         onDoubleClick={(evento) => {

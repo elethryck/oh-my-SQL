@@ -1,6 +1,7 @@
 import mysql, { type Connection, type ConnectionOptions } from 'mysql2/promise'
 import type { Perfil, SessaoInfo } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
+import { authOldPassword } from './auth-old-password'
 import { idiomaAtual } from '../config'
 
 interface Sessao {
@@ -23,6 +24,16 @@ export function opcoesDeConexao(perfil: Perfil): ConnectionOptions {
     dateStrings: true,
     supportBigNumbers: true,
     bigNumberStrings: true,
+    ...(perfil.senhaAntiga
+      ? {
+          insecureAuth: true,
+          authPlugins: {
+            // O marcador 0xfe antigo chega com nome de plugin vazio.
+            '': authOldPassword,
+            mysql_old_password: authOldPassword
+          }
+        }
+      : {}),
     ...(perfil.ssl ? { ssl: { rejectUnauthorized: false } } : {})
   }
 }

@@ -27,6 +27,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
   const [senha, setSenha] = useState('')
   const [base, setBase] = useState(perfil?.base ?? '')
   const [ssl, setSsl] = useState(perfil?.ssl ?? false)
+  const [senhaAntiga, setSenhaAntiga] = useState(perfil?.senhaAntiga ?? false)
   const [salvarSenha, setSalvarSenha] = useState(perfil?.salvarSenha ?? true)
   const [cor, setCor] = useState(perfil?.cor ?? marca.cores[0])
   const [teste, setTeste] = useState<EstadoTeste>({ tipo: 'ocioso' })
@@ -50,6 +51,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
       usuario: usuario.trim(),
       base: base.trim() || undefined,
       ssl,
+      senhaAntiga,
       cor,
       salvarSenha,
       // senha vazia em perfil existente significa "manter a atual"
@@ -236,6 +238,18 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
                 className="size-3.5 accent-[var(--marca)]"
               />
               {t('form.ssl')}
+            </label>
+          </div>
+
+          <div className="flex items-end pb-1">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
+              <input
+                type="checkbox"
+                checked={senhaAntiga}
+                onChange={(evento) => setSenhaAntiga(evento.target.checked)}
+                className="size-3.5 accent-[var(--marca)]"
+              />
+              {t('form.oldPassword')}
             </label>
           </div>
 

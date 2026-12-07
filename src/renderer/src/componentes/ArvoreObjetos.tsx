@@ -4,6 +4,7 @@ import {
   useMemo,
   useState,
   type JSX,
+  type KeyboardEvent as EventoTeclado,
   type MouseEvent as EventoMouse,
   type ReactNode
 } from 'react'
@@ -98,6 +99,8 @@ const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'm
 type SecaoTabela = 'colunas' | 'indices' | 'triggers'
 
 interface SecaoArvoreProps {
+  idArvore: string
+  idPai: string
   titulo: string
   icone: typeof Columns3
   contagem: number
@@ -109,6 +112,8 @@ interface SecaoArvoreProps {
 }
 
 function SecaoArvore({
+  idArvore,
+  idPai,
   titulo,
   icone: Icone,
   contagem,
@@ -123,8 +128,13 @@ function SecaoArvore({
       <div className="flex items-center gap-0.5">
         <button
           onClick={aoAlternar}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[9px] font-semibold uppercase tracking-wide text-suave/70 transition hover:bg-painel2"
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[9px] font-semibold uppercase tracking-wide text-suave/70 transition hover:bg-painel2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-marca/70"
           aria-expanded={aberta}
+          data-arvore={idArvore}
+          data-arvore-pai={idPai}
+          data-arvore-expansivel="true"
+          data-arvore-aberto={aberta ? 'true' : 'false'}
+          data-arvore-toggle="true"
         >
           {aberta ? <ChevronDown size={9} /> : <ChevronRight size={9} />}
           <Icone size={10} />
@@ -176,6 +186,10 @@ export default function ArvoreObjetos({
     banco: string
     tipo: TipoObjeto
     nome: string
+  } | null>(null)
+  const [grupoSelecionado, setGrupoSelecionado] = useState<{
+    banco: string
+    tipo: TipoObjeto
   } | null>(null)
   const [tabelasAbertas, setTabelasAbertas] = useState<Set<string>>(new Set())
   const [detalhes, setDetalhes] = useState<Record<string, DetalhesTabela>>({})
@@ -280,17 +294,30 @@ export default function ArvoreObjetos({
     }
   }
 
-  function selecionarBanco(banco: string): void {
+  function focarBanco(banco: string): void {
     setObjetoSelecionado(null)
+    setGrupoSelecionado(null)
     setFiltro('')
     aoSelecionarBanco(banco)
+  }
+
+  function selecionarBanco(banco: string): void {
+    focarBanco(banco)
 
     // Selecionar também abre a base, se estiver recolhida.
     if (!bancosAbertos.has(banco)) void alternarBanco(banco)
   }
 
+  function selecionarGrupo(banco: string, tipo: TipoObjeto): void {
+    setFiltro('')
+    setObjetoSelecionado(null)
+    setGrupoSelecionado({ banco, tipo })
+    aoSelecionarBanco(banco)
+  }
+
   function selecionarObjeto(banco: string, objeto: ObjetoBanco): void {
     setFiltro('')
+    setGrupoSelecionado(null)
     setObjetoSelecionado({ banco, tipo: objeto.tipo, nome: objeto.nome })
     aoSelecionarBanco(banco)
   }
@@ -353,6 +380,68 @@ export default function ArvoreObjetos({
       else proximo.add(chave)
       return proximo
     })
+  }
+
+  function aoTeclarArvore(evento: EventoTeclado<HTMLDivElement>): void {
+    const alvo = evento.target as HTMLElement
+    const atual = alvo.closest<HTMLElement>('[data-arvore]')
+    if (!atual) return
+
+    const id = atual.dataset.arvore
+    if (!id) return
+
+    const elemento = atual
+
+    const nos = Array.from(
+      evento.currentTarget.querySelectorAll<HTMLElement>('[data-arvore]')
+    )
+    const posicao = nos.indexOf(atual)
+
+    if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+      const proximo = nos[posicao + (evento.key === 'ArrowDown' ? 1 : -1)]
+      if (!proximo) return
+      evento.preventDefault()
+      proximo.focus()
+      return
+    }
+
+    const expansivel = elemento.dataset.arvoreExpansivel === 'true'
+    const aberto = elemento.dataset.arvoreAberto === 'true'
+
+    function alternar(): void {
+      const toggle =
+        elemento.dataset.arvoreToggle === 'true'
+          ? elemento
+          : elemento
+              .closest<HTMLElement>('[data-arvore-linha]')
+              ?.querySelector<HTMLElement>('[data-arvore-toggle]')
+      toggle?.click()
+    }
+
+    if (evento.key === 'ArrowRight') {
+      evento.preventDefault()
+      if (expansivel && !aberto) {
+        alternar()
+        return
+      }
+      if (expansivel && aberto) {
+        nos.find((no) => no.dataset.arvorePai === id)?.focus()
+      }
+      return
+    }
+
+    if (evento.key === 'ArrowLeft') {
+      evento.preventDefault()
+      if (expansivel && aberto) {
+        alternar()
+        return
+      }
+
+      const pai = elemento.dataset.arvorePai
+      if (pai) {
+        nos.find((no) => no.dataset.arvore === pai)?.focus()
+      }
+    }
   }
 
   function abrirMenu(evento: EventoMouse, alvo: Alvo): void {
@@ -564,7 +653,7 @@ export default function ArvoreObjetos({
         </p>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3" onKeyDown={aoTeclarArvore}>
         {bancosVisiveis.length === 0 && (
           <p className="px-3 py-4 text-[11px] text-suave">
             {termo && escopoTabelas ? t('tree.noneTables') : t('tree.none')}
@@ -584,6 +673,7 @@ export default function ArvoreObjetos({
                     ? 'border-l-marca bg-selecao'
                     : 'border-l-transparent hover:bg-painel2'
                 }`}
+                data-arvore-linha
                 onContextMenu={(evento) => abrirMenu(evento, { tipo: 'banco', banco })}
               >
                 <button
@@ -591,14 +681,19 @@ export default function ArvoreObjetos({
                   className="shrink-0 py-1 pl-1.5 pr-0.5 text-suave transition hover:text-texto"
                   title={aberto ? t('tree.collapse') : t('tree.expand')}
                   aria-expanded={aberto}
+                  data-arvore-toggle="true"
                 >
                   {aberto ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                 </button>
 
                 <button
                   onClick={() => selecionarBanco(banco)}
+                  onFocus={() => focarBanco(banco)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left text-xs"
                   title={t('tree.use', { database: banco })}
+                  data-arvore={`banco:${banco}`}
+                  data-arvore-expansivel="true"
+                  data-arvore-aberto={aberto ? 'true' : 'false'}
                 >
                   <Database
                     size={13}
@@ -645,18 +740,31 @@ export default function ArvoreObjetos({
                     const chaveGrupo = `${banco}:${tipo}`
                     const grupoAberto = filtrarTabela || gruposAbertos.has(chaveGrupo)
                     const vazio = doTipo.length === 0
+                    const selecionadoGrupo =
+                      grupoSelecionado?.banco === banco &&
+                      grupoSelecionado.tipo === tipo
 
                     return (
                       <div key={tipo}>
                         <button
                           onClick={() => alternarGrupo(banco, tipo)}
+                          onFocus={() => selecionarGrupo(banco, tipo)}
                           onContextMenu={(evento) =>
                             abrirMenu(evento, { tipo: 'grupo', banco, grupo: tipo })
                           }
                           className={`flex w-full items-center gap-1.5 px-2 py-[3px] text-left text-[11px] transition hover:bg-painel2 ${
-                            vazio ? 'text-suave/50' : 'text-suave'
+                            selecionadoGrupo
+                              ? 'bg-selecao text-texto'
+                              : vazio
+                                ? 'text-suave/50'
+                                : 'text-suave'
                           }`}
                           aria-expanded={grupoAberto}
+                          data-arvore={`grupo:${banco}:${tipo}`}
+                          data-arvore-pai={`banco:${banco}`}
+                          data-arvore-expansivel={itens.length > 0 ? 'true' : 'false'}
+                          data-arvore-aberto={grupoAberto ? 'true' : 'false'}
+                          data-arvore-toggle="true"
                         >
                           {grupoAberto ? (
                             <ChevronDown size={11} className="shrink-0" />
@@ -687,6 +795,7 @@ export default function ArvoreObjetos({
                                     className={`flex items-center rounded transition ${
                                       selecionado ? 'bg-selecao' : ''
                                     }`}
+                                    data-arvore-linha
                                   >
                                     {objeto.tipo === 'tabela' ? (
                                       <button
@@ -696,6 +805,7 @@ export default function ArvoreObjetos({
                                           tabelaAberta ? t('tree.collapse') : t('tree.expand')
                                         }
                                         aria-expanded={tabelaAberta}
+                                        data-arvore-toggle="true"
                                       >
                                         {tabelaAberta ? (
                                           <ChevronDown size={10} />
@@ -709,6 +819,7 @@ export default function ArvoreObjetos({
 
                                     <button
                                       onClick={() => selecionarObjeto(banco, objeto)}
+                                      onFocus={() => selecionarObjeto(banco, objeto)}
                                       onDoubleClick={() =>
                                         abreDados
                                           ? aoAbrirTabela(banco, objeto.nome)
@@ -725,6 +836,16 @@ export default function ArvoreObjetos({
                                       title={`${banco}.${objeto.nome} — ${
                                         abreDados ? t('tree.data') : t('tree.definition')
                                       }`}
+                                      data-arvore={`objeto:${banco}:${objeto.tipo}:${objeto.nome}`}
+                                      data-arvore-pai={`grupo:${banco}:${tipo}`}
+                                      data-arvore-expansivel={
+                                        objeto.tipo === 'tabela' ? 'true' : 'false'
+                                      }
+                                      data-arvore-aberto={
+                                        objeto.tipo === 'tabela' && tabelaAberta
+                                          ? 'true'
+                                          : 'false'
+                                      }
                                     >
                                       <Icone
                                         size={11}
@@ -752,6 +873,8 @@ export default function ArvoreObjetos({
                                       {detalhe && (
                                         <>
                                           <SecaoArvore
+                                            idArvore={`secao:${banco}:${objeto.nome}:colunas`}
+                                            idPai={`objeto:${banco}:tabela:${objeto.nome}`}
                                             titulo={t('tree.columns')}
                                             icone={Columns3}
                                             contagem={detalhe.colunas.length}
@@ -795,6 +918,8 @@ export default function ArvoreObjetos({
                                           </SecaoArvore>
 
                                           <SecaoArvore
+                                            idArvore={`secao:${banco}:${objeto.nome}:indices`}
+                                            idPai={`objeto:${banco}:tabela:${objeto.nome}`}
                                             titulo={t('tree.indexes')}
                                             icone={KeyRound}
                                             contagem={detalhe.indices.length}
@@ -843,6 +968,8 @@ export default function ArvoreObjetos({
                                           </SecaoArvore>
 
                                           <SecaoArvore
+                                            idArvore={`secao:${banco}:${objeto.nome}:triggers`}
+                                            idPai={`objeto:${banco}:tabela:${objeto.nome}`}
                                             titulo={t('tree.triggers')}
                                             icone={Zap}
                                             contagem={detalhe.triggers.length}
@@ -887,6 +1014,9 @@ export default function ArvoreObjetos({
                                                   onClick={() =>
                                                     selecionarObjeto(banco, objetoTrigger)
                                                   }
+                                                  onFocus={() =>
+                                                    selecionarObjeto(banco, objetoTrigger)
+                                                  }
                                                   onDoubleClick={() =>
                                                     aoAbrirDefinicao(banco, objetoTrigger)
                                                   }
@@ -897,6 +1027,8 @@ export default function ArvoreObjetos({
                                                       objeto: objetoTrigger
                                                     })
                                                   }
+                                                  data-arvore={`trigger:${banco}:${objeto.nome}:${trigger}`}
+                                                  data-arvore-pai={`secao:${banco}:${objeto.nome}:triggers`}
                                                   className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition ${
                                                     selecionadoTrigger
                                                       ? 'bg-selecao text-texto'

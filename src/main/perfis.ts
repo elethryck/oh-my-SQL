@@ -69,6 +69,7 @@ function decifrar(perfil: PerfilArmazenado): string | undefined {
 export function listarPublicos(): PerfilPublico[] {
   return carregar().map(({ senhaCifrada, protecao: _protecao, ...resto }) => ({
     ...resto,
+    senhaAntiga: resto.senhaAntiga === true,
     salvarSenha: resto.salvarSenha !== false,
     temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id)
   }))
@@ -121,6 +122,7 @@ export function salvar(entrada: Perfil): PerfilPublico {
     usuario: entrada.usuario,
     base: entrada.base?.trim() || undefined,
     ssl: Boolean(entrada.ssl),
+    senhaAntiga: Boolean(entrada.senhaAntiga),
     cor: entrada.cor,
     salvarSenha: pretendeSalvar,
     ...cifra

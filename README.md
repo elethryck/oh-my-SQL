@@ -7,7 +7,7 @@ e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
-**Versão 0.40.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.41.0** — atualizado em 07/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
@@ -28,6 +28,13 @@ e suporte a temas do VS Code/VSCodium.
   cancelamento.
 - Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
   sintaxe e execução por `Ctrl+Enter` (executa a seleção, se houver).
+- **Cópia rápida de célula**: clique na célula e use `Ctrl+C` para copiar o
+  valor sem precisar selecionar o texto.
+- **Árvore navegável por teclado**: `↑`/`↓` movem a seleção; `→` expande ou
+  entra no primeiro filho; `←` recolhe ou sobe para o pai.
+- **Senha antiga (pré-4.1)**: opção no formulário de conexão para usuários
+  `mysql_old_password`, com o plugin de autenticação antigo implementado no
+  processo principal.
 - Autocomplete de schema: tabelas e colunas da base **selecionada na árvore**.
   O esquema é lido do `information_schema` ao selecionar o banco.
 - Execução de várias instruções de uma vez, com exibição do último conjunto de
@@ -115,7 +122,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - à direita, seletor de temas e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
-(`oh-my-SQL v0.40.0`). Abaixo
+(`oh-my-SQL v0.41.0`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta.
 
@@ -163,6 +170,10 @@ a janela), então não atrapalha a digitação.
 | `F8` | Executa como o `F9` e entra em modo de edição (primeira tabela da consulta) |
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
 | `F12` | Formata a seleção ou a instrução do cursor |
+| `Ctrl+C` na grade | Copia o valor da célula ativa |
+| `↑` / `↓` na árvore | Move a seleção entre os nós visíveis |
+| `→` na árvore | Expande o nó ou entra no primeiro filho |
+| `←` na árvore | Recolhe o nó ou sobe para o pai |
 
 O botão principal muda de rótulo conforme o contexto: **Run selection** com texto
 selecionado, **Run statement** com o cursor em uma instrução. O botão **Run
@@ -348,6 +359,11 @@ ao reabrir o app, a conexão pede a senha num diálogo, que também oferece
 salvá-la dali em diante. Isso é útil em manutenções feitas na máquina do
 cliente, quando a senha do banco não deve ficar armazenada.
 
+Para servidores legados, a opção **Senha antiga (pré-4.1)** habilita o plugin
+`mysql_old_password` (hash de 16 bytes). O servidor precisa aceitar esse método
+(`secure_auth=0` no MariaDB/MySQL antigo). É um protocolo inseguro e deve ser
+usado apenas para compatibilidade temporária.
+
 Perfis antigos (sem a opção) continuam com a senha salva normalmente.
 
 ## Proteção contra fechamento abrupto
@@ -522,6 +538,9 @@ instaladores (Windows Authenticode / repositório APT assinado).
 - A edição inline exige chave primária e só altera linhas cujas colunas da chave
   estejam no resultado; junções e agregações ficam em somente leitura até o
   usuário escolher a tabela com o seletor.
+- A autenticação `mysql_old_password` depende de o servidor permitir o método
+  antigo; é insegura e não funciona em MySQL 5.7+ com autenticação antiga
+  removida.
 - A exportação usa os valores já carregados na grade (máximo de 5.000 linhas).
 - Sem túnel SSH nem configuração fina de TLS (há um interruptor SSL/TLS).
 - Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas

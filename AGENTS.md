@@ -88,12 +88,21 @@ src/renderer/    React + Tailwind
   preferências desligadas; a escrita usa fila e rename atômico. Um marcador
   `sessao-ativa` detecta queda abrupta e, com restauração desligada, reabre só a
   última aba; o marcador é removido no `will-quit`.
+- **Cópia de célula**: a grade copia o valor da célula ativa com `Ctrl+C`
+  (célula recebe foco no clique), inclusive em resultados somente leitura.
+- **Teclado na árvore**: `↑`/`↓` percorrem os nós visíveis; `→` expande/entra no
+  primeiro filho; `←` recolhe ou sobe para o pai. Os nós usam `data-arvore`,
+  `data-arvore-pai` e `data-arvore-toggle`; grupos têm seleção própria.
 - **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
   `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
   do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao
   reabrir, `precisaSenha` dispara o `DialogoSenha`; o diálogo pode salvar a
   senha. A restauração de workspace marca a conexão como fechada até o usuário
   reconectar.
+- **Senha antiga**: `Perfil.senhaAntiga` liga `authPlugins` com
+  `mysql_old_password` e o plugin vazio (`''`) em `db/auth-old-password.ts`;
+  `insecureAuth` também é enviado. O servidor precisa permitir o método antigo
+  (`secure_auth=0`).
 - **Edição inline**: `src/main/db/edicao.ts` lê a tabela via
   `information_schema`, monta `UPDATE`/`INSERT`/`DELETE` por chave primária e
   aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a
@@ -207,6 +216,8 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
 
 - Resultados limitados a 5.000 linhas por consulta.
 - Sem importação de CSV (a importação de SQL já existe).
+- O modo `mysql_old_password` exige servidor com autenticação antiga permitida e
+  é inseguro; usar só em servidores legados.
 - A árvore carrega os detalhes ao expandir a tabela; as seções recolhem a
   renderização, mas tabelas com milhares de colunas ainda podem pedir busca ou
   virtualização dentro de Columns.
