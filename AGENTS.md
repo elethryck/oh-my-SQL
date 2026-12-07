@@ -210,6 +210,12 @@ src/renderer/    React + Tailwind
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de
   execução. `executarAba` envia `banco` (aba ou conexão) e o processo principal
   roda `USE` antes da instrução. Abrir tabela/definição também seleciona a base.
+- **Vários bancos**: `Perfil.base` aceita nomes separados por `;`
+  (`basesDoPerfil`/`normalizarBases` em `shared/bancos.ts`). Com lista, o
+  `conexoes.abrir` usa o primeiro como database inicial e o App filtra
+  `ConexaoAberta.bancos` para exibir só os escolhidos; em branco, todos. A lupa
+  do formulário chama `conexoes:bancos`, que abre uma conexão temporária, lista
+  os bancos acessíveis e fecha; duplo clique adiciona ao campo.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,

@@ -382,6 +382,7 @@ export interface ApiOhMySql {
   }
   conexoes: {
     testar: (perfil: Perfil) => Promise<Resposta<SessaoInfo>>
+    bancos: (perfil: Perfil) => Promise<Resposta<string[]>>
     abrir: (perfil: Perfil) => Promise<Resposta<SessaoInfo>>
     fechar: (perfilId: string) => Promise<Resposta<void>>
     ativas: () => Promise<Resposta<string[]>>

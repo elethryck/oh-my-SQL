@@ -7,7 +7,7 @@ e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
-**Versão 0.48.1** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.49.0** — atualizado em 07/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
@@ -128,7 +128,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - à direita, seletor de temas e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
-(`oh-my-SQL v0.48.1`). Abaixo
+(`oh-my-SQL v0.49.0`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta.
 
@@ -343,6 +343,12 @@ O objeto clicado fica destacado e define o **escopo do filtro**:
 - tabela selecionada → o campo passa a filtrar as tabelas do banco dela
   (o hint mostra “Filter tables in *banco*”);
 - banco selecionado ou nenhum objeto → o campo filtra os nomes dos bancos.
+
+O perfil pode definir vários bancos no campo **Banco(s)**, separados por `;`
+(ex.: `cortex;cortex_teste`). A conexão mostra somente esses bancos na árvore;
+o primeiro é o contexto inicial. Em branco, aparecem todos os bancos acessíveis.
+A lupa ao lado do campo lista os bancos do servidor usando as credenciais do
+formulário; duplo clique acrescenta o banco à lista.
 
 Selecionar outra tabela, um **índice** ou um **trigger** da tabela também
 **não limpa o filtro** nem redesenha a lista; a seleção e o foco permanecem. O

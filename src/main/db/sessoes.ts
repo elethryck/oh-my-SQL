@@ -2,6 +2,7 @@ import mysql, { type Connection, type ConnectionOptions, type Pool } from 'mysql
 import type { Perfil, SessaoInfo } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
 import { authOldPassword } from './auth-old-password'
+import { basesDoPerfil } from '../../shared/bancos'
 import { idiomaAtual } from '../config'
 
 interface Sessao {
@@ -17,6 +18,7 @@ export function opcoesDeConexao(perfil: Perfil): ConnectionOptions {
   const limpar = (valor: string | undefined): string =>
     (valor ?? '').replace(/\0/g, '').trim()
   const host = limpar(perfil.host)
+  const bases = basesDoPerfil(perfil.base)
 
   if (!host) {
     throw new Error(traduzir(idiomaAtual(), 'error.hostInvalid'))
@@ -27,7 +29,9 @@ export function opcoesDeConexao(perfil: Perfil): ConnectionOptions {
     port: perfil.porta || 3306,
     user: limpar(perfil.usuario),
     password: perfil.senha ?? '',
-    database: limpar(perfil.base) || undefined,
+    // A conexão usa o primeiro banco como contexto inicial; os demais ficam
+    // disponíveis na lista de bancos do perfil e são enviados via USE.
+    database: bases[0],
     charset: 'utf8mb4',
     connectTimeout: 10_000,
     multipleStatements: true,

@@ -17,6 +17,7 @@ import { carregarWorkspace, limparWorkspace, salvarWorkspace } from './workspace
 import { montarMenu } from './menu'
 import type { Idioma } from '../shared/i18n'
 import { stat } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
 import type {
   ArquivoImportacao,
@@ -70,6 +71,21 @@ export function registrarIpc(): void {
       const info = await sessoes.abrir({ ...alvo, id: `teste:${alvo.id}` })
       await sessoes.fechar(`teste:${alvo.id}`)
       return info
+    })
+  )
+
+  ipcMain.handle('conexoes:bancos', (_evento, perfil: Perfil) =>
+    responder(async () => {
+      const alvo = exigirSenha(perfil)
+      const id = `bancos:${alvo.id}:${randomUUID()}`
+
+      await sessoes.abrir({ ...alvo, id, base: undefined })
+      try {
+        const bancos = await metadados.listarBancos(id)
+        return bancos.sort((a, b) => a.localeCompare(b))
+      } finally {
+        await sessoes.fechar(id)
+      }
     })
   )
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.49.0 — 2026-12-07
+
+### Adicionado
+
+- **Vários bancos por conexão**: o campo Banco(s) aceita nomes separados por
+  `;` (`cortex;cortex_teste`); a árvore mostra apenas esses bancos e o primeiro
+  vira o contexto inicial. Em branco, exibe todos.
+- **Lupa de bancos** no formulário de conexão: conecta com as credenciais
+  informadas, lista os bancos acessíveis, filtra e adiciona por duplo clique.
+
 ## 0.48.1 — 2026-12-07
 
 ### Corrigido

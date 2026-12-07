@@ -27,6 +27,7 @@ import type {
   RevisaoArvore
 } from './tipos-ui'
 import { bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
+import { basesDoPerfil } from '@shared/bancos'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
@@ -97,6 +98,29 @@ async function emParalelo<T>(
 /** Perfil que precisa de senha digitada nesta sessão (não há senha salva). */
 function precisaSenha(perfil: PerfilPublico): boolean {
   return perfil.salvarSenha === false && !perfil.temSenha
+}
+
+/** Bancos que o perfil quer exibir; vazio = todos os acessíveis. */
+function bancosDoPerfilVisiveis(
+  perfil: PerfilPublico,
+  servidor: string[]
+): string[] {
+  const bases = basesDoPerfil(perfil.base)
+  return bases.length > 0 ? bases.filter((base) => servidor.includes(base)) : servidor
+}
+
+/** Primeiro banco da lista do perfil que existe no servidor. */
+function bancoInicialDoPerfil(
+  perfil: PerfilPublico,
+  bancos: string[]
+): string | null {
+  const bases = basesDoPerfil(perfil.base)
+  return (
+    bases.find((base) => bancos.includes(base)) ??
+    bancos.find((banco) => !ESQUEMAS_SISTEMA.has(banco.toLowerCase())) ??
+    bancos[0] ??
+    null
+  )
 }
 
 const PREFERENCIAS_PADRAO: Preferencias = {
@@ -246,9 +270,21 @@ export default function App(): JSX.Element {
 
     try {
       const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(perfil))
-      const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+      const todos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+      const bancos = bancosDoPerfilVisiveis(perfil, todos)
+      const inicial = bancoInicialDoPerfil(perfil, bancos)
 
-      alterar((conexao) => ({ ...conexao, sessao, bancos, estado: 'conectada', erro: undefined }))
+      alterar((conexao) => ({
+        ...conexao,
+        sessao,
+        bancos,
+        estado: 'conectada',
+        erro: undefined,
+        bancoSelecionado:
+          conexao.bancoSelecionado && bancos.includes(conexao.bancoSelecionado)
+            ? conexao.bancoSelecionado
+            : inicial
+      }))
       return true
     } catch (falha) {
       alterar((conexao) => ({
@@ -394,18 +430,24 @@ export default function App(): JSX.Element {
       const sessao: SessaoInfo = await desembrulhar(
         window.ohMySql.conexoes.abrir({ ...perfil, senha })
       )
-      const bancos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+      const todos = await desembrulhar(window.ohMySql.schema.bancos(perfil.id))
+      const bancos = bancosDoPerfilVisiveis(perfil, todos)
+      const inicial = bancoInicialDoPerfil(perfil, bancos)
       const existente = conexoesRef.current.find((conexao) => conexao.perfil.id === perfil.id)
 
       if (existente) {
-        // Reconexão/edição: preserva as abas e o banco escolhido.
+        // Reconexão/edição: preserva as abas e o banco escolhido, se ainda visível.
         atualizarConexao(perfil.id, (conexao) => ({
           ...conexao,
           perfil,
           sessao,
           bancos,
           estado: 'conectada',
-          erro: undefined
+          erro: undefined,
+          bancoSelecionado:
+            conexao.bancoSelecionado && bancos.includes(conexao.bancoSelecionado)
+              ? conexao.bancoSelecionado
+              : inicial
         }))
       } else {
         const aba: AbaConsulta = {
@@ -416,12 +458,6 @@ export default function App(): JSX.Element {
           executando: false
         }
 
-        const bancoInicial =
-          (perfil.base && bancos.includes(perfil.base) ? perfil.base : null) ??
-          bancos.find((banco) => !ESQUEMAS_SISTEMA.has(banco.toLowerCase())) ??
-          bancos[0] ??
-          null
-
         setConexoes((lista) => [
           ...lista,
           {
@@ -429,7 +465,7 @@ export default function App(): JSX.Element {
             sessao,
             estado: 'conectada',
             bancos,
-            bancoSelecionado: bancoInicial,
+            bancoSelecionado: inicial,
             abas: [aba],
             abaAtiva: aba.id
           }
@@ -517,8 +553,18 @@ export default function App(): JSX.Element {
     if (!ativa?.sessao) return
 
     try {
-      const bancos = await desembrulhar(window.ohMySql.schema.bancos(ativa.perfil.id))
-      atualizarConexao(ativa.perfil.id, (conexao) => ({ ...conexao, bancos }))
+      const todos = await desembrulhar(window.ohMySql.schema.bancos(ativa.perfil.id))
+      const bancos = bancosDoPerfilVisiveis(ativa.perfil, todos)
+      const inicial = bancoInicialDoPerfil(ativa.perfil, bancos)
+
+      atualizarConexao(ativa.perfil.id, (conexao) => ({
+        ...conexao,
+        bancos,
+        bancoSelecionado:
+          conexao.bancoSelecionado && bancos.includes(conexao.bancoSelecionado)
+            ? conexao.bancoSelecionado
+            : inicial
+      }))
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
     }
@@ -914,12 +960,21 @@ export default function App(): JSX.Element {
         // Reconecta para aplicar host/usuário/senha novos sem perder as abas.
         try {
           const sessao = await desembrulhar(window.ohMySql.conexoes.abrir(salvo))
+          const todos = await desembrulhar(window.ohMySql.schema.bancos(salvo.id))
+          const bancos = bancosDoPerfilVisiveis(salvo, todos)
+          const inicial = bancoInicialDoPerfil(salvo, bancos)
+
           atualizarConexao(salvo.id, (conexao) => ({
             ...conexao,
             perfil: salvo,
             sessao,
+            bancos,
             estado: 'conectada',
-            erro: undefined
+            erro: undefined,
+            bancoSelecionado:
+              conexao.bancoSelecionado && bancos.includes(conexao.bancoSelecionado)
+                ? conexao.bancoSelecionado
+                : inicial
           }))
         } catch (falha) {
           avisar('erro', t('toast.reconnectFailed', { error: mensagemDe(falha) }))

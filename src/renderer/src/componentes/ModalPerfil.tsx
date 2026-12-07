@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Check, Loader2, X } from 'lucide-react'
+import { Check, Database, Loader2, Search, X } from 'lucide-react'
 import type { Perfil, PerfilPublico } from '@shared/tipos'
+import { basesDoPerfil, normalizarBases } from '@shared/bancos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
@@ -26,6 +27,11 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
   const [usuario, setUsuario] = useState(perfil?.usuario ?? 'root')
   const [senha, setSenha] = useState('')
   const [base, setBase] = useState(perfil?.base ?? '')
+  const [mostrarBancos, setMostrarBancos] = useState(false)
+  const [bancos, setBancos] = useState<string[] | null>(null)
+  const [carregandoBancos, setCarregandoBancos] = useState(false)
+  const [erroBancos, setErroBancos] = useState<string | null>(null)
+  const [filtroBancos, setFiltroBancos] = useState('')
   const [ssl, setSsl] = useState(perfil?.ssl ?? false)
   const [senhaAntiga, setSenhaAntiga] = useState(perfil?.senhaAntiga ?? false)
   const [salvarSenha, setSalvarSenha] = useState(perfil?.salvarSenha ?? true)
@@ -36,11 +42,16 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
 
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent): void => {
-      if (evento.key === 'Escape') aoFechar()
+      if (evento.key !== 'Escape') return
+      if (mostrarBancos) {
+        setMostrarBancos(false)
+        return
+      }
+      aoFechar()
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [aoFechar])
+  }, [aoFechar, mostrarBancos])
 
   function montarPerfil(): Perfil {
     return {
@@ -49,7 +60,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
       host: host.trim(),
       porta: Number(porta) || 3306,
       usuario: usuario.trim(),
-      base: base.trim() || undefined,
+      base: normalizarBases(base),
       ssl,
       senhaAntiga,
       cor,
@@ -82,6 +93,29 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
     } catch (falha) {
       setTeste({ tipo: 'erro', texto: mensagemDe(falha) })
     }
+  }
+
+  async function abrirListaBancos(): Promise<void> {
+    setMostrarBancos(true)
+    setCarregandoBancos(true)
+    setErroBancos(null)
+
+    try {
+      const lista = await desembrulhar(
+        window.ohMySql.conexoes.bancos(montarPerfil())
+      )
+      setBancos(lista)
+    } catch (falha) {
+      setBancos(null)
+      setErroBancos(mensagemDe(falha))
+    } finally {
+      setCarregandoBancos(false)
+    }
+  }
+
+  function adicionarBanco(nome: string): void {
+    const atuais = basesDoPerfil(base)
+    if (!atuais.includes(nome)) setBase([...atuais, nome].join(';'))
   }
 
   async function salvar(): Promise<void> {
@@ -200,12 +234,25 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
             <label className={rotulo} htmlFor="base">
               {t('form.database')}
             </label>
-            <input
-              id="base"
-              className={campo}
-              value={base}
-              onChange={(evento) => setBase(evento.target.value)}
-            />
+            <div className="relative">
+              <input
+                id="base"
+                className={`${campo} pr-9`}
+                value={base}
+                onChange={(evento) => setBase(evento.target.value)}
+                onBlur={() => setBase(normalizarBases(base) ?? '')}
+              />
+              <button
+                type="button"
+                onClick={() => void abrirListaBancos()}
+                className="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-suave transition hover:bg-painel2 hover:text-texto"
+                title={t('form.findDatabases')}
+                aria-label={t('form.findDatabases')}
+              >
+                <Search size={13} />
+              </button>
+            </div>
+            <p className="mt-1 text-[10px] text-suave/70">{t('form.databaseHint')}</p>
           </div>
 
           <div className="col-span-2 -mt-1">
@@ -313,6 +360,96 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
           </button>
         </footer>
       </div>
+
+      {mostrarBancos && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-6"
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) setMostrarBancos(false)
+          }}
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+            <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
+              <Database size={16} className="text-marca" />
+              <h3 className="text-sm font-semibold">{t('form.serverDatabases')}</h3>
+              <button
+                onClick={() => setMostrarBancos(false)}
+                className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+                aria-label={t('form.close')}
+              >
+                <X size={16} />
+              </button>
+            </header>
+
+            <div className="p-4">
+              <input
+                autoFocus
+                value={filtroBancos}
+                onChange={(evento) => setFiltroBancos(evento.target.value)}
+                placeholder={t('form.filterDatabases')}
+                className={campo}
+              />
+
+              {carregandoBancos ? (
+                <div className="flex items-center justify-center gap-2 py-6 text-xs text-suave">
+                  <Loader2 size={14} className="animate-spin text-marca" />
+                  {t('form.loadingDatabases')}
+                </div>
+              ) : erroBancos ? (
+                <p className="mt-3 rounded border border-erro/40 bg-erro/10 px-2.5 py-2 text-[11px] text-erro">
+                  {erroBancos}
+                </p>
+              ) : (
+                <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-borda">
+                  {(bancos ?? [])
+                    .filter((banco) =>
+                      banco.toLowerCase().includes(filtroBancos.trim().toLowerCase())
+                    )
+                    .map((banco) => {
+                      const selecionado = basesDoPerfil(base).includes(banco)
+
+                      return (
+                        <button
+                          key={banco}
+                          type="button"
+                          onDoubleClick={() => adicionarBanco(banco)}
+                          onKeyDown={(evento) => {
+                            if (evento.key === 'Enter') adicionarBanco(banco)
+                          }}
+                          className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs text-suave transition hover:bg-painel2 hover:text-texto"
+                          title={t('form.addDatabaseHint')}
+                        >
+                          <Database size={12} className="shrink-0 text-suave/60" />
+                          <span className="truncate">{banco}</span>
+                          {selecionado && (
+                            <Check size={12} className="ml-auto shrink-0 text-marca" />
+                          )}
+                        </button>
+                      )
+                    })}
+
+                  {!bancos?.length && (
+                    <p className="px-2.5 py-3 text-[11px] text-suave">
+                      {t('form.noDatabases')}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <p className="mt-2 text-[10px] text-suave/70">{t('form.addDatabaseHint')}</p>
+            </div>
+
+            <footer className="flex justify-end border-t border-borda px-4 py-2.5">
+              <button
+                onClick={() => setMostrarBancos(false)}
+                className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:bg-painel2 hover:text-texto"
+              >
+                {t('form.close')}
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

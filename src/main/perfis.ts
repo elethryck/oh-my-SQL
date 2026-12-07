@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Perfil, PerfilPublico } from '../shared/tipos'
+import { normalizarBases } from '../shared/bancos'
 
 interface PerfilArmazenado extends Omit<Perfil, 'senha'> {
   senhaCifrada?: string
@@ -77,7 +78,7 @@ export function listarPublicos(): PerfilPublico[] {
     nome: limpar(resto.nome),
     host: limpar(resto.host),
     usuario: limpar(resto.usuario),
-    base: resto.base ? limpar(resto.base) : undefined,
+    base: normalizarBases(resto.base),
     senhaAntiga: resto.senhaAntiga === true,
     salvarSenha: resto.salvarSenha !== false,
     temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id)
@@ -129,7 +130,7 @@ export function salvar(entrada: Perfil): PerfilPublico {
     host: limpar(entrada.host),
     porta: Number(entrada.porta) || 3306,
     usuario: limpar(entrada.usuario),
-    base: limpar(entrada.base) || undefined,
+    base: normalizarBases(entrada.base),
     ssl: Boolean(entrada.ssl),
     senhaAntiga: Boolean(entrada.senhaAntiga),
     cor: entrada.cor,
