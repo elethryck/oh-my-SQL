@@ -166,6 +166,11 @@ src/renderer/    React + Tailwind
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.
+- **Seleção na grade**: com linhas marcadas, o rodapé mostra **Copy** (TSV com
+  cabeçalho e CRLF para o clipboard, mesmo formato do TXT) e **Compare**
+  (`DialogoCompararLinhas`), que destaca os campos com valores diferentes entre
+  as linhas selecionadas. Ambos usam os valores atuais, incluindo edições
+  pendentes e linhas novas.
 - **SQL do resultado**: `AbaConsulta.sqlResultado` guarda o SQL executado; o
   editor envia também `inicio`/`fim` da seleção ou da instrução do cursor. A
   linha do editor (`sqlLinha`) é calculada na execução. A `BarraEdicao` mostra

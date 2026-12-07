@@ -8,7 +8,7 @@ import {
   type MouseEvent as EventoMouse
 } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Copy, GitCompare } from 'lucide-react'
 import type {
   ColunaResultado,
   EstruturaEdicao,
@@ -24,6 +24,9 @@ import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
+import DialogoCompararLinhas, {
+  type LinhaComparada
+} from './DialogoCompararLinhas'
 import DialogoInserts from './DialogoInserts'
 import DialogoPreviaEdicao from './DialogoPreviaEdicao'
 
@@ -131,9 +134,22 @@ export default function GradeResultado({
   const menuExportarRef = useRef<HTMLDivElement>(null)
   const [focoNova, setFocoNova] = useState<{ id: string; editar: boolean } | null>(null)
   const [carregandoPrevia, setCarregandoPrevia] = useState(false)
+  const [comparacao, setComparacao] = useState<{
+    colunas: string[]
+    linhas: LinhaComparada[]
+  } | null>(null)
+  const [mensagemSelecao, setMensagemSelecao] = useState<string | null>(null)
+  const timerMensagem = useRef<number | null>(null)
   const pedidoPendente = useRef<Omit<PedidoEdicao, 'perfilId'> | null>(null)
 
   const assinaturaTabelas = tabelasConsulta.map((item) => `${item.banco}.${item.tabela}`).join('|')
+
+  useEffect(
+    () => () => {
+      if (timerMensagem.current) window.clearTimeout(timerMensagem.current)
+    },
+    []
+  )
 
   const bancosDisponiveis = useMemo(() => {
     const vistos = new Set<string>()
@@ -931,6 +947,71 @@ export default function GradeResultado({
     )
   }
 
+  function referenciasSelecionadas(): Array<{
+    posicao: number
+    referencia: ReferenciaLinha
+  }> {
+    return [...selecionadas]
+      .sort((a, b) => a - b)
+      .flatMap((posicao) => {
+        const referencia = ordem[posicao]
+        return referencia ? [{ posicao, referencia }] : []
+      })
+  }
+
+  function avisarSelecao(texto: string): void {
+    setMensagemSelecao(texto)
+    if (timerMensagem.current) window.clearTimeout(timerMensagem.current)
+    timerMensagem.current = window.setTimeout(() => setMensagemSelecao(null), 4000)
+  }
+
+  function textoClipboard(valor: ValorCelula): string {
+    return valor === null ? '' : String(valor)
+  }
+
+  function copiarSelecionadas(): void {
+    const referencias = referenciasSelecionadas()
+    if (referencias.length === 0) return
+
+    const linhas = [resultado.colunas.map((coluna) => coluna.nome).join('\t')]
+    for (const { referencia } of referencias) {
+      linhas.push(
+        resultado.colunas
+          .map((_, indice) => textoClipboard(valorAtual(referencia, indice)))
+          .join('\t')
+      )
+    }
+
+    void navigator.clipboard
+      .writeText(`${linhas.join('\r\n')}\r\n`)
+      .then(() =>
+        avisarSelecao(
+          referencias.length === 1
+            ? t('grid.copiedOne')
+            : t('grid.copiedMany', { n: referencias.length })
+        )
+      )
+      .catch(() => avisarSelecao(t('grid.copyError')))
+  }
+
+  function compararSelecionadas(): void {
+    const referencias = referenciasSelecionadas()
+    if (referencias.length < 2) {
+      avisarSelecao(t('grid.compareNeedTwo'))
+      return
+    }
+
+    setComparacao({
+      colunas: resultado.colunas.map((coluna) => coluna.nome),
+      linhas: referencias.map(({ posicao, referencia }) => ({
+        posicao: posicao + 1,
+        valores: resultado.colunas.map((_, indice) =>
+          valorAtual(referencia, indice)
+        )
+      }))
+    })
+  }
+
   function exportar(formato: FormatoExportacao): void {
     const escolhidas =
       selecionadas.size > 0
@@ -1268,6 +1349,28 @@ export default function GradeResultado({
                 : t('grid.selectedMany', { n: selecionadas.size })}
             </span>
             <button
+              onClick={copiarSelecionadas}
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto"
+              title={t('grid.copySelectedHint')}
+            >
+              <Copy size={10} /> {t('grid.copySelected')}
+            </button>
+            <button
+              onClick={compararSelecionadas}
+              disabled={selecionadas.size < 2}
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
+              title={
+                selecionadas.size < 2
+                  ? t('grid.compareNeedTwo')
+                  : t('grid.compareSelectedHint')
+              }
+            >
+              <GitCompare size={10} /> {t('grid.compareSelected')}
+            </button>
+            {mensagemSelecao && (
+              <span className="text-[10px] text-marca">{mensagemSelecao}</span>
+            )}
+            <button
               onClick={() => setSelecionadas(new Set())}
               className="rounded px-1 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto"
             >
@@ -1342,6 +1445,14 @@ export default function GradeResultado({
           colunas={alvoExportacao.colunas}
           linhas={alvoExportacao.linhas}
           aoFechar={() => setAlvoExportacao(null)}
+        />
+      )}
+
+      {comparacao && (
+        <DialogoCompararLinhas
+          colunas={comparacao.colunas}
+          linhas={comparacao.linhas}
+          aoFechar={() => setComparacao(null)}
         />
       )}
 

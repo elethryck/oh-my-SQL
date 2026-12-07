@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.46.0 — 2026-12-07
+
+### Adicionado
+
+- **Copiar seleção**: as linhas marcadas são copiadas para a área de
+  transferência no formato TSV do TXT (cabeçalho + linhas, CRLF).
+- **Comparar seleção**: diálogo compara as linhas marcadas campo a campo e
+  destaca os valores diferentes, com resumo da quantidade de campos divergentes.
+
 ## 0.45.0 — 2026-12-07
 
 ### Adicionado
