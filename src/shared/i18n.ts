@@ -134,6 +134,7 @@ const en = {
   'settings.close': 'Close',
 
   'sidebar.objects': 'Objects',
+  'sidebar.resize': 'Drag to resize',
   'sidebar.empty': 'No connection open. Open a connection to browse databases and tables.',
 
   'tree.filter': 'Filter objects',
@@ -659,6 +660,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.close': 'Fechar',
 
   'sidebar.objects': 'Objetos',
+  'sidebar.resize': 'Arraste para redimensionar',
   'sidebar.empty':
     'Nenhuma conexão aberta. Abra uma conexão para navegar pelas bases e tabelas.',
 

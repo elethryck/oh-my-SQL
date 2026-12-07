@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.52.0 — 2026-12-07
+
+### Adicionado
+
+- **Sidebar redimensionável**: arraste a borda direita para ajustar a largura
+  entre 200 e 560 px; a largura é salva entre sessões.
+
 ## 0.51.0 — 2026-12-07
 
 ### Alterado

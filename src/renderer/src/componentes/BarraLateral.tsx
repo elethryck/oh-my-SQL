@@ -1,9 +1,18 @@
-import type { JSX } from 'react'
+import { useEffect, useRef, useState, type JSX } from 'react'
 import { ArrowRight, Database, Loader2, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
 import type { ConexaoAberta, OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
 import { useI18n } from '../i18n'
 import ArvoreObjetos from './ArvoreObjetos'
+
+const LARGURA_MINIMA = 200
+const LARGURA_PADRAO = 290
+const LARGURA_MAXIMA = 560
+const CHAVE_LARGURA = 'oh-my-sql:largura-sidebar'
+
+function larguraMaxima(): number {
+  return Math.min(LARGURA_MAXIMA, Math.max(240, window.innerWidth - 360))
+}
 
 interface Props {
   conexao: ConexaoAberta | null
@@ -52,9 +61,67 @@ export default function BarraLateral({
   revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const [largura, setLargura] = useState(() => {
+    const salva = Number(localStorage.getItem(CHAVE_LARGURA))
+    const inicial = Number.isFinite(salva) && salva > 0 ? salva : LARGURA_PADRAO
+    return Math.max(LARGURA_MINIMA, Math.min(larguraMaxima(), inicial))
+  })
+  const larguraRef = useRef(largura)
+  const redimensionando = useRef<{ x: number; largura: number } | null>(null)
+
+  larguraRef.current = largura
+
+  useEffect(() => {
+    function mover(evento: MouseEvent): void {
+      if (!redimensionando.current) return
+
+      const nova = Math.max(
+        LARGURA_MINIMA,
+        Math.min(
+          larguraMaxima(),
+          redimensionando.current.largura + evento.clientX - redimensionando.current.x
+        )
+      )
+      larguraRef.current = nova
+      setLargura(nova)
+    }
+
+    function soltar(): void {
+      if (!redimensionando.current) return
+      redimensionando.current = null
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      localStorage.setItem(CHAVE_LARGURA, String(larguraRef.current))
+    }
+
+    window.addEventListener('mousemove', mover)
+    window.addEventListener('mouseup', soltar)
+    return () => {
+      window.removeEventListener('mousemove', mover)
+      window.removeEventListener('mouseup', soltar)
+    }
+  }, [])
 
   return (
-    <aside className="flex w-[290px] shrink-0 flex-col border-r border-borda bg-painel">
+    <aside
+      style={{ width: largura }}
+      className="relative flex shrink-0 flex-col border-r border-borda bg-painel"
+    >
+      <div
+        onMouseDown={(evento) => {
+          evento.preventDefault()
+          redimensionando.current = { x: evento.clientX, largura }
+          document.body.style.cursor = 'col-resize'
+          document.body.style.userSelect = 'none'
+        }}
+        className="absolute right-0 top-0 z-20 h-full w-1.5 cursor-col-resize bg-transparent transition hover:bg-marca/60"
+        title={t('sidebar.resize')}
+        role="separator"
+        aria-orientation="vertical"
+        aria-valuemin={LARGURA_MINIMA}
+        aria-valuemax={larguraMaxima()}
+        aria-valuenow={largura}
+      />
       <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda px-3">
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave">
           <Database size={11} /> {t('sidebar.objects')}

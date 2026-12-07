@@ -64,7 +64,9 @@ src/renderer/    React + Tailwind
   último contexto (seleção/instrução) do editor ativo.
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
-  objetos. Não reintroduza a lista de conexões na lateral.
+  objetos. Não reintroduza a lista de conexões na lateral. A borda direita da
+  `BarraLateral` tem uma alça de resize (200–560 px) persistida em
+  `localStorage` (`oh-my-sql:largura-sidebar`).
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
   e o mesmo alvo do `F9` (seleção ou instrução do cursor). Consultas usam o
   layout Oracle (`FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
