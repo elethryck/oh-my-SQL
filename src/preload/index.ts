@@ -36,7 +36,10 @@ const api: ApiOhMySql = {
     bancos: (perfilId: string) => ipcRenderer.invoke('schema:bancos', perfilId),
     criarBanco: (perfilId: string, nome: string) =>
       ipcRenderer.invoke('schema:criarBanco', perfilId, nome),
-    objetos: (perfilId: string, banco: string) => ipcRenderer.invoke('schema:objetos', perfilId, banco),
+    objetos: (perfilId: string, banco: string, forcar?: boolean) =>
+      ipcRenderer.invoke('schema:objetos', perfilId, banco, forcar),
+    prefetch: (perfilId: string, bancos: string[]) =>
+      ipcRenderer.invoke('schema:prefetch', perfilId, bancos),
     colunas: (perfilId: string, banco: string, tabela: string) =>
       ipcRenderer.invoke('schema:colunas', perfilId, banco, tabela),
     completacao: (perfilId: string, banco: string) =>

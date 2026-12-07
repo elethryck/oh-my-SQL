@@ -1,4 +1,4 @@
-import { obter } from './sessoes'
+import { obter, obterMeta } from './sessoes'
 import type {
   ColunaArvore,
   ColunaTabela,
@@ -28,7 +28,7 @@ export async function obterDefinicao(
   tipo: TipoObjeto,
   nome: string
 ): Promise<string> {
-  const { conexao } = obter(perfilId)
+  const conexao = obterMeta(perfilId)
   const identificador = `\`${banco.replace(/`/g, '``')}\`.\`${nome.replace(/`/g, '``')}\``
 
   const [linhas] = await conexao.query({
@@ -69,7 +69,7 @@ export async function detalhesTabela(
   banco: string,
   tabela: string
 ): Promise<DetalhesTabela> {
-  const { conexao } = obter(perfilId)
+  const conexao = obterMeta(perfilId)
 
   const [colunas] = await conexao.query({
     sql: `SELECT COLUMN_NAME AS nome, COLUMN_TYPE AS tipo, IS_NULLABLE AS nulo,
@@ -144,66 +144,120 @@ export async function listarBancos(perfilId: string): Promise<string[]> {
   return (linhas as unknown[][]).map((linha) => String(linha[0]))
 }
 
-function tipoDeTabela(bruto: string): TipoObjeto {
-  return bruto.toUpperCase().includes('VIEW') ? 'view' : 'tabela'
+interface CacheObjetos {
+  valor: ObjetoBanco[]
+  expira: number
 }
 
-export async function listarObjetos(perfilId: string, banco: string): Promise<ObjetoBanco[]> {
-  const { conexao } = obter(perfilId)
-  const objetos: ObjetoBanco[] = []
+const CACHE_OBJETOS_MS = 60_000
+const cacheObjetos = new Map<string, CacheObjetos>()
+const objetosEmVoo = new Map<string, Promise<ObjetoBanco[]>>()
+const geracaoObjetos = new Map<string, number>()
 
-  const [tabelas] = await conexao.query({
-    sql: `SELECT TABLE_NAME, TABLE_TYPE, ENGINE, TABLE_ROWS, TABLE_COMMENT
+async function carregarObjetos(
+  perfilId: string,
+  banco: string
+): Promise<ObjetoBanco[]> {
+  const conexao = obterMeta(perfilId)
+
+  // Uma única ida ao servidor para tabelas/views, rotinas, triggers e eventos.
+  const [linhas] = await conexao.query({
+    sql: `SELECT TABLE_NAME AS nome,
+                 CASE WHEN TABLE_TYPE LIKE '%VIEW%' THEN 'view' ELSE 'tabela' END AS tipo,
+                 ENGINE AS motor,
+                 TABLE_ROWS AS linhasAproximadas,
+                 TABLE_COMMENT AS comentario
             FROM information_schema.TABLES
            WHERE TABLE_SCHEMA = ?
-           ORDER BY TABLE_NAME`,
-    values: [banco]
-  })
-
-  for (const linha of tabelas as Array<Record<string, unknown>>) {
-    objetos.push({
-      nome: String(linha.TABLE_NAME),
-      tipo: tipoDeTabela(String(linha.TABLE_TYPE)),
-      motor: linha.ENGINE ? String(linha.ENGINE) : undefined,
-      linhasAproximadas: linha.TABLE_ROWS === null ? undefined : Number(linha.TABLE_ROWS),
-      comentario: String(linha.TABLE_COMMENT || '') || undefined
-    })
-  }
-
-  const [rotinas] = await conexao.query({
-    sql: `SELECT ROUTINE_NAME, ROUTINE_TYPE
+          UNION ALL
+          SELECT ROUTINE_NAME,
+                 IF(ROUTINE_TYPE = 'FUNCTION', 'funcao', 'procedimento'),
+                 NULL, NULL, NULL
             FROM information_schema.ROUTINES
            WHERE ROUTINE_SCHEMA = ?
-           ORDER BY ROUTINE_NAME`,
-    values: [banco]
+          UNION ALL
+          SELECT TRIGGER_NAME, 'trigger', NULL, NULL, NULL
+            FROM information_schema.TRIGGERS
+           WHERE TRIGGER_SCHEMA = ?
+          UNION ALL
+          SELECT EVENT_NAME, 'evento', NULL, NULL, NULL
+            FROM information_schema.EVENTS
+           WHERE EVENT_SCHEMA = ?
+           ORDER BY tipo, nome`,
+    values: [banco, banco, banco, banco]
   })
 
-  for (const linha of rotinas as Array<Record<string, unknown>>) {
-    const tipo = String(linha.ROUTINE_TYPE).toUpperCase() === 'FUNCTION' ? 'funcao' : 'procedimento'
-    objetos.push({ nome: String(linha.ROUTINE_NAME), tipo })
+  return (linhas as Array<Record<string, unknown>>).map((linha) => ({
+    nome: String(linha.nome),
+    tipo: String(linha.tipo) as TipoObjeto,
+    motor: linha.motor ? String(linha.motor) : undefined,
+    linhasAproximadas:
+      linha.linhasAproximadas === null || linha.linhasAproximadas === undefined
+        ? undefined
+        : Number(linha.linhasAproximadas),
+    comentario: String(linha.comentario || '') || undefined
+  }))
+}
+
+/**
+ * Lista os objetos da base. O resultado fica em cache por 60 s para que
+ * expandir/recolher e o prefetch em background não repitam a consulta.
+ */
+export async function listarObjetos(
+  perfilId: string,
+  banco: string,
+  forcar = false
+): Promise<ObjetoBanco[]> {
+  const chave = `${perfilId}:${banco}`
+
+  if (!forcar) {
+    const cache = cacheObjetos.get(chave)
+    if (cache && cache.expira > Date.now()) return cache.valor
+
+    const emVoo = objetosEmVoo.get(chave)
+    if (emVoo) return emVoo
   }
 
-  const [triggers] = await conexao.query({
-    sql: `SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
-           WHERE TRIGGER_SCHEMA = ? ORDER BY TRIGGER_NAME`,
-    values: [banco]
-  })
+  const geracao = forcar
+    ? (geracaoObjetos.get(chave) ?? 0) + 1
+    : (geracaoObjetos.get(chave) ?? 0)
 
-  for (const linha of triggers as Array<Record<string, unknown>>) {
-    objetos.push({ nome: String(linha.TRIGGER_NAME), tipo: 'trigger' })
+  if (forcar) geracaoObjetos.set(chave, geracao)
+
+  let promessa: Promise<ObjetoBanco[]>
+  promessa = carregarObjetos(perfilId, banco)
+    .then((valor) => {
+      // Uma recarga forçada não pode ser sobrescrita por uma consulta antiga
+      // que terminou depois (ex.: prefetch em andamento durante um DDL).
+      if ((geracaoObjetos.get(chave) ?? 0) === geracao) {
+        cacheObjetos.set(chave, {
+          valor,
+          expira: Date.now() + CACHE_OBJETOS_MS
+        })
+      }
+      return valor
+    })
+    .finally(() => {
+      if (objetosEmVoo.get(chave) === promessa) objetosEmVoo.delete(chave)
+    })
+
+  objetosEmVoo.set(chave, promessa)
+  return promessa
+}
+
+/** Pré-carrega metadados em segundo plano, uma base por vez. */
+export async function prefetcharObjetos(
+  perfilId: string,
+  bancos: string[]
+): Promise<void> {
+  for (const banco of new Set(bancos)) {
+    if (!banco || ehEsquemaSistema(banco)) continue
+    try {
+      await listarObjetos(perfilId, banco)
+    } catch {
+      // Prefetch é oportunista: erros aparecem quando o usuário abrir a base.
+    }
   }
-
-  const [eventos] = await conexao.query({
-    sql: `SELECT EVENT_NAME FROM information_schema.EVENTS
-           WHERE EVENT_SCHEMA = ? ORDER BY EVENT_NAME`,
-    values: [banco]
-  })
-
-  for (const linha of eventos as Array<Record<string, unknown>>) {
-    objetos.push({ nome: String(linha.EVENT_NAME), tipo: 'evento' })
-  }
-
-  return objetos
 }
 
 export async function listarColunas(
@@ -211,7 +265,7 @@ export async function listarColunas(
   banco: string,
   tabela: string
 ): Promise<ColunaTabela[]> {
-  const { conexao } = obter(perfilId)
+  const conexao = obterMeta(perfilId)
 
   const [linhas] = await conexao.query({
     sql: `SELECT COLUMN_NAME AS nome,
@@ -246,7 +300,7 @@ export async function listarEsquemaCompleto(
   perfilId: string,
   banco: string
 ): Promise<EsquemaCompletacao> {
-  const { conexao } = obter(perfilId)
+  const conexao = obterMeta(perfilId)
 
   const [linhas] = await conexao.query({
     sql: `SELECT TABLE_NAME, COLUMN_NAME

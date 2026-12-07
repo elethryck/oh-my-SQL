@@ -99,9 +99,19 @@ export function registrarIpc(): void {
     responder(() => designer.estruturaTabela(perfilId, banco, tabela))
   )
 
-  ipcMain.handle('schema:objetos', (_evento, perfilId: string, banco: string) =>
-    responder(() => metadados.listarObjetos(perfilId, banco))
+  ipcMain.handle(
+    'schema:objetos',
+    (_evento, perfilId: string, banco: string, forcar?: boolean) =>
+      responder(() => metadados.listarObjetos(perfilId, banco, forcar === true))
   )
+
+  ipcMain.handle('schema:prefetch', (_evento, perfilId: string, bancos: string[]) => {
+    void metadados.prefetcharObjetos(
+      perfilId,
+      Array.isArray(bancos) ? bancos : []
+    )
+    return { ok: true, dados: true }
+  })
 
   ipcMain.handle('schema:colunas', (_evento, perfilId: string, banco: string, tabela: string) =>
     responder(() => metadados.listarColunas(perfilId, banco, tabela))

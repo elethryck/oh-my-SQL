@@ -396,7 +396,12 @@ export interface ApiOhMySql {
   schema: {
     bancos: (perfilId: string) => Promise<Resposta<string[]>>
     criarBanco: (perfilId: string, nome: string) => Promise<Resposta<string>>
-    objetos: (perfilId: string, banco: string) => Promise<Resposta<ObjetoBanco[]>>
+    objetos: (
+      perfilId: string,
+      banco: string,
+      forcar?: boolean
+    ) => Promise<Resposta<ObjetoBanco[]>>
+    prefetch: (perfilId: string, bancos: string[]) => Promise<Resposta<boolean>>
     colunas: (perfilId: string, banco: string, tabela: string) => Promise<Resposta<ColunaTabela[]>>
     completacao: (perfilId: string, banco: string) => Promise<Resposta<EsquemaCompletacao>>
     detalhes: (

@@ -1,4 +1,4 @@
-import mysql, { type Connection, type ConnectionOptions } from 'mysql2/promise'
+import mysql, { type Connection, type ConnectionOptions, type Pool } from 'mysql2/promise'
 import type { Perfil, SessaoInfo } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
 import { authOldPassword } from './auth-old-password'
@@ -6,6 +6,8 @@ import { idiomaAtual } from '../config'
 
 interface Sessao {
   conexao: Connection
+  /** Pool separado para information_schema, para não bloquear consultas. */
+  meta: Pool
   info: SessaoInfo
 }
 
@@ -44,6 +46,11 @@ export function obter(perfilId: string): Sessao {
     throw new Error(traduzir(idiomaAtual(), 'error.sessionClosed'))
   }
   return sessao
+}
+
+/** Conexão dedicada a metadados; aceita duas consultas simultâneas. */
+export function obterMeta(perfilId: string): Pool {
+  return obter(perfilId).meta
 }
 
 /** Troca os erros de socket por mensagens que dizem o que verificar. */
@@ -133,7 +140,13 @@ export async function abrir(perfil: Perfil): Promise<SessaoInfo> {
     throw erro
   }
 
-  sessoes.set(perfil.id, { conexao, info })
+  const meta = mysql.createPool({
+    ...opcoesDeConexao(perfil),
+    connectionLimit: 2,
+    waitForConnections: true
+  })
+
+  sessoes.set(perfil.id, { conexao, meta, info })
   return info
 }
 
@@ -142,7 +155,10 @@ export async function fechar(perfilId: string): Promise<void> {
   if (!sessao) return
 
   sessoes.delete(perfilId)
-  await sessao.conexao.end().catch(() => undefined)
+  await Promise.all([
+    sessao.conexao.end().catch(() => undefined),
+    sessao.meta.end().catch(() => undefined)
+  ])
 }
 
 export function ativas(): string[] {

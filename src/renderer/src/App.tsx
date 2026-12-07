@@ -1036,6 +1036,30 @@ export default function App(): JSX.Element {
   const chaveEsquema = conexaoAtiva && bancoAtivo ? `${conexaoAtiva.perfil.id}:${bancoAtivo}` : null
   const esquema = chaveEsquema ? (esquemas[chaveEsquema] ?? null) : null
 
+  const bancosPrefetch = conexaoAtiva
+    ? [
+        ...new Set(
+          [bancoAtivo, ...conexaoAtiva.abas.map((aba) => aba.banco)]
+            .filter((nome): nome is string => Boolean(nome))
+            .filter((nome) => !ESQUEMAS_SISTEMA.has(nome.toLowerCase()))
+        )
+      ]
+    : []
+  const chavePrefetch = bancosPrefetch.join('\u0000')
+
+  // Aquece os objetos das bases em uso para que expandir na árvore seja rápido.
+  useEffect(() => {
+    if (!conexaoAtiva?.sessao || !chavePrefetch) return
+
+    const perfilId = conexaoAtiva.perfil.id
+    const bancos = chavePrefetch.split('\u0000')
+    const timer = window.setTimeout(() => {
+      void window.ohMySql.schema.prefetch(perfilId, bancos)
+    }, 350)
+
+    return () => window.clearTimeout(timer)
+  }, [conexaoAtiva?.perfil.id, conexaoAtiva?.sessao, chavePrefetch])
+
   useEffect(() => {
     if (!conexaoAtiva?.sessao || !bancoAtivo || !chaveEsquema || esquemas[chaveEsquema]) return
 

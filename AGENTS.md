@@ -99,6 +99,11 @@ src/renderer/    React + Tailwind
   reabrir, `precisaSenha` dispara o `DialogoSenha`; o diálogo pode salvar a
   senha. A restauração de workspace marca a conexão como fechada até o usuário
   reconectar.
+- **Metadados**: `sessoes.obterMeta` mantém um pool separado (2 conexões) para
+  `information_schema`; `metadados.listarObjetos` usa uma consulta UNION,
+  cache de 60 s, deduplicação de requisições em voo e prefetch
+  (`schema:prefetch`) das bases ativa/abas. `forcar=true` (revisão de DDL)
+  ignora o cache.
 - **Senha antiga**: `Perfil.senhaAntiga` liga `authPlugins` com
   `mysql_old_password` e o plugin vazio (`''`) em `db/auth-old-password.ts`;
   `insecureAuth` também é enviado. O servidor precisa permitir o método antigo

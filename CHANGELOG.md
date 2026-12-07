@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.43.0 — 2026-12-07
+
+### Melhorado
+
+- Abertura de bases em servidores carregados: pool de metadados separado da
+  conexão de consultas, lista de objetos em uma única consulta `UNION`, cache de
+  60 s, deduplicação de requisições e prefetch em background das bases ativa e
+  das abas abertas. DDL continua forçando a recarga.
+
 ## 0.42.0 — 2026-12-07
 
 ### Alterado

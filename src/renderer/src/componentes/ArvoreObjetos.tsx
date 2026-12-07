@@ -197,12 +197,14 @@ export default function ArvoreObjetos({
   const [secoesAbertas, setSecoesAbertas] = useState<Set<string>>(new Set())
 
   const carregar = useCallback(
-    async (banco: string): Promise<ObjetoBanco[]> => {
+    async (banco: string, forcar = false): Promise<ObjetoBanco[]> => {
       setCarregando((atual) => new Set(atual).add(banco))
       setErro(null)
 
       try {
-        const lista = await desembrulhar(window.ohMySql.schema.objetos(perfilId, banco))
+        const lista = await desembrulhar(
+          window.ohMySql.schema.objetos(perfilId, banco, forcar)
+        )
         setObjetos((atual) => ({ ...atual, [banco]: lista }))
         return lista
       } catch (falha) {
@@ -274,7 +276,7 @@ export default function ArvoreObjetos({
       })
     }
 
-    void carregar(banco)
+    void carregar(banco, true)
   }, [revisaoArvore, perfilId, carregar])
 
   async function alternarBanco(banco: string): Promise<void> {
@@ -518,7 +520,7 @@ export default function ArvoreObjetos({
         {
           rotulo: t('ctx.refresh'),
           icone: RefreshCw,
-          aoClicar: () => void carregar(alvo.banco)
+          aoClicar: () => void carregar(alvo.banco, true)
         },
         { rotulo: t('ctx.backupExport'), cabecalho: true },
         {
@@ -557,7 +559,7 @@ export default function ArvoreObjetos({
           rotulo: t('ctx.refresh'),
           icone: RefreshCw,
           separadorAntes: true,
-          aoClicar: () => void carregar(alvo.banco)
+          aoClicar: () => void carregar(alvo.banco, true)
         }
       ]
     }
