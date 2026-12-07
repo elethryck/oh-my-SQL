@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.1 — 2026-12-07
+
+### Corrigido
+
+- Cabeçalho **OBJECTS** da barra lateral na mesma altura (36 px) da barra de
+  abas de conexão, alinhando as duas colunas.
+
 ## 0.33.0 — 2026-12-07
 
 ### Adicionado

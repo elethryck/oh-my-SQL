@@ -38,7 +38,7 @@ export default function BarraLateral({
 
   return (
     <aside className="flex w-[290px] shrink-0 flex-col border-r border-borda bg-painel">
-      <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-borda px-3">
+      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda px-3">
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave">
           <Database size={11} /> {t('sidebar.objects')}
         </span>
