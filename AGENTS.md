@@ -75,6 +75,10 @@ src/renderer/    React + Tailwind
   rotina inteira.
 - **Tab no editor**: `indentWithTab` com `indentUnit` de 4 espaços; `Tab` recua
   a seleção e `Shift+Tab` remove o recuo.
+- **Editor em tela cheia**: `PainelConexao` guarda `editorExpandido`; a seção
+  vira `fixed inset-0` (z-40), a grade/resizer somem e o editor ocupa
+  `flex-1`. O botão fica fixo à direita da barra de sub-abas e devolve o foco
+  ao CodeMirror; o documento não é remontado.
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
   `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
   CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`) e

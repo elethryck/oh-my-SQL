@@ -15,6 +15,8 @@ import { extensaoTemaEditor } from '../editor-tema'
 export interface EditorSQLHandle {
   /** Seleciona e centraliza um intervalo no documento. */
   selecionar: (inicio: number, fim: number) => void
+  /** Devolve o foco ao editor. */
+  focar: () => void
 }
 
 interface Props {
@@ -259,6 +261,9 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
           effects: EditorView.scrollIntoView(de, { y: 'center' })
         })
         vm.focus()
+      },
+      focar(): void {
+        visao.current?.focus()
       }
     }),
     []

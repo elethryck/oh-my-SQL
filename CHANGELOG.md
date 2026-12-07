@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.45.0 — 2026-12-07
+
+### Adicionado
+
+- **Editor em tela cheia**: botão na barra de sub-abas expande o editor sobre
+  toda a janela e o restaura; texto, cursor, seleção e histórico são mantidos,
+  e a grade fica oculta durante o modo expandido.
+
 ## 0.44.0 — 2026-12-07
 
 ### Melhorado

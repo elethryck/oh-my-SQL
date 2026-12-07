@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Loader2, Plus, Star, Unlink, X } from 'lucide-react'
+import { Loader2, Maximize2, Minimize2, Plus, Star, Unlink, X } from 'lucide-react'
 import type {
   EsquemaCompletacao,
   FormatoExportacao,
@@ -72,6 +72,7 @@ export default function PainelConexao({
   const { t } = useI18n()
   const editorRef = useRef<EditorSQLHandle>(null)
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
+  const [editorExpandido, setEditorExpandido] = useState(false)
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [tituloEdicao, setTituloEdicao] = useState('')
   const inicio = useRef<{ y: number; altura: number } | null>(null)
@@ -134,7 +135,13 @@ export default function PainelConexao({
   }
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-fundo">
+    <section
+      className={
+        editorExpandido
+          ? 'fixed inset-0 z-40 flex min-h-0 min-w-0 flex-col bg-fundo'
+          : 'flex min-h-0 min-w-0 flex-1 flex-col bg-fundo'
+      }
+    >
       <div
         className="flex h-8 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel2/40"
         onDoubleClick={(evento) => {
@@ -213,6 +220,18 @@ export default function PainelConexao({
         >
           <Star size={12} />
         </button>
+
+        <button
+          onClick={() => {
+            setEditorExpandido((valor) => !valor)
+            window.requestAnimationFrame(() => editorRef.current?.focar())
+          }}
+          className="sticky right-0 z-10 flex shrink-0 items-center border-l border-borda bg-painel px-2 text-suave transition hover:bg-painel2 hover:text-texto"
+          title={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
+          aria-pressed={editorExpandido}
+        >
+          {editorExpandido ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+        </button>
       </div>
 
       {conexao.estado !== 'conectada' && (
@@ -260,7 +279,10 @@ export default function PainelConexao({
 
       {aba && (
         <>
-          <div className="min-h-0 shrink-0" style={{ height: alturaEditor }}>
+          <div
+            className={editorExpandido ? 'min-h-0 flex-1' : 'min-h-0 shrink-0'}
+            style={editorExpandido ? undefined : { height: alturaEditor }}
+          >
             <EditorSQL
               key={aba.id}
               ref={editorRef}
@@ -276,16 +298,19 @@ export default function PainelConexao({
             />
           </div>
 
-          <div
-            onMouseDown={(evento) => {
-              inicio.current = { y: evento.clientY, altura: alturaEditor }
-              document.body.style.cursor = 'row-resize'
-            }}
-            className="h-1 shrink-0 cursor-row-resize bg-borda/60 transition hover:bg-marca"
-            title={t('query.resize')}
-          />
+          {!editorExpandido && (
+            <div
+              onMouseDown={(evento) => {
+                inicio.current = { y: evento.clientY, altura: alturaEditor }
+                document.body.style.cursor = 'row-resize'
+              }}
+              className="h-1 shrink-0 cursor-row-resize bg-borda/60 transition hover:bg-marca"
+              title={t('query.resize')}
+            />
+          )}
 
-          <div className="min-h-0 flex-1 overflow-hidden">
+          {!editorExpandido && (
+            <div className="min-h-0 flex-1 overflow-hidden">
             {aba.erro && (
               <div className="h-full overflow-auto bg-erro/5 p-4">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-erro">
@@ -325,7 +350,8 @@ export default function PainelConexao({
                 {aba.executando ? t('query.running') : t('query.noneHint')}
               </div>
             )}
-          </div>
+            </div>
+          )}
         </>
       )}
     </section>
