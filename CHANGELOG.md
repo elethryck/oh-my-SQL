@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.35.0 — 2026-12-07
+
+### Adicionado
+
+- **Copiar banco entre conexões abertas**: origem e destino podem ser hosts
+  diferentes ou duas bases na mesma conexão; o banco de destino é criado
+  automaticamente se não existir.
+- Seleção de objetos com **filtro**, limpar filtro, marcar/desmarcar todos e
+  checkbox por grupo/objeto.
+- Banco de destino em **dropdown** com os bancos existentes do servidor de
+  destino e a opção **New database…** para digitar um nome novo. Quando o
+  destino é o mesmo servidor, o banco de origem não aparece na lista e o nome
+  digitado é validado: usar o mesmo nome do banco de origem bloqueia a cópia
+  (inclusive variações de maiúsculas/minúsculas).
+- Modo estrutura+dados, somente estrutura ou somente dados; `DROP` no destino;
+  INSERT em lote ou linha a linha; ignorar `DEFINER`; copiar triggers
+  associados.
+- Cópia em streaming com progresso e cancelamento; views/rotinas/triggers/
+  eventos recriados e triggers depois dos dados.
+
 ## 0.34.1 — 2026-12-07
 
 ### Corrigido

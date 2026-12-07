@@ -44,6 +44,7 @@ interface Props {
   aoCriar: (banco: string, tipo: TipoObjeto) => void
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
+  aoCopiarBanco: (banco: string) => void
   revisaoArvore: RevisaoArvore | null
 }
 
@@ -90,6 +91,7 @@ export default function ArvoreObjetos({
   aoCriar,
   aoNovaConsultaEm,
   aoDumpBanco,
+  aoCopiarBanco,
   revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -214,6 +216,11 @@ export default function ArvoreObjetos({
           rotulo: t('ctx.dumpBanco'),
           icone: Download,
           aoClicar: () => aoDumpBanco(alvo.banco)
+        },
+        {
+          rotulo: t('ctx.copyDatabase'),
+          icone: Copy,
+          aoClicar: () => aoCopiarBanco(alvo.banco)
         },
         { rotulo: t('ctx.create'), cabecalho: true, separadorAntes: true },
         ...GRUPOS.map(({ tipo }) => ({

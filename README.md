@@ -210,6 +210,30 @@ Excel (XLSX), XML, TXT e **SQL (INSERTs)**. No SQL, escolhe-se a tabela alvo
 (selecionada na grade ou a única da consulta), se inclui `CREATE TABLE`/`DROP`,
 e INSERT linha a linha ou em lote; usa as linhas marcadas ou todas.
 
+## Copiar banco entre conexões
+
+**Menu do banco → Copy Database…** copia objetos entre **quaisquer conexões
+abertas**. A origem é o banco do menu; o destino escolhe:
+
+- a **conexão** (somente conexões abertas);
+- o **banco de destino**, num dropdown com os bancos existentes do servidor,
+  ou **New database…** para digitar um nome novo — se não existir, é criado com
+  o charset/collation da origem.
+
+A árvore de objetos tem o mesmo filtro, **limpar filtro**, marcar/desmarcar
+todos e seleção por grupo/objeto. Opções:
+
+- estrutura + dados, somente estrutura ou somente dados;
+- `DROP` dos objetos no destino;
+- INSERT em lote ou linha a linha;
+- ignorar `DEFINER`;
+- copiar triggers associados às tabelas selecionadas.
+
+Os dados vão em streaming com progresso e cancelamento. Tabelas são criadas
+antes dos dados, views/rotinas/triggers/eventos depois, e os triggers por último
+para não dispararem durante a cópia. O `USE` e o `FOREIGN_KEY_CHECKS` da conexão
+de destino são restaurados ao final.
+
 ## SQL que gerou o resultado
 
 A barra da grade mostra **`L<n>`** — a linha do editor onde o SQL começa — e

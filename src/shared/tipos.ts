@@ -128,6 +128,26 @@ export interface ResultadoDump {
   cancelado?: boolean
 }
 
+export interface PedidoCopiarBanco {
+  perfilOrigem: string
+  bancoOrigem: string
+  perfilDestino: string
+  bancoDestino: string
+  selecionados: ObjetosDumpSelecionados[]
+  modo: ModoDump
+  incluirDrop: boolean
+  insercoes: EstiloInsercao
+  ignorarDefiner: boolean
+  copiarTriggers: boolean
+}
+
+export interface ResultadoCopiaBanco {
+  objetos: number
+  linhas: number
+  avisos: string[]
+  cancelado?: boolean
+}
+
 export interface PedidoInsertsResultado {
   perfilId: string
   banco: string
@@ -286,6 +306,11 @@ export interface ApiOhMySql {
   }
   exportar: {
     grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>
+  }
+  copiar: {
+    banco: (pedido: PedidoCopiarBanco) => Promise<Resposta<ResultadoCopiaBanco>>
+    cancelar: () => Promise<Resposta<void>>
+    aoProgresso: (ouvinte: (progresso: ProgressoDump) => void) => () => void
   }
   dump: {
     banco: (pedido: PedidoDumpBanco) => Promise<Resposta<ResultadoDump>>

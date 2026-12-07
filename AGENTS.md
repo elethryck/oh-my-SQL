@@ -121,6 +121,14 @@ src/renderer/    React + Tailwind
   `dump:progresso`; `dump:cancelar` interrompe entre linhas/objetos. A grade
   exporta CSV/XLSX/XML/TXT/SQL; o SQL vira `INSERTs` com estrutura opcional
   (`exportar/insercoes.ts`).
+- **Copiar banco**: `src/main/dump/copiar.ts` copia objetos entre as sessões de
+  duas conexões abertas (ou duas bases na mesma conexão), criando o banco de
+  destino se necessário. Estrutura via `SHOW CREATE` (com reescrita do banco nas
+  views/rotinas/triggers e `DEFINER` opcional), dados em streaming com INSERT
+  em lote/linha, triggers por último, progresso/cancelamento. O diálogo
+  `DialogoCopiarBanco` reutiliza a árvore com filtro e check/uncheck all; o
+  banco de destino é um `<select>` dos bancos existentes com a opção “Novo
+  banco…”, que mostra um input para o nome.
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.

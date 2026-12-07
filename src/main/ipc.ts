@@ -4,6 +4,7 @@ import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
 import * as edicao from './db/edicao'
 import { cancelarDump, exportarBanco } from './dump/banco'
+import { cancelarCopia, copiarBanco } from './dump/copiar'
 import { exportarInserts } from './exportar/insercoes'
 import * as consulta from './db/consulta'
 import { exportarGrade } from './exportar/grade'
@@ -16,6 +17,7 @@ import type { Idioma } from '../shared/i18n'
 import type {
   EntradaFavorito,
   PedidoConsulta,
+  PedidoCopiarBanco,
   PedidoDumpBanco,
   PedidoEdicao,
   PedidoInsertsResultado,
@@ -134,6 +136,16 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle('dump:cancelar', () => responder(async () => cancelarDump()))
+
+  ipcMain.handle('copiar:banco', (evento, pedido: PedidoCopiarBanco) =>
+    responder(() =>
+      copiarBanco(pedido, (progresso) => {
+        if (!evento.sender.isDestroyed()) evento.sender.send('copiar:progresso', progresso)
+      })
+    )
+  )
+
+  ipcMain.handle('copiar:cancelar', () => responder(async () => cancelarCopia()))
 
   ipcMain.handle('edicao:estrutura', (_evento, perfilId: string, banco: string, tabela: string) =>
     responder(() => edicao.estrutura(perfilId, banco, tabela))

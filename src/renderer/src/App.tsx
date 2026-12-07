@@ -40,6 +40,7 @@ import TelaConexoes from './componentes/TelaConexoes'
 import TelaFavoritos from './componentes/TelaFavoritos'
 import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
+import DialogoCopiarBanco from './componentes/DialogoCopiarBanco'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoSenha from './componentes/DialogoSenha'
 import ModalPerfil from './componentes/ModalPerfil'
@@ -123,6 +124,7 @@ export default function App(): JSX.Element {
   const [dialogoFavorito, setDialogoFavorito] = useState({ aberto: false, titulo: '', sql: '' })
   const [senhaPendente, setSenhaPendente] = useState<PerfilPublico | null>(null)
   const [dumpBanco, setDumpBanco] = useState<{ perfilId: string; banco: string } | null>(null)
+  const [copiarBanco, setCopiarBanco] = useState<{ perfilId: string; banco: string } | null>(null)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
@@ -1336,6 +1338,10 @@ export default function App(): JSX.Element {
             conexaoAtiva &&
             setDumpBanco({ perfilId: conexaoAtiva.perfil.id, banco })
           }
+          aoCopiarBanco={(banco) =>
+            conexaoAtiva &&
+            setCopiarBanco({ perfilId: conexaoAtiva.perfil.id, banco })
+          }
           aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.perfil.id)}
           revisaoArvore={revisaoArvore}
         />
@@ -1435,6 +1441,24 @@ export default function App(): JSX.Element {
           aoMudarPreferencias={setPreferencias}
           aoLimparWorkspace={() => void limparWorkspaceSalvo()}
           aoFechar={() => setTelaConfiguracoes(false)}
+        />
+      )}
+
+      {copiarBanco && (
+        <DialogoCopiarBanco
+          perfilOrigem={copiarBanco.perfilId}
+          bancoOrigem={copiarBanco.banco}
+          nomeOrigem={
+            conexoes.find((conexao) => conexao.perfil.id === copiarBanco.perfilId)?.perfil.nome ??
+            ''
+          }
+          conexoes={conexoes
+            .filter((conexao) => conexao.sessao)
+            .map((conexao) => ({
+              perfilId: conexao.perfil.id,
+              nome: conexao.perfil.nome
+            }))}
+          aoFechar={() => setCopiarBanco(null)}
         />
       )}
 
