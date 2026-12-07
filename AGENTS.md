@@ -112,6 +112,10 @@ src/renderer/    React + Tailwind
   (`(Auto)`); colunas de índices únicos (inclusive compostos, via
   `information_schema.STATISTICS`) ganham destaque âmbar; só é gravada ao
   salvar.
+- **Designer de tabelas**: `db/designer.ts` lê colunas/índices/FKs/opções;
+  `shared/designer-sql.ts` valida e gera CREATE/ALTER (comparando original e
+  novo, com CHANGE em renomeações). O diálogo tem abas Colunas/Índices/FKs/
+  Opções/SQL e aplica via `consulta.executar`, atualizando a árvore.
 - **Importar SQL**: `src/main/importar/divisor.ts` divide o arquivo em comandos
   respeitando strings, comentários e `DELIMITER`; `importar/sql.ts` lê em
   streaming, executa comando a comando e envia `importar:progresso`. Opção de

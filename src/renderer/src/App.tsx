@@ -42,6 +42,7 @@ import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
 import DialogoCopiarBanco from './componentes/DialogoCopiarBanco'
 import DialogoCriarBanco from './componentes/DialogoCriarBanco'
+import DialogoDesignerTabela from './componentes/DialogoDesignerTabela'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoSenha from './componentes/DialogoSenha'
@@ -132,6 +133,11 @@ export default function App(): JSX.Element {
     nome: string
   } | null>(null)
   const [importarSql, setImportarSql] = useState(false)
+  const [designerTabela, setDesignerTabela] = useState<{
+    perfilId: string
+    banco: string
+    tabela?: string
+  } | null>(null)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
@@ -1229,6 +1235,38 @@ export default function App(): JSX.Element {
     [avisar, executarAba, t]
   )
 
+  /* ------------------------------- designer ---------------------------------- */
+
+  const tabelaAplicada = useCallback(
+    (perfilId: string, banco: string, tabela: string) => {
+      setRevisaoArvore((atual) => ({
+        perfilId,
+        banco,
+        versao: (atual?.versao ?? 0) + 1
+      }))
+
+      setEsquemas((atual) => {
+        const chave = `${perfilId}:${banco}`
+        if (!(chave in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[chave]
+        return proximo
+      })
+
+      setConexoes((lista) =>
+        lista.map((conexao) =>
+          conexao.perfil.id === perfilId
+            ? { ...conexao, bancoSelecionado: banco }
+            : conexao
+        )
+      )
+
+      setDesignerTabela(null)
+      avisar('info', t('designer.applied', { name: tabela }))
+    },
+    [avisar, t]
+  )
+
   /* ------------------------------ banco: ações ------------------------------- */
 
   const bancoCriado = useCallback(
@@ -1419,6 +1457,14 @@ export default function App(): JSX.Element {
             conexaoAtiva &&
             setCopiarBanco({ perfilId: conexaoAtiva.perfil.id, banco })
           }
+          aoCriarTabela={(banco) =>
+            conexaoAtiva?.sessao &&
+            setDesignerTabela({ perfilId: conexaoAtiva.perfil.id, banco })
+          }
+          aoEditarTabela={(banco, tabela) =>
+            conexaoAtiva?.sessao &&
+            setDesignerTabela({ perfilId: conexaoAtiva.perfil.id, banco, tabela })
+          }
           aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.perfil.id)}
           revisaoArvore={revisaoArvore}
         />
@@ -1518,6 +1564,18 @@ export default function App(): JSX.Element {
           aoMudarPreferencias={setPreferencias}
           aoLimparWorkspace={() => void limparWorkspaceSalvo()}
           aoFechar={() => setTelaConfiguracoes(false)}
+        />
+      )}
+
+      {designerTabela && (
+        <DialogoDesignerTabela
+          perfilId={designerTabela.perfilId}
+          banco={designerTabela.banco}
+          tabela={designerTabela.tabela}
+          aoConcluir={(tabela) =>
+            tabelaAplicada(designerTabela.perfilId, designerTabela.banco, tabela)
+          }
+          aoFechar={() => setDesignerTabela(null)}
         />
       )}
 

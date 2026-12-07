@@ -210,6 +210,22 @@ Excel (XLSX), XML, TXT e **SQL (INSERTs)**. No SQL, escolhe-se a tabela alvo
 (selecionada na grade ou a única da consulta), se inclui `CREATE TABLE`/`DROP`,
 e INSERT linha a linha ou em lote; usa as linhas marcadas ou todas.
 
+## Designer de tabelas
+
+No menu do banco, **New table (designer)…**; no menu de uma tabela,
+**Design table…**. Abas:
+
+- **Colunas** — nome, tipo, NULL, default, AUTO_INCREMENT, PK e comentário;
+- **Índices** — nome, colunas e UNIQUE;
+- **Chaves estrangeiras** — colunas, tabela/colunas referenciadas e ações;
+- **Opções** — engine, charset, collation e comentário;
+- **SQL** — o DDL gerado, com cópia.
+
+Novas tabelas geram `CREATE TABLE`; existentes geram `ALTER TABLE` comparando
+com a estrutura atual. A validação bloqueia nomes duplicados, PK inexistente,
+AUTO_INCREMENT sem chave, índices/FKs inválidos etc. O apply executa o script e
+atualiza a árvore.
+
 ## Importar script SQL
 
 O botão **Importar** na barra superior (ou o menu de contexto do banco) abre um

@@ -3,6 +3,7 @@ import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
 import * as edicao from './db/edicao'
+import * as designer from './db/designer'
 import { cancelarDump, exportarBanco } from './dump/banco'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
 import { cancelarImportacao, importarSql } from './importar/sql'
@@ -92,6 +93,10 @@ export function registrarIpc(): void {
 
   ipcMain.handle('schema:criarBanco', (_evento, perfilId: string, nome: string) =>
     responder(() => metadados.criarBanco(perfilId, nome))
+  )
+
+  ipcMain.handle('designer:estrutura', (_evento, perfilId: string, banco: string, tabela: string) =>
+    responder(() => designer.estruturaTabela(perfilId, banco, tabela))
   )
 
   ipcMain.handle('schema:objetos', (_evento, perfilId: string, banco: string) =>

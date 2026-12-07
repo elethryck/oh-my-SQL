@@ -17,6 +17,8 @@ interface Props {
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
+  aoCriarTabela: (banco: string) => void
+  aoEditarTabela: (banco: string, tabela: string) => void
   aoReconectar: () => void
   revisaoArvore: RevisaoArvore | null
 }
@@ -33,6 +35,8 @@ export default function BarraLateral({
   aoNovaConsultaEm,
   aoDumpBanco,
   aoCopiarBanco,
+  aoCriarTabela,
+  aoEditarTabela,
   aoReconectar,
   revisaoArvore
 }: Props): JSX.Element {
@@ -86,6 +90,8 @@ export default function BarraLateral({
           aoNovaConsultaEm={aoNovaConsultaEm}
           aoDumpBanco={aoDumpBanco}
           aoCopiarBanco={aoCopiarBanco}
+          aoCriarTabela={aoCriarTabela}
+          aoEditarTabela={aoEditarTabela}
           revisaoArvore={revisaoArvore}
         />
       ) : (

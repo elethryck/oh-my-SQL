@@ -28,6 +28,10 @@ const api: ApiOhMySql = {
     fechar: (perfilId: string) => ipcRenderer.invoke('conexoes:fechar', perfilId),
     ativas: () => ipcRenderer.invoke('conexoes:ativas')
   },
+  designer: {
+    estrutura: (perfilId: string, banco: string, tabela: string) =>
+      ipcRenderer.invoke('designer:estrutura', perfilId, banco, tabela)
+  },
   schema: {
     bancos: (perfilId: string) => ipcRenderer.invoke('schema:bancos', perfilId),
     criarBanco: (perfilId: string, nome: string) =>

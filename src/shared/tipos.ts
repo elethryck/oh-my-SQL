@@ -128,6 +128,52 @@ export interface ResultadoDump {
   cancelado?: boolean
 }
 
+export type AcaoReferencial = 'RESTRICT' | 'CASCADE' | 'SET NULL' | 'NO ACTION'
+
+export interface ColunaDesign {
+  nome: string
+  /** Nome original quando a coluna veio de uma tabela existente. */
+  original?: string
+  tipo: string
+  nulo: boolean
+  /** Valor padrão como texto; vazio = sem DEFAULT. */
+  padrao: string
+  autoIncremento: boolean
+  comentario: string
+  chavePrimaria: boolean
+}
+
+export interface IndiceDesign {
+  nome: string
+  colunas: string[]
+  unico: boolean
+}
+
+export interface ChaveEstrangeiraDesign {
+  nome: string
+  colunas: string[]
+  tabelaRef: string
+  colunasRef: string[]
+  aoDeletar: AcaoReferencial
+  aoAtualizar: AcaoReferencial
+}
+
+export interface OpcoesTabelaDesign {
+  motor: string
+  charset: string
+  collation: string
+  comentario: string
+}
+
+export interface EstruturaDesign {
+  banco: string
+  tabela: string
+  colunas: ColunaDesign[]
+  indices: IndiceDesign[]
+  chaves: ChaveEstrangeiraDesign[]
+  opcoes: OpcoesTabelaDesign
+}
+
 export interface PedidoCopiarBanco {
   perfilOrigem: string
   bancoOrigem: string
@@ -317,6 +363,13 @@ export interface ApiOhMySql {
     abrir: (perfil: Perfil) => Promise<Resposta<SessaoInfo>>
     fechar: (perfilId: string) => Promise<Resposta<void>>
     ativas: () => Promise<Resposta<string[]>>
+  }
+  designer: {
+    estrutura: (
+      perfilId: string,
+      banco: string,
+      tabela: string
+    ) => Promise<Resposta<EstruturaDesign>>
   }
   schema: {
     bancos: (perfilId: string) => Promise<Resposta<string[]>>

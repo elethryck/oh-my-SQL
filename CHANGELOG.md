@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.37.0 — 2026-12-07
+
+### Adicionado
+
+- **Designer de tabelas**: criar e alterar tabelas visualmente em abas de
+  colunas (tipo, NULL, default, auto incremento, PK, comentário), índices,
+  chaves estrangeiras, opções (engine/charset/collation/comentário) e prévia do
+  SQL gerado.
+- Validação de nomes/tipos, chave primária, AUTO_INCREMENT e índices/FKs.
+- `CREATE TABLE` para novas tabelas e `ALTER TABLE` comparativo para existentes,
+  com suporte a renomear colunas (`CHANGE COLUMN`).
+
 ## 0.36.0 — 2026-12-07
 
 ### Adicionado

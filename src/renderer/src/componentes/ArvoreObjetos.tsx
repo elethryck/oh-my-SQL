@@ -45,6 +45,8 @@ interface Props {
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
+  aoCriarTabela: (banco: string) => void
+  aoEditarTabela: (banco: string, tabela: string) => void
   revisaoArvore: RevisaoArvore | null
 }
 
@@ -92,6 +94,8 @@ export default function ArvoreObjetos({
   aoNovaConsultaEm,
   aoDumpBanco,
   aoCopiarBanco,
+  aoCriarTabela,
+  aoEditarTabela,
   revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -227,7 +231,13 @@ export default function ArvoreObjetos({
           rotulo: t(CHAVE_CRIACAO[tipo]),
           icone: Plus,
           aoClicar: () => aoCriar(alvo.banco, tipo)
-        }))
+        })),
+        {
+          rotulo: t('ctx.createTableDesigner'),
+          icone: Table2,
+          separadorAntes: true,
+          aoClicar: () => aoCriarTabela(alvo.banco)
+        }
       ]
     }
 
@@ -257,6 +267,15 @@ export default function ArvoreObjetos({
               rotulo: t('ctx.viewData'),
               icone: Eye,
               aoClicar: () => aoAbrirTabela(alvo.banco, alvo.objeto.nome)
+            }
+          ]
+        : []),
+      ...(alvo.objeto.tipo === 'tabela'
+        ? [
+            {
+              rotulo: t('ctx.designTable'),
+              icone: Table2,
+              aoClicar: () => aoEditarTabela(alvo.banco, alvo.objeto.nome)
             }
           ]
         : []),

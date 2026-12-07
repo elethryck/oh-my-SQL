@@ -1,0 +1,901 @@
+import { useEffect, useMemo, useState, type JSX } from 'react'
+import {
+  AlertTriangle,
+  ChevronDown,
+  Code2,
+  Columns3,
+  Copy,
+  KeyRound,
+  Loader2,
+  Plus,
+  Settings2,
+  Trash2,
+  X
+} from 'lucide-react'
+import type {
+  AcaoReferencial,
+  ColunaDesign,
+  EstruturaDesign,
+  IndiceDesign,
+  ChaveEstrangeiraDesign
+} from '@shared/tipos'
+import type { ChaveI18n } from '@shared/i18n'
+import { gerarAlter, gerarCreate, validarDesign } from '@shared/designer-sql'
+import { desembrulhar, mensagemDe } from '../lib/api'
+import { useI18n } from '../i18n'
+
+interface Props {
+  perfilId: string
+  banco: string
+  tabela?: string
+  aoConcluir: (tabela: string) => void
+  aoFechar: () => void
+}
+
+type Aba = 'colunas' | 'indices' | 'chaves' | 'opcoes' | 'sql'
+
+const TIPOS = [
+  'int',
+  'int unsigned',
+  'bigint',
+  'smallint',
+  'tinyint',
+  'mediumint',
+  'decimal(10,2)',
+  'float',
+  'double',
+  'varchar(120)',
+  'varchar(255)',
+  'char(1)',
+  'text',
+  'longtext',
+  'date',
+  'datetime',
+  'timestamp',
+  'time',
+  'year',
+  'json',
+  'blob',
+  'longblob',
+  'boolean'
+]
+
+const ERROS: Record<string, ChaveI18n> = {
+  tableName: 'designer.err.tableName',
+  noColumns: 'designer.err.noColumns',
+  columnName: 'designer.err.columnName',
+  duplicateColumn: 'designer.err.duplicateColumn',
+  columnType: 'designer.err.columnType',
+  multipleAutoIncrement: 'designer.err.multipleAutoIncrement',
+  autoIncrementNeedsKey: 'designer.err.autoIncrementNeedsKey',
+  primaryKeyMissing: 'designer.err.primaryKeyMissing',
+  indexName: 'designer.err.indexName',
+  duplicateIndex: 'designer.err.duplicateIndex',
+  indexNoColumns: 'designer.err.indexNoColumns',
+  indexColumnMissing: 'designer.err.indexColumnMissing',
+  foreignKeyName: 'designer.err.foreignKeyName',
+  duplicateForeignKey: 'designer.err.duplicateForeignKey',
+  foreignKeyNoColumns: 'designer.err.foreignKeyNoColumns',
+  foreignKeyColumnMissing: 'designer.err.foreignKeyColumnMissing',
+  foreignKeyTable: 'designer.err.foreignKeyTable',
+  foreignKeyRefColumns: 'designer.err.foreignKeyRefColumns',
+  charset: 'designer.err.charset',
+  collation: 'designer.err.collation',
+  engine: 'designer.err.engine',
+  noChanges: 'designer.err.noChanges'
+}
+
+function clonar(estrutura: EstruturaDesign): EstruturaDesign {
+  return JSON.parse(JSON.stringify(estrutura)) as EstruturaDesign
+}
+
+function novaEstrutura(banco: string): EstruturaDesign {
+  return {
+    banco,
+    tabela: '',
+    colunas: [
+      {
+        nome: 'id',
+        tipo: 'int',
+        nulo: false,
+        padrao: '',
+        autoIncremento: true,
+        comentario: '',
+        chavePrimaria: true
+      }
+    ],
+    indices: [],
+    chaves: [],
+    opcoes: {
+      motor: 'InnoDB',
+      charset: 'utf8mb4',
+      collation: 'utf8mb4_general_ci',
+      comentario: ''
+    }
+  }
+}
+
+export default function DialogoDesignerTabela({
+  perfilId,
+  banco,
+  tabela,
+  aoConcluir,
+  aoFechar
+}: Props): JSX.Element {
+  const { t } = useI18n()
+  const [estrutura, setEstrutura] = useState<EstruturaDesign>(() => novaEstrutura(banco))
+  const [original, setOriginal] = useState<EstruturaDesign | null>(null)
+  const [esquema, setEsquema] = useState<Record<string, string[]>>({})
+  const [aba, setAba] = useState<Aba>('colunas')
+  const [carregando, setCarregando] = useState(Boolean(tabela))
+  const [erro, setErro] = useState<string | null>(null)
+  const [aplicando, setAplicando] = useState(false)
+
+  useEffect(() => {
+    let ativo = true
+
+    desembrulhar(window.ohMySql.schema.completacao(perfilId, banco))
+      .then((mapa) => {
+        if (ativo) setEsquema(mapa)
+      })
+      .catch(() => undefined)
+
+    if (!tabela) {
+      setCarregando(false)
+      return
+    }
+
+    setCarregando(true)
+    setErro(null)
+
+    desembrulhar(window.ohMySql.designer.estrutura(perfilId, banco, tabela))
+      .then((definicao) => {
+        if (!ativo) return
+        setOriginal(clonar(definicao))
+        setEstrutura(clonar(definicao))
+      })
+      .catch((falha) => {
+        if (ativo) setErro(mensagemDe(falha))
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [perfilId, banco, tabela])
+
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key === 'Escape' && !aplicando) aoFechar()
+    }
+
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [aoFechar, aplicando])
+
+  const problemas = useMemo(
+    () => validarDesign(original, estrutura).map((codigo) => t(ERROS[codigo] ?? 'designer.err.noColumns')),
+    [estrutura, original, t]
+  )
+
+  const sql = useMemo(() => {
+    try {
+      return original ? gerarAlter(original, estrutura) : gerarCreate(estrutura)
+    } catch {
+      return ''
+    }
+  }, [estrutura, original])
+
+  const nomesColunas = estrutura.colunas.map((coluna) => coluna.nome).filter(Boolean)
+
+  function mudarColuna(indice: number, mudanca: Partial<ColunaDesign>): void {
+    setEstrutura((atual) => {
+      const anterior = atual.colunas[indice]
+      const proxima = { ...anterior, ...mudanca }
+      if (proxima.chavePrimaria) proxima.nulo = false
+
+      const colunas = atual.colunas.map((coluna, posicao) =>
+        posicao === indice ? proxima : coluna
+      )
+
+      const renomeou = mudanca.nome !== undefined && mudanca.nome !== anterior.nome
+      const nomeAntigo = anterior.nome
+      const nomeNovo = proxima.nome
+
+      const indices = renomeou
+        ? atual.indices.map((item) => ({
+            ...item,
+            colunas: item.colunas.map((coluna) =>
+              coluna === nomeAntigo ? nomeNovo : coluna
+            )
+          }))
+        : atual.indices
+
+      const chaves = renomeou
+        ? atual.chaves.map((item) => ({
+            ...item,
+            colunas: item.colunas.map((coluna) =>
+              coluna === nomeAntigo ? nomeNovo : coluna
+            ),
+            colunasRef:
+              item.tabelaRef === atual.tabela
+                ? item.colunasRef.map((coluna) =>
+                    coluna === nomeAntigo ? nomeNovo : coluna
+                  )
+                : item.colunasRef
+          }))
+        : atual.chaves
+
+      return { ...atual, colunas, indices, chaves }
+    })
+  }
+
+  function adicionarColuna(): void {
+    setEstrutura((atual) => {
+      let numero = atual.colunas.length + 1
+      while (atual.colunas.some((coluna) => coluna.nome === `coluna_${numero}`)) numero += 1
+
+      return {
+        ...atual,
+        colunas: [
+          ...atual.colunas,
+          {
+            nome: `coluna_${numero}`,
+            tipo: 'varchar(120)',
+            nulo: true,
+            padrao: '',
+            autoIncremento: false,
+            comentario: '',
+            chavePrimaria: false
+          }
+        ]
+      }
+    })
+  }
+
+  function removerColuna(indice: number): void {
+    setEstrutura((atual) => {
+      const coluna = atual.colunas[indice]
+      const colunas = atual.colunas.filter((_, posicao) => posicao !== indice)
+
+      const indices = atual.indices
+        .map((item) => ({
+          ...item,
+          colunas: item.colunas.filter((nome) => nome !== coluna.nome)
+        }))
+        .filter((item) => item.colunas.length > 0)
+
+      const chaves = atual.chaves
+        .map((item) => ({
+          ...item,
+          colunas: item.colunas.filter((nome) => nome !== coluna.nome),
+          colunasRef:
+            item.tabelaRef === atual.tabela
+              ? item.colunasRef.filter((nome) => nome !== coluna.nome)
+              : item.colunasRef
+        }))
+        .filter((item) => item.colunas.length > 0 && item.colunasRef.length > 0)
+
+      return { ...atual, colunas, indices, chaves }
+    })
+  }
+
+  function mudarIndice(indice: number, mudanca: Partial<IndiceDesign>): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      indices: atual.indices.map((item, posicao) =>
+        posicao === indice ? { ...item, ...mudanca } : item
+      )
+    }))
+  }
+
+  function adicionarIndice(): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      indices: [
+        ...atual.indices,
+        {
+          nome: `idx_${atual.indices.length + 1}`,
+          colunas: atual.colunas[0] ? [atual.colunas[0].nome] : [],
+          unico: false
+        }
+      ]
+    }))
+  }
+
+  function mudarChave(indice: number, mudanca: Partial<ChaveEstrangeiraDesign>): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      chaves: atual.chaves.map((item, posicao) =>
+        posicao === indice ? { ...item, ...mudanca } : item
+      )
+    }))
+  }
+
+  function adicionarChave(): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      chaves: [
+        ...atual.chaves,
+        {
+          nome: `fk_${atual.chaves.length + 1}`,
+          colunas: atual.colunas[0] ? [atual.colunas[0].nome] : [],
+          tabelaRef: '',
+          colunasRef: [],
+          aoDeletar: 'RESTRICT',
+          aoAtualizar: 'RESTRICT'
+        }
+      ]
+    }))
+  }
+
+  async function aplicar(): Promise<void> {
+    if (aplicando) return
+
+    const codigos = validarDesign(original, estrutura)
+    if (codigos.length > 0) {
+      setErro(codigos.map((codigo) => t(ERROS[codigo] ?? 'designer.err.noColumns')).join(' '))
+      setAba('sql')
+      return
+    }
+
+    const script = original ? gerarAlter(original, estrutura) : gerarCreate(estrutura)
+    if (!script) {
+      setErro(t('designer.err.noChanges'))
+      return
+    }
+
+    setAplicando(true)
+    setErro(null)
+
+    try {
+      await desembrulhar(
+        window.ohMySql.consulta.executar({
+          perfilId,
+          sql: script,
+          banco
+        })
+      )
+
+      aoConcluir(estrutura.tabela)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+      setAplicando(false)
+    }
+  }
+
+  const abas: Array<{ id: Aba; rotulo: ChaveI18n; icone: typeof Columns3 }> = [
+    { id: 'colunas', rotulo: 'designer.tabColumns', icone: Columns3 },
+    { id: 'indices', rotulo: 'designer.tabIndexes', icone: KeyRound },
+    { id: 'chaves', rotulo: 'designer.tabForeignKeys', icone: KeyRound },
+    { id: 'opcoes', rotulo: 'designer.tabOptions', icone: Settings2 },
+    { id: 'sql', rotulo: 'designer.tabSql', icone: Code2 }
+  ]
+
+  const entrada =
+    'h-7 w-full min-w-0 rounded border border-borda bg-fundo px-1.5 text-[11px] text-texto outline-none transition focus:border-marca'
+  const cabecalho = 'text-[9px] font-semibold uppercase tracking-wide text-suave/70'
+
+  if (carregando) {
+    return (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/60">
+        <div className="flex items-center gap-2 rounded-lg border border-borda bg-painel px-4 py-3 text-xs text-suave">
+          <Loader2 size={14} className="animate-spin text-marca" />
+          {t('designer.loading')}
+        </div>
+      </div>
+    )
+  }
+
+  if (erro && !tabela) {
+    return (
+      <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-6">
+        <div className="w-full max-w-md rounded-lg border border-erro/40 bg-painel p-4 text-xs text-erro">
+          {erro}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      onMouseDown={(evento) => {
+        if (evento.target === evento.currentTarget && !aplicando) aoFechar()
+      }}
+    >
+      <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+        <header className="flex shrink-0 items-center gap-2.5 border-b border-borda px-5 py-3">
+          <Columns3 size={16} className="text-marca" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold">
+              {tabela ? t('designer.titleEdit') : t('designer.titleNew')}
+            </h2>
+            <div className="flex min-w-0 items-center gap-1 text-[11px] text-suave">
+              <span className="shrink-0">{banco}.</span>
+              {tabela ? (
+                <span className="truncate">{tabela}</span>
+              ) : (
+                <input
+                  autoFocus
+                  value={estrutura.tabela}
+                  onChange={(evento) =>
+                    setEstrutura((atual) => ({ ...atual, tabela: evento.target.value }))
+                  }
+                  placeholder={t('designer.tableName')}
+                  className="h-6 min-w-0 flex-1 rounded border border-borda bg-fundo px-1.5 text-[11px] text-texto outline-none focus:border-marca"
+                />
+              )}
+            </div>
+          </div>
+          <button
+            onClick={aoFechar}
+            disabled={aplicando}
+            className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
+            aria-label={t('form.cancel')}
+          >
+            <X size={16} />
+          </button>
+        </header>
+
+        <div className="flex shrink-0 items-stretch gap-px border-b border-borda bg-painel2/40 px-2">
+          {abas.map(({ id, rotulo, icone: Icone }) => (
+            <button
+              key={id}
+              onClick={() => setAba(id)}
+              className={`flex items-center gap-1.5 border-b-2 px-3 py-2 text-[11px] transition ${
+                aba === id
+                  ? 'border-marca text-texto'
+                  : 'border-transparent text-suave hover:text-texto'
+              }`}
+            >
+              <Icone size={12} />
+              {t(rotulo)}
+              {id === 'sql' && problemas.length > 0 && (
+                <AlertTriangle size={11} className="text-alerta" />
+              )}
+            </button>
+          ))}
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
+          {aba === 'colunas' && (
+            <div className="min-w-[760px]">
+              <div className="mb-1 grid grid-cols-[1.6fr_1.5fr_0.5fr_1.3fr_0.5fr_0.5fr_1.4fr_2rem] gap-1.5 px-1">
+                <span className={cabecalho}>{t('designer.colName')}</span>
+                <span className={cabecalho}>{t('designer.colType')}</span>
+                <span className={cabecalho}>{t('designer.colNull')}</span>
+                <span className={cabecalho}>{t('designer.colDefault')}</span>
+                <span className={cabecalho}>{t('designer.colAuto')}</span>
+                <span className={cabecalho}>{t('designer.colPk')}</span>
+                <span className={cabecalho}>{t('designer.colComment')}</span>
+                <span />
+              </div>
+
+              <div className="space-y-1">
+                {estrutura.colunas.map((coluna, indice) => (
+                  <div
+                    key={indice}
+                    className="grid grid-cols-[1.6fr_1.5fr_0.5fr_1.3fr_0.5fr_0.5fr_1.4fr_2rem] items-center gap-1.5"
+                  >
+                    <input
+                      value={coluna.nome}
+                      onChange={(evento) => mudarColuna(indice, { nome: evento.target.value })}
+                      className={entrada}
+                    />
+                    <input
+                      value={coluna.tipo}
+                      list="tipos-coluna"
+                      onChange={(evento) => mudarColuna(indice, { tipo: evento.target.value })}
+                      className={`${entrada} font-mono`}
+                    />
+                    <input
+                      type="checkbox"
+                      checked={coluna.nulo && !coluna.chavePrimaria}
+                      disabled={coluna.chavePrimaria}
+                      onChange={(evento) => mudarColuna(indice, { nulo: evento.target.checked })}
+                      className="mx-auto size-3.5 accent-[var(--marca)]"
+                      title={t('designer.colNull')}
+                    />
+                    <input
+                      value={coluna.padrao}
+                      onChange={(evento) => mudarColuna(indice, { padrao: evento.target.value })}
+                      placeholder={t('designer.defaultPlaceholder')}
+                      className={`${entrada} font-mono`}
+                    />
+                    <input
+                      type="checkbox"
+                      checked={coluna.autoIncremento}
+                      onChange={(evento) =>
+                        mudarColuna(indice, { autoIncremento: evento.target.checked })
+                      }
+                      className="mx-auto size-3.5 accent-[var(--marca)]"
+                      title={t('designer.colAuto')}
+                    />
+                    <input
+                      type="checkbox"
+                      checked={coluna.chavePrimaria}
+                      onChange={(evento) =>
+                        mudarColuna(indice, { chavePrimaria: evento.target.checked })
+                      }
+                      className="mx-auto size-3.5 accent-[var(--marca)]"
+                      title={t('designer.colPk')}
+                    />
+                    <input
+                      value={coluna.comentario}
+                      onChange={(evento) =>
+                        mudarColuna(indice, { comentario: evento.target.value })
+                      }
+                      className={entrada}
+                    />
+                    <button
+                      onClick={() => removerColuna(indice)}
+                      className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                      title={t('designer.removeColumn')}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <datalist id="tipos-coluna">
+                {TIPOS.map((tipo) => (
+                  <option key={tipo} value={tipo} />
+                ))}
+              </datalist>
+
+              <button
+                onClick={adicionarColuna}
+                className="mt-2 flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+              >
+                <Plus size={12} /> {t('designer.addColumn')}
+              </button>
+            </div>
+          )}
+
+          {aba === 'indices' && (
+            <div className="min-w-[620px]">
+              <div className="mb-1 grid grid-cols-[1.6fr_2.2fr_0.5fr_2rem] gap-1.5 px-1">
+                <span className={cabecalho}>{t('designer.indexName')}</span>
+                <span className={cabecalho}>{t('designer.indexColumns')}</span>
+                <span className={cabecalho}>{t('designer.indexUnique')}</span>
+                <span />
+              </div>
+
+              <div className="space-y-1">
+                {estrutura.indices.map((indice, posicao) => (
+                  <div
+                    key={posicao}
+                    className="grid grid-cols-[1.6fr_2.2fr_0.5fr_2rem] items-center gap-1.5"
+                  >
+                    <input
+                      value={indice.nome}
+                      onChange={(evento) =>
+                        mudarIndice(posicao, { nome: evento.target.value })
+                      }
+                      className={entrada}
+                    />
+                    <input
+                      value={indice.colunas.join(', ')}
+                      list="colunas-tabela"
+                      onChange={(evento) =>
+                        mudarIndice(posicao, {
+                          colunas: evento.target.value
+                            .split(',')
+                            .map((coluna) => coluna.trim())
+                            .filter(Boolean)
+                        })
+                      }
+                      className={`${entrada} font-mono`}
+                    />
+                    <input
+                      type="checkbox"
+                      checked={indice.unico}
+                      onChange={(evento) =>
+                        mudarIndice(posicao, { unico: evento.target.checked })
+                      }
+                      className="mx-auto size-3.5 accent-[var(--marca)]"
+                      title={t('designer.indexUnique')}
+                    />
+                    <button
+                      onClick={() =>
+                        setEstrutura((atual) => ({
+                          ...atual,
+                          indices: atual.indices.filter((_, item) => item !== posicao)
+                        }))
+                      }
+                      className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                      title={t('designer.removeIndex')}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <datalist id="colunas-tabela">
+                {nomesColunas.map((nome) => (
+                  <option key={nome} value={nome} />
+                ))}
+              </datalist>
+
+              <button
+                onClick={adicionarIndice}
+                className="mt-2 flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+              >
+                <Plus size={12} /> {t('designer.addIndex')}
+              </button>
+            </div>
+          )}
+
+          {aba === 'chaves' && (
+            <div className="min-w-[900px]">
+              <div className="mb-1 grid grid-cols-[1.3fr_1.1fr_1.1fr_1.1fr_0.9fr_0.9fr_2rem] gap-1.5 px-1">
+                <span className={cabecalho}>{t('designer.fkName')}</span>
+                <span className={cabecalho}>{t('designer.fkColumns')}</span>
+                <span className={cabecalho}>{t('designer.fkRefTable')}</span>
+                <span className={cabecalho}>{t('designer.fkRefColumns')}</span>
+                <span className={cabecalho}>{t('designer.fkOnDelete')}</span>
+                <span className={cabecalho}>{t('designer.fkOnUpdate')}</span>
+                <span />
+              </div>
+
+              <div className="space-y-1">
+                {estrutura.chaves.map((chave, posicao) => (
+                  <div
+                    key={posicao}
+                    className="grid grid-cols-[1.3fr_1.1fr_1.1fr_1.1fr_0.9fr_0.9fr_2rem] items-center gap-1.5"
+                  >
+                    <input
+                      value={chave.nome}
+                      onChange={(evento) =>
+                        mudarChave(posicao, { nome: evento.target.value })
+                      }
+                      className={entrada}
+                    />
+                    <input
+                      value={chave.colunas.join(', ')}
+                      list="colunas-tabela-fk"
+                      onChange={(evento) =>
+                        mudarChave(posicao, {
+                          colunas: evento.target.value
+                            .split(',')
+                            .map((coluna) => coluna.trim())
+                            .filter(Boolean)
+                        })
+                      }
+                      className={`${entrada} font-mono`}
+                    />
+                    <input
+                      value={chave.tabelaRef}
+                      list="tabelas-ref"
+                      onChange={(evento) =>
+                        mudarChave(posicao, { tabelaRef: evento.target.value })
+                      }
+                      className={`${entrada} font-mono`}
+                    />
+                    <input
+                      value={chave.colunasRef.join(', ')}
+                      list={`colunas-ref-${posicao}`}
+                      onChange={(evento) =>
+                        mudarChave(posicao, {
+                          colunasRef: evento.target.value
+                            .split(',')
+                            .map((coluna) => coluna.trim())
+                            .filter(Boolean)
+                        })
+                      }
+                      className={`${entrada} font-mono`}
+                    />
+                    <select
+                      value={chave.aoDeletar}
+                      onChange={(evento) =>
+                        mudarChave(posicao, {
+                          aoDeletar: evento.target.value as AcaoReferencial
+                        })
+                      }
+                      className={entrada}
+                    >
+                      {(['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] as const).map(
+                        (acao) => (
+                          <option key={acao} value={acao}>
+                            {acao}
+                          </option>
+                        )
+                      )}
+                    </select>
+                    <select
+                      value={chave.aoAtualizar}
+                      onChange={(evento) =>
+                        mudarChave(posicao, {
+                          aoAtualizar: evento.target.value as AcaoReferencial
+                        })
+                      }
+                      className={entrada}
+                    >
+                      {(['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] as const).map(
+                        (acao) => (
+                          <option key={acao} value={acao}>
+                            {acao}
+                          </option>
+                        )
+                      )}
+                    </select>
+                    <button
+                      onClick={() =>
+                        setEstrutura((atual) => ({
+                          ...atual,
+                          chaves: atual.chaves.filter((_, item) => item !== posicao)
+                        }))
+                      }
+                      className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                      title={t('designer.removeForeignKey')}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+
+                    <datalist id={`colunas-ref-${posicao}`}>
+                      {(esquema[chave.tabelaRef] ?? []).map((coluna) => (
+                        <option key={coluna} value={coluna} />
+                      ))}
+                    </datalist>
+                  </div>
+                ))}
+              </div>
+
+              <datalist id="colunas-tabela-fk">
+                {nomesColunas.map((nome) => (
+                  <option key={nome} value={nome} />
+                ))}
+              </datalist>
+
+              <datalist id="tabelas-ref">
+                {Object.keys(esquema).map((nome) => (
+                  <option key={nome} value={nome} />
+                ))}
+              </datalist>
+
+              <button
+                onClick={adicionarChave}
+                className="mt-2 flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+              >
+                <Plus size={12} /> {t('designer.addForeignKey')}
+              </button>
+            </div>
+          )}
+
+          {aba === 'opcoes' && (
+            <div className="grid max-w-2xl grid-cols-2 gap-3">
+              <div>
+                <label className={cabecalho}>{t('designer.engine')}</label>
+                <select
+                  value={estrutura.opcoes.motor}
+                  onChange={(evento) =>
+                    setEstrutura((atual) => ({
+                      ...atual,
+                      opcoes: { ...atual.opcoes, motor: evento.target.value }
+                    }))
+                  }
+                  className={`${entrada} mt-1`}
+                >
+                  {['InnoDB', 'MyISAM', 'MEMORY', 'ARCHIVE', 'CSV'].map((motor) => (
+                    <option key={motor} value={motor}>
+                      {motor}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={cabecalho}>{t('designer.charset')}</label>
+                <select
+                  value={estrutura.opcoes.charset}
+                  onChange={(evento) =>
+                    setEstrutura((atual) => ({
+                      ...atual,
+                      opcoes: { ...atual.opcoes, charset: evento.target.value }
+                    }))
+                  }
+                  className={`${entrada} mt-1`}
+                >
+                  {['utf8mb4', 'utf8mb3', 'latin1', 'ascii', 'binary'].map((charset) => (
+                    <option key={charset} value={charset}>
+                      {charset}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={cabecalho}>{t('designer.collation')}</label>
+                <input
+                  value={estrutura.opcoes.collation}
+                  onChange={(evento) =>
+                    setEstrutura((atual) => ({
+                      ...atual,
+                      opcoes: { ...atual.opcoes, collation: evento.target.value }
+                    }))
+                  }
+                  className={`${entrada} mt-1`}
+                />
+              </div>
+
+              <div className="col-span-2">
+                <label className={cabecalho}>{t('designer.tableComment')}</label>
+                <input
+                  value={estrutura.opcoes.comentario}
+                  onChange={(evento) =>
+                    setEstrutura((atual) => ({
+                      ...atual,
+                      opcoes: { ...atual.opcoes, comentario: evento.target.value }
+                    }))
+                  }
+                  className={`${entrada} mt-1`}
+                />
+              </div>
+            </div>
+          )}
+
+          {aba === 'sql' && (
+            <div className="space-y-2">
+              {problemas.length > 0 && (
+                <div className="rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
+                  <ul className="list-disc pl-4">
+                    {problemas.map((problema, posicao) => (
+                      <li key={posicao}>{problema}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="relative">
+                <button
+                  onClick={() => void navigator.clipboard.writeText(sql)}
+                  className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded border border-borda bg-painel px-1.5 py-1 text-[10px] text-suave transition hover:border-marca hover:text-texto"
+                >
+                  <Copy size={10} /> {t('designer.copySql')}
+                </button>
+                <pre className="min-h-[220px] overflow-auto rounded-md border border-borda bg-fundo p-3 font-mono text-[11px] leading-relaxed text-texto">
+                  {sql || t('designer.noChanges')}
+                </pre>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {erro && (
+          <div className="shrink-0 border-t border-erro/30 bg-erro/10 px-5 py-2 text-[11px] text-erro">
+            {erro}
+          </div>
+        )}
+
+        <footer className="flex shrink-0 items-center justify-between border-t border-borda bg-painel2/40 px-5 py-3">
+          <p className="flex items-center gap-1.5 text-[10px] text-suave/70">
+            <ChevronDown size={11} /> {t('designer.hint')}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={aoFechar}
+              disabled={aplicando}
+              className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto disabled:opacity-40"
+            >
+              {t('form.cancel')}
+            </button>
+            <button
+              onClick={() => void aplicar()}
+              disabled={aplicando || problemas.length > 0}
+              className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+              title={problemas.length > 0 ? t('designer.fixErrors') : undefined}
+            >
+              {aplicando ? <Loader2 size={13} className="animate-spin" /> : null}
+              {aplicando ? t('designer.applying') : t('designer.apply')}
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}
