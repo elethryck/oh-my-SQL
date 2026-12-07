@@ -192,6 +192,8 @@ export default function ArvoreObjetos({
     banco: string
     tipo: TipoObjeto
   } | null>(null)
+  const [escopoFiltro, setEscopoFiltro] = useState<'tabelas' | 'bancos'>('bancos')
+  const [bancoFiltro, setBancoFiltro] = useState<string | null>(null)
   const [tabelasAbertas, setTabelasAbertas] = useState<Set<string>>(new Set())
   const [detalhes, setDetalhes] = useState<Record<string, DetalhesTabela>>({})
   const [carregandoDetalhes, setCarregandoDetalhes] = useState<Set<string>>(new Set())
@@ -300,6 +302,8 @@ export default function ArvoreObjetos({
   function focarBanco(banco: string): void {
     setObjetoSelecionado(null)
     setGrupoSelecionado(null)
+    setEscopoFiltro('bancos')
+    setBancoFiltro(null)
     setFiltro('')
     aoSelecionarBanco(banco)
   }
@@ -315,14 +319,24 @@ export default function ArvoreObjetos({
     setFiltro('')
     setObjetoSelecionado(null)
     setGrupoSelecionado({ banco, tipo })
+    setEscopoFiltro('bancos')
+    setBancoFiltro(null)
     aoSelecionarBanco(banco)
   }
 
   function selecionarObjeto(banco: string, objeto: ObjetoBanco): void {
-    // Selecionar outra tabela não pode limpar o filtro: isso redesenharia a
-    // árvore e tiraria o foco da tabela clicada. Outros tipos mudam o escopo
-    // do filtro (tabela → banco), então limpam.
-    if (objeto.tipo !== 'tabela') setFiltro('')
+    // Selecionar uma tabela define o escopo "tabelas". Triggers/índices
+    // abertos dentro dela mantêm esse escopo e o filtro; só trocar de banco
+    // (ou selecionar outro grupo/tipo fora desse contexto) limpa o filtro.
+    if (objeto.tipo === 'tabela') {
+      setEscopoFiltro('tabelas')
+      setBancoFiltro(banco)
+    } else if (escopoFiltro !== 'tabelas' || bancoFiltro !== banco) {
+      setEscopoFiltro('bancos')
+      setBancoFiltro(null)
+      setFiltro('')
+    }
+
     setGrupoSelecionado(null)
     setObjetoSelecionado({ banco, tipo: objeto.tipo, nome: objeto.nome })
     aoSelecionarBanco(banco)
@@ -621,22 +635,22 @@ export default function ArvoreObjetos({
   }
 
   const termo = filtro.trim().toLowerCase()
-  const escopoTabelas = objetoSelecionado?.tipo === 'tabela'
+  const escopoTabelas = escopoFiltro === 'tabelas'
 
   const bancosVisiveis = useMemo(() => {
     if (!termo) return bancos
     if (escopoTabelas) {
-      const banco = objetoSelecionado?.banco
+      const banco = bancoFiltro
       const encontrou = (objetos[banco ?? ''] ?? []).some(
         (objeto) => objeto.tipo === 'tabela' && objeto.nome.toLowerCase().includes(termo)
       )
       return encontrou ? bancos.filter((item) => item === banco) : []
     }
     return bancos.filter((banco) => banco.toLowerCase().includes(termo))
-  }, [bancos, objetos, termo, escopoTabelas, objetoSelecionado])
+  }, [bancos, objetos, termo, escopoTabelas, bancoFiltro])
 
   const placeholderFiltro = escopoTabelas
-    ? t('tree.filterTablesIn', { database: objetoSelecionado?.banco ?? '' })
+    ? t('tree.filterTablesIn', { database: bancoFiltro ?? '' })
     : t('tree.filterDatabases')
 
   return (

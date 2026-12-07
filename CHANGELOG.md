@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.48.1 — 2026-12-07
+
+### Corrigido
+
+- O filtro permanece ao selecionar índices e triggers de uma tabela. O escopo
+  do filtro (`tabelas`/`bancos`) agora é independente do tipo do objeto
+  selecionado, então clicar/editar uma trigger não redesenha a árvore nem
+  limpa o filtro.
+
 ## 0.48.0 — 2026-12-07
 
 ### Melhorado
