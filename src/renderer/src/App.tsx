@@ -27,7 +27,7 @@ import type {
 } from './tipos-ui'
 import { bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
-import { modeloCriacao } from '@shared/modelos-sql'
+import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
 import { useI18n } from './i18n'
 import BarraConexoes from './componentes/BarraConexoes'
@@ -747,7 +747,7 @@ export default function App(): JSX.Element {
   )
 
   const criarObjeto = useCallback(
-    (banco: string, tipo: TipoObjeto) => {
+    (banco: string, tipo: TipoObjeto, tabela?: string) => {
       const alvo = conexaoAtivaRef.current
       if (!alvo) return
 
@@ -760,11 +760,15 @@ export default function App(): JSX.Element {
         evento: 'ctx.createEvent'
       }
 
-      const sql = modeloCriacao(tipo, banco)
+      const sql =
+        tipo === 'trigger' && tabela
+          ? modeloTriggerTabela(banco, tabela)
+          : modeloCriacao(tipo, banco)
+      const contexto = tipo === 'trigger' && tabela ? `${banco}.${tabela}` : banco
       const aba: AbaConsulta = {
         id: novoId(),
         tipo: 'consulta',
-        titulo: `${t(rotulo[tipo])} · ${banco}`,
+        titulo: `${t(rotulo[tipo])} · ${contexto}`,
         sql,
         banco,
         executando: false

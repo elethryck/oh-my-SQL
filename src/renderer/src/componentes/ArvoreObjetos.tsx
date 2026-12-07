@@ -43,7 +43,7 @@ interface Props {
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
   aoEditarObjeto: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
-  aoCriar: (banco: string, tipo: TipoObjeto) => void
+  aoCriar: (banco: string, tipo: TipoObjeto, tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
@@ -81,6 +81,7 @@ const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'm
 type Alvo =
   | { tipo: 'banco'; banco: string }
   | { tipo: 'grupo'; banco: string; grupo: TipoObjeto }
+  | { tipo: 'triggerTabela'; banco: string; tabela: string }
   | { tipo: 'objeto'; banco: string; objeto: ObjetoBanco }
 
 export default function ArvoreObjetos({
@@ -261,6 +262,16 @@ export default function ArvoreObjetos({
   }
 
   function itensDoMenu(alvo: Alvo): ItemMenu[] {
+    if (alvo.tipo === 'triggerTabela') {
+      return [
+        {
+          rotulo: t('ctx.createTrigger'),
+          icone: Plus,
+          aoClicar: () => aoCriar(alvo.banco, 'trigger', alvo.tabela)
+        }
+      ]
+    }
+
     if (alvo.tipo === 'banco') {
       return [
         {
@@ -665,29 +676,87 @@ export default function ArvoreObjetos({
                                             </div>
                                           ))}
 
-                                          {detalhe.triggers.length > 0 && (
-                                            <>
-                                              <div className="flex items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
-                                                <Zap size={10} />
-                                                {t('tree.triggers')}
-                                                <span className="ml-auto text-suave/50">
-                                                  {detalhe.triggers.length}
-                                                </span>
-                                              </div>
-                                              {detalhe.triggers.map((trigger) => (
-                                                <div
-                                                  key={trigger}
-                                                  className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
-                                                >
-                                                  <Zap
-                                                    size={9}
-                                                    className="shrink-0 text-suave/40"
-                                                  />
-                                                  <span className="truncate">{trigger}</span>
-                                                </div>
-                                              ))}
-                                            </>
-                                          )}
+                                          <div
+                                            className="flex cursor-pointer items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70"
+                                            onClick={(evento) =>
+                                              abrirMenu(evento, {
+                                                tipo: 'triggerTabela',
+                                                banco,
+                                                tabela: objeto.nome
+                                              })
+                                            }
+                                            onContextMenu={(evento) =>
+                                              abrirMenu(evento, {
+                                                tipo: 'triggerTabela',
+                                                banco,
+                                                tabela: objeto.nome
+                                              })
+                                            }
+                                          >
+                                            <Zap size={10} />
+                                            {t('tree.triggers')}
+                                            <span className="ml-auto text-suave/50">
+                                              {detalhe.triggers.length}
+                                            </span>
+                                            <button
+                                              onClick={(evento) => {
+                                                evento.stopPropagation()
+                                                aoCriar(banco, 'trigger', objeto.nome)
+                                              }}
+                                              className="rounded p-0.5 text-suave/60 transition hover:bg-painel2 hover:text-texto"
+                                              title={t('ctx.createTrigger')}
+                                              aria-label={t('ctx.createTrigger')}
+                                            >
+                                              <Plus size={10} />
+                                            </button>
+                                          </div>
+                                          {detalhe.triggers.map((trigger) => {
+                                            const objetoTrigger: ObjetoBanco = {
+                                              tipo: 'trigger',
+                                              nome: trigger
+                                            }
+                                            const selecionadoTrigger =
+                                              objetoSelecionado?.banco === banco &&
+                                              objetoSelecionado.tipo === 'trigger' &&
+                                              objetoSelecionado.nome === trigger
+
+                                            return (
+                                              <button
+                                                key={trigger}
+                                                onClick={() =>
+                                                  selecionarObjeto(banco, objetoTrigger)
+                                                }
+                                                onDoubleClick={() =>
+                                                  aoAbrirDefinicao(banco, objetoTrigger)
+                                                }
+                                                onContextMenu={(evento) =>
+                                                  abrirMenu(evento, {
+                                                    tipo: 'objeto',
+                                                    banco,
+                                                    objeto: objetoTrigger
+                                                  })
+                                                }
+                                                className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition ${
+                                                  selecionadoTrigger
+                                                    ? 'bg-selecao text-texto'
+                                                    : 'text-suave hover:bg-painel2 hover:text-texto'
+                                                }`}
+                                                title={`${banco}.${trigger} — ${t(
+                                                  'tree.definition'
+                                                )}`}
+                                              >
+                                                <Zap
+                                                  size={9}
+                                                  className={`shrink-0 ${
+                                                    selecionadoTrigger
+                                                      ? 'text-marca'
+                                                      : 'text-suave/40'
+                                                  }`}
+                                                />
+                                                <span className="truncate">{trigger}</span>
+                                              </button>
+                                            )
+                                          })}
                                         </>
                                       )}
                                     </div>

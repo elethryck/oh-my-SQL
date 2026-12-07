@@ -158,7 +158,14 @@ src/renderer/    React + Tailwind
   escopo do filtro — tabela filtra tabelas do banco dela
   (`tree.filterTablesIn`); banco ou nada selecionado filtra bancos. Expandir
   tabela mostra Columns/Indexes/Triggers via `schema:detalhes`
-  (`metadados.detalhesTabela`), em cache limpo na revisão da árvore.
+  (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. O grupo
+  Triggers da tabela oferece **Create Trigger** (clique no cabeçalho, botão `+`
+  ou menu de contexto)
+  com scaffold de `modeloTriggerTabela` já vinculado à tabela (formato
+  `CREATE ... TRIGGER ...`: banco/tabela preenchidos, nome
+  `<tabela>_EVENT_ACTION`, placeholder `BEFORE/AFTER INSERT/UPDATE/DELETE`,
+  comentário de `DEFINER`, sem `DELIMITER`); as linhas usam os mesmos itens de
+  menu dos triggers globais.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de

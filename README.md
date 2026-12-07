@@ -284,9 +284,20 @@ O objeto clicado fica destacado e define o **escopo do filtro**:
 - banco selecionado ou nenhum objeto → o campo filtra os nomes dos bancos.
 
 Ao expandir uma tabela, a árvore mostra **Columns** (tipo, NULL e chaves),
-**Indexes** (colunas e unicidade) e, quando existirem, os **Triggers**
-vinculados. Tudo é lido em `information_schema` e mantido em cache até a
-próxima revisão da árvore.
+**Indexes** (colunas e unicidade) e **Triggers**. O grupo de triggers fica
+disponível mesmo quando a tabela ainda não tem nenhum:
+
+- clicar no cabeçalho do grupo (ou usar o botão **+** / menu de contexto) abre
+  um scaffold `CREATE ... TRIGGER ...` com banco e tabela preenchidos; o nome
+  segue a convenção `<tabela>_EVENT_ACTION` (ex.: `cortex.loja_EVENT_ACTION`),
+  pois evento/ação são escolhidos na edição, e
+  `BEFORE/AFTER INSERT/UPDATE/DELETE` permanece como placeholder. O comentário
+  de `DEFINER` é mantido e não há `DELIMITER`;
+- cada trigger listado tem duplo clique para ver a definição e o mesmo menu dos
+  triggers globais: ver definição, editar e copiar nome.
+
+Tudo é lido em `information_schema` e mantido em cache até a próxima revisão da
+árvore.
 
 Depois de executar um `CREATE`, `DROP`, `ALTER` ou `RENAME`, a árvore recarrega
 sozinha o banco afetado (mesmo que o nome seja qualificado e o contexto seja

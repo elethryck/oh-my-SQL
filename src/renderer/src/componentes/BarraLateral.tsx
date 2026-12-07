@@ -13,7 +13,7 @@ interface Props {
   aoEditarObjeto: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
   aoAbrirConexoes: () => void
-  aoCriar: (banco: string, tipo: ObjetoBanco['tipo']) => void
+  aoCriar: (banco: string, tipo: ObjetoBanco['tipo'], tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void

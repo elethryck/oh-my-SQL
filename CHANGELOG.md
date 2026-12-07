@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.39.0 — 2026-12-07
+
+### Adicionado
+
+- **Triggers na árvore da tabela**: o grupo Triggers fica sempre visível e
+  oferece **Create trigger** ao clicar no cabeçalho, no botão `+` ou no menu de
+  contexto, abrindo um scaffold no formato `CREATE ... TRIGGER ...` com banco e
+  tabela preenchidos e nome no padrão `<tabela>_EVENT_ACTION`
+  (`cortex.loja_EVENT_ACTION`); `BEFORE/AFTER INSERT/UPDATE/DELETE` permanece
+  como placeholder, com comentário de `DEFINER` e sem `DELIMITER`
+  (`modeloTriggerTabela`).
+- Triggers vinculados podem ser abertos com duplo clique e têm o mesmo menu dos
+  triggers globais (ver definição, editar, copiar nome).
+
 ## 0.38.0 — 2026-12-07
 
 ### Adicionado

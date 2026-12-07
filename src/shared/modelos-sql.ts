@@ -1,11 +1,25 @@
 import type { TipoObjeto } from './tipos'
 
+function referencia(banco: string, nome: string): string {
+  return `\`${banco}\`.\`${nome}\``
+}
+
+function corpoTrigger(banco: string, nome: string, tabela: string): string {
+  return `CREATE
+    /*[DEFINER = { user | CURRENT_USER }]*/
+    TRIGGER ${banco}.${nome} BEFORE/AFTER INSERT/UPDATE/DELETE
+    ON ${tabela}
+    FOR EACH ROW BEGIN
+
+    END;`
+}
+
 /**
  * Modelos de DDL usados pelo menu de contexto da árvore. Os identificadores
  * ficam em inglês porque SQL é escrito assim; o usuário ajusta antes de rodar.
  */
 export function modeloCriacao(tipo: TipoObjeto, banco: string): string {
-  const ref = (nome: string): string => `\`${banco}\`.\`${nome}\``
+  const ref = (nome: string): string => referencia(banco, nome)
 
   switch (tipo) {
     case 'tabela':
@@ -34,12 +48,7 @@ BEGIN
 END;`
 
     case 'trigger':
-      return `CREATE TRIGGER ${ref('new_trigger')}
-BEFORE INSERT ON ${ref('table_name')}
-FOR EACH ROW
-BEGIN
-  -- body
-END;`
+      return corpoTrigger(banco, '{TRIGGER_NAME}', ref('<Table Name>'))
 
     case 'evento':
       return `CREATE EVENT ${ref('new_event')}
@@ -49,4 +58,9 @@ BEGIN
   -- body
 END;`
   }
+}
+
+/** Scaffold de trigger já vinculado à tabela escolhida na árvore. */
+export function modeloTriggerTabela(banco: string, tabela: string): string {
+  return corpoTrigger(banco, `${tabela}_EVENT_ACTION`, referencia(banco, tabela))
 }
