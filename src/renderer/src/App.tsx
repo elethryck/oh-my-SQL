@@ -577,7 +577,8 @@ export default function App(): JSX.Element {
       perfilId: string,
       abaId: string,
       sqlInformado?: string,
-      origem?: OrigemExecucao
+      origem?: OrigemExecucao,
+      edicao = false
     ) => {
       const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
@@ -619,6 +620,7 @@ export default function App(): JSX.Element {
           sqlInicio,
           sqlFim,
           sqlLinha,
+          edicaoAutomatica: edicao,
           bancoResultado: banco
         })
       } catch (falha) {
@@ -1061,7 +1063,7 @@ export default function App(): JSX.Element {
   }, [avisar, t])
 
   const executarAtivo = useCallback(
-    (modo: 'contexto' | 'script') => {
+    (modo: 'contexto' | 'script', edicao = false) => {
       const conexao = conexoesRef.current.find(
         (item) => item.perfil.id === conexaoAtivaRef.current
       )
@@ -1076,7 +1078,7 @@ export default function App(): JSX.Element {
           ? { inicio: 0, fim: aba.sql.length }
           : { inicio: contexto.inicio, fim: contexto.fim }
 
-      void executarAba(conexao.perfil.id, aba.id, texto, origem)
+      void executarAba(conexao.perfil.id, aba.id, texto, origem, edicao)
     },
     [contexto, executarAba]
   )
@@ -1190,10 +1192,16 @@ export default function App(): JSX.Element {
       const sql = aba?.sqlResultado ?? aba?.sql
 
       if (sql && aba) {
-        await executarAba(perfilId, abaId, sql, {
-          inicio: aba.sqlInicio ?? 0,
-          fim: aba.sqlFim ?? aba.sql.length
-        })
+        await executarAba(
+          perfilId,
+          abaId,
+          sql,
+          {
+            inicio: aba.sqlInicio ?? 0,
+            fim: aba.sqlFim ?? aba.sql.length
+          },
+          aba.edicaoAutomatica ?? false
+        )
       }
 
       avisar(
@@ -1236,12 +1244,12 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      if (evento.key === 'F9') {
+      if (evento.key === 'F9' || evento.key === 'F8') {
         const alvo = evento.target as HTMLElement | null
         if (alvo?.closest('.cm-editor')) return
 
         evento.preventDefault()
-        executarAtivo(evento.shiftKey ? 'script' : 'contexto')
+        executarAtivo(evento.shiftKey ? 'script' : 'contexto', evento.key === 'F8')
         return
       }
 
@@ -1357,8 +1365,8 @@ export default function App(): JSX.Element {
               aoMudarBanco={(abaId, banco) =>
                 atualizarAba(conexaoAtiva.perfil.id, abaId, { banco })
               }
-              aoExecutar={(abaId, sql, intervalo) =>
-                void executarAba(conexaoAtiva.perfil.id, abaId, sql, intervalo)
+              aoExecutar={(abaId, sql, intervalo, edicao) =>
+                void executarAba(conexaoAtiva.perfil.id, abaId, sql, intervalo, edicao)
               }
               contexto={contexto}
               aoMudarContexto={setContexto}

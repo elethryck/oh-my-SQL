@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.31.0 — 2026-12-06
+
+### Alterado
+
+- **`F8` agora executa a consulta** (como `F9`) e já entra em modo de edição:
+  seleciona a primeira tabela da consulta mesmo em joins, em vez de deixar a
+  grade em **Read only**.
+- O atalho `F8` deixou de salvar alterações; o salvamento continua pelo botão
+  **Salvar** (que não mostra mais `(F8)`).
+- `Shift+F8` executa o script inteiro e entra em modo de edição.
+
 ## 0.30.0 — 2026-12-06
 
 ### Alterado

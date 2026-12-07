@@ -34,12 +34,15 @@ Validado contra um MariaDB 11.8.8 real:
 - **Edição inline** no resultado: o seletor de banco/tabela acima da grade
   lista apenas as tabelas citadas no `FROM`/`JOIN` da consulta. A edição é
   habilitada quando a tabela escolhida tem chave primária no resultado; colunas
-  de outras tabelas do join ficam em somente leitura. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
-  `Enter` confirma, `Esc` cancela; `F8` (ou o botão) aplica as alterações em
-  transação. Inserir, duplicar e excluir linhas também ficam pendentes até
-  salvar. Quando o lote altera **mais de uma linha**, o app mostra uma prévia
-  com o SQL gerado e o `EXPLAIN` de cada instrução antes de aplicar, com opção
-  de voltar ou descartar as alterações.
+  de outras tabelas do join ficam em somente leitura. `F9` mantém o padrão
+  somente leitura para joins; `F8` executa igual e seleciona a primeira tabela
+  da consulta para edição. Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`,
+  `Enter` confirma, `Esc` cancela; o botão **Salvar** aplica as alterações em
+  transação (`F8` agora executa a consulta e já entra em modo de edição,
+  selecionando a primeira tabela da consulta). Inserir, duplicar e excluir
+  linhas também ficam pendentes até salvar. Quando o lote altera **mais de uma
+  linha**, o app mostra uma prévia com o SQL gerado e o `EXPLAIN` de cada
+  instrução antes de aplicar, com opção de voltar ou descartar as alterações.
 
 ## Navegação
 
@@ -131,11 +134,17 @@ a janela), então não atrapalha a digitação.
 | `Ctrl+W` | Fecha a sub-aba ativa |
 | `Ctrl+Enter` / `F9` | Executa a seleção; sem seleção, a instrução onde está o cursor |
 | `Ctrl+Shift+F9` / `Shift+F9` | Executa o script inteiro |
+| `F8` | Executa como o `F9` e entra em modo de edição (primeira tabela da consulta) |
+| `Shift+F8` | Executa o script inteiro e entra em modo de edição |
 | `F12` | Formata a seleção ou a instrução do cursor |
 
 O botão principal muda de rótulo conforme o contexto: **Run selection** com texto
 selecionado, **Run statement** com o cursor em uma instrução. O botão **Run
 script** ao lado executa o documento inteiro.
+
+O `F8` é o atalho de execução já em modo de edição: em joins, seleciona a
+primeira tabela da consulta em vez de deixar a grade em **Read only**. O `F9`
+mantém o comportamento conservador.
 
 O `F9` vale com o foco em qualquer lugar do app: fora do editor ele usa o último
 contexto do editor (a seleção, se houver, senão a instrução onde o cursor estava).

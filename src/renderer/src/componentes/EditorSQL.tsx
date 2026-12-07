@@ -22,7 +22,7 @@ interface Props {
   esquema?: EsquemaCompletacao | null
   aoMudar: (texto: string) => void
   /** Recebe a seleção atual ou, se não houver seleção, o documento inteiro. */
-  aoExecutar: (sql: string, intervalo: { inicio: number; fim: number }) => void
+  aoExecutar: (sql: string, intervalo: { inicio: number; fim: number }, edicao?: boolean) => void
   /**
    * Recebe o que está sob o cursor: a seleção (se houver) ou a instrução que
    * contém o cursor. Usado para rotular o botão e decidir o que executar.
@@ -84,9 +84,9 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       return { texto: vm.state.doc.toString(), inicio: 0, fim: vm.state.doc.length }
     }
 
-    function executarDoEditor(vm: EditorView): void {
+    function executarDoEditor(vm: EditorView, edicao = false): void {
       const alvo = alvoExecucao(vm)
-      executarRef.current(alvo.texto, { inicio: alvo.inicio, fim: alvo.fim })
+      executarRef.current(alvo.texto, { inicio: alvo.inicio, fim: alvo.fim }, edicao)
     }
 
     function formatarNoEditor(vm: EditorView): void {
@@ -162,16 +162,20 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
               return true
             }
 
-            if (evento.key !== 'F9') return false
+            if (evento.key !== 'F9' && evento.key !== 'F8') return false
             evento.preventDefault()
             evento.stopPropagation()
 
-            // Ctrl+Shift+F9 / Shift+F9 executa o script inteiro.
+            // F8 executa igual ao F9, mas já entra no modo de edição da grade.
+            const edicao = evento.key === 'F8'
+
+            // Ctrl+Shift+F9 / Shift+F9 (ou Shift+F8) executa o script inteiro.
             if (evento.shiftKey) {
               const doc = vm.state.doc.toString()
-              executarRef.current(doc, { inicio: 0, fim: doc.length })
+              executarRef.current(doc, { inicio: 0, fim: doc.length }, edicao)
+            } else {
+              executarDoEditor(vm, edicao)
             }
-            else executarDoEditor(vm)
 
             return true
           }

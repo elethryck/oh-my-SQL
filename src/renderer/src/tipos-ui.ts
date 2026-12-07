@@ -15,6 +15,8 @@ export interface AbaConsulta {
   sqlFim?: number
   /** Linha (1-based) onde o SQL executado começa no editor. */
   sqlLinha?: number
+  /** A execução veio de F8: entra em modo de edição mesmo em joins. */
+  edicaoAutomatica?: boolean
   /** Banco em que o resultado foi executado, para resolver nomes sem schema. */
   bancoResultado?: string
   erro?: string

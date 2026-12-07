@@ -25,7 +25,12 @@ interface Props {
   aoNovaConsulta: () => void
   aoMudarSql: (abaId: string, texto: string) => void
   aoMudarBanco: (abaId: string, banco: string) => void
-  aoExecutar: (abaId: string, sql: string, intervalo: OrigemExecucao) => void
+  aoExecutar: (
+    abaId: string,
+    sql: string,
+    intervalo: OrigemExecucao,
+    edicao?: boolean
+  ) => void
   contexto: ContextoEditor
   aoMudarContexto: (contexto: ContextoEditor) => void
   aoReconectar: () => void
@@ -259,7 +264,9 @@ export default function PainelConexao({
               banco={aba.banco ?? bancoPadrao}
               esquema={esquema}
               aoMudar={(texto) => aoMudarSql(aba.id, texto)}
-              aoExecutar={(sql, intervalo) => aoExecutar(aba.id, sql, intervalo)}
+              aoExecutar={(sql, intervalo, edicao) =>
+                aoExecutar(aba.id, sql, intervalo, edicao)
+              }
               aoMudarContexto={aoMudarContexto}
             />
           </div>
@@ -291,6 +298,7 @@ export default function PainelConexao({
                 perfilId={conexao.perfil.id}
                 tabelasConsulta={tabelasConsulta}
                 bancoPadrao={bancoPadrao}
+                edicaoAutomatica={aba.edicaoAutomatica}
                 execucao={{
                   sql: aba.sqlResultado ?? '',
                   linha: aba.sqlLinha,

@@ -36,6 +36,7 @@ interface Props {
   /** Tabelas citadas no SQL que gerou este resultado. */
   tabelasConsulta: TabelaConsultaUI[]
   bancoPadrao?: string
+  edicaoAutomatica?: boolean
   execucao?: ExecucaoResultado
   aoLocalizarSql?: () => void
   aoExportar: (
@@ -83,6 +84,7 @@ export default function GradeResultado({
   perfilId,
   tabelasConsulta,
   bancoPadrao,
+  edicaoAutomatica,
   execucao,
   aoLocalizarSql,
   aoExportar,
@@ -96,14 +98,15 @@ export default function GradeResultado({
   const salvarRef = useRef<() => void>(() => {})
 
   const unica = tabelasConsulta.length === 1 ? tabelasConsulta[0] : null
+  const inicial = edicaoAutomatica ? (tabelasConsulta[0] ?? unica) : unica
 
   const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
   const [ajustes, setAjustes] = useState<Record<string, number>>(() =>
     Object.fromEntries(largurasPorColuna)
   )
 
-  const [bancoEdicao, setBancoEdicao] = useState(unica?.banco ?? bancoPadrao ?? '')
-  const [tabelaEdicao, setTabelaEdicao] = useState(unica?.tabela ?? '')
+  const [bancoEdicao, setBancoEdicao] = useState(inicial?.banco ?? bancoPadrao ?? '')
+  const [tabelaEdicao, setTabelaEdicao] = useState(inicial?.tabela ?? '')
   const [estrutura, setEstrutura] = useState<EstruturaEdicao | null>(null)
   const [carregandoEstrutura, setCarregandoEstrutura] = useState(false)
   const [erroEdicao, setErroEdicao] = useState<string | null>(null)
@@ -212,12 +215,26 @@ export default function GradeResultado({
     setEditando(false)
     setErroEdicao(null)
 
-    const selecionada = tabelasConsulta.length === 1 ? tabelasConsulta[0] : null
+    const atualValida =
+      edicaoAutomatica &&
+      tabelaEdicao.length > 0 &&
+      tabelasConsulta.some(
+        (item) => item.banco === bancoEdicao && item.tabela === tabelaEdicao
+      )
+
+    const selecionada = atualValida
+      ? { banco: bancoEdicao, tabela: tabelaEdicao }
+      : edicaoAutomatica
+        ? (tabelasConsulta[0] ?? null)
+        : tabelasConsulta.length === 1
+          ? tabelasConsulta[0]
+          : null
+
     setBancoEdicao(selecionada?.banco ?? tabelasConsulta[0]?.banco ?? bancoPadrao ?? '')
     setTabelaEdicao(selecionada?.tabela ?? '')
     // A assinatura evita reiniciar quando o array é recriado com o mesmo conteúdo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resultado, assinaturaTabelas, bancoPadrao])
+  }, [resultado, assinaturaTabelas, bancoPadrao, edicaoAutomatica])
 
   useEffect(() => {
     let ativo = true
@@ -672,25 +689,6 @@ export default function GradeResultado({
   salvarRef.current = () => {
     void salvar()
   }
-
-  useEffect(() => {
-    function aoTeclar(evento: KeyboardEvent): void {
-      if (evento.key !== 'F8' || !podeEditar || pendentes === 0 || salvando) return
-      if (previa || carregandoPrevia) return
-
-      evento.preventDefault()
-
-      if (editando) {
-        confirmarEdicao()
-        window.setTimeout(() => salvarRef.current(), 0)
-      } else {
-        void salvar()
-      }
-    }
-
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  })
 
   /* -------------------------------- larguras --------------------------------- */
 
