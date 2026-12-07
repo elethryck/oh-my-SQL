@@ -7,7 +7,7 @@ e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
-**Versão 0.47.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.48.0** — atualizado em 07/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
@@ -28,7 +28,8 @@ e suporte a temas do VS Code/VSCodium.
   cancelamento.
 - **Metadados em segundo plano** em servidores carregados: pool separado para
   `information_schema`, uma consulta única para objetos, cache de 60 s e
-  prefetch das bases em uso.
+  prefetch das bases em uso. Triggers são lidos por `SHOW TRIGGERS`, mais rápido
+  que `information_schema.TRIGGERS` em bases com centenas de triggers.
 - Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
   sintaxe e execução por `Ctrl+Enter` (executa a seleção, se houver).
 - **Cópia rápida de célula**: clique na célula e use `Ctrl+C` para copiar o
@@ -127,7 +128,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - à direita, seletor de temas e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
-(`oh-my-SQL v0.47.0`). Abaixo
+(`oh-my-SQL v0.48.0`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta.
 
@@ -371,8 +372,9 @@ abrem o designer na aba Índices; excluir executa o `DROP INDEX` após
 confirmação. No `PRIMARY`, a edição abre a aba Colunas (PK) e a exclusão usa
 `DROP PRIMARY KEY`.
 
-Tudo é lido em `information_schema` e mantido em cache até a próxima revisão da
-árvore. Para não travar a árvore em servidores carregados, essas consultas usam
+Tabelas, rotinas e eventos vêm de `information_schema`; os triggers usam
+`SHOW TRIGGERS`, que é bem mais rápido em bases com muitas triggers. O resultado
+fica em cache até a próxima revisão da árvore. Para não travar a árvore em servidores carregados, essas consultas usam
 um **pool separado** da conexão de trabalho, a lista de objetos é buscada numa
 **única consulta** e o resultado fica em cache por 60 s. As bases da conexão
 ativa e das abas abertas são pré-carregadas em segundo plano; um DDL força a
@@ -396,6 +398,10 @@ Para servidores legados, a opção **Senha antiga (pré-4.1)** habilita o plugin
 `mysql_old_password` (hash de 16 bytes). O servidor precisa aceitar esse método
 (`secure_auth=0` no MariaDB/MySQL antigo). É um protocolo inseguro e deve ser
 usado apenas para compatibilidade temporária.
+
+Hosts e nomes colados de túneis/terminais são normalizados: bytes nulos e
+espaços nas pontas são removidos. Para um túnel SSH, use um encaminhamento
+local (`127.0.0.1` + porta local); o app não abre túneis por conta própria.
 
 Perfis antigos (sem a opção) continuam com a senha salva normalmente.
 
@@ -575,7 +581,8 @@ instaladores (Windows Authenticode / repositório APT assinado).
   antigo; é insegura e não funciona em MySQL 5.7+ com autenticação antiga
   removida.
 - A exportação usa os valores já carregados na grade (máximo de 5.000 linhas).
-- Sem túnel SSH nem configuração fina de TLS (há um interruptor SSL/TLS).
+- Sem túnel SSH embutido nem configuração fina de TLS (há um interruptor
+  SSL/TLS); para túnel, use um encaminhamento local e conecte em `127.0.0.1`.
 - Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas
   BLOB são exportadas pela representação textual do grid, não pelo binário
   original (para binários, use o dump do banco).

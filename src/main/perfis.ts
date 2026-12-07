@@ -12,6 +12,11 @@ interface PerfilArmazenado extends Omit<Perfil, 'senha'> {
 
 const arquivo = (): string => join(app.getPath('userData'), 'perfis.json')
 
+/** Remove bytes nulos/controle que às vezes vêm colados de túneis/terminais. */
+function limpar(valor: string | undefined): string {
+  return (valor ?? '').replace(/\0/g, '').trim()
+}
+
 let cache: PerfilArmazenado[] | null = null
 
 /** Senhas que o usuário escolheu não gravar: vivem só nesta execução. */
@@ -69,6 +74,10 @@ function decifrar(perfil: PerfilArmazenado): string | undefined {
 export function listarPublicos(): PerfilPublico[] {
   return carregar().map(({ senhaCifrada, protecao: _protecao, ...resto }) => ({
     ...resto,
+    nome: limpar(resto.nome),
+    host: limpar(resto.host),
+    usuario: limpar(resto.usuario),
+    base: resto.base ? limpar(resto.base) : undefined,
     senhaAntiga: resto.senhaAntiga === true,
     salvarSenha: resto.salvarSenha !== false,
     temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id)
@@ -116,11 +125,11 @@ export function salvar(entrada: Perfil): PerfilPublico {
 
   const registro: PerfilArmazenado = {
     id,
-    nome: entrada.nome.trim(),
-    host: entrada.host.trim(),
+    nome: limpar(entrada.nome),
+    host: limpar(entrada.host),
     porta: Number(entrada.porta) || 3306,
-    usuario: entrada.usuario,
-    base: entrada.base?.trim() || undefined,
+    usuario: limpar(entrada.usuario),
+    base: limpar(entrada.base) || undefined,
     ssl: Boolean(entrada.ssl),
     senhaAntiga: Boolean(entrada.senhaAntiga),
     cor: entrada.cor,

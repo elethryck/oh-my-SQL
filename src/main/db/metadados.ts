@@ -105,13 +105,15 @@ export async function detalhesTabela(
     mapa.set(nome, atual)
   }
 
-  const [triggers] = await conexao.query({
-    sql: `SELECT TRIGGER_NAME AS nome
-            FROM information_schema.TRIGGERS
-           WHERE TRIGGER_SCHEMA = ? AND EVENT_OBJECT_TABLE = ?
-           ORDER BY TRIGGER_NAME`,
-    values: [banco, tabela]
+  const [triggersBrutos] = await conexao.query({
+    sql: `SHOW TRIGGERS FROM ${identificador(banco)}`
   })
+
+  const triggers = (triggersBrutos as Array<Record<string, unknown>>)
+    .filter((linha) => String(linha.Table ?? linha.TABLE) === tabela)
+    .map((linha) => String(linha.Trigger ?? linha.TRIGGER ?? linha.trigger ?? ''))
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
 
   return {
     colunas: (colunas as Array<Record<string, unknown>>).map((linha) => ({
@@ -121,7 +123,7 @@ export async function detalhesTabela(
       chave: String(linha.chave ?? '')
     })) as ColunaArvore[],
     indices: [...mapa.values()],
-    triggers: (triggers as Array<Record<string, unknown>>).map((linha) => String(linha.nome))
+    triggers
   }
 }
 
@@ -160,34 +162,39 @@ async function carregarObjetos(
 ): Promise<ObjetoBanco[]> {
   const conexao = obterMeta(perfilId)
 
-  // Uma única ida ao servidor para tabelas/views, rotinas, triggers e eventos.
-  const [linhas] = await conexao.query({
-    sql: `SELECT TABLE_NAME AS nome,
-                 CASE WHEN TABLE_TYPE LIKE '%VIEW%' THEN 'view' ELSE 'tabela' END AS tipo,
-                 ENGINE AS motor,
-                 TABLE_ROWS AS linhasAproximadas,
-                 TABLE_COMMENT AS comentario
-            FROM information_schema.TABLES
-           WHERE TABLE_SCHEMA = ?
-          UNION ALL
-          SELECT ROUTINE_NAME,
-                 IF(ROUTINE_TYPE = 'FUNCTION', 'funcao', 'procedimento'),
-                 NULL, NULL, NULL
-            FROM information_schema.ROUTINES
-           WHERE ROUTINE_SCHEMA = ?
-          UNION ALL
-          SELECT TRIGGER_NAME, 'trigger', NULL, NULL, NULL
-            FROM information_schema.TRIGGERS
-           WHERE TRIGGER_SCHEMA = ?
-          UNION ALL
-          SELECT EVENT_NAME, 'evento', NULL, NULL, NULL
-            FROM information_schema.EVENTS
-           WHERE EVENT_SCHEMA = ?
-           ORDER BY tipo, nome`,
-    values: [banco, banco, banco, banco]
-  })
+  // information_schema.TRIGGERS é caro em bases com centenas de triggers.
+  // SHOW TRIGGERS é bem mais rápido e roda junto com a consulta dos demais
+  // objetos no pool de metadados.
+  const [resultadoObjetos, resultadoTriggers] = await Promise.all([
+    conexao.query({
+      sql: `SELECT TABLE_NAME AS nome,
+                   CASE WHEN TABLE_TYPE LIKE '%VIEW%' THEN 'view' ELSE 'tabela' END AS tipo,
+                   ENGINE AS motor,
+                   TABLE_ROWS AS linhasAproximadas,
+                   TABLE_COMMENT AS comentario
+              FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = ?
+            UNION ALL
+            SELECT ROUTINE_NAME,
+                   IF(ROUTINE_TYPE = 'FUNCTION', 'funcao', 'procedimento'),
+                   NULL, NULL, NULL
+              FROM information_schema.ROUTINES
+             WHERE ROUTINE_SCHEMA = ?
+            UNION ALL
+            SELECT EVENT_NAME, 'evento', NULL, NULL, NULL
+              FROM information_schema.EVENTS
+             WHERE EVENT_SCHEMA = ?
+             ORDER BY tipo, nome`,
+      values: [banco, banco, banco]
+    }),
+    conexao.query({
+      sql: `SHOW TRIGGERS FROM ${identificador(banco)}`
+    })
+  ])
 
-  return (linhas as Array<Record<string, unknown>>).map((linha) => ({
+  const objetos: ObjetoBanco[] = (
+    resultadoObjetos[0] as Array<Record<string, unknown>>
+  ).map((linha) => ({
     nome: String(linha.nome),
     tipo: String(linha.tipo) as TipoObjeto,
     motor: linha.motor ? String(linha.motor) : undefined,
@@ -197,6 +204,16 @@ async function carregarObjetos(
         : Number(linha.linhasAproximadas),
     comentario: String(linha.comentario || '') || undefined
   }))
+
+  const triggers: ObjetoBanco[] = []
+  for (const linha of resultadoTriggers[0] as Array<Record<string, unknown>>) {
+    const nome = String(linha.Trigger ?? linha.TRIGGER ?? linha.trigger ?? '')
+    if (nome) triggers.push({ nome, tipo: 'trigger' })
+  }
+  triggers.sort((a, b) => a.nome.localeCompare(b.nome))
+  objetos.push(...triggers)
+
+  return objetos
 }
 
 /**

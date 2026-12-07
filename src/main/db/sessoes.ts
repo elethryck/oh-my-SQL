@@ -14,12 +14,20 @@ interface Sessao {
 const sessoes = new Map<string, Sessao>()
 
 export function opcoesDeConexao(perfil: Perfil): ConnectionOptions {
+  const limpar = (valor: string | undefined): string =>
+    (valor ?? '').replace(/\0/g, '').trim()
+  const host = limpar(perfil.host)
+
+  if (!host) {
+    throw new Error(traduzir(idiomaAtual(), 'error.hostInvalid'))
+  }
+
   return {
-    host: perfil.host,
+    host,
     port: perfil.porta || 3306,
-    user: perfil.usuario,
+    user: limpar(perfil.usuario),
     password: perfil.senha ?? '',
-    database: perfil.base || undefined,
+    database: limpar(perfil.base) || undefined,
     charset: 'utf8mb4',
     connectTimeout: 10_000,
     multipleStatements: true,

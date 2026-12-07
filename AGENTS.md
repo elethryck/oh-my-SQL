@@ -112,7 +112,12 @@ src/renderer/    React + Tailwind
   `information_schema`; `metadados.listarObjetos` usa uma consulta UNION,
   cache de 60 s, deduplicação de requisições em voo e prefetch
   (`schema:prefetch`) das bases ativa/abas. `forcar=true` (revisão de DDL)
-  ignora o cache.
+  ignora o cache. Triggers vêm de `SHOW TRIGGERS` (mais rápido que
+  `information_schema.TRIGGERS` em bases grandes), tanto na lista quanto nos
+  detalhes da tabela.
+- **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
+  nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
+  vir com `\0`). Túnel SSH não é embutido; use encaminhamento local.
 - **Senha antiga**: `Perfil.senhaAntiga` liga `authPlugins` com
   `mysql_old_password` e o plugin vazio (`''`) em `db/auth-old-password.ts`;
   `insecureAuth` também é enviado. O servidor precisa permitir o método antigo

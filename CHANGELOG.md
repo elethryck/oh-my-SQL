@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.0 — 2026-12-07
+
+### Melhorado
+
+- Triggers da árvore e dos detalhes da tabela agora usam `SHOW TRIGGERS` em vez
+  de `information_schema.TRIGGERS`, acelerando bases com centenas de triggers.
+- Hosts, usuários e nomes de banco são normalizados ao salvar/conectar: bytes
+  nulos e espaços das pontas são removidos (corrige hosts colados de túneis,
+  como `100.89.29.92\0`).
+
 ## 0.47.0 — 2026-12-07
 
 ### Corrigido

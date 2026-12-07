@@ -513,6 +513,7 @@ const en = {
   'error.hostRefused':
     'Connection refused by {host}:{port}. Is the server accepting network connections?',
   'error.hostNotFound': 'Host {host} not found. Check the name or IP.',
+  'error.hostInvalid': 'Invalid host. Remove null characters or hidden characters.',
   'error.noDefinition': 'No definition returned for {name}.',
   'error.definitionNotFound': 'Definition not found for {name}.'
 } as const
@@ -1024,6 +1025,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'error.hostRefused':
     'Conexão recusada por {host}:{port}. O servidor está aceitando conexões de rede?',
   'error.hostNotFound': 'Host {host} não encontrado. Verifique o nome ou IP.',
+  'error.hostInvalid': 'Host inválido. Remova caracteres nulos ou ocultos.',
   'error.noDefinition': 'Nenhuma definição retornada para {name}.',
   'error.definitionNotFound': 'Definição não encontrada para {name}.'
 }
