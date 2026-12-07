@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.34.0 — 2026-12-07
+
+### Adicionado
+
+- Duplo clique na área vazia da barra de conexões abre a tela de conexões.
+- Duplo clique na área vazia das abas de script cria uma nova aba de consulta
+  (mesmo efeito do `+`).
+- O tooltip do `+` da barra de conexões agora diz **New connection (Ctrl+K)**
+  em vez de “New query”.
+
 ## 0.33.1 — 2026-12-07
 
 ### Corrigido

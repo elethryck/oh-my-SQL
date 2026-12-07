@@ -135,7 +135,12 @@ export default function PainelConexao({
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-fundo">
-      <div className="flex h-8 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel2/40">
+      <div
+        className="flex h-8 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel2/40"
+        onDoubleClick={(evento) => {
+          if (evento.target === evento.currentTarget) aoNovaConsulta()
+        }}
+      >
         {conexao.abas.map((item) => {
           const ativa = aba?.id === item.id
 

@@ -21,7 +21,12 @@ export default function BarraConexoes({
   const { t } = useI18n()
 
   return (
-    <div className="flex h-9 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel">
+    <div
+      className="flex h-9 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel"
+      onDoubleClick={(evento) => {
+        if (evento.target === evento.currentTarget) aoAbrirTela()
+      }}
+    >
       {conexoes.map((conexao) => {
         const selecionada = conexao.perfil.id === ativa
 
@@ -78,7 +83,7 @@ export default function BarraConexoes({
       <button
         onClick={aoAbrirTela}
         className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
-        title={t('query.newTab')}
+        title={t('conn.newHint')}
       >
         <Plus size={13} />
       </button>

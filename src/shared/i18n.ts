@@ -57,6 +57,7 @@ const en = {
   'conn.navigate': 'navigate',
   'conn.open': 'open',
   'conn.new': 'New connection',
+  'conn.newHint': 'New connection (Ctrl+K)',
 
   'form.newTitle': 'New connection',
   'form.editTitle': 'Edit connection',
@@ -394,6 +395,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'conn.navigate': 'navegar',
   'conn.open': 'abrir',
   'conn.new': 'Nova conexão',
+  'conn.newHint': 'Nova conexão (Ctrl+K)',
 
   'form.newTitle': 'Nova conexão',
   'form.editTitle': 'Editar conexão',
