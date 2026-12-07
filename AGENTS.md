@@ -216,6 +216,11 @@ src/renderer/    React + Tailwind
   `ConexaoAberta.bancos` para exibir só os escolhidos; em branco, todos. A lupa
   do formulário chama `conexoes:bancos`, que abre uma conexão temporária, lista
   os bancos acessíveis e fecha; duplo clique adiciona ao campo.
+- **Conectar pelo formulário**: o botão principal do `ModalPerfil` é
+  **Connect**. Se `perfil` é novo ou `perfilMudou()`, abre a confirmação
+  (`Salvar e conectar` / `Conectar sem salvar` / cancelar); sem mudanças chama
+  `conectarDoFormulario`, que abre uma nova sessão sem gravar. `salvarPerfil`
+  continua salvando, abrindo ou reconectando.
 - **Conexões múltiplas**: `ConexaoAberta.id` é a identidade da aba/sessão e
   pode repetir o perfil; `conexaoAtivaId`, `sessoes` (`sessoes.abrir(perfil,
   conexaoId)`), `schema:*`, `consulta:*` e `edicao:*` usam esse id. O perfil

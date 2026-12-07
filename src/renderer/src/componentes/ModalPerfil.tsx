@@ -9,6 +9,7 @@ import { useI18n } from '../i18n'
 interface Props {
   perfil?: PerfilPublico
   aoSalvar: (perfil: Perfil) => Promise<void>
+  aoConectar: (perfil: Perfil) => Promise<void>
   aoFechar: () => void
 }
 
@@ -18,7 +19,12 @@ type EstadoTeste =
   | { tipo: 'ok'; texto: string }
   | { tipo: 'erro'; texto: string }
 
-export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.Element {
+export default function ModalPerfil({
+  perfil,
+  aoSalvar,
+  aoConectar,
+  aoFechar
+}: Props): JSX.Element {
   const { t } = useI18n()
 
   const [nome, setNome] = useState(perfil?.nome ?? '')
@@ -38,11 +44,16 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
   const [cor, setCor] = useState(perfil?.cor ?? marca.cores[0])
   const [teste, setTeste] = useState<EstadoTeste>({ tipo: 'ocioso' })
   const [salvando, setSalvando] = useState(false)
+  const [confirmarSalvar, setConfirmarSalvar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent): void => {
       if (evento.key !== 'Escape') return
+      if (confirmarSalvar) {
+        setConfirmarSalvar(false)
+        return
+      }
       if (mostrarBancos) {
         setMostrarBancos(false)
         return
@@ -51,7 +62,7 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [aoFechar, mostrarBancos])
+  }, [aoFechar, confirmarSalvar, mostrarBancos])
 
   function montarPerfil(): Perfil {
     return {
@@ -118,22 +129,51 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
     if (!atuais.includes(nome)) setBase([...atuais, nome].join(';'))
   }
 
-  async function salvar(): Promise<void> {
+  function perfilMudou(): boolean {
+    if (!perfil) return true
+
+    const atual = montarPerfil()
+    return (
+      atual.nome !== perfil.nome ||
+      atual.host !== perfil.host ||
+      atual.porta !== perfil.porta ||
+      atual.usuario !== perfil.usuario ||
+      atual.base !== perfil.base ||
+      atual.ssl !== perfil.ssl ||
+      atual.senhaAntiga !== perfil.senhaAntiga ||
+      atual.salvarSenha !== perfil.salvarSenha ||
+      atual.cor !== perfil.cor ||
+      Boolean(atual.senha)
+    )
+  }
+
+  async function executarConexao(salvarAntes: boolean): Promise<void> {
+    setSalvando(true)
+    setErro(null)
+
+    try {
+      if (salvarAntes) await aoSalvar(montarPerfil())
+      else await aoConectar(montarPerfil())
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+      setConfirmarSalvar(false)
+      setSalvando(false)
+    }
+  }
+
+  async function conectar(): Promise<void> {
     const problema = validar()
     if (problema) {
       setErro(problema)
       return
     }
 
-    setSalvando(true)
-    setErro(null)
-
-    try {
-      await aoSalvar(montarPerfil())
-    } catch (falha) {
-      setErro(mensagemDe(falha))
-      setSalvando(false)
+    if (!perfil || perfilMudou()) {
+      setConfirmarSalvar(true)
+      return
     }
+
+    await executarConexao(false)
   }
 
   const campo =
@@ -352,11 +392,11 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
           </button>
 
           <button
-            onClick={() => void salvar()}
+            onClick={() => void conectar()}
             disabled={salvando}
             className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
           >
-            {salvando ? t('form.saving') : t('form.save')}
+            {salvando ? t('form.connecting') : t('form.connect')}
           </button>
         </footer>
       </div>
@@ -445,6 +485,43 @@ export default function ModalPerfil({ perfil, aoSalvar, aoFechar }: Props): JSX.
                 className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:bg-painel2 hover:text-texto"
               >
                 {t('form.close')}
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {confirmarSalvar && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-6">
+          <div className="w-full max-w-sm overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+            <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
+              <Database size={16} className="text-marca" />
+              <h3 className="text-sm font-semibold">{t('form.saveBeforeConnect')}</h3>
+            </header>
+            <p className="px-4 py-3 text-[11px] leading-relaxed text-suave">
+              {t('form.saveBeforeConnectHint')}
+            </p>
+            <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-borda px-4 py-2.5">
+              <button
+                onClick={() => setConfirmarSalvar(false)}
+                disabled={salvando}
+                className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto disabled:opacity-50"
+              >
+                {t('form.cancel')}
+              </button>
+              <button
+                onClick={() => void executarConexao(false)}
+                disabled={salvando}
+                className="rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
+              >
+                {t('form.connectWithoutSave')}
+              </button>
+              <button
+                onClick={() => void executarConexao(true)}
+                disabled={salvando}
+                className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+              >
+                {salvando ? t('form.connecting') : t('form.saveAndConnect')}
               </button>
             </footer>
           </div>

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.51.0 — 2026-12-07
+
+### Alterado
+
+- O botão principal do formulário de conexão passou de **Salvar** para
+  **Conectar**. Se a conexão é nova ou foi alterada, o app pergunta se deseja
+  salvar antes; é possível salvar e conectar, conectar sem salvar ou cancelar.
+  Sem alterações, conecta direto.
+
+### Corrigido
+
+- Falhas ao salvar/conectar agora fecham a confirmação e exibem o erro no
+  formulário.
+
 ## 0.50.0 — 2026-12-07
 
 ### Adicionado

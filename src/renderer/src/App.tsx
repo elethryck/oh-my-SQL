@@ -974,6 +974,32 @@ export default function App(): JSX.Element {
     [abrirConexao, atualizarConexao, conectarPerfil, recarregarPerfis]
   )
 
+  const conectarDoFormulario = useCallback(
+    async (perfil: Perfil) => {
+      const idPerfil = perfil.id || novoIdConexao()
+      const publico: PerfilPublico = {
+        id: idPerfil,
+        nome: perfil.nome,
+        host: perfil.host,
+        porta: perfil.porta,
+        usuario: perfil.usuario,
+        base: perfil.base,
+        ssl: perfil.ssl,
+        senhaAntiga: perfil.senhaAntiga,
+        cor: perfil.cor,
+        salvarSenha: perfil.salvarSenha !== false,
+        temSenha:
+          Boolean(perfil.senha) ||
+          Boolean(perfis.find((item) => item.id === perfil.id)?.temSenha)
+      }
+
+      await conectarSessao(publico, perfil.senha)
+      setModal({ aberto: false })
+      setTelaConexoes(false)
+    },
+    [conectarSessao, perfis]
+  )
+
   const conectarComSenha = useCallback(
     async (senha: string, salvar: boolean) => {
       const pendente = senhaPendente
@@ -1806,6 +1832,7 @@ export default function App(): JSX.Element {
         <ModalPerfil
           perfil={modal.perfil}
           aoSalvar={salvarPerfil}
+          aoConectar={conectarDoFormulario}
           aoFechar={() => setModal({ aberto: false })}
         />
       )}
