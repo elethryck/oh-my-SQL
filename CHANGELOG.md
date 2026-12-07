@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.1 — 2026-12-07
+
+### Corrigido
+
+- A lista de objetos do dump não é mais limitada a 340 px: ocupa a altura
+  disponível do diálogo e rola dentro dela.
+- O filtro de objetos ganhou um **X** para limpar o texto digitado.
+
 ## 0.34.0 — 2026-12-07
 
 ### Adicionado

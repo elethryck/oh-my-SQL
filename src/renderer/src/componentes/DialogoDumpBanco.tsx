@@ -289,7 +289,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:overflow-hidden">
           <section className="flex min-h-0 flex-col rounded-lg border border-borda bg-fundo/40">
             <div className="border-b border-borda px-3 py-2">
               <div className="mb-2 flex items-center gap-1.5">
@@ -302,8 +302,19 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                     value={filtro}
                     onChange={(evento) => setFiltro(evento.target.value)}
                     placeholder={t('dump.filter')}
-                    className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-2 text-[11px] outline-none transition focus:border-marca"
+                    className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-7 text-[11px] outline-none transition focus:border-marca"
                   />
+                  {filtro && (
+                    <button
+                      type="button"
+                      onClick={() => setFiltro('')}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-suave transition hover:bg-painel2 hover:text-texto"
+                      title={t('dump.clearFilter')}
+                      aria-label={t('dump.clearFilter')}
+                    >
+                      <X size={11} />
+                    </button>
+                  )}
                 </div>
                 <button
                   onClick={() => marcarVisiveis(true)}
@@ -331,7 +342,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1" style={{ maxHeight: 340 }}>
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
               {carregando && (
                 <div className="flex items-center gap-2 px-2 py-4 text-[11px] text-suave">
                   <Loader2 size={12} className="animate-spin" />
