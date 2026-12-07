@@ -21,6 +21,7 @@ import type {
 } from '@shared/tipos'
 import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
 import DialogoPreviaEdicao from './DialogoPreviaEdicao'
 
@@ -35,6 +36,8 @@ interface Props {
   /** Tabelas citadas no SQL que gerou este resultado. */
   tabelasConsulta: TabelaConsultaUI[]
   bancoPadrao?: string
+  execucao?: ExecucaoResultado
+  aoLocalizarSql?: () => void
   aoExportar: (
     formato: FormatoExportacao,
     colunas: string[],
@@ -80,6 +83,8 @@ export default function GradeResultado({
   perfilId,
   tabelasConsulta,
   bancoPadrao,
+  execucao,
+  aoLocalizarSql,
   aoExportar,
   aoAplicarEdicao
 }: Props): JSX.Element {
@@ -925,6 +930,9 @@ export default function GradeResultado({
         banco={bancoEdicao}
         tabela={tabelaEdicao}
         tabelas={tabelasDoBanco}
+        sql={execucao?.sql}
+        sqlNumero={execucao?.numero}
+        aoLocalizarSql={aoLocalizarSql}
         carregando={carregandoEstrutura}
         bloqueio={bloqueio}
         pendentes={pendentes}

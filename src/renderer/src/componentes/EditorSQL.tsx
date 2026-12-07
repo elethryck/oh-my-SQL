@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, type JSX } from 'react'
 import { basicSetup } from 'codemirror'
 import { EditorView, keymap } from '@codemirror/view'
 import { Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
@@ -7,7 +7,13 @@ import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import { declaracaoNaPosicao, intervaloDaDeclaracao } from '@shared/sql'
 import { formatarSql } from '@shared/formatador-sql'
+import type { ContextoEditor } from '../tipos-ui'
 import { extensaoTemaEditor } from '../editor-tema'
+
+export interface EditorSQLHandle {
+  /** Seleciona e centraliza um intervalo no documento. */
+  selecionar: (inicio: number, fim: number) => void
+}
 
 interface Props {
   valor: string
@@ -16,12 +22,12 @@ interface Props {
   esquema?: EsquemaCompletacao | null
   aoMudar: (texto: string) => void
   /** Recebe a seleção atual ou, se não houver seleção, o documento inteiro. */
-  aoExecutar: (sql: string) => void
+  aoExecutar: (sql: string, intervalo: { inicio: number; fim: number }) => void
   /**
    * Recebe o que está sob o cursor: a seleção (se houver) ou a instrução que
    * contém o cursor. Usado para rotular o botão e decidir o que executar.
    */
-  aoMudarContexto?: (contexto: { selecao: string; declaracao: string }) => void
+  aoMudarContexto?: (contexto: ContextoEditor) => void
 }
 
 function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extension {
@@ -39,21 +45,16 @@ function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extensi
   })
 }
 
-export default function EditorSQL({
-  valor,
-  tema,
-  banco,
-  esquema,
-  aoMudar,
-  aoExecutar,
-  aoMudarContexto
-}: Props): JSX.Element {
+const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
+  { valor, tema, banco, esquema, aoMudar, aoExecutar, aoMudarContexto },
+  ref
+): JSX.Element {
   const recipiente = useRef<HTMLDivElement>(null)
   const visao = useRef<EditorView | null>(null)
   const executarRef = useRef(aoExecutar)
   const mudarRef = useRef(aoMudar)
   const contextoRef = useRef(aoMudarContexto)
-  const ultimoContexto = useRef({ selecao: '', declaracao: '' })
+  const ultimoContexto = useRef<ContextoEditor>({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
   const compartimentoLinguagem = useRef(new Compartment())
   const compartimentoTema = useRef(new Compartment())
 
@@ -64,16 +65,28 @@ export default function EditorSQL({
   useEffect(() => {
     if (!recipiente.current) return
 
-    function textoParaExecutar(vm: EditorView): string {
+    function alvoExecucao(vm: EditorView): { texto: string; inicio: number; fim: number } {
       const { from, to } = vm.state.selection.main
-      if (from !== to) return vm.state.sliceDoc(from, to)
+      if (from !== to) {
+        return { texto: vm.state.sliceDoc(from, to), inicio: from, fim: to }
+      }
 
       // Sem seleção: a instrução onde o cursor está (pode ter várias linhas).
-      return declaracaoNaPosicao(vm.state.doc.toString(), from) ?? vm.state.doc.toString()
+      const intervalo = intervaloDaDeclaracao(vm.state.doc.toString(), from)
+      if (intervalo) {
+        return {
+          texto: vm.state.sliceDoc(intervalo.inicio, intervalo.fim),
+          inicio: intervalo.inicio,
+          fim: intervalo.fim
+        }
+      }
+
+      return { texto: vm.state.doc.toString(), inicio: 0, fim: vm.state.doc.length }
     }
 
     function executarDoEditor(vm: EditorView): void {
-      executarRef.current(textoParaExecutar(vm))
+      const alvo = alvoExecucao(vm)
+      executarRef.current(alvo.texto, { inicio: alvo.inicio, fim: alvo.fim })
     }
 
     function formatarNoEditor(vm: EditorView): void {
@@ -154,7 +167,10 @@ export default function EditorSQL({
             evento.stopPropagation()
 
             // Ctrl+Shift+F9 / Shift+F9 executa o script inteiro.
-            if (evento.shiftKey) executarRef.current(vm.state.doc.toString())
+            if (evento.shiftKey) {
+              const doc = vm.state.doc.toString()
+              executarRef.current(doc, { inicio: 0, fim: doc.length })
+            }
             else executarDoEditor(vm)
 
             return true
@@ -165,17 +181,21 @@ export default function EditorSQL({
 
           if (atualizacao.selectionSet || atualizacao.docChanged) {
             const { from, to } = atualizacao.state.selection.main
+            const doc = atualizacao.state.doc.toString()
             const selecao = from === to ? '' : atualizacao.state.sliceDoc(from, to)
-            const declaracao = selecao
-              ? ''
-              : (declaracaoNaPosicao(atualizacao.state.doc.toString(), from) ?? '')
+            const intervalo = from === to ? intervaloDaDeclaracao(doc, from) : null
+            const declaracao = from === to ? (declaracaoNaPosicao(doc, from) ?? '') : ''
+            const inicio = from === to ? (intervalo?.inicio ?? 0) : from
+            const fim = from === to ? (intervalo?.fim ?? doc.length) : to
 
             if (
               selecao !== ultimoContexto.current.selecao ||
-              declaracao !== ultimoContexto.current.declaracao
+              declaracao !== ultimoContexto.current.declaracao ||
+              inicio !== ultimoContexto.current.inicio ||
+              fim !== ultimoContexto.current.fim
             ) {
-              ultimoContexto.current = { selecao, declaracao }
-              contextoRef.current?.({ selecao, declaracao })
+              ultimoContexto.current = { selecao, declaracao, inicio, fim }
+              contextoRef.current?.({ selecao, declaracao, inicio, fim })
             }
           }
         })
@@ -214,5 +234,29 @@ export default function EditorSQL({
     })
   }, [banco, esquema])
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      selecionar(inicio: number, fim: number): void {
+        const vm = visao.current
+        if (!vm) return
+
+        const limite = vm.state.doc.length
+        const de = Math.max(0, Math.min(inicio, limite))
+        const ate = Math.max(de, Math.min(fim, limite))
+
+        vm.dispatch({
+          selection: { anchor: de, head: ate },
+          effects: EditorView.scrollIntoView(de, { y: 'center' })
+        })
+        vm.focus()
+      }
+    }),
+    []
+  )
+
   return <div ref={recipiente} className="h-full overflow-hidden" />
-}
+})
+
+export default EditorSQL
+

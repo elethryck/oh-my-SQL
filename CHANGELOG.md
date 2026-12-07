@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.29.0 — 2026-12-06
+
+### Adicionado
+
+- **Prévia do SQL do resultado** na barra da grade: `#SQLn` + instrução
+  executada, com quebras de linha trocadas por espaço, truncamento visual e
+  tooltip com o SQL completo.
+- O número da instrução é calculado pelo script do editor; mover o cursor
+  depois da execução não altera a indicação.
+- **Duplo clique** na prévia localiza e seleciona a instrução no editor, usando
+  o intervalo guardado no momento da execução (só age se o texto ainda
+  coincidir).
+
 ## 0.28.0 — 2026-12-06
 
 ### Adicionado

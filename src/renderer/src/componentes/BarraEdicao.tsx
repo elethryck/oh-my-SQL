@@ -7,6 +7,9 @@ interface Props {
   banco: string
   tabela: string
   tabelas: string[]
+  sql?: string
+  sqlNumero?: number
+  aoLocalizarSql?: () => void
   carregando: boolean
   bloqueio: string | null
   pendentes: number
@@ -32,6 +35,9 @@ export default function BarraEdicao({
   banco,
   tabela,
   tabelas,
+  sql,
+  sqlNumero,
+  aoLocalizarSql,
   carregando,
   bloqueio,
   pendentes,
@@ -52,6 +58,10 @@ export default function BarraEdicao({
 
   const selecao =
     'h-6 rounded border border-borda bg-fundo px-1.5 text-[11px] text-texto outline-none transition focus:border-marca disabled:opacity-50'
+
+  const previa = sql ? sql.replace(/\s+/g, ' ').trim() : ''
+  const rotulo = sqlNumero ? `#SQL${sqlNumero}` : '#SQL'
+  const dica = aoLocalizarSql ? `${previa}\n${t('sqlIndicator.locateHint')}` : previa
 
   return (
     <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2 text-[11px]">
@@ -91,6 +101,22 @@ export default function BarraEdicao({
       {carregando && <Loader2 size={11} className="animate-spin text-marca" />}
 
       {bloqueio && <span className="truncate text-alerta">{bloqueio}</span>}
+
+      <div className="min-w-0 flex-1">
+        {previa && (
+          <button
+            type="button"
+            onDoubleClick={aoLocalizarSql}
+            title={dica}
+            className="flex w-full min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 text-left transition hover:bg-painel2"
+          >
+            <span className="shrink-0 rounded bg-marca/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-marca">
+              {rotulo}
+            </span>
+            <span className="truncate font-mono text-[10px] text-suave">{previa}</span>
+          </button>
+        )}
+      </div>
 
       <div className="ml-auto flex items-center gap-1">
         {pendentes > 0 && (

@@ -175,6 +175,16 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## SQL que gerou o resultado
+
+A barra da grade mostra **`#SQLn`** e uma prévia da instrução que originou
+aquele resultado, com quebras de linha trocadas por espaço. O rótulo numera a
+instrução no script do editor; o texto é cortado quando não cabe, mas o tooltip
+traz o SQL completo. **Duplo clique** na prévia seleciona a instrução
+correspondente no editor (quando ela ainda está no mesmo lugar; o intervalo é
+guardado no momento da execução). Mover o cursor depois de executar não muda a
+indicação.
+
 ## Árvore de objetos
 
 Depois de executar um `CREATE`, `DROP`, `ALTER` ou `RENAME`, a árvore recarrega

@@ -10,6 +10,11 @@ export interface AbaConsulta {
   resultado?: ResultadoConsulta
   /** SQL que gerou o resultado exibido (pode ser só a seleção). */
   sqlResultado?: string
+  /** Intervalo do SQL executado no documento, para localizá-lo no editor. */
+  sqlInicio?: number
+  sqlFim?: number
+  /** Número da instrução no script do editor (1 = primeira). */
+  sqlNumero?: number
   /** Banco em que o resultado foi executado, para resolver nomes sem schema. */
   bancoResultado?: string
   erro?: string
@@ -43,4 +48,27 @@ export interface RevisaoArvore {
   banco: string
   tipo?: TipoObjeto
   versao: number
+}
+
+
+export interface ContextoEditor {
+  selecao: string
+  declaracao: string
+  /** Intervalo correspondente à seleção ou à instrução do cursor. */
+  inicio: number
+  fim: number
+}
+
+export interface OrigemExecucao {
+  inicio: number
+  fim: number
+  numero?: number
+}
+
+/** Dados da execução que produziu o resultado exibido na grade. */
+export interface ExecucaoResultado {
+  sql: string
+  numero?: number
+  inicio?: number
+  fim?: number
 }

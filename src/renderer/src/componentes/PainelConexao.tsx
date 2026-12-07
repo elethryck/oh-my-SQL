@@ -7,11 +7,12 @@ import type {
   ResultadoEdicao,
   ValorCelula
 } from '@shared/tipos'
+import type { ContextoEditor, OrigemExecucao } from '../tipos-ui'
 import { detectarTabelasConsulta } from '@shared/sql'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
-import EditorSQL from './EditorSQL'
+import EditorSQL, { type EditorSQLHandle } from './EditorSQL'
 import GradeResultado from './GradeResultado'
 
 interface Props {
@@ -24,9 +25,9 @@ interface Props {
   aoNovaConsulta: () => void
   aoMudarSql: (abaId: string, texto: string) => void
   aoMudarBanco: (abaId: string, banco: string) => void
-  aoExecutar: (abaId: string, sql?: string) => void
-  contexto: { selecao: string; declaracao: string }
-  aoMudarContexto: (contexto: { selecao: string; declaracao: string }) => void
+  aoExecutar: (abaId: string, sql: string, intervalo: OrigemExecucao) => void
+  contexto: ContextoEditor
+  aoMudarContexto: (contexto: ContextoEditor) => void
   aoReconectar: () => void
   aoFavoritar: () => void
   aoRenomearAba: (abaId: string, titulo: string) => void
@@ -64,6 +65,7 @@ export default function PainelConexao({
   aoAplicarEdicao
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const editorRef = useRef<EditorSQLHandle>(null)
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [tituloEdicao, setTituloEdicao] = useState('')
@@ -105,6 +107,18 @@ export default function PainelConexao({
       return banco ? [{ banco, tabela: tabela.tabela }] : []
     })
   }, [aba?.resultado, aba?.sqlResultado, aba?.banco, aba?.bancoResultado, bancoPadrao])
+
+  function localizarSql(): void {
+    if (!aba || aba.sqlInicio === undefined || aba.sqlFim === undefined) return
+
+    const trecho = aba.sql.slice(aba.sqlInicio, aba.sqlFim)
+    const alvo = aba.sqlResultado ?? ''
+
+    // Só localiza se o intervalo ainda corresponde ao SQL executado.
+    if (trecho.trim() !== alvo.trim()) return
+
+    editorRef.current?.selecionar(aba.sqlInicio, aba.sqlFim)
+  }
 
   function confirmarRenomeio(): void {
     if (!renomeando) return
@@ -239,12 +253,13 @@ export default function PainelConexao({
           <div className="min-h-0 shrink-0" style={{ height: alturaEditor }}>
             <EditorSQL
               key={aba.id}
+              ref={editorRef}
               valor={aba.sql}
               tema={tema}
               banco={aba.banco ?? bancoPadrao}
               esquema={esquema}
               aoMudar={(texto) => aoMudarSql(aba.id, texto)}
-              aoExecutar={(sql) => aoExecutar(aba.id, sql)}
+              aoExecutar={(sql, intervalo) => aoExecutar(aba.id, sql, intervalo)}
               aoMudarContexto={aoMudarContexto}
             />
           </div>
@@ -276,6 +291,15 @@ export default function PainelConexao({
                 perfilId={conexao.perfil.id}
                 tabelasConsulta={tabelasConsulta}
                 bancoPadrao={bancoPadrao}
+                execucao={{
+                  sql: aba.sqlResultado ?? '',
+                  numero: aba.sqlNumero,
+                  inicio: aba.sqlInicio,
+                  fim: aba.sqlFim
+                }}
+                aoLocalizarSql={
+                  aba.sqlInicio !== undefined && aba.sqlFim !== undefined ? localizarSql : undefined
+                }
                 aoExportar={(formato, colunas, linhas) =>
                   aoExportar(formato, colunas, linhas, aba.titulo)
                 }

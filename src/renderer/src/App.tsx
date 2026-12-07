@@ -17,8 +17,15 @@ import type {
 import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '@shared/fontes'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
-import type { AbaConsulta, Aviso, ConexaoAberta, RevisaoArvore } from './tipos-ui'
-import { bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
+import type {
+  AbaConsulta,
+  Aviso,
+  ConexaoAberta,
+  ContextoEditor,
+  OrigemExecucao,
+  RevisaoArvore
+} from './tipos-ui'
+import { bancoDoDdl, contemDdl, dividirDeclaracoes, tipoDoDdl } from '@shared/sql'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
 import { modeloCriacao } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
@@ -49,6 +56,16 @@ function proximoNumeroConsulta(abas: AbaConsulta[]): number {
 }
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
+
+/** Número (1-based) da instrução que contém a posição informada. */
+function numeroDaDeclaracao(texto: string, posicao: number): number {
+  const declaracoes = dividirDeclaracoes(texto)
+  const indice = declaracoes.findIndex(
+    (declaracao) => posicao >= declaracao.inicio && posicao < declaracao.fim
+  )
+
+  return indice >= 0 ? indice + 1 : Math.max(1, declaracoes.length)
+}
 
 /** Executa tarefas em paralelo com limite de concorrência. */
 async function emParalelo<T>(
@@ -107,7 +124,12 @@ export default function App(): JSX.Element {
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [pronto, setPronto] = useState(false)
-  const [contexto, setContexto] = useState({ selecao: '', declaracao: '' })
+  const [contexto, setContexto] = useState<ContextoEditor>({
+    selecao: '',
+    declaracao: '',
+    inicio: 0,
+    fim: 0
+  })
 
   const conexoesRef = useRef<ConexaoAberta[]>([])
   const conexaoAtivaRef = useRef<string | null>(null)
@@ -549,12 +571,37 @@ export default function App(): JSX.Element {
   }, [montarWorkspace])
 
   const executarAba = useCallback(
-    async (perfilId: string, abaId: string, sqlInformado?: string) => {
+    async (
+      perfilId: string,
+      abaId: string,
+      sqlInformado?: string,
+      origem?: OrigemExecucao
+    ) => {
       const conexao = conexoesRef.current.find((item) => item.perfil.id === perfilId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
       const sql = (sqlInformado ?? aba?.sql ?? '').trim()
 
       if (!conexao?.sessao || !sql) return
+
+      // Guarda o intervalo do texto realmente executado (sem espaços nas
+      // pontas) para conseguir localizá-lo no editor depois.
+      let sqlInicio: number | undefined
+      let sqlFim: number | undefined
+      let sqlNumero: number | undefined
+
+      if (origem && aba) {
+        const bruto = aba.sql.slice(origem.inicio, origem.fim)
+        const inicioAjustado = origem.inicio + (bruto.length - bruto.trimStart().length)
+        const fimAjustado = origem.fim - (bruto.length - bruto.trimEnd().length)
+
+        sqlInicio = Math.min(origem.fim, inicioAjustado)
+        sqlFim = Math.max(sqlInicio, fimAjustado)
+        sqlNumero =
+          origem.numero ??
+          (origem.inicio === 0 && origem.fim >= aba.sql.length
+            ? Math.max(1, dividirDeclaracoes(aba.sql).length)
+            : numeroDaDeclaracao(aba.sql, origem.inicio))
+      }
 
       protegerWorkspace()
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
@@ -571,6 +618,9 @@ export default function App(): JSX.Element {
           executando: false,
           resultado,
           sqlResultado: sql,
+          sqlInicio,
+          sqlFim,
+          sqlNumero,
           bancoResultado: banco
         })
       } catch (falha) {
@@ -632,7 +682,7 @@ export default function App(): JSX.Element {
         )
       )
 
-      void executarAba(alvo, aba.id, aba.sql)
+      void executarAba(alvo, aba.id, aba.sql, { inicio: 0, fim: aba.sql.length, numero: 1 })
     },
     [executarAba]
   )
@@ -674,7 +724,7 @@ export default function App(): JSX.Element {
         )
       )
 
-      void executarAba(alvo, aba.id, sql)
+      void executarAba(alvo, aba.id, sql, { inicio: 0, fim: sql.length, numero: 1 })
     },
     [executarAba]
   )
@@ -1020,17 +1070,27 @@ export default function App(): JSX.Element {
       const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
       if (!conexao?.sessao || !aba) return
 
+      const declaracoes = dividirDeclaracoes(aba.sql)
       const texto =
         modo === 'script' ? aba.sql : contexto.selecao || contexto.declaracao || aba.sql
 
-      void executarAba(conexao.perfil.id, aba.id, texto)
+      const origem: OrigemExecucao =
+        modo === 'script' || !contexto.selecao && !contexto.declaracao
+          ? { inicio: 0, fim: aba.sql.length, numero: Math.max(1, declaracoes.length) }
+          : {
+              inicio: contexto.inicio,
+              fim: contexto.fim,
+              numero: numeroDaDeclaracao(aba.sql, contexto.inicio)
+            }
+
+      void executarAba(conexao.perfil.id, aba.id, texto, origem)
     },
     [contexto, executarAba]
   )
 
   // O contexto pertence à aba; trocar de aba zera o rótulo do botão.
   useEffect(() => {
-    setContexto({ selecao: '', declaracao: '' })
+    setContexto({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
   }, [conexaoAtivaId, abaAtiva?.id])
 
   /* -------------------------------- favoritos -------------------------------- */
@@ -1136,7 +1196,13 @@ export default function App(): JSX.Element {
       const aba = conexao?.abas.find((item) => item.id === abaId)
       const sql = aba?.sqlResultado ?? aba?.sql
 
-      if (sql) await executarAba(perfilId, abaId, sql)
+      if (sql && aba) {
+        await executarAba(perfilId, abaId, sql, {
+          inicio: aba.sqlInicio ?? 0,
+          fim: aba.sqlFim ?? aba.sql.length,
+          numero: aba.sqlNumero
+        })
+      }
 
       avisar(
         'info',
@@ -1299,7 +1365,9 @@ export default function App(): JSX.Element {
               aoMudarBanco={(abaId, banco) =>
                 atualizarAba(conexaoAtiva.perfil.id, abaId, { banco })
               }
-              aoExecutar={(abaId, sql) => void executarAba(conexaoAtiva.perfil.id, abaId, sql)}
+              aoExecutar={(abaId, sql, intervalo) =>
+                void executarAba(conexaoAtiva.perfil.id, abaId, sql, intervalo)
+              }
               contexto={contexto}
               aoMudarContexto={setContexto}
               aoReconectar={() => void reconectar(conexaoAtiva.perfil.id)}

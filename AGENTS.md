@@ -111,6 +111,11 @@ src/renderer/    React + Tailwind
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.
+- **SQL do resultado**: `AbaConsulta.sqlResultado` guarda o SQL executado; o
+  editor envia também `inicio`/`fim` da seleção ou da instrução do cursor, e
+  `sqlNumero` é o ordinal no script. A `BarraEdicao` mostra `#SQLn` + prévia
+  (quebras viram espaço, com `truncate` e tooltip completo); duplo clique chama
+  `EditorSQLHandle.selecionar` só se o intervalo ainda coincidir com o SQL.
 - **Árvore após DDL**: ao executar instruções com `CREATE`/`DROP`/`ALTER`/
   `RENAME`, o `App` publica uma `RevisaoArvore` (perfil, banco, tipo); a
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
