@@ -84,6 +84,62 @@ export interface PedidoConsulta {
   banco?: string
 }
 
+export type ModoDump = 'estrutura' | 'dados' | 'ambos'
+export type EstiloInsercao = 'linha' | 'bulk'
+
+export interface ObjetosDumpSelecionados {
+  tipo: TipoObjeto
+  nome: string
+}
+
+export interface OpcoesDumpBanco {
+  modo: ModoDump
+  selecionados: ObjetosDumpSelecionados[]
+  incluirCreateDatabase: boolean
+  incluirUse: boolean
+  incluirDrop: boolean
+  insercoes: EstiloInsercao
+  fkChecks: boolean
+  ignorarDefiner: boolean
+  converterBlobHex: boolean
+  incluirVersao: boolean
+  /** Define SET GLOBAL max_allowed_packet no início do dump; null = não mexer. */
+  maxAllowedPacketMb: number | null
+}
+
+export interface PedidoDumpBanco {
+  perfilId: string
+  banco: string
+  opcoes: OpcoesDumpBanco
+}
+
+export interface ProgressoDump {
+  etapa: 'preparando' | 'objeto' | 'linhas' | 'finalizando' | 'cancelado'
+  objeto?: string
+  tipo?: TipoObjeto
+  indice?: number
+  total?: number
+  linhas?: number
+}
+
+export interface ResultadoDump {
+  caminho: string | null
+  avisos: string[]
+  cancelado?: boolean
+}
+
+export interface PedidoInsertsResultado {
+  perfilId: string
+  banco: string
+  tabela: string
+  colunas: string[]
+  linhas: ValorCelula[][]
+  incluirEstrutura: boolean
+  incluirDrop: boolean
+  insercoes: EstiloInsercao
+  nomeSugerido: string
+}
+
 export interface LinhaChave {
   [coluna: string]: ValorCelula
 }
@@ -230,6 +286,12 @@ export interface ApiOhMySql {
   }
   exportar: {
     grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>
+  }
+  dump: {
+    banco: (pedido: PedidoDumpBanco) => Promise<Resposta<ResultadoDump>>
+    insercoes: (pedido: PedidoInsertsResultado) => Promise<Resposta<string | null>>
+    cancelar: () => Promise<Resposta<void>>
+    aoProgresso: (ouvinte: (progresso: ProgressoDump) => void) => () => void
   }
   edicao: {
     estrutura: (

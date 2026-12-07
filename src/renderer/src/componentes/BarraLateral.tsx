@@ -15,6 +15,7 @@ interface Props {
   aoAbrirConexoes: () => void
   aoCriar: (banco: string, tipo: ObjetoBanco['tipo']) => void
   aoNovaConsultaEm: (banco: string) => void
+  aoDumpBanco: (banco: string) => void
   aoReconectar: () => void
   revisaoArvore: RevisaoArvore | null
 }
@@ -29,6 +30,7 @@ export default function BarraLateral({
   aoAbrirConexoes,
   aoCriar,
   aoNovaConsultaEm,
+  aoDumpBanco,
   aoReconectar,
   revisaoArvore
 }: Props): JSX.Element {
@@ -80,6 +82,7 @@ export default function BarraLateral({
           aoRecarregarBancos={aoRecarregarBancos}
           aoCriar={aoCriar}
           aoNovaConsultaEm={aoNovaConsultaEm}
+          aoDumpBanco={aoDumpBanco}
           revisaoArvore={revisaoArvore}
         />
       ) : (

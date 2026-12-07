@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Copy,
   Database,
+  Download,
   Eye,
   FileCode,
   Loader2,
@@ -42,6 +43,7 @@ interface Props {
   aoRecarregarBancos: () => void
   aoCriar: (banco: string, tipo: TipoObjeto) => void
   aoNovaConsultaEm: (banco: string) => void
+  aoDumpBanco: (banco: string) => void
   revisaoArvore: RevisaoArvore | null
 }
 
@@ -87,6 +89,7 @@ export default function ArvoreObjetos({
   aoRecarregarBancos,
   aoCriar,
   aoNovaConsultaEm,
+  aoDumpBanco,
   revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -206,7 +209,13 @@ export default function ArvoreObjetos({
           icone: RefreshCw,
           aoClicar: () => void carregar(alvo.banco)
         },
-        { rotulo: t('ctx.create'), cabecalho: true },
+        { rotulo: t('ctx.backupExport'), cabecalho: true },
+        {
+          rotulo: t('ctx.dumpBanco'),
+          icone: Download,
+          aoClicar: () => aoDumpBanco(alvo.banco)
+        },
+        { rotulo: t('ctx.create'), cabecalho: true, separadorAntes: true },
         ...GRUPOS.map(({ tipo }) => ({
           rotulo: t(CHAVE_CRIACAO[tipo]),
           icone: Plus,

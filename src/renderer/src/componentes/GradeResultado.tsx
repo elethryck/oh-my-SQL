@@ -8,6 +8,7 @@ import {
   type MouseEvent as EventoMouse
 } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import { ChevronDown } from 'lucide-react'
 import type {
   ColunaResultado,
   EstruturaEdicao,
@@ -23,6 +24,7 @@ import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
+import DialogoInserts from './DialogoInserts'
 import DialogoPreviaEdicao from './DialogoPreviaEdicao'
 
 interface TabelaConsultaUI {
@@ -119,6 +121,14 @@ export default function GradeResultado({
   const [ehNullEdicao, setEhNullEdicao] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [previa, setPrevia] = useState<PreviaEdicao | null>(null)
+  const [menuExportar, setMenuExportar] = useState(false)
+  const [alvoExportacao, setAlvoExportacao] = useState<{
+    banco: string
+    tabela: string
+    colunas: string[]
+    linhas: ValorCelula[][]
+  } | null>(null)
+  const menuExportarRef = useRef<HTMLDivElement>(null)
   const [focoNova, setFocoNova] = useState<{ id: string; editar: boolean } | null>(null)
   const [carregandoPrevia, setCarregandoPrevia] = useState(false)
   const pedidoPendente = useRef<Omit<PedidoEdicao, 'perfilId'> | null>(null)
@@ -202,6 +212,19 @@ export default function GradeResultado({
     if (!indicesChave) return t('edition.pkMissing')
     return null
   }, [carregandoEstrutura, estrutura, indicesChave, resultado.colunas.length, t, tabelaEdicao, tabelasConsulta.length])
+
+  useEffect(() => {
+    if (!menuExportar) return
+
+    function fora(evento: MouseEvent): void {
+      if (!menuExportarRef.current?.contains(evento.target as Node)) {
+        setMenuExportar(false)
+      }
+    }
+
+    document.addEventListener('mousedown', fora)
+    return () => document.removeEventListener('mousedown', fora)
+  }, [menuExportar])
 
   /* ------------------------------- carregamentos ----------------------------- */
 
@@ -749,6 +772,68 @@ export default function GradeResultado({
     return lista
   }, [resultado, novas])
 
+  const alvoInserts = useMemo(() => {
+    if (tabelasConsulta.length === 0) return null
+
+    const alvo = tabelaEdicao
+      ? { banco: bancoEdicao, tabela: tabelaEdicao }
+      : tabelasConsulta.length === 1
+        ? tabelasConsulta[0]
+        : null
+
+    if (!alvo) return null
+
+    let indices: number[]
+
+    if (tabelaEdicao) {
+      indices = indicesAlvo
+    } else {
+      indices = resultado.colunas
+        .map((coluna, indice) => ({ coluna, indice }))
+        .filter(({ coluna }) =>
+          coluna.tabela
+            ? coluna.tabela === alvo.tabela &&
+              (!coluna.banco || coluna.banco === alvo.banco)
+            : false
+        )
+        .map(({ indice }) => indice)
+
+      if (indices.length === 0) {
+        indices = resultado.colunas.map((_, indice) => indice)
+      }
+    }
+
+    if (indices.length === 0) return null
+
+    const colunas = indices.map((indice) => nomeReal(resultado.colunas[indice]))
+    const posicoes =
+      selecionadas.size > 0
+        ? [...selecionadas]
+            .sort((a, b) => a - b)
+            .map((posicao) => ordem[posicao])
+            .filter(
+              (referencia): referencia is ReferenciaLinha =>
+                referencia?.tipo === 'existente'
+            )
+            .map((referencia) => referencia.indice)
+        : resultado.linhas.map((_, indice) => indice)
+
+    const linhas = posicoes.map((posicao) =>
+      indices.map((indice) => resultado.linhas[posicao][indice] ?? null)
+    )
+
+    return { ...alvo, colunas, linhas }
+  }, [
+    tabelasConsulta,
+    tabelaEdicao,
+    bancoEdicao,
+    indicesAlvo,
+    selecionadas,
+    resultado,
+    ordem
+  ])
+
+
   const totalLinhas = ordem.length
 
   const virtual = useVirtualizer({
@@ -1156,33 +1241,72 @@ export default function GradeResultado({
 
         {resultado.aviso && <span className="text-alerta">{resultado.aviso}</span>}
 
-        <div className="ml-auto flex items-center gap-1">
-          <span className="mr-1 text-[10px] uppercase tracking-wide text-suave/60">
+        <div ref={menuExportarRef} className="relative ml-auto flex items-center">
+          <button
+            onClick={() => setMenuExportar((valor) => !valor)}
+            disabled={resultado.linhas.length === 0 && !alvoInserts}
+            className="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-[10px] uppercase tracking-wide text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+          >
             {t('grid.export')}
-          </span>
-          {(['csv', 'xlsx', 'xml', 'txt'] as const).map((formato) => (
-            <button
-              key={formato}
-              onClick={() => exportar(formato)}
-              disabled={resultado.linhas.length === 0}
-              className="rounded border border-borda px-1.5 py-0.5 text-[10px] uppercase text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-              title={
-                selecionadas.size > 0
-                  ? t('grid.exportSelected', {
-                      n: selecionadas.size,
-                      formato: formato.toUpperCase()
-                    })
-                  : t('grid.exportAll', {
-                      n: resultado.linhas.length,
-                      formato: formato.toUpperCase()
-                    })
-              }
-            >
-              {formato}
-            </button>
-          ))}
+            <ChevronDown size={10} />
+          </button>
+
+          {menuExportar && (
+            <div className="absolute bottom-full right-0 z-20 mb-1 w-44 overflow-hidden rounded-md border border-borda bg-painel py-1 shadow-xl">
+              {(['csv', 'xlsx', 'xml', 'txt'] as const).map((formato) => (
+                <button
+                  key={formato}
+                  onClick={() => {
+                    exportar(formato)
+                    setMenuExportar(false)
+                  }}
+                  disabled={resultado.linhas.length === 0}
+                  className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
+                  title={
+                    selecionadas.size > 0
+                      ? t('grid.exportSelected', {
+                          n: selecionadas.size,
+                          formato: formato.toUpperCase()
+                        })
+                      : t('grid.exportAll', {
+                          n: resultado.linhas.length,
+                          formato: formato.toUpperCase()
+                        })
+                  }
+                >
+                  {formato === 'xlsx' ? t('export.excel') : formato.toUpperCase()}
+                </button>
+              ))}
+
+              <div className="my-1 h-px bg-borda" />
+
+              <button
+                onClick={() => {
+                  if (!alvoInserts) return
+                  setAlvoExportacao(alvoInserts)
+                  setMenuExportar(false)
+                }}
+                disabled={!alvoInserts}
+                title={!alvoInserts ? t('inserts.needTable') : t('export.sql')}
+                className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
+              >
+                {t('export.sql')}
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {alvoExportacao && (
+        <DialogoInserts
+          perfilId={perfilId}
+          banco={alvoExportacao.banco}
+          tabela={alvoExportacao.tabela}
+          colunas={alvoExportacao.colunas}
+          linhas={alvoExportacao.linhas}
+          aoFechar={() => setAlvoExportacao(null)}
+        />
+      )}
 
       {previa && (
         <DialogoPreviaEdicao

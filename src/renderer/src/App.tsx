@@ -40,6 +40,7 @@ import TelaConexoes from './componentes/TelaConexoes'
 import TelaFavoritos from './componentes/TelaFavoritos'
 import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
+import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoSenha from './componentes/DialogoSenha'
 import ModalPerfil from './componentes/ModalPerfil'
 
@@ -121,6 +122,7 @@ export default function App(): JSX.Element {
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [dialogoFavorito, setDialogoFavorito] = useState({ aberto: false, titulo: '', sql: '' })
   const [senhaPendente, setSenhaPendente] = useState<PerfilPublico | null>(null)
+  const [dumpBanco, setDumpBanco] = useState<{ perfilId: string; banco: string } | null>(null)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
@@ -1330,6 +1332,10 @@ export default function App(): JSX.Element {
           aoAbrirConexoes={() => setTelaConexoes(true)}
           aoCriar={criarObjeto}
           aoNovaConsultaEm={novaConsultaEm}
+          aoDumpBanco={(banco) =>
+            conexaoAtiva &&
+            setDumpBanco({ perfilId: conexaoAtiva.perfil.id, banco })
+          }
           aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.perfil.id)}
           revisaoArvore={revisaoArvore}
         />
@@ -1429,6 +1435,14 @@ export default function App(): JSX.Element {
           aoMudarPreferencias={setPreferencias}
           aoLimparWorkspace={() => void limparWorkspaceSalvo()}
           aoFechar={() => setTelaConfiguracoes(false)}
+        />
+      )}
+
+      {dumpBanco && (
+        <DialogoDumpBanco
+          perfilId={dumpBanco.perfilId}
+          banco={dumpBanco.banco}
+          aoFechar={() => setDumpBanco(null)}
         />
       )}
 

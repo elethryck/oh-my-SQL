@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.33.0 — 2026-12-07
+
+### Adicionado
+
+- **Backup do banco como SQL dump** pelo menu de contexto do banco, com:
+  - modo estrutura/dados/ambos;
+  - seleção por objeto (tabelas, views, procedures, funções, triggers, eventos)
+    com filtro e marcar/desmarcar todos os visíveis;
+  - `CREATE DATABASE`, `USE`, `DROP ... IF EXISTS`, `FOREIGN_KEY_CHECKS=0`,
+    ignorar `DEFINER`, BLOB em HEX e versão no cabeçalho;
+  - INSERT linha a linha ou em lote;
+  - `SET GLOBAL max_allowed_packet` opcional no início (com restauração);
+  - progresso por objeto/linhas e cancelamento;
+  - streaming de dados e gravação atômica do arquivo;
+  - `DELIMITER` para rotinas/triggers/eventos e triggers depois dos dados.
+- **Exportação do resultado como INSERTs** (SQL), com tabela alvo, `CREATE
+  TABLE` e `DROP` opcionais, linha/bulk e uso das linhas marcadas ou todas.
+- Menu **Exportar** unificado na grade: CSV, Excel (XLSX), XML, TXT e SQL.
+
 ## 0.32.0 — 2026-12-06
 
 ### Alterado

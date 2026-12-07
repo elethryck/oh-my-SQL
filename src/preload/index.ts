@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   ApiOhMySql,
   EntradaFavorito,
+  PedidoDumpBanco,
+  PedidoInsertsResultado,
+  ProgressoDump,
   PedidoConsulta,
   PedidoEdicao,
   PedidoExportacao,
@@ -38,6 +41,17 @@ const api: ApiOhMySql = {
   },
   exportar: {
     grade: (pedido: PedidoExportacao) => ipcRenderer.invoke('exportar:grade', pedido)
+  },
+  dump: {
+    banco: (pedido: PedidoDumpBanco) => ipcRenderer.invoke('dump:banco', pedido),
+    insercoes: (pedido: PedidoInsertsResultado) =>
+      ipcRenderer.invoke('dump:insercoes', pedido),
+    cancelar: () => ipcRenderer.invoke('dump:cancelar'),
+    aoProgresso: (ouvinte: (progresso: ProgressoDump) => void) => {
+      const manipulador = (_evento: unknown, progresso: ProgressoDump): void => ouvinte(progresso)
+      ipcRenderer.on('dump:progresso', manipulador)
+      return () => ipcRenderer.removeListener('dump:progresso', manipulador)
+    }
   },
   edicao: {
     estrutura: (perfilId: string, banco: string, tabela: string) =>

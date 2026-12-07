@@ -184,6 +184,32 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## Backup e exportação
+
+**Banco de dados** → menu de contexto → **Backup/Export → Backup Database As SQL
+Dump…**. O diálogo permite:
+
+- modo **somente estrutura**, **somente dados** ou **estrutura + dados**;
+- seleção **por objeto** (tabelas, views, procedures, funções, triggers e
+  eventos), com **filtro**, marcar/desmarcar todos os visíveis e checkbox por
+  grupo;
+- `CREATE DATABASE`, `USE`, `DROP ... IF EXISTS`, `FOREIGN_KEY_CHECKS=0`,
+  ignorar `DEFINER`, BLOB em HEX e versão do servidor no cabeçalho;
+- INSERT **linha a linha** ou **em lote** (500 linhas / ~1 MB);
+- `SET GLOBAL max_allowed_packet` no início do dump (valor em MB, com restauração
+  do valor antigo no fim) para reduzir falhas na reimportação;
+- progresso por objeto/linhas e **cancelamento**.
+
+O dump usa streaming das tabelas, grava em arquivo temporário e renomeia só no
+fim. Rotinas, triggers e eventos usam `DELIMITER`; triggers entram depois dos
+dados para não dispararem no restore. O banco de destino é escolhido no diálogo
+nativo.
+
+A **exportação do resultado** (menu **Exportar** no rodapé da grade) tem CSV,
+Excel (XLSX), XML, TXT e **SQL (INSERTs)**. No SQL, escolhe-se a tabela alvo
+(selecionada na grade ou a única da consulta), se inclui `CREATE TABLE`/`DROP`,
+e INSERT linha a linha ou em lote; usa as linhas marcadas ou todas.
+
 ## SQL que gerou o resultado
 
 A barra da grade mostra **`L<n>`** — a linha do editor onde o SQL começa — e
@@ -328,6 +354,10 @@ src/
       metadados.ts information_schema (objetos, colunas, autocomplete)
       consulta.ts  execução, serialização e limite de linhas
     exportar/grade.ts  CSV, TXT, XML e XLSX do resultado
+    exportar/insercoes.ts  resultado como INSERTs
+    dump/
+      sql.ts      escape, INSERTs, DROP, DELIMITER
+      banco.ts    dump completo do banco em streaming
     db/edicao.ts       estrutura, tabelas e gravação transacional da grade
     temas/
       repositorio.ts  temas importados, varredura do VSCodium, .vsix
@@ -360,6 +390,9 @@ instaladores (Windows Authenticode / repositório APT assinado).
   usuário escolher a tabela com o seletor.
 - A exportação usa os valores já carregados na grade (máximo de 5.000 linhas).
 - Sem túnel SSH nem configuração fina de TLS (há um interruptor SSL/TLS).
+- Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas
+  BLOB são exportadas pela representação textual do grid, não pelo binário
+  original (para binários, use o dump do banco).
 - Temas com sintaxe em `.tmTheme` (plist) não são lidos: a interface é importada,
   a sintaxe cai no padrão do tema.
 

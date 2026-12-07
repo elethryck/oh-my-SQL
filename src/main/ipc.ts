@@ -3,6 +3,8 @@ import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
 import * as edicao from './db/edicao'
+import { cancelarDump, exportarBanco } from './dump/banco'
+import { exportarInserts } from './exportar/insercoes'
 import * as consulta from './db/consulta'
 import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
@@ -14,7 +16,9 @@ import type { Idioma } from '../shared/i18n'
 import type {
   EntradaFavorito,
   PedidoConsulta,
+  PedidoDumpBanco,
   PedidoEdicao,
+  PedidoInsertsResultado,
   PedidoExportacao,
   Perfil,
   Resposta,
@@ -116,6 +120,20 @@ export function registrarIpc(): void {
   ipcMain.handle('exportar:grade', (_evento, pedido: PedidoExportacao) =>
     responder(() => exportarGrade(pedido))
   )
+
+  ipcMain.handle('dump:banco', (evento, pedido: PedidoDumpBanco) =>
+    responder(() =>
+      exportarBanco(pedido, (progresso) => {
+        if (!evento.sender.isDestroyed()) evento.sender.send('dump:progresso', progresso)
+      })
+    )
+  )
+
+  ipcMain.handle('dump:insercoes', (_evento, pedido: PedidoInsertsResultado) =>
+    responder(() => exportarInserts(pedido))
+  )
+
+  ipcMain.handle('dump:cancelar', () => responder(async () => cancelarDump()))
 
   ipcMain.handle('edicao:estrutura', (_evento, perfilId: string, banco: string, tabela: string) =>
     responder(() => edicao.estrutura(perfilId, banco, tabela))

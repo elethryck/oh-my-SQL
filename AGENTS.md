@@ -112,6 +112,15 @@ src/renderer/    React + Tailwind
   (`(Auto)`); colunas de índices únicos (inclusive compostos, via
   `information_schema.STATISTICS`) ganham destaque âmbar; só é gravada ao
   salvar.
+- **Dump/backup**: `src/main/dump/banco.ts` gera `.sql` do banco com streaming
+  (`conexao.connection.query().stream()`), escolha por objeto, modo
+  estrutura/dados/ambos, DROP, INSERT linha/bulk, FK checks, `DEFINER`, BLOB
+  HEX e `max_allowed_packet` (SET GLOBAL + restauração). `dump/sql.ts` concentra
+  identificadores, valores, INSERTs, DROP e DELIMITER; rotinas/triggers/eventos
+  usam DELIMITER e triggers vêm depois dos dados. Progresso via
+  `dump:progresso`; `dump:cancelar` interrompe entre linhas/objetos. A grade
+  exporta CSV/XLSX/XML/TXT/SQL; o SQL vira `INSERTs` com estrutura opcional
+  (`exportar/insercoes.ts`).
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.
