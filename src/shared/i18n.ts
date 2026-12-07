@@ -124,6 +124,7 @@ const en = {
 
   'tree.filter': 'Filter objects',
   'tree.filterDatabases': 'Filter databases…',
+  'tree.clearFilter': 'Clear filter',
   'tree.filterTablesIn': 'Filter tables in {database}',
   'tree.loadingDetails': 'Loading…',
   'tree.columns': 'Columns',
@@ -634,6 +635,7 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'tree.filter': 'Filtrar objetos',
   'tree.filterDatabases': 'Filtrar bancos…',
+  'tree.clearFilter': 'Limpar filtro',
   'tree.filterTablesIn': 'Filtrar tabelas em {database}',
   'tree.loadingDetails': 'Carregando…',
   'tree.columns': 'Colunas',

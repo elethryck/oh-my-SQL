@@ -28,6 +28,7 @@ import {
   Search,
   Table2,
   Trash2,
+  X,
   Zap
 } from 'lucide-react'
 import type {
@@ -318,7 +319,10 @@ export default function ArvoreObjetos({
   }
 
   function selecionarObjeto(banco: string, objeto: ObjetoBanco): void {
-    setFiltro('')
+    // Selecionar outra tabela não pode limpar o filtro: isso redesenharia a
+    // árvore e tiraria o foco da tabela clicada. Outros tipos mudam o escopo
+    // do filtro (tabela → banco), então limpam.
+    if (objeto.tipo !== 'tabela') setFiltro('')
     setGrupoSelecionado(null)
     setObjetoSelecionado({ banco, tipo: objeto.tipo, nome: objeto.nome })
     aoSelecionarBanco(banco)
@@ -385,6 +389,13 @@ export default function ArvoreObjetos({
   }
 
   function aoTeclarArvore(evento: EventoTeclado<HTMLDivElement>): void {
+    if (evento.key === 'Escape' && filtro) {
+      evento.preventDefault()
+      evento.stopPropagation()
+      setFiltro('')
+      return
+    }
+
     const alvo = evento.target as HTMLElement
     const atual = alvo.closest<HTMLElement>('[data-arvore]')
     if (!atual) return
@@ -629,7 +640,7 @@ export default function ArvoreObjetos({
     : t('tree.filterDatabases')
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" onKeyDown={aoTeclarArvore}>
       <div className="flex items-center gap-1.5 px-2 py-1.5">
         <div className="relative flex-1">
           <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-suave/70" />
@@ -637,8 +648,23 @@ export default function ArvoreObjetos({
             value={filtro}
             onChange={(evento) => setFiltro(evento.target.value)}
             placeholder={placeholderFiltro}
-            className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-2 text-[11px] outline-none transition focus:border-marca"
+            className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-7 text-[11px] outline-none transition focus:border-marca"
           />
+          {filtro && (
+            <button
+              onClick={(evento) => {
+                setFiltro('')
+                evento.currentTarget.parentElement
+                  ?.querySelector('input')
+                  ?.focus()
+              }}
+              className="absolute right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition hover:bg-painel2 hover:text-texto"
+              title={t('tree.clearFilter')}
+              aria-label={t('tree.clearFilter')}
+            >
+              <X size={11} />
+            </button>
+          )}
         </div>
         <button
           onClick={aoRecarregarBancos}
@@ -655,7 +681,7 @@ export default function ArvoreObjetos({
         </p>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3" onKeyDown={aoTeclarArvore}>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
         {bancosVisiveis.length === 0 && (
           <p className="px-3 py-4 text-[11px] text-suave">
             {termo && escopoTabelas ? t('tree.noneTables') : t('tree.none')}

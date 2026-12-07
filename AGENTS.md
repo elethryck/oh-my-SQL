@@ -184,7 +184,9 @@ src/renderer/    React + Tailwind
   `EsquemaCompletacao` daquele banco é invalidado.
 - **Árvore**: o objeto clicado fica destacado (`objetoSelecionado`) e define o
   escopo do filtro — tabela filtra tabelas do banco dela
-  (`tree.filterTablesIn`); banco ou nada selecionado filtra bancos. Expandir
+  (`tree.filterTablesIn`); banco ou nada selecionado filtra bancos. Selecionar
+  outra tabela preserva o filtro e o foco; limpar só pelo X, `Esc` ou ao trocar
+  de banco. Expandir
   tabela mostra Columns/Indexes/Triggers via `schema:detalhes`
   (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. As seções
   vêm recolhidas por padrão e só renderizam o conteúdo quando abertas. O grupo

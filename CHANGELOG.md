@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.47.0 — 2026-12-07
+
+### Corrigido
+
+- O filtro da árvore não é mais limpo ao selecionar outra tabela; a lista e o
+  foco da tabela escolhida permanecem.
+
+### Adicionado
+
+- Botão **X** dentro do campo de filtro e `Esc` para limpar o filtro.
+
 ## 0.46.0 — 2026-12-07
 
 ### Adicionado
