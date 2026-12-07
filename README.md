@@ -54,7 +54,7 @@ e suporte a temas do VS Code/VSCodium.
   o `EXPLAIN` de cada instrução antes de aplicar (uma linha é aplicada direto);
   ali é possível voltar ou descartar.
 
-## Plano imediato (até amanhã)
+## Próximas implementações previstas
 
 Prioridades para o próximo ciclo:
 
