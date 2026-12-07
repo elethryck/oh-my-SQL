@@ -4,7 +4,8 @@ import {
   useMemo,
   useState,
   type JSX,
-  type MouseEvent as EventoMouse
+  type MouseEvent as EventoMouse,
+  type ReactNode
 } from 'react'
 import {
   Braces,
@@ -25,10 +26,16 @@ import {
   RefreshCw,
   Search,
   Table2,
+  Trash2,
   Zap
 } from 'lucide-react'
-import type { DetalhesTabela, ObjetoBanco, TipoObjeto } from '@shared/tipos'
-import type { RevisaoArvore } from '../tipos-ui'
+import type {
+  DetalhesTabela,
+  IndiceArvore,
+  ObjetoBanco,
+  TipoObjeto
+} from '@shared/tipos'
+import type { OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
 import type { ChaveI18n } from '@shared/i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
@@ -48,7 +55,17 @@ interface Props {
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
   aoCriarTabela: (banco: string) => void
-  aoEditarTabela: (banco: string, tabela: string) => void
+  aoEditarTabela: (
+    banco: string,
+    tabela: string,
+    opcoes?: OpcoesDesignerTabela
+  ) => void
+  aoDroparIndice: (
+    banco: string,
+    tabela: string,
+    indice: string,
+    primario: boolean
+  ) => void
   revisaoArvore: RevisaoArvore | null
 }
 
@@ -78,10 +95,54 @@ const CHAVE_CRIACAO: Record<TipoObjeto, ChaveI18n> = {
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
+type SecaoTabela = 'colunas' | 'indices' | 'triggers'
+
+interface SecaoArvoreProps {
+  titulo: string
+  icone: typeof Columns3
+  contagem: number
+  aberta: boolean
+  aoAlternar: () => void
+  aoMenu?: (evento: EventoMouse) => void
+  extra?: ReactNode
+  children: ReactNode
+}
+
+function SecaoArvore({
+  titulo,
+  icone: Icone,
+  contagem,
+  aberta,
+  aoAlternar,
+  aoMenu,
+  extra,
+  children
+}: SecaoArvoreProps): JSX.Element {
+  return (
+    <div onContextMenu={aoMenu}>
+      <div className="flex items-center gap-0.5">
+        <button
+          onClick={aoAlternar}
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[9px] font-semibold uppercase tracking-wide text-suave/70 transition hover:bg-painel2"
+          aria-expanded={aberta}
+        >
+          {aberta ? <ChevronDown size={9} /> : <ChevronRight size={9} />}
+          <Icone size={10} />
+          <span className="truncate">{titulo}</span>
+          <span className="ml-auto text-suave/50">{contagem}</span>
+        </button>
+        {extra}
+      </div>
+      {aberta && children}
+    </div>
+  )
+}
+
 type Alvo =
   | { tipo: 'banco'; banco: string }
   | { tipo: 'grupo'; banco: string; grupo: TipoObjeto }
   | { tipo: 'triggerTabela'; banco: string; tabela: string }
+  | { tipo: 'indice'; banco: string; tabela: string; indice: IndiceArvore }
   | { tipo: 'objeto'; banco: string; objeto: ObjetoBanco }
 
 export default function ArvoreObjetos({
@@ -99,6 +160,7 @@ export default function ArvoreObjetos({
   aoCopiarBanco,
   aoCriarTabela,
   aoEditarTabela,
+  aoDroparIndice,
   revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -118,6 +180,7 @@ export default function ArvoreObjetos({
   const [tabelasAbertas, setTabelasAbertas] = useState<Set<string>>(new Set())
   const [detalhes, setDetalhes] = useState<Record<string, DetalhesTabela>>({})
   const [carregandoDetalhes, setCarregandoDetalhes] = useState<Set<string>>(new Set())
+  const [secoesAbertas, setSecoesAbertas] = useState<Set<string>>(new Set())
 
   const carregar = useCallback(
     async (banco: string): Promise<ObjetoBanco[]> => {
@@ -171,6 +234,9 @@ export default function ArvoreObjetos({
     const { banco, tipo } = revisaoArvore
 
     setTabelasAbertas(new Set())
+    setSecoesAbertas(
+      (atual) => new Set([...atual].filter((chave) => !chave.startsWith(`${banco}:`)))
+    )
     setDetalhes((atual) =>
       Object.fromEntries(
         Object.entries(atual).filter(([chave]) => !chave.startsWith(`${banco}:`))
@@ -240,9 +306,43 @@ export default function ArvoreObjetos({
       return proximo
     })
 
-    if (!aberta && !detalhes[chave]) {
+    if (aberta) {
+      setSecoesAbertas(
+        (atual) => new Set([...atual].filter((item) => !item.startsWith(`${chave}:`)))
+      )
+    } else if (!detalhes[chave]) {
       void carregarDetalhes(banco, tabela)
     }
+  }
+
+  function chaveSecao(
+    banco: string,
+    tabela: string,
+    secao: SecaoTabela
+  ): string {
+    return `${banco}:${tabela}:${secao}`
+  }
+
+  function alternarSecao(
+    banco: string,
+    tabela: string,
+    secao: SecaoTabela
+  ): void {
+    const chave = chaveSecao(banco, tabela, secao)
+    setSecoesAbertas((atual) => {
+      const proximo = new Set(atual)
+      if (proximo.has(chave)) proximo.delete(chave)
+      else proximo.add(chave)
+      return proximo
+    })
+  }
+
+  function secaoAberta(
+    banco: string,
+    tabela: string,
+    secao: SecaoTabela
+  ): boolean {
+    return secoesAbertas.has(chaveSecao(banco, tabela, secao))
   }
 
   function alternarGrupo(banco: string, tipo: TipoObjeto): void {
@@ -262,6 +362,47 @@ export default function ArvoreObjetos({
   }
 
   function itensDoMenu(alvo: Alvo): ItemMenu[] {
+    if (alvo.tipo === 'indice') {
+      return [
+        {
+          rotulo: t('ctx.createIndex'),
+          icone: Plus,
+          aoClicar: () =>
+            aoEditarTabela(alvo.banco, alvo.tabela, {
+              aba: 'indices',
+              novoIndice: true
+            })
+        },
+        {
+          rotulo: t('ctx.editIndex'),
+          icone: Pencil,
+          aoClicar: () =>
+            aoEditarTabela(alvo.banco, alvo.tabela, {
+              aba: alvo.indice.primario ? 'colunas' : 'indices',
+              indiceFoco: alvo.indice.primario ? undefined : alvo.indice.nome
+            })
+        },
+        {
+          rotulo: t('ctx.dropIndex'),
+          icone: Trash2,
+          aoClicar: () =>
+            aoDroparIndice(
+              alvo.banco,
+              alvo.tabela,
+              alvo.indice.nome,
+              alvo.indice.primario
+            )
+        },
+        {
+          rotulo: t('ctx.manageIndexes'),
+          icone: KeyRound,
+          separadorAntes: true,
+          aoClicar: () =>
+            aoEditarTabela(alvo.banco, alvo.tabela, { aba: 'indices' })
+        }
+      ]
+    }
+
     if (alvo.tipo === 'triggerTabela') {
       return [
         {
@@ -610,153 +751,174 @@ export default function ArvoreObjetos({
 
                                       {detalhe && (
                                         <>
-                                          <div className="flex items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
-                                            <Columns3 size={10} />
-                                            {t('tree.columns')}
-                                            <span className="ml-auto text-suave/50">
-                                              {detalhe.colunas.length}
-                                            </span>
-                                          </div>
-                                          {detalhe.colunas.map((coluna) => (
-                                            <div
-                                              key={coluna.nome}
-                                              className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
-                                            >
-                                              {coluna.chave ? (
-                                                <KeyRound
-                                                  size={9}
-                                                  className={`shrink-0 ${
-                                                    coluna.chave === 'PRI'
-                                                      ? 'text-alerta'
-                                                      : coluna.chave === 'UNI'
-                                                        ? 'text-marca/70'
-                                                        : 'text-suave/40'
-                                                  }`}
-                                                />
-                                              ) : (
-                                                <span className="w-[9px] shrink-0" />
-                                              )}
-                                              <span className="min-w-0 truncate">
-                                                {coluna.nome}
-                                                <span className="text-suave/60">
-                                                  , {coluna.tipo}
-                                                </span>
-                                              </span>
-                                              {coluna.nulo && (
-                                                <span className="ml-auto shrink-0 text-[9px] text-suave/50">
-                                                  {t('tree.nullable')}
-                                                </span>
-                                              )}
-                                            </div>
-                                          ))}
-
-                                          <div className="flex items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
-                                            <KeyRound size={10} />
-                                            {t('tree.indexes')}
-                                            <span className="ml-auto text-suave/50">
-                                              {detalhe.indices.length}
-                                            </span>
-                                          </div>
-                                          {detalhe.indices.map((indice) => (
-                                            <div
-                                              key={indice.nome}
-                                              className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
-                                            >
-                                              <KeyRound
-                                                size={9}
-                                                className={
-                                                  indice.primario || indice.unico
-                                                    ? 'shrink-0 text-alerta'
-                                                    : 'shrink-0 text-suave/40'
-                                                }
-                                              />
-                                              <span className="truncate">
-                                                {indice.nome} ({indice.colunas.join(', ')})
-                                              </span>
-                                            </div>
-                                          ))}
-
-                                          <div
-                                            className="flex cursor-pointer items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70"
-                                            onClick={(evento) =>
-                                              abrirMenu(evento, {
-                                                tipo: 'triggerTabela',
-                                                banco,
-                                                tabela: objeto.nome
-                                              })
-                                            }
-                                            onContextMenu={(evento) =>
-                                              abrirMenu(evento, {
-                                                tipo: 'triggerTabela',
-                                                banco,
-                                                tabela: objeto.nome
-                                              })
+                                          <SecaoArvore
+                                            titulo={t('tree.columns')}
+                                            icone={Columns3}
+                                            contagem={detalhe.colunas.length}
+                                            aberta={secaoAberta(banco, objeto.nome, 'colunas')}
+                                            aoAlternar={() =>
+                                              alternarSecao(banco, objeto.nome, 'colunas')
                                             }
                                           >
-                                            <Zap size={10} />
-                                            {t('tree.triggers')}
-                                            <span className="ml-auto text-suave/50">
-                                              {detalhe.triggers.length}
-                                            </span>
-                                            <button
-                                              onClick={(evento) => {
-                                                evento.stopPropagation()
-                                                aoCriar(banco, 'trigger', objeto.nome)
-                                              }}
-                                              className="rounded p-0.5 text-suave/60 transition hover:bg-painel2 hover:text-texto"
-                                              title={t('ctx.createTrigger')}
-                                              aria-label={t('ctx.createTrigger')}
-                                            >
-                                              <Plus size={10} />
-                                            </button>
-                                          </div>
-                                          {detalhe.triggers.map((trigger) => {
-                                            const objetoTrigger: ObjetoBanco = {
-                                              tipo: 'trigger',
-                                              nome: trigger
-                                            }
-                                            const selecionadoTrigger =
-                                              objetoSelecionado?.banco === banco &&
-                                              objetoSelecionado.tipo === 'trigger' &&
-                                              objetoSelecionado.nome === trigger
+                                            {detalhe.colunas.map((coluna) => (
+                                              <div
+                                                key={coluna.nome}
+                                                className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
+                                              >
+                                                {coluna.chave ? (
+                                                  <KeyRound
+                                                    size={9}
+                                                    className={`shrink-0 ${
+                                                      coluna.chave === 'PRI'
+                                                        ? 'text-alerta'
+                                                        : coluna.chave === 'UNI'
+                                                          ? 'text-marca/70'
+                                                          : 'text-suave/40'
+                                                    }`}
+                                                  />
+                                                ) : (
+                                                  <span className="w-[9px] shrink-0" />
+                                                )}
+                                                <span className="min-w-0 truncate">
+                                                  {coluna.nome}
+                                                  <span className="text-suave/60">
+                                                    , {coluna.tipo}
+                                                  </span>
+                                                </span>
+                                                {coluna.nulo && (
+                                                  <span className="ml-auto shrink-0 text-[9px] text-suave/50">
+                                                    {t('tree.nullable')}
+                                                  </span>
+                                                )}
+                                              </div>
+                                            ))}
+                                          </SecaoArvore>
 
-                                            return (
-                                              <button
-                                                key={trigger}
-                                                onClick={() =>
-                                                  selecionarObjeto(banco, objetoTrigger)
-                                                }
-                                                onDoubleClick={() =>
-                                                  aoAbrirDefinicao(banco, objetoTrigger)
-                                                }
+                                          <SecaoArvore
+                                            titulo={t('tree.indexes')}
+                                            icone={KeyRound}
+                                            contagem={detalhe.indices.length}
+                                            aberta={secaoAberta(banco, objeto.nome, 'indices')}
+                                            aoAlternar={() =>
+                                              alternarSecao(banco, objeto.nome, 'indices')
+                                            }
+                                          >
+                                            {detalhe.indices.map((indice) => (
+                                              <div
+                                                key={indice.nome}
+                                                className="flex cursor-context-menu items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave transition hover:bg-painel2"
                                                 onContextMenu={(evento) =>
                                                   abrirMenu(evento, {
-                                                    tipo: 'objeto',
+                                                    tipo: 'indice',
                                                     banco,
-                                                    objeto: objetoTrigger
+                                                    tabela: objeto.nome,
+                                                    indice
                                                   })
                                                 }
-                                                className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition ${
-                                                  selecionadoTrigger
-                                                    ? 'bg-selecao text-texto'
-                                                    : 'text-suave hover:bg-painel2 hover:text-texto'
-                                                }`}
-                                                title={`${banco}.${trigger} — ${t(
-                                                  'tree.definition'
-                                                )}`}
+                                                onDoubleClick={() =>
+                                                  aoEditarTabela(banco, objeto.nome, {
+                                                    aba: indice.primario
+                                                      ? 'colunas'
+                                                      : 'indices',
+                                                    indiceFoco: indice.primario
+                                                      ? undefined
+                                                      : indice.nome
+                                                  })
+                                                }
+                                                title={t('tree.indexActions')}
                                               >
-                                                <Zap
+                                                <KeyRound
                                                   size={9}
-                                                  className={`shrink-0 ${
-                                                    selecionadoTrigger
-                                                      ? 'text-marca'
-                                                      : 'text-suave/40'
-                                                  }`}
+                                                  className={
+                                                    indice.primario || indice.unico
+                                                      ? 'shrink-0 text-alerta'
+                                                      : 'shrink-0 text-suave/40'
+                                                  }
                                                 />
-                                                <span className="truncate">{trigger}</span>
+                                                <span className="truncate">
+                                                  {indice.nome} ({indice.colunas.join(', ')})
+                                                </span>
+                                              </div>
+                                            ))}
+                                          </SecaoArvore>
+
+                                          <SecaoArvore
+                                            titulo={t('tree.triggers')}
+                                            icone={Zap}
+                                            contagem={detalhe.triggers.length}
+                                            aberta={secaoAberta(banco, objeto.nome, 'triggers')}
+                                            aoAlternar={() =>
+                                              alternarSecao(banco, objeto.nome, 'triggers')
+                                            }
+                                            aoMenu={(evento) =>
+                                              abrirMenu(evento, {
+                                                tipo: 'triggerTabela',
+                                                banco,
+                                                tabela: objeto.nome
+                                              })
+                                            }
+                                            extra={
+                                              <button
+                                                onClick={(evento) => {
+                                                  evento.stopPropagation()
+                                                  aoCriar(banco, 'trigger', objeto.nome)
+                                                }}
+                                                className="rounded p-0.5 text-suave/60 transition hover:bg-painel2 hover:text-texto"
+                                                title={t('ctx.createTrigger')}
+                                                aria-label={t('ctx.createTrigger')}
+                                              >
+                                                <Plus size={10} />
                                               </button>
-                                            )
-                                          })}
+                                            }
+                                          >
+                                            {detalhe.triggers.map((trigger) => {
+                                              const objetoTrigger: ObjetoBanco = {
+                                                tipo: 'trigger',
+                                                nome: trigger
+                                              }
+                                              const selecionadoTrigger =
+                                                objetoSelecionado?.banco === banco &&
+                                                objetoSelecionado.tipo === 'trigger' &&
+                                                objetoSelecionado.nome === trigger
+
+                                              return (
+                                                <button
+                                                  key={trigger}
+                                                  onClick={() =>
+                                                    selecionarObjeto(banco, objetoTrigger)
+                                                  }
+                                                  onDoubleClick={() =>
+                                                    aoAbrirDefinicao(banco, objetoTrigger)
+                                                  }
+                                                  onContextMenu={(evento) =>
+                                                    abrirMenu(evento, {
+                                                      tipo: 'objeto',
+                                                      banco,
+                                                      objeto: objetoTrigger
+                                                    })
+                                                  }
+                                                  className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition ${
+                                                    selecionadoTrigger
+                                                      ? 'bg-selecao text-texto'
+                                                      : 'text-suave hover:bg-painel2 hover:text-texto'
+                                                  }`}
+                                                  title={`${banco}.${trigger} — ${t(
+                                                    'tree.definition'
+                                                  )}`}
+                                                >
+                                                  <Zap
+                                                    size={9}
+                                                    className={`shrink-0 ${
+                                                      selecionadoTrigger
+                                                        ? 'text-marca'
+                                                        : 'text-suave/40'
+                                                    }`}
+                                                  />
+                                                  <span className="truncate">{trigger}</span>
+                                                </button>
+                                              )
+                                            })}
+                                          </SecaoArvore>
                                         </>
                                       )}
                                     </div>

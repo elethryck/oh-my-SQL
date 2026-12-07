@@ -283,18 +283,27 @@ O objeto clicado fica destacado e define o **escopo do filtro**:
   (o hint mostra “Filter tables in *banco*”);
 - banco selecionado ou nenhum objeto → o campo filtra os nomes dos bancos.
 
-Ao expandir uma tabela, a árvore mostra **Columns** (tipo, NULL e chaves),
-**Indexes** (colunas e unicidade) e **Triggers**. O grupo de triggers fica
-disponível mesmo quando a tabela ainda não tem nenhum:
+Ao expandir uma tabela, a árvore mostra **Columns**, **Indexes** e **Triggers**.
+As três seções vêm **recolhidas por padrão** e só renderizam o conteúdo quando
+abertas — útil em tabelas com centenas de colunas. Clique no cabeçalho para
+expandir/recolher.
 
-- clicar no cabeçalho do grupo (ou usar o botão **+** / menu de contexto) abre
-  um scaffold `CREATE ... TRIGGER ...` com banco e tabela preenchidos; o nome
-  segue a convenção `<tabela>_EVENT_ACTION` (ex.: `cortex.loja_EVENT_ACTION`),
-  pois evento/ação são escolhidos na edição, e
+No grupo **Triggers** (sempre presente, mesmo sem triggers):
+
+- o botão **+** ou o menu de contexto abre um scaffold
+  `CREATE ... TRIGGER ...` com banco e tabela preenchidos; o nome segue a
+  convenção `<tabela>_EVENT_ACTION` (ex.: `cortex.loja_EVENT_ACTION`), pois
+  evento/ação são escolhidos na edição, e
   `BEFORE/AFTER INSERT/UPDATE/DELETE` permanece como placeholder. O comentário
   de `DEFINER` é mantido e não há `DELIMITER`;
 - cada trigger listado tem duplo clique para ver a definição e o mesmo menu dos
   triggers globais: ver definição, editar e copiar nome.
+
+Nos **Indexes**, o menu de contexto de um índice oferece **Create index**,
+**Edit index**, **Drop index…** e **Manage indexes**. Criar/editar/gerenciar
+abrem o designer na aba Índices; excluir executa o `DROP INDEX` após
+confirmação. No `PRIMARY`, a edição abre a aba Colunas (PK) e a exclusão usa
+`DROP PRIMARY KEY`.
 
 Tudo é lido em `information_schema` e mantido em cache até a próxima revisão da
 árvore.
@@ -348,6 +357,7 @@ Clique com o botão direito em qualquer nó da árvore:
 | Base de dados | Selecionar banco, nova consulta, atualizar, **criar** tabela, view, procedimento, função, trigger ou evento e **Nova tabela (designer)** |
 | Grupo (Tabelas, Views, Procedimentos…) | **Criar** o objeto daquele grupo e atualizar |
 | Tabela | Ver dados, **designer da tabela**, ver definição, copiar nome |
+| Índice | Criar, editar, excluir e gerenciar índices |
 | View | Ver dados, ver definição, **editar**, copiar nome |
 | Procedimento, função, trigger, evento | Ver definição, **editar**, copiar nome |
 

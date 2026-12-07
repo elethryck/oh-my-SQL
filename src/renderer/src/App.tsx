@@ -22,6 +22,7 @@ import type {
   Aviso,
   ConexaoAberta,
   ContextoEditor,
+  OpcoesDesignerTabela,
   OrigemExecucao,
   RevisaoArvore
 } from './tipos-ui'
@@ -137,6 +138,7 @@ export default function App(): JSX.Element {
     perfilId: string
     banco: string
     tabela?: string
+    opcoes?: OpcoesDesignerTabela
   } | null>(null)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
@@ -1271,6 +1273,58 @@ export default function App(): JSX.Element {
     [avisar, t]
   )
 
+  const droparIndice = useCallback(
+    async (
+      banco: string,
+      tabela: string,
+      indice: string,
+      primario: boolean
+    ) => {
+      const alvo = conexaoAtivaRef.current
+      if (!alvo) return
+
+      const rotulo = primario ? 'PRIMARY' : indice
+      if (
+        !window.confirm(
+          t('ctx.dropIndexConfirm', { name: rotulo, table: tabela })
+        )
+      ) {
+        return
+      }
+
+      const escapar = (nome: string): string => nome.replace(/`/g, '``')
+      const alvoTabela = `\`${escapar(banco)}\`.\`${escapar(tabela)}\``
+      const sql = primario
+        ? `ALTER TABLE ${alvoTabela} DROP PRIMARY KEY;`
+        : `ALTER TABLE ${alvoTabela} DROP INDEX \`${escapar(indice)}\`;`
+
+      try {
+        await desembrulhar(
+          window.ohMySql.consulta.executar({ perfilId: alvo, sql, banco })
+        )
+
+        setRevisaoArvore((atual) => ({
+          perfilId: alvo,
+          banco,
+          versao: (atual?.versao ?? 0) + 1
+        }))
+
+        setEsquemas((atual) => {
+          const chave = `${alvo}:${banco}`
+          if (!(chave in atual)) return atual
+          const proximo = { ...atual }
+          delete proximo[chave]
+          return proximo
+        })
+
+        avisar('info', t('ctx.indexDropped', { name: rotulo }))
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [avisar, t]
+  )
+
   /* ------------------------------ banco: ações ------------------------------- */
 
   const bancoCriado = useCallback(
@@ -1465,10 +1519,16 @@ export default function App(): JSX.Element {
             conexaoAtiva?.sessao &&
             setDesignerTabela({ perfilId: conexaoAtiva.perfil.id, banco })
           }
-          aoEditarTabela={(banco, tabela) =>
+          aoEditarTabela={(banco, tabela, opcoes) =>
             conexaoAtiva?.sessao &&
-            setDesignerTabela({ perfilId: conexaoAtiva.perfil.id, banco, tabela })
+            setDesignerTabela({
+              perfilId: conexaoAtiva.perfil.id,
+              banco,
+              tabela,
+              opcoes
+            })
           }
+          aoDroparIndice={droparIndice}
           aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.perfil.id)}
           revisaoArvore={revisaoArvore}
         />
@@ -1576,6 +1636,7 @@ export default function App(): JSX.Element {
           perfilId={designerTabela.perfilId}
           banco={designerTabela.banco}
           tabela={designerTabela.tabela}
+          opcoes={designerTabela.opcoes}
           aoConcluir={(tabela) =>
             tabelaAplicada(designerTabela.perfilId, designerTabela.banco, tabela)
           }

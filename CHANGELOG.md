@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.40.0 — 2026-12-07
+
+### Alterado
+
+- **Seções recolhíveis na tabela**: Columns, Indexes e Triggers começam
+  recolhidas e só renderizam o conteúdo quando abertas, evitando listas enormes
+  em tabelas com centenas de colunas.
+
+### Adicionado
+
+- **Menu de contexto de índice**: criar, editar, excluir e gerenciar índices.
+  Criar/editar/gerenciar abrem o designer na aba Índices; excluir roda
+  `DROP INDEX` (ou `DROP PRIMARY KEY` no índice primário) após confirmação.
+
 ## 0.39.0 — 2026-12-07
 
 ### Adicionado

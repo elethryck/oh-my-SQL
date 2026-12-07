@@ -21,6 +21,7 @@ import type {
 } from '@shared/tipos'
 import type { ChaveI18n } from '@shared/i18n'
 import { gerarAlter, gerarCreate, validarDesign } from '@shared/designer-sql'
+import type { AbaDesigner, OpcoesDesignerTabela } from '../tipos-ui'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 
@@ -28,11 +29,26 @@ interface Props {
   perfilId: string
   banco: string
   tabela?: string
+  opcoes?: OpcoesDesignerTabela
   aoConcluir: (tabela: string) => void
   aoFechar: () => void
 }
 
-type Aba = 'colunas' | 'indices' | 'chaves' | 'opcoes' | 'sql'
+type Aba = AbaDesigner
+
+function criarIndicePadrao(
+  indices: IndiceDesign[],
+  colunas: ColunaDesign[]
+): IndiceDesign {
+  let numero = indices.length + 1
+  while (indices.some((indice) => indice.nome === `idx_${numero}`)) numero += 1
+
+  return {
+    nome: `idx_${numero}`,
+    colunas: colunas[0] ? [colunas[0].nome] : [],
+    unico: false
+  }
+}
 
 const TIPOS = [
   'int',
@@ -119,6 +135,7 @@ export default function DialogoDesignerTabela({
   perfilId,
   banco,
   tabela,
+  opcoes,
   aoConcluir,
   aoFechar
 }: Props): JSX.Element {
@@ -126,7 +143,7 @@ export default function DialogoDesignerTabela({
   const [estrutura, setEstrutura] = useState<EstruturaDesign>(() => novaEstrutura(banco))
   const [original, setOriginal] = useState<EstruturaDesign | null>(null)
   const [esquema, setEsquema] = useState<Record<string, string[]>>({})
-  const [aba, setAba] = useState<Aba>('colunas')
+  const [aba, setAba] = useState<Aba>(opcoes?.aba ?? 'colunas')
   const [carregando, setCarregando] = useState(Boolean(tabela))
   const [erro, setErro] = useState<string | null>(null)
   const [aplicando, setAplicando] = useState(false)
@@ -152,7 +169,14 @@ export default function DialogoDesignerTabela({
       .then((definicao) => {
         if (!ativo) return
         setOriginal(clonar(definicao))
-        setEstrutura(clonar(definicao))
+
+        if (opcoes?.novoIndice) {
+          const proximo = clonar(definicao)
+          proximo.indices.push(criarIndicePadrao(proximo.indices, proximo.colunas))
+          setEstrutura(proximo)
+        } else {
+          setEstrutura(clonar(definicao))
+        }
       })
       .catch((falha) => {
         if (ativo) setErro(mensagemDe(falha))
@@ -164,7 +188,7 @@ export default function DialogoDesignerTabela({
     return () => {
       ativo = false
     }
-  }, [perfilId, banco, tabela])
+  }, [perfilId, banco, tabela, opcoes?.novoIndice])
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -294,14 +318,7 @@ export default function DialogoDesignerTabela({
   function adicionarIndice(): void {
     setEstrutura((atual) => ({
       ...atual,
-      indices: [
-        ...atual.indices,
-        {
-          nome: `idx_${atual.indices.length + 1}`,
-          colunas: atual.colunas[0] ? [atual.colunas[0].nome] : [],
-          unico: false
-        }
-      ]
+      indices: [...atual.indices, criarIndicePadrao(atual.indices, atual.colunas)]
     }))
   }
 
@@ -569,7 +586,11 @@ export default function DialogoDesignerTabela({
                 {estrutura.indices.map((indice, posicao) => (
                   <div
                     key={posicao}
-                    className="grid grid-cols-[1.6fr_2.2fr_0.5fr_2rem] items-center gap-1.5"
+                    className={`grid grid-cols-[1.6fr_2.2fr_0.5fr_2rem] items-center gap-1.5 ${
+                      indice.nome === opcoes?.indiceFoco
+                        ? 'rounded ring-1 ring-marca/60'
+                        : ''
+                    }`}
                   >
                     <input
                       value={indice.nome}

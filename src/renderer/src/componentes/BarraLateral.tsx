@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import { ArrowRight, Database, Loader2, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
-import type { ConexaoAberta, RevisaoArvore } from '../tipos-ui'
+import type { ConexaoAberta, OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
 import { useI18n } from '../i18n'
 import ArvoreObjetos from './ArvoreObjetos'
 
@@ -18,7 +18,17 @@ interface Props {
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
   aoCriarTabela: (banco: string) => void
-  aoEditarTabela: (banco: string, tabela: string) => void
+  aoEditarTabela: (
+    banco: string,
+    tabela: string,
+    opcoes?: OpcoesDesignerTabela
+  ) => void
+  aoDroparIndice: (
+    banco: string,
+    tabela: string,
+    indice: string,
+    primario: boolean
+  ) => void
   aoReconectar: () => void
   revisaoArvore: RevisaoArvore | null
 }
@@ -37,6 +47,7 @@ export default function BarraLateral({
   aoCopiarBanco,
   aoCriarTabela,
   aoEditarTabela,
+  aoDroparIndice,
   aoReconectar,
   revisaoArvore
 }: Props): JSX.Element {
@@ -92,6 +103,7 @@ export default function BarraLateral({
           aoCopiarBanco={aoCopiarBanco}
           aoCriarTabela={aoCriarTabela}
           aoEditarTabela={aoEditarTabela}
+          aoDroparIndice={aoDroparIndice}
           revisaoArvore={revisaoArvore}
         />
       ) : (

@@ -23,6 +23,14 @@ export interface AbaConsulta {
   executando: boolean
 }
 
+export type AbaDesigner = 'colunas' | 'indices' | 'chaves' | 'opcoes' | 'sql'
+
+export interface OpcoesDesignerTabela {
+  aba?: AbaDesigner
+  novoIndice?: boolean
+  indiceFoco?: string
+}
+
 export type EstadoConexao = 'conectando' | 'conectada' | 'fechada'
 
 export interface ConexaoAberta {
