@@ -96,6 +96,8 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
   let inicio = 0
   let profundidade = 0
   let i = 0
+  let inicioInstrucao = true
+  let depoisDeRotulo = false
 
   while (i < texto.length) {
     const atual = texto[i]
@@ -125,6 +127,14 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
         declaracoes.push({ inicio, fim: i + 1 })
         inicio = i + 1
       }
+      inicioInstrucao = true
+      depoisDeRotulo = false
+      i++
+      continue
+    }
+
+    if (atual === ':') {
+      depoisDeRotulo = true
       i++
       continue
     }
@@ -134,24 +144,38 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
       while (fim < texto.length && ehParteDePalavra(texto[fim])) fim++
 
       const palavra = texto.slice(i, fim).toUpperCase()
-      const seguidoDeParentese = /^\s*\(/.test(texto.slice(fim, fim + 8))
+      const abreRotulo =
+        depoisDeRotulo && ['LOOP', 'REPEAT', 'WHILE'].includes(palavra)
 
       if (palavra === 'BEGIN') {
         profundidade++
+        inicioInstrucao = true
       } else if (palavra === 'END') {
         if (profundidade > 0) profundidade--
 
         // `END IF`, `END LOOP`… são um único fechamento, não um novo bloco.
         const qualificador = /^\s+(IF|LOOP|WHILE|CASE|REPEAT)\b/i.exec(texto.slice(fim))
         if (qualificador) fim += qualificador[0].length
-      } else if (ABRE_BLOCO.has(palavra) && profundidade > 0 && !seguidoDeParentese) {
+        inicioInstrucao = true
+      } else if (
+        ABRE_BLOCO.has(palavra) &&
+        profundidade >= 0 &&
+        (inicioInstrucao || abreRotulo)
+      ) {
         profundidade++
+        inicioInstrucao = false
+      } else if (['ELSE', 'ELSEIF', 'THEN', 'DO'].includes(palavra)) {
+        inicioInstrucao = true
+      } else {
+        inicioInstrucao = false
       }
 
+      depoisDeRotulo = false
       i = fim
       continue
     }
 
+    if (!/\s/.test(atual)) inicioInstrucao = false
     i++
   }
 

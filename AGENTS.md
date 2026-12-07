@@ -66,10 +66,15 @@ src/renderer/    React + Tailwind
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral.
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
-  e o mesmo alvo do `F9` (seleção ou instrução do cursor). O layout é o padrão
-  Oracle: `FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
-  alinhadas sob o primeiro item, `AND`/`OR` no início da linha e nada quebrado
-  dentro de parênteses.
+  e o mesmo alvo do `F9` (seleção ou instrução do cursor). Consultas usam o
+  layout Oracle (`FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
+  alinhadas, `AND`/`OR` no início da linha). Rotinas usam 4 espaços por bloco
+  (`BEGIN`, `IF/ELSEIF/ELSE`, `LOOP`, `WHILE`, `REPEAT`) e scripts múltiplos
+  ficam separados por uma linha em branco. `dividirDeclaracoes` reconhece
+  `IF (...)`/`WHILE (...)` no início da instrução para o `F9`/`F12` pegarem a
+  rotina inteira.
+- **Tab no editor**: `indentWithTab` com `indentUnit` de 4 espaços; `Tab` recua
+  a seleção e `Shift+Tab` remove o recuo.
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
   `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
   CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`) e

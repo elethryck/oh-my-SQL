@@ -1,5 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type JSX } from 'react'
 import { basicSetup } from 'codemirror'
+import { indentWithTab } from '@codemirror/commands'
+import { indentUnit } from '@codemirror/language'
 import { EditorView, keymap } from '@codemirror/view'
 import { Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
 import { MySQL, sql } from '@codemirror/lang-sql'
@@ -134,11 +136,14 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       doc: valor,
       extensions: [
         basicSetup,
+        EditorState.tabSize.of(4),
+        indentUnit.of('    '),
         compartimentoTema.current.of(extensaoTemaEditor(tema)),
         compartimentoLinguagem.current.of(linguagem(banco, esquema)),
         EditorView.lineWrapping,
         Prec.highest(
           keymap.of([
+            indentWithTab,
             {
               key: 'Mod-Enter',
               run: (vm) => {

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.44.0 — 2026-12-07
+
+### Melhorado
+
+- **Formatador SQL**: rotinas (`PROCEDURE`, `FUNCTION`, `TRIGGER`, `EVENT`) agora
+  indentam `BEGIN`, `IF/ELSEIF/ELSE`, `LOOP`, `WHILE`, `REPEAT` e
+  `END IF`/`END LOOP` com 4 espaços por nível.
+- Scripts múltiplos formatados juntos ficam separados por uma linha em branco.
+- O divisor de instruções reconhece `IF (...)`/`WHILE (...)` no início da
+  instrução, então `F9`/`F12` tratam a rotina inteira.
+
+### Adicionado
+
+- **Tab/Shift+Tab no editor**: recuo e desrecuo de blocos com 4 espaços,
+  semelhante ao VS Code.
+
 ## 0.43.0 — 2026-12-07
 
 ### Melhorado

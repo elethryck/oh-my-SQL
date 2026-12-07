@@ -7,7 +7,7 @@ e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
-**Versão 0.43.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.44.0** — atualizado em 07/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
@@ -125,7 +125,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - à direita, seletor de temas e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
-(`oh-my-SQL v0.43.0`). Abaixo
+(`oh-my-SQL v0.44.0`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta.
 
@@ -174,6 +174,8 @@ a janela), então não atrapalha a digitação.
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
 | `F12` | Formata a seleção ou a instrução do cursor |
 | `Ctrl+C` na grade | Copia o valor da célula ativa |
+| `Tab` no editor | Recua o bloco selecionado em 4 espaços |
+| `Shift+Tab` no editor | Desfaz o recuo do bloco selecionado |
 | `↑` / `↓` na árvore | Move a seleção entre os nós visíveis |
 | `→` na árvore | Expande o nó ou entra no primeiro filho |
 | `←` na árvore | Recolhe o nó ou sobe para o pai |
@@ -200,6 +202,14 @@ executada por inteiro quando o cursor está dentro dela.
 O `F12` formata a seleção ou, sem seleção, a instrução onde está o cursor — o
 mesmo alvo do `F9`. O layout segue o padrão Oracle: cláusulas recuadas à
 esquerda, campos alinhados sob o primeiro e condições alinhadas sob o `WHERE`.
+
+Rotinas (`PROCEDURE`, `FUNCTION`, `TRIGGER` e `EVENT`) usam 4 espaços por nível
+de bloco, com `BEGIN`, `IF`/`ELSEIF`/`ELSE`, `LOOP`, `WHILE`, `REPEAT` e
+`END IF`/`END LOOP` indentados. Vários scripts formatados juntos ficam
+separados por uma linha em branco.
+
+No editor, `Tab` recua o bloco selecionado em 4 espaços e `Shift+Tab` remove o
+recuo.
 
 ```sql
 SELECT p.nome,

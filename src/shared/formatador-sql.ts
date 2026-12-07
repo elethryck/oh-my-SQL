@@ -120,6 +120,8 @@ const COLUNA_LISTA: Record<string, number> = {
 interface Token {
   tipo: 'palavra' | 'numero' | 'texto' | 'identificador' | 'simbolo' | 'comentario'
   valor: string
+  inicio: number
+  fim: number
 }
 
 const OPERADORES = [
@@ -158,7 +160,12 @@ function tokenizar(texto: string): Token[] {
     if ((atual === '-' && texto[i + 1] === '-') || atual === '#') {
       const fim = texto.indexOf('\n', i)
       const limite = fim === -1 ? texto.length : fim
-      tokens.push({ tipo: 'comentario', valor: texto.slice(i, limite).trimEnd() })
+      tokens.push({
+        tipo: 'comentario',
+        valor: texto.slice(i, limite).trimEnd(),
+        inicio: i,
+        fim: limite
+      })
       i = limite
       continue
     }
@@ -166,7 +173,12 @@ function tokenizar(texto: string): Token[] {
     if (atual === '/' && texto[i + 1] === '*') {
       const fim = texto.indexOf('*/', i + 2)
       const limite = fim === -1 ? texto.length : fim + 2
-      tokens.push({ tipo: 'comentario', valor: texto.slice(i, limite) })
+      tokens.push({
+        tipo: 'comentario',
+        valor: texto.slice(i, limite),
+        inicio: i,
+        fim: limite
+      })
       i = limite
       continue
     }
@@ -190,7 +202,12 @@ function tokenizar(texto: string): Token[] {
         fim++
       }
 
-      tokens.push({ tipo: atual === '`' ? 'identificador' : 'texto', valor: texto.slice(i, fim) })
+      tokens.push({
+        tipo: atual === '`' ? 'identificador' : 'texto',
+        valor: texto.slice(i, fim),
+        inicio: i,
+        fim
+      })
       i = fim
       continue
     }
@@ -201,7 +218,7 @@ function tokenizar(texto: string): Token[] {
         if (/[eE]/.test(texto[fim]) && /[+-]/.test(texto[fim + 1] ?? '')) fim++
         fim++
       }
-      tokens.push({ tipo: 'numero', valor: texto.slice(i, fim) })
+      tokens.push({ tipo: 'numero', valor: texto.slice(i, fim), inicio: i, fim })
       i = fim
       continue
     }
@@ -209,19 +226,24 @@ function tokenizar(texto: string): Token[] {
     if (/[A-Za-z_$]/.test(atual)) {
       let fim = i
       while (fim < texto.length && /[A-Za-z0-9_$]/.test(texto[fim])) fim++
-      tokens.push({ tipo: 'palavra', valor: texto.slice(i, fim) })
+      tokens.push({ tipo: 'palavra', valor: texto.slice(i, fim), inicio: i, fim })
       i = fim
       continue
     }
 
     const operador = OPERADORES.find((op) => texto.startsWith(op, i))
     if (operador) {
-      tokens.push({ tipo: 'simbolo', valor: operador })
+      tokens.push({
+        tipo: 'simbolo',
+        valor: operador,
+        inicio: i,
+        fim: i + operador.length
+      })
       i += operador.length
       continue
     }
 
-    tokens.push({ tipo: 'simbolo', valor: atual })
+    tokens.push({ tipo: 'simbolo', valor: atual, inicio: i, fim: i + 1 })
     i++
   }
 
@@ -258,7 +280,7 @@ function clausulaComposta(
   return null
 }
 
-export function formatarSql(texto: string): string {
+function formatarConsulta(texto: string): string {
   const tokens = tokenizar(texto)
   const linhas: string[] = []
   let linha = ''
@@ -382,8 +404,8 @@ export function formatarSql(texto: string): string {
         continue
       }
 
-      if (valor === '.') {
-        anexar('.', true)
+      if (valor === '.' || valor === ':') {
+        anexar(valor, true)
         continue
       }
 
@@ -432,4 +454,439 @@ export function formatarSql(texto: string): string {
   while (limpas[limpas.length - 1] === '') limpas.pop()
 
   return limpas.join('\n')
+}
+
+
+const QUALIFICADORES_END = new Set(['IF', 'LOOP', 'WHILE', 'REPEAT', 'CASE'])
+
+/** Separa scripts de topo respeitando BEGIN/END, IF/END IF e similares. */
+function dividirScripts(texto: string): string[] {
+  const tokens = tokenizar(texto)
+  const partes: string[] = []
+  const pilha: string[] = []
+  let inicio = 0
+  const primeiro = tokens.find((token) => token.tipo !== 'comentario')
+  const primeiraPalavra =
+    primeiro?.tipo === 'palavra' ? primeiro.valor.toUpperCase() : ''
+  let emRotina =
+    ['BEGIN', 'IF', 'WHILE', 'LOOP', 'REPEAT', 'CASE'].includes(primeiraPalavra)
+  let inicioInstrucao = true
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+
+    if (token.tipo === 'comentario') continue
+
+    if (token.tipo === 'simbolo') {
+      if (token.valor === ';') {
+        if (pilha.length === 0) {
+          const parte = texto.slice(inicio, token.fim)
+          if (parte.trim()) partes.push(parte)
+          inicio = token.fim
+        }
+        inicioInstrucao = true
+      } else {
+        inicioInstrucao = false
+      }
+      continue
+    }
+
+    if (token.tipo !== 'palavra') {
+      inicioInstrucao = false
+      continue
+    }
+
+    const palavra = token.valor.toUpperCase()
+
+    if (pilha.length === 0 && palavra === 'CREATE') {
+      const proximas = tokens
+        .slice(i + 1, i + 12)
+        .map((item) => (item.tipo === 'palavra' ? item.valor.toUpperCase() : ''))
+      emRotina = proximas.some((item) =>
+        ['PROCEDURE', 'FUNCTION', 'TRIGGER', 'EVENT'].includes(item)
+      )
+      inicioInstrucao = false
+      continue
+    }
+
+    if (!emRotina && pilha.length === 0) {
+      inicioInstrucao = false
+      continue
+    }
+
+    if (palavra === 'BEGIN') {
+      const proximo = tokens[i + 1]
+      const transacao =
+        proximo?.tipo === 'simbolo' && proximo.valor === ';'
+      if (!transacao) pilha.push('begin')
+      inicioInstrucao = true
+      continue
+    }
+
+    if (palavra === 'IF' && inicioInstrucao) {
+      pilha.push('if')
+      inicioInstrucao = false
+      continue
+    }
+
+    const anterior = tokens[i - 1]
+    const rotulo = anterior?.tipo === 'simbolo' && anterior.valor === ':'
+
+    if (palavra === 'WHILE' && (inicioInstrucao || rotulo)) {
+      pilha.push('while')
+      inicioInstrucao = false
+      continue
+    }
+
+    if (palavra === 'LOOP' && (inicioInstrucao || rotulo)) {
+      pilha.push('loop')
+      inicioInstrucao = false
+      continue
+    }
+
+    if (palavra === 'REPEAT' && (inicioInstrucao || rotulo)) {
+      pilha.push('repeat')
+      inicioInstrucao = false
+      continue
+    }
+
+    if (palavra === 'CASE' && inicioInstrucao) {
+      pilha.push('case')
+      inicioInstrucao = false
+      continue
+    }
+
+    if (palavra === 'END') {
+      let qualificador = ''
+      const proximo = tokens[i + 1]
+      if (
+        proximo?.tipo === 'palavra' &&
+        QUALIFICADORES_END.has(proximo.valor.toUpperCase())
+      ) {
+        qualificador = proximo.valor.toUpperCase()
+        i++
+      }
+
+      if (pilha.length > 0) {
+        if (qualificador) {
+          const tipo = qualificador.toLowerCase()
+          const indice = pilha.lastIndexOf(tipo)
+          if (indice >= 0) pilha.splice(indice, 1)
+          else pilha.pop()
+        } else {
+          pilha.pop()
+        }
+      }
+
+      if (pilha.length === 0) emRotina = false
+      inicioInstrucao = true
+      continue
+    }
+
+    if (
+      palavra === 'ELSE' ||
+      palavra === 'ELSEIF' ||
+      palavra === 'THEN' ||
+      palavra === 'DO'
+    ) {
+      inicioInstrucao = true
+      continue
+    }
+
+    inicioInstrucao = false
+  }
+
+  const resto = texto.slice(inicio)
+  if (resto.trim()) partes.push(resto)
+  return partes
+}
+
+/** Formata uma rotina: BEGIN/IF/LOOP/WHILE/REPEAT com 4 espaços por nível. */
+function formatarRotina(texto: string): string {
+  const tokens = tokenizar(texto)
+  const linhas: string[] = []
+  let linha = ''
+  let inicioInstrucao = true
+  let esperandoThen = false
+  let esperandoDo = false
+  let caseDepth = 0
+
+  function anexar(valor: string, colado = false): void {
+    if (!linha) {
+      linha = valor
+      return
+    }
+
+    if (/\s$/.test(linha)) {
+      linha += valor
+      return
+    }
+
+    const ultimo = linha[linha.length - 1]
+    const colar = colado || ultimo === '(' || ultimo === '.' || /^[,;.)]/.test(valor)
+    linha += colar ? valor : ` ${valor}`
+  }
+
+  function fecharLinha(): void {
+    const conteudo = linha.trim()
+    if (conteudo) linhas.push(conteudo)
+    linha = ''
+  }
+
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+
+    if (token.tipo === 'comentario') {
+      fecharLinha()
+      linhas.push(token.valor)
+      inicioInstrucao = true
+      continue
+    }
+
+    if (token.tipo === 'palavra') {
+      const palavra = token.valor.toUpperCase()
+      const anterior = tokens[i - 1]
+      const rotulo = anterior?.tipo === 'simbolo' && anterior.valor === ':'
+
+      if (palavra === 'BEGIN') {
+        if (rotulo) {
+          anexar('BEGIN')
+        } else {
+          fecharLinha()
+          linhas.push('BEGIN')
+        }
+        fecharLinha()
+        inicioInstrucao = true
+        continue
+      }
+
+      if (palavra === 'IF' && inicioInstrucao) {
+        fecharLinha()
+        anexar('IF')
+        esperandoThen = true
+        inicioInstrucao = false
+        continue
+      }
+
+      if (palavra === 'ELSEIF') {
+        fecharLinha()
+        anexar('ELSEIF')
+        esperandoThen = true
+        inicioInstrucao = false
+        continue
+      }
+
+      if (palavra === 'ELSE') {
+        fecharLinha()
+        linhas.push('ELSE')
+        inicioInstrucao = true
+        continue
+      }
+
+      if (palavra === 'WHILE' && (inicioInstrucao || rotulo)) {
+        if (!rotulo) fecharLinha()
+        anexar('WHILE')
+        esperandoDo = true
+        inicioInstrucao = false
+        continue
+      }
+
+      if (palavra === 'LOOP' && (inicioInstrucao || rotulo)) {
+        if (!rotulo) fecharLinha()
+        anexar('LOOP')
+        fecharLinha()
+        inicioInstrucao = true
+        continue
+      }
+
+      if (palavra === 'REPEAT' && (inicioInstrucao || rotulo)) {
+        if (!rotulo) fecharLinha()
+        anexar('REPEAT')
+        fecharLinha()
+        inicioInstrucao = true
+        continue
+      }
+
+      if (palavra === 'CASE' && inicioInstrucao) {
+        fecharLinha()
+        anexar('CASE')
+        caseDepth += 1
+        inicioInstrucao = false
+        continue
+      }
+
+      if (palavra === 'WHEN' && caseDepth > 0) {
+        fecharLinha()
+        anexar('WHEN')
+        esperandoThen = true
+        inicioInstrucao = false
+        continue
+      }
+
+      if (palavra === 'THEN' && esperandoThen) {
+        anexar('THEN')
+        fecharLinha()
+        esperandoThen = false
+        inicioInstrucao = true
+        continue
+      }
+
+      if (palavra === 'DO' && esperandoDo) {
+        anexar('DO')
+        fecharLinha()
+        esperandoDo = false
+        inicioInstrucao = true
+        continue
+      }
+
+      if (palavra === 'END') {
+        fecharLinha()
+        let qualificador = ''
+        const proximo = tokens[i + 1]
+        if (
+          proximo?.tipo === 'palavra' &&
+          QUALIFICADORES_END.has(proximo.valor.toUpperCase())
+        ) {
+          qualificador = proximo.valor.toUpperCase()
+          i++
+          if (qualificador === 'CASE') caseDepth = Math.max(0, caseDepth - 1)
+        }
+
+        anexar(`END${qualificador ? ` ${qualificador}` : ''}`)
+        inicioInstrucao = true
+        continue
+      }
+
+      if (palavra === 'UNTIL') {
+        fecharLinha()
+        anexar('UNTIL')
+        inicioInstrucao = false
+        continue
+      }
+
+      const maiuscula = PALAVRAS.has(palavra) || FUNCOES.has(palavra)
+      anexar(maiuscula ? palavra : token.valor)
+      inicioInstrucao = false
+      continue
+    }
+
+    if (token.tipo === 'simbolo') {
+      const valor = token.valor
+
+      if (valor === '(') {
+        const anterior = tokens[i - 1]
+        const palavraAnterior =
+          anterior?.tipo === 'palavra' ? anterior.valor.toUpperCase() : ''
+        const semEspaco =
+          anterior?.tipo === 'palavra' &&
+          !['IF', 'WHILE', 'CASE', 'WHEN', 'UNTIL'].includes(palavraAnterior)
+        anexar('(', semEspaco)
+        continue
+      }
+
+      if (valor === ')') {
+        anexar(')', true)
+        continue
+      }
+
+      if (valor === ',') {
+        anexar(',', true)
+        continue
+      }
+
+      if (valor === '.' || valor === ':') {
+        anexar(valor, true)
+        continue
+      }
+
+      if (valor === ';') {
+        anexar(';', true)
+        fecharLinha()
+        inicioInstrucao = true
+        continue
+      }
+
+      if (OPERADORES.includes(valor)) {
+        const anterior = tokens[i - 1]
+        const proximo = tokens[i + 1]
+        const unario =
+          (valor === '-' || valor === '+') &&
+          (!anterior || (anterior.tipo === 'simbolo' && anterior.valor !== ')'))
+        const curinga =
+          valor === '*' &&
+          (!anterior ||
+            anterior.valor === '(' ||
+            anterior.valor === '.' ||
+            anterior.valor === ',' ||
+            proximo?.valor === ')')
+
+        if (unario || curinga) {
+          anexar(valor, true)
+          continue
+        }
+
+        linha = `${linha.trimEnd()} ${valor} `
+        continue
+      }
+
+      anexar(valor)
+      continue
+    }
+
+    anexar(token.valor)
+  }
+
+  fecharLinha()
+
+  let nivel = 0
+  const saida: string[] = []
+
+  for (const original of linhas) {
+    const conteudo = original.trim()
+    if (!conteudo) continue
+
+    const upper = conteudo.toUpperCase()
+    const fecha = /^(END|ELSE(?:IF)?|WHEN)\b/.test(upper)
+    const nivelLinha = fecha ? Math.max(0, nivel - 1) : nivel
+
+    saida.push(`${'    '.repeat(nivelLinha)}${conteudo}`)
+
+    if (/^END\b/.test(upper)) {
+      nivel = Math.max(0, nivel - 1)
+    } else if (
+      /^(BEGIN|IF\b.*\bTHEN|ELSEIF\b.*\bTHEN|WHILE\b.*\bDO|LOOP\b|REPEAT\b|CASE\b)/.test(
+        upper
+      ) ||
+      /^[A-Za-z0-9_$]+\s*:\s*(BEGIN|LOOP|REPEAT|WHILE)\b/.test(upper)
+    ) {
+      nivel += 1
+    }
+  }
+
+  return saida.join('\n')
+}
+
+/**
+ * Separa scripts de topo, formata rotinas com indentação de blocos e garante
+ * exatamente uma linha em branco entre scripts.
+ */
+export function formatarSql(texto: string): string {
+  const partes = dividirScripts(texto)
+
+  return partes
+    .map((parte) => {
+      const limpo = parte.trim()
+      if (!limpo) return ''
+
+      const cabecalho = limpo.slice(0, 300)
+      const rotina =
+        /\bCREATE\b[\s\S]*\b(PROCEDURE|FUNCTION|TRIGGER|EVENT)\b/i.test(cabecalho) ||
+        /^(BEGIN|IF\b[\s\S]*?\bTHEN|WHILE\b[\s\S]*?\bDO|LOOP\b|REPEAT\b|CASE\b)/i.test(
+          limpo
+        )
+
+      return rotina ? formatarRotina(limpo) : formatarConsulta(limpo)
+    })
+    .filter(Boolean)
+    .join('\n\n')
 }
