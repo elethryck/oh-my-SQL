@@ -154,6 +154,11 @@ src/renderer/    React + Tailwind
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
   `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
   `EsquemaCompletacao` daquele banco é invalidado.
+- **Árvore**: o objeto clicado fica destacado (`objetoSelecionado`) e define o
+  escopo do filtro — tabela filtra tabelas do banco dela
+  (`tree.filterTablesIn`); banco ou nada selecionado filtra bancos. Expandir
+  tabela mostra Columns/Indexes/Triggers via `schema:detalhes`
+  (`metadados.detalhesTabela`), em cache limpo na revisão da árvore.
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de

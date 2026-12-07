@@ -111,6 +111,10 @@ export function registrarIpc(): void {
     responder(() => metadados.listarEsquemaCompleto(perfilId, banco))
   )
 
+  ipcMain.handle('schema:detalhes', (_evento, perfilId: string, banco: string, tabela: string) =>
+    responder(() => metadados.detalhesTabela(perfilId, banco, tabela))
+  )
+
   ipcMain.handle(
     'schema:definicao',
     (_evento, perfilId: string, banco: string, tipo: TipoObjeto, nome: string) =>

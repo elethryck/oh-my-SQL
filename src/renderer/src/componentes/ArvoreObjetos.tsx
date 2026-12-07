@@ -12,11 +12,13 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Columns3,
   Copy,
   Database,
   Download,
   Eye,
   FileCode,
+  KeyRound,
   Loader2,
   Pencil,
   Plus,
@@ -25,7 +27,7 @@ import {
   Table2,
   Zap
 } from 'lucide-react'
-import type { ObjetoBanco, TipoObjeto } from '@shared/tipos'
+import type { DetalhesTabela, ObjetoBanco, TipoObjeto } from '@shared/tipos'
 import type { RevisaoArvore } from '../tipos-ui'
 import type { ChaveI18n } from '@shared/i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
@@ -107,6 +109,14 @@ export default function ArvoreObjetos({
   const [filtro, setFiltro] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; alvo: Alvo } | null>(null)
+  const [objetoSelecionado, setObjetoSelecionado] = useState<{
+    banco: string
+    tipo: TipoObjeto
+    nome: string
+  } | null>(null)
+  const [tabelasAbertas, setTabelasAbertas] = useState<Set<string>>(new Set())
+  const [detalhes, setDetalhes] = useState<Record<string, DetalhesTabela>>({})
+  const [carregandoDetalhes, setCarregandoDetalhes] = useState<Set<string>>(new Set())
 
   const carregar = useCallback(
     async (banco: string): Promise<ObjetoBanco[]> => {
@@ -131,10 +141,40 @@ export default function ArvoreObjetos({
     [perfilId]
   )
 
+  const carregarDetalhes = useCallback(
+    async (banco: string, tabela: string): Promise<void> => {
+      const chave = `${banco}:${tabela}`
+      setCarregandoDetalhes((atual) => new Set(atual).add(chave))
+
+      try {
+        const dados = await desembrulhar(
+          window.ohMySql.schema.detalhes(perfilId, banco, tabela)
+        )
+        setDetalhes((atual) => ({ ...atual, [chave]: dados }))
+      } catch (falha) {
+        setErro(mensagemDe(falha))
+      } finally {
+        setCarregandoDetalhes((atual) => {
+          const proximo = new Set(atual)
+          proximo.delete(chave)
+          return proximo
+        })
+      }
+    },
+    [perfilId]
+  )
+
   useEffect(() => {
     if (!revisaoArvore || revisaoArvore.perfilId !== perfilId) return
 
     const { banco, tipo } = revisaoArvore
+
+    setTabelasAbertas(new Set())
+    setDetalhes((atual) =>
+      Object.fromEntries(
+        Object.entries(atual).filter(([chave]) => !chave.startsWith(`${banco}:`))
+      )
+    )
 
     setBancosAbertos((atual) => {
       if (atual.has(banco)) return atual
@@ -174,10 +214,34 @@ export default function ArvoreObjetos({
   }
 
   function selecionarBanco(banco: string): void {
+    setObjetoSelecionado(null)
+    setFiltro('')
     aoSelecionarBanco(banco)
 
     // Selecionar também abre a base, se estiver recolhida.
     if (!bancosAbertos.has(banco)) void alternarBanco(banco)
+  }
+
+  function selecionarObjeto(banco: string, objeto: ObjetoBanco): void {
+    setFiltro('')
+    setObjetoSelecionado({ banco, tipo: objeto.tipo, nome: objeto.nome })
+    aoSelecionarBanco(banco)
+  }
+
+  function alternarTabela(banco: string, tabela: string): void {
+    const chave = `${banco}:${tabela}`
+    const aberta = tabelasAbertas.has(chave)
+
+    setTabelasAbertas((atual) => {
+      const proximo = new Set(atual)
+      if (proximo.has(chave)) proximo.delete(chave)
+      else proximo.add(chave)
+      return proximo
+    })
+
+    if (!aberta && !detalhes[chave]) {
+      void carregarDetalhes(banco, tabela)
+    }
   }
 
   function alternarGrupo(banco: string, tipo: TipoObjeto): void {
@@ -303,14 +367,23 @@ export default function ArvoreObjetos({
   }
 
   const termo = filtro.trim().toLowerCase()
+  const escopoTabelas = objetoSelecionado?.tipo === 'tabela'
 
-  const visiveis = useMemo(() => {
-    return bancos.filter((banco) => {
-      if (!termo) return true
-      if (banco.toLowerCase().includes(termo)) return true
-      return (objetos[banco] ?? []).some((objeto) => objeto.nome.toLowerCase().includes(termo))
-    })
-  }, [bancos, objetos, termo])
+  const bancosVisiveis = useMemo(() => {
+    if (!termo) return bancos
+    if (escopoTabelas) {
+      const banco = objetoSelecionado?.banco
+      const encontrou = (objetos[banco ?? ''] ?? []).some(
+        (objeto) => objeto.tipo === 'tabela' && objeto.nome.toLowerCase().includes(termo)
+      )
+      return encontrou ? bancos.filter((item) => item === banco) : []
+    }
+    return bancos.filter((banco) => banco.toLowerCase().includes(termo))
+  }, [bancos, objetos, termo, escopoTabelas, objetoSelecionado])
+
+  const placeholderFiltro = escopoTabelas
+    ? t('tree.filterTablesIn', { database: objetoSelecionado?.banco ?? '' })
+    : t('tree.filterDatabases')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -320,7 +393,7 @@ export default function ArvoreObjetos({
           <input
             value={filtro}
             onChange={(evento) => setFiltro(evento.target.value)}
-            placeholder={t('tree.filter')}
+            placeholder={placeholderFiltro}
             className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-2 text-[11px] outline-none transition focus:border-marca"
           />
         </div>
@@ -340,11 +413,13 @@ export default function ArvoreObjetos({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">
-        {visiveis.length === 0 && (
-          <p className="px-3 py-4 text-[11px] text-suave">{t('tree.none')}</p>
+        {bancosVisiveis.length === 0 && (
+          <p className="px-3 py-4 text-[11px] text-suave">
+            {termo && escopoTabelas ? t('tree.noneTables') : t('tree.none')}
+          </p>
         )}
 
-        {visiveis.map((banco) => {
+        {bancosVisiveis.map((banco) => {
           const aberto = bancosAbertos.has(banco)
           const lista = objetos[banco] ?? []
           const sistema = ESQUEMAS_SISTEMA.has(banco.toLowerCase())
@@ -401,15 +476,22 @@ export default function ArvoreObjetos({
 
                   {GRUPOS.map(({ tipo, chave, icone: Icone }) => {
                     const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
-                    const itens = termo
-                      ? doTipo.filter((objeto) => objeto.nome.toLowerCase().includes(termo))
+                    const filtrarTabela = Boolean(
+                      termo && escopoTabelas && tipo === 'tabela'
+                    )
+
+                    if (termo && escopoTabelas && tipo !== 'tabela') return null
+
+                    const itens = filtrarTabela
+                      ? doTipo.filter((objeto) =>
+                          objeto.nome.toLowerCase().includes(termo)
+                        )
                       : doTipo
 
-                    // Ao filtrar, esconde grupos sem correspondência e abre os demais.
-                    if (termo && itens.length === 0) return null
+                    if (filtrarTabela && itens.length === 0) return null
 
                     const chaveGrupo = `${banco}:${tipo}`
-                    const grupoAberto = termo ? itens.length > 0 : gruposAbertos.has(chaveGrupo)
+                    const grupoAberto = filtrarTabela || gruposAbertos.has(chaveGrupo)
                     const vazio = doTipo.length === 0
 
                     return (
@@ -439,31 +521,178 @@ export default function ArvoreObjetos({
                             {itens.map((objeto) => {
                               const abreDados =
                                 objeto.tipo === 'tabela' || objeto.tipo === 'view'
+                              const chaveTabela = `${banco}:${objeto.nome}`
+                              const tabelaAberta = tabelasAbertas.has(chaveTabela)
+                              const detalhe = detalhes[chaveTabela]
+                              const selecionado =
+                                objetoSelecionado?.banco === banco &&
+                                objetoSelecionado.tipo === objeto.tipo &&
+                                objetoSelecionado.nome === objeto.nome
 
                               return (
-                                <button
-                                  key={`${tipo}:${objeto.nome}`}
-                                  onDoubleClick={() =>
-                                    abreDados
-                                      ? aoAbrirTabela(banco, objeto.nome)
-                                      : aoAbrirDefinicao(banco, objeto)
-                                  }
-                                  onContextMenu={(evento) =>
-                                    abrirMenu(evento, { tipo: 'objeto', banco, objeto })
-                                  }
-                                  className="flex w-full items-center gap-1.5 rounded px-2 py-[3px] text-left text-[11.5px] transition hover:bg-painel2"
-                                  title={`${banco}.${objeto.nome} — ${
-                                    abreDados ? t('tree.data') : t('tree.definition')
-                                  }`}
-                                >
-                                  <Icone size={11} className="shrink-0 text-suave/70" />
-                                  <span className="truncate">{objeto.nome}</span>
-                                  {objeto.linhasAproximadas !== undefined && (
-                                    <span className="ml-auto shrink-0 text-[10px] text-suave/50">
-                                      {objeto.linhasAproximadas.toLocaleString()}
-                                    </span>
+                                <div key={`${tipo}:${objeto.nome}`}>
+                                  <div
+                                    className={`flex items-center rounded transition ${
+                                      selecionado ? 'bg-selecao' : ''
+                                    }`}
+                                  >
+                                    {objeto.tipo === 'tabela' ? (
+                                      <button
+                                        onClick={() => alternarTabela(banco, objeto.nome)}
+                                        className="shrink-0 rounded p-0.5 text-suave/70 transition hover:bg-painel2 hover:text-texto"
+                                        title={
+                                          tabelaAberta ? t('tree.collapse') : t('tree.expand')
+                                        }
+                                        aria-expanded={tabelaAberta}
+                                      >
+                                        {tabelaAberta ? (
+                                          <ChevronDown size={10} />
+                                        ) : (
+                                          <ChevronRight size={10} />
+                                        )}
+                                      </button>
+                                    ) : (
+                                      <span className="w-[16px] shrink-0" />
+                                    )}
+
+                                    <button
+                                      onClick={() => selecionarObjeto(banco, objeto)}
+                                      onDoubleClick={() =>
+                                        abreDados
+                                          ? aoAbrirTabela(banco, objeto.nome)
+                                          : aoAbrirDefinicao(banco, objeto)
+                                      }
+                                      onContextMenu={(evento) =>
+                                        abrirMenu(evento, { tipo: 'objeto', banco, objeto })
+                                      }
+                                      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-[3px] text-left text-[11.5px] transition ${
+                                        selecionado
+                                          ? 'text-texto'
+                                          : 'text-suave hover:bg-painel2 hover:text-texto'
+                                      }`}
+                                      title={`${banco}.${objeto.nome} — ${
+                                        abreDados ? t('tree.data') : t('tree.definition')
+                                      }`}
+                                    >
+                                      <Icone
+                                        size={11}
+                                        className={`shrink-0 ${
+                                          selecionado ? 'text-marca' : 'text-suave/70'
+                                        }`}
+                                      />
+                                      <span className="truncate">{objeto.nome}</span>
+                                      {objeto.linhasAproximadas !== undefined && (
+                                        <span className="ml-auto shrink-0 text-[10px] text-suave/50">
+                                          {objeto.linhasAproximadas.toLocaleString()}
+                                        </span>
+                                      )}
+                                    </button>
+                                  </div>
+
+                                  {tabelaAberta && (
+                                    <div className="ml-7 border-l border-borda/60 pl-2 pb-1">
+                                      {carregandoDetalhes.has(chaveTabela) && !detalhe && (
+                                        <p className="px-1 py-1 text-[10px] text-suave">
+                                          {t('tree.loadingDetails')}
+                                        </p>
+                                      )}
+
+                                      {detalhe && (
+                                        <>
+                                          <div className="flex items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
+                                            <Columns3 size={10} />
+                                            {t('tree.columns')}
+                                            <span className="ml-auto text-suave/50">
+                                              {detalhe.colunas.length}
+                                            </span>
+                                          </div>
+                                          {detalhe.colunas.map((coluna) => (
+                                            <div
+                                              key={coluna.nome}
+                                              className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
+                                            >
+                                              {coluna.chave ? (
+                                                <KeyRound
+                                                  size={9}
+                                                  className={`shrink-0 ${
+                                                    coluna.chave === 'PRI'
+                                                      ? 'text-alerta'
+                                                      : coluna.chave === 'UNI'
+                                                        ? 'text-marca/70'
+                                                        : 'text-suave/40'
+                                                  }`}
+                                                />
+                                              ) : (
+                                                <span className="w-[9px] shrink-0" />
+                                              )}
+                                              <span className="min-w-0 truncate">
+                                                {coluna.nome}
+                                                <span className="text-suave/60">
+                                                  , {coluna.tipo}
+                                                </span>
+                                              </span>
+                                              {coluna.nulo && (
+                                                <span className="ml-auto shrink-0 text-[9px] text-suave/50">
+                                                  {t('tree.nullable')}
+                                                </span>
+                                              )}
+                                            </div>
+                                          ))}
+
+                                          <div className="flex items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
+                                            <KeyRound size={10} />
+                                            {t('tree.indexes')}
+                                            <span className="ml-auto text-suave/50">
+                                              {detalhe.indices.length}
+                                            </span>
+                                          </div>
+                                          {detalhe.indices.map((indice) => (
+                                            <div
+                                              key={indice.nome}
+                                              className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
+                                            >
+                                              <KeyRound
+                                                size={9}
+                                                className={
+                                                  indice.primario || indice.unico
+                                                    ? 'shrink-0 text-alerta'
+                                                    : 'shrink-0 text-suave/40'
+                                                }
+                                              />
+                                              <span className="truncate">
+                                                {indice.nome} ({indice.colunas.join(', ')})
+                                              </span>
+                                            </div>
+                                          ))}
+
+                                          {detalhe.triggers.length > 0 && (
+                                            <>
+                                              <div className="flex items-center gap-1.5 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
+                                                <Zap size={10} />
+                                                {t('tree.triggers')}
+                                                <span className="ml-auto text-suave/50">
+                                                  {detalhe.triggers.length}
+                                                </span>
+                                              </div>
+                                              {detalhe.triggers.map((trigger) => (
+                                                <div
+                                                  key={trigger}
+                                                  className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
+                                                >
+                                                  <Zap
+                                                    size={9}
+                                                    className="shrink-0 text-suave/40"
+                                                  />
+                                                  <span className="truncate">{trigger}</span>
+                                                </div>
+                                              ))}
+                                            </>
+                                          )}
+                                        </>
+                                      )}
+                                    </div>
                                   )}
-                                </button>
+                                </div>
                               )
                             })}
                           </div>

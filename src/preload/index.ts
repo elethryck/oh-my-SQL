@@ -41,6 +41,8 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('schema:colunas', perfilId, banco, tabela),
     completacao: (perfilId: string, banco: string) =>
       ipcRenderer.invoke('schema:completacao', perfilId, banco),
+    detalhes: (perfilId: string, banco: string, tabela: string) =>
+      ipcRenderer.invoke('schema:detalhes', perfilId, banco, tabela),
     definicao: (perfilId: string, banco: string, tipo: string, nome: string) =>
       ipcRenderer.invoke('schema:definicao', perfilId, banco, tipo, nome)
   },

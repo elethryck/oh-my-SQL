@@ -277,6 +277,17 @@ indicação.
 
 ## Árvore de objetos
 
+O objeto clicado fica destacado e define o **escopo do filtro**:
+
+- tabela selecionada → o campo passa a filtrar as tabelas do banco dela
+  (o hint mostra “Filter tables in *banco*”);
+- banco selecionado ou nenhum objeto → o campo filtra os nomes dos bancos.
+
+Ao expandir uma tabela, a árvore mostra **Columns** (tipo, NULL e chaves),
+**Indexes** (colunas e unicidade) e, quando existirem, os **Triggers**
+vinculados. Tudo é lido em `information_schema` e mantido em cache até a
+próxima revisão da árvore.
+
 Depois de executar um `CREATE`, `DROP`, `ALTER` ou `RENAME`, a árvore recarrega
 sozinha o banco afetado (mesmo que o nome seja qualificado e o contexto seja
 outro), abre o grupo do tipo criado (funções, procedures, triggers…) e atualiza
@@ -323,9 +334,9 @@ Clique com o botão direito em qualquer nó da árvore:
 
 | Onde | Opções |
 |---|---|
-| Base de dados | Selecionar banco, nova consulta, atualizar e **criar** tabela, view, procedimento, função, trigger ou evento |
+| Base de dados | Selecionar banco, nova consulta, atualizar, **criar** tabela, view, procedimento, função, trigger ou evento e **Nova tabela (designer)** |
 | Grupo (Tabelas, Views, Procedimentos…) | **Criar** o objeto daquele grupo e atualizar |
-| Tabela / view | Ver dados, ver definição, copiar nome |
+| Tabela | Ver dados, **designer da tabela**, ver definição, copiar nome |
 | View | Ver dados, ver definição, **editar**, copiar nome |
 | Procedimento, função, trigger, evento | Ver definição, **editar**, copiar nome |
 

@@ -122,7 +122,16 @@ const en = {
   'sidebar.empty': 'No connection open. Open a connection to browse databases and tables.',
 
   'tree.filter': 'Filter objects',
+  'tree.filterDatabases': 'Filter databases…',
+  'tree.filterTablesIn': 'Filter tables in {database}',
+  'tree.loadingDetails': 'Loading…',
+  'tree.columns': 'Columns',
+  'tree.nullable': 'Nullable',
+  'tree.indexes': 'Indexes',
+  'tree.triggers': 'Triggers',
+
   'tree.none': 'No database found.',
+  'tree.noneTables': 'No tables found.',
   'tree.loading': 'Loading…',
   'tree.expand': 'Expand database',
   'tree.collapse': 'Collapse database',
@@ -595,7 +604,16 @@ const ptBR: Record<ChaveI18n, string> = {
     'Nenhuma conexão aberta. Abra uma conexão para navegar pelas bases e tabelas.',
 
   'tree.filter': 'Filtrar objetos',
+  'tree.filterDatabases': 'Filtrar bancos…',
+  'tree.filterTablesIn': 'Filtrar tabelas em {database}',
+  'tree.loadingDetails': 'Carregando…',
+  'tree.columns': 'Colunas',
+  'tree.nullable': 'Nulo',
+  'tree.indexes': 'Índices',
+  'tree.triggers': 'Triggers',
+
   'tree.none': 'Nenhum banco encontrado.',
+  'tree.noneTables': 'Nenhuma tabela encontrada.',
   'tree.loading': 'Carregando…',
   'tree.expand': 'Expandir base',
   'tree.collapse': 'Recolher base',

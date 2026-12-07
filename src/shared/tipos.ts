@@ -165,6 +165,26 @@ export interface OpcoesTabelaDesign {
   comentario: string
 }
 
+export interface ColunaArvore {
+  nome: string
+  tipo: string
+  nulo: boolean
+  chave: string
+}
+
+export interface IndiceArvore {
+  nome: string
+  colunas: string[]
+  unico: boolean
+  primario: boolean
+}
+
+export interface DetalhesTabela {
+  colunas: ColunaArvore[]
+  indices: IndiceArvore[]
+  triggers: string[]
+}
+
 export interface EstruturaDesign {
   banco: string
   tabela: string
@@ -377,6 +397,11 @@ export interface ApiOhMySql {
     objetos: (perfilId: string, banco: string) => Promise<Resposta<ObjetoBanco[]>>
     colunas: (perfilId: string, banco: string, tabela: string) => Promise<Resposta<ColunaTabela[]>>
     completacao: (perfilId: string, banco: string) => Promise<Resposta<EsquemaCompletacao>>
+    detalhes: (
+      perfilId: string,
+      banco: string,
+      tabela: string
+    ) => Promise<Resposta<DetalhesTabela>>
     definicao: (
       perfilId: string,
       banco: string,

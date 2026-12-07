@@ -1,5 +1,13 @@
 import { obter } from './sessoes'
-import type { ColunaTabela, EsquemaCompletacao, ObjetoBanco, TipoObjeto } from '../../shared/tipos'
+import type {
+  ColunaArvore,
+  ColunaTabela,
+  DetalhesTabela,
+  EsquemaCompletacao,
+  IndiceArvore,
+  ObjetoBanco,
+  TipoObjeto
+} from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
 import { identificador } from '../dump/sql'
 import { idiomaAtual } from '../config'
@@ -55,6 +63,67 @@ const ESQUEMAS_SISTEMA = new Set([
   'mysql',
   'sys'
 ])
+
+export async function detalhesTabela(
+  perfilId: string,
+  banco: string,
+  tabela: string
+): Promise<DetalhesTabela> {
+  const { conexao } = obter(perfilId)
+
+  const [colunas] = await conexao.query({
+    sql: `SELECT COLUMN_NAME AS nome, COLUMN_TYPE AS tipo, IS_NULLABLE AS nulo,
+                 COLUMN_KEY AS chave
+            FROM information_schema.COLUMNS
+           WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+           ORDER BY ORDINAL_POSITION`,
+    values: [banco, tabela]
+  })
+
+  const [indicesBrutos] = await conexao.query({
+    sql: `SELECT INDEX_NAME AS nome, NON_UNIQUE AS naoUnico, COLUMN_NAME AS coluna
+            FROM information_schema.STATISTICS
+           WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+           ORDER BY INDEX_NAME, SEQ_IN_INDEX`,
+    values: [banco, tabela]
+  })
+
+  const mapa = new Map<string, IndiceArvore>()
+
+  for (const linha of indicesBrutos as Array<Record<string, unknown>>) {
+    const nome = String(linha.nome)
+    const atual =
+      mapa.get(nome) ??
+      ({
+        nome,
+        colunas: [],
+        unico: Number(linha.naoUnico) === 0,
+        primario: nome === 'PRIMARY'
+      } as IndiceArvore)
+
+    atual.colunas.push(String(linha.coluna))
+    mapa.set(nome, atual)
+  }
+
+  const [triggers] = await conexao.query({
+    sql: `SELECT TRIGGER_NAME AS nome
+            FROM information_schema.TRIGGERS
+           WHERE TRIGGER_SCHEMA = ? AND EVENT_OBJECT_TABLE = ?
+           ORDER BY TRIGGER_NAME`,
+    values: [banco, tabela]
+  })
+
+  return {
+    colunas: (colunas as Array<Record<string, unknown>>).map((linha) => ({
+      nome: String(linha.nome),
+      tipo: String(linha.tipo),
+      nulo: String(linha.nulo).toUpperCase() === 'YES',
+      chave: String(linha.chave ?? '')
+    })) as ColunaArvore[],
+    indices: [...mapa.values()],
+    triggers: (triggers as Array<Record<string, unknown>>).map((linha) => String(linha.nome))
+  }
+}
 
 export function ehEsquemaSistema(nome: string): boolean {
   return ESQUEMAS_SISTEMA.has(nome.toLowerCase())

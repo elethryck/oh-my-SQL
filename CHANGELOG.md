@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.38.0 — 2026-12-07
+
+### Adicionado
+
+- **Destaque na árvore**: o objeto selecionado fica realçado e o filtro muda de
+  escopo — tabela filtra as tabelas do banco dela; banco (ou nada) filtra os
+  bancos.
+- **Detalhes da tabela**: expandir uma tabela mostra Columns (tipo, NULL, PK),
+  Indexes (colunas e unicidade) e os Triggers vinculados, com cache invalidado
+  após DDL.
+- IPC `schema:detalhes` e `metadados.detalhesTabela`.
+
 ## 0.37.0 — 2026-12-07
 
 ### Adicionado
