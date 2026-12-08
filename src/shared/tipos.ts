@@ -436,6 +436,8 @@ export interface AbaSalva {
   sql: string
   banco?: string
   tabela?: string
+  /** Arquivo .sql associado (caminho absoluto), quando aberto/salvo no disco. */
+  arquivo?: string
 }
 
 export interface ConexaoSalva {
@@ -443,6 +445,23 @@ export interface ConexaoSalva {
   bancoSelecionado: string | null
   abas: AbaSalva[]
   abaAtiva: number
+}
+
+export interface ArquivoSql {
+  caminho: string
+  nome: string
+  conteudo: string
+}
+
+export interface ArquivoSalvo {
+  caminho: string
+  nome: string
+}
+
+export interface PedidoSalvarArquivo {
+  conteudo: string
+  caminho?: string
+  nomeSugerido?: string
 }
 
 export interface WorkspaceSalvo {
@@ -588,6 +607,10 @@ export interface ApiOhMySql {
     pronto: () => void
     /** Escala a interface (o editor compensa para manter o tamanho próprio). */
     zoom: (tamanhoInterface: number) => void
+  }
+  arquivo: {
+    abrir: () => Promise<Resposta<ArquivoSql | null>>
+    salvar: (pedido: PedidoSalvarArquivo) => Promise<Resposta<ArquivoSalvo | null>>
   }
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void

@@ -95,6 +95,10 @@ aba é encerrada e recriada na próxima execução.
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
   em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
+- Na barra de sub-abas, os botões de arquivo abrem um `.sql` do disco em uma
+  nova aba (título = nome do arquivo, truncado com `...`), salvam a aba ativa no
+  mesmo arquivo (ou pedem o caminho na primeira vez) e inserem o conteúdo de um
+  arquivo na posição do cursor.
 - **Ctrl + roda do mouse** ajusta a fonte: sobre o editor, o tamanho do SQL;
   sobre a árvore de objetos, o tamanho da interface. O valor fica gravado nas
   configurações; sem o modificador, a roda rola o conteúdo normalmente.

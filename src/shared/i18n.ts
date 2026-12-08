@@ -284,6 +284,16 @@ const en = {
   'ctx.edit': 'Edit',
   'ctx.copyName': 'Copy name',
 
+  'file.open': 'Open SQL file…',
+  'file.save': 'Save SQL file',
+  'file.insert': 'Insert script from file…',
+  'file.saved': 'Saved {name}.',
+  'file.needConnection': 'Open a connection before opening SQL files.',
+  'file.openDialog': 'Open SQL file',
+  'file.saveDialog': 'Save SQL file',
+  'file.filterSql': 'SQL files',
+  'file.filterAll': 'All files',
+
   'query.new': 'New query',
   'query.execute': 'Run',
   'query.runSelection': 'Run selection',
@@ -950,6 +960,16 @@ const ptBR: Record<ChaveI18n, string> = {
   'ctx.viewDefinition': 'Ver definição',
   'ctx.edit': 'Editar',
   'ctx.copyName': 'Copiar nome',
+
+  'file.open': 'Abrir arquivo SQL…',
+  'file.save': 'Salvar arquivo SQL',
+  'file.insert': 'Inserir script do arquivo…',
+  'file.saved': 'Arquivo {name} salvo.',
+  'file.needConnection': 'Abra uma conexão antes de carregar arquivos SQL.',
+  'file.openDialog': 'Abrir arquivo SQL',
+  'file.saveDialog': 'Salvar arquivo SQL',
+  'file.filterSql': 'Arquivos SQL',
+  'file.filterAll': 'Todos os arquivos',
 
   'query.new': 'Nova consulta',
   'query.execute': 'Executar',

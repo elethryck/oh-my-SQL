@@ -18,6 +18,8 @@ import { useI18n } from '../i18n'
 export interface EditorSQLHandle {
   /** Seleciona e centraliza um intervalo no documento. */
   selecionar: (inicio: number, fim: number) => void
+  /** Insere texto na seleção/cursor, preservando o histórico. */
+  inserir: (texto: string) => void
   /** Devolve o foco ao editor. */
   focar: () => void
 }
@@ -447,6 +449,18 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         vm.dispatch({
           selection: { anchor: de, head: ate },
           effects: EditorView.scrollIntoView(de, { y: 'center' })
+        })
+        vm.focus()
+      },
+      inserir(texto: string): void {
+        const vm = visao.current
+        if (!vm) return
+
+        const { from, to } = vm.state.selection.main
+        vm.dispatch({
+          changes: { from, to, insert: texto },
+          selection: { anchor: from + texto.length },
+          effects: EditorView.scrollIntoView(from, { y: 'center' })
         })
         vm.focus()
       },

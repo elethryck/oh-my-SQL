@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Loader2, Maximize2, Minimize2, Plus, Square, Star, Unlink, X } from 'lucide-react'
+import {
+  FileInput,
+  FolderOpen,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Plus,
+  Save,
+  Square,
+  Star,
+  Unlink,
+  X
+} from 'lucide-react'
 import type {
   EsquemaCompletacao,
   FormatoExportacao,
@@ -11,6 +23,7 @@ import type { ContextoEditor, OrigemExecucao } from '../tipos-ui'
 import { detectarTabelasConsulta } from '@shared/sql'
 import type { Tema } from '@shared/temas'
 import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
+import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import EditorSQL, { type EditorSQLHandle } from './EditorSQL'
 import GradeResultado from './GradeResultado'
@@ -23,6 +36,9 @@ interface Props {
   aoSelecionarAba: (abaId: string) => void
   aoFecharAba: (abaId: string) => void
   aoNovaConsulta: () => void
+  aoAbrirArquivo: () => void
+  aoSalvarArquivo: (abaId: string) => void
+  aoAvisar: (tipo: 'erro' | 'info', texto: string) => void
   aoMudarSql: (abaId: string, texto: string) => void
   aoMudarBanco: (abaId: string, banco: string) => void
   aoExecutar: (
@@ -64,6 +80,9 @@ export default function PainelConexao({
   aoSelecionarAba,
   aoFecharAba,
   aoNovaConsulta,
+  aoAbrirArquivo,
+  aoSalvarArquivo,
+  aoAvisar,
   aoMudarSql,
   aoMudarBanco,
   aoExecutar,
@@ -86,6 +105,15 @@ export default function PainelConexao({
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [tituloEdicao, setTituloEdicao] = useState('')
   const inicio = useRef<{ y: number; altura: number } | null>(null)
+
+  async function inserirArquivo(): Promise<void> {
+    try {
+      const arquivo = await desembrulhar(window.ohMySql.arquivo.abrir())
+      if (arquivo) editorRef.current?.inserir(arquivo.conteudo)
+    } catch (falha) {
+      aoAvisar('erro', mensagemDe(falha))
+    }
+  }
 
   useEffect(() => {
     function mover(evento: MouseEvent): void {
@@ -220,6 +248,33 @@ export default function PainelConexao({
           title={t('query.newTab')}
         >
           <Plus size={12} />
+        </button>
+
+        <button
+          onClick={aoAbrirArquivo}
+          disabled={!conexao.sessao}
+          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
+          title={t('file.open')}
+        >
+          <FolderOpen size={12} />
+        </button>
+
+        <button
+          onClick={() => aba && aoSalvarArquivo(aba.id)}
+          disabled={!aba}
+          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
+          title={t('file.save')}
+        >
+          <Save size={12} />
+        </button>
+
+        <button
+          onClick={() => void inserirArquivo()}
+          disabled={!aba}
+          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
+          title={t('file.insert')}
+        >
+          <FileInput size={12} />
         </button>
 
         <button

@@ -67,6 +67,14 @@ src/renderer/    React + Tailwind
   `editor-tema.ts`: cartão flutuante no rodapé com `width: max-content`, flex e
   wrap, campos/botões de 24 px, checkboxes alinhados e o `<br>` original
   oculto.
+- **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via `dialog` (IPC
+  `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do
+  arquivo e `arquivo` = caminho; a aba truncada usa o `truncate`/`max-w` do
+  título. Salvar reusa o caminho da aba (ou abre o save dialog na primeira vez)
+  e atualiza `arquivo`/título; `AbaConsulta.arquivo` e `AbaSalva.arquivo` são
+  persistidos no workspace. Inserir abre o arquivo e chama
+  `EditorSQLHandle.inserir` na seleção/cursor, sem criar aba. Os botões ficam na
+  barra de sub-abas (`PainelConexao`).
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita

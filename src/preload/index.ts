@@ -12,6 +12,7 @@ import type {
   PedidoConsulta,
   PedidoEdicao,
   PedidoExportacao,
+  PedidoSalvarArquivo,
   Perfil,
   Preferencias,
   WorkspaceSalvo
@@ -135,6 +136,10 @@ const api: ApiOhMySql = {
   app: {
     pronto: () => ipcRenderer.send('app:pronto'),
     zoom: (tamanhoInterface: number) => ipcRenderer.send('ui:zoom', tamanhoInterface)
+  },
+  arquivo: {
+    abrir: () => ipcRenderer.invoke('arquivo:abrir'),
+    salvar: (pedido: PedidoSalvarArquivo) => ipcRenderer.invoke('arquivo:salvar', pedido)
   },
   workspace: {
     salvar: (estado: WorkspaceSalvo) => ipcRenderer.send('workspace:salvar', estado),

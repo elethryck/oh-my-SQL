@@ -7,6 +7,8 @@ export interface AbaConsulta {
   sql: string
   banco?: string
   tabela?: string
+  /** Arquivo .sql associado (caminho absoluto). */
+  arquivo?: string
   resultado?: ResultadoConsulta
   /** SQL que gerou o resultado exibido (pode ser só a seleção). */
   sqlResultado?: string

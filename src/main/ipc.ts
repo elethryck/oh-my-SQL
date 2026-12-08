@@ -9,6 +9,7 @@ import { cancelarCopia, copiarBanco } from './dump/copiar'
 import { cancelarImportacao, importarSql } from './importar/sql'
 import { exportarInserts } from './exportar/insercoes'
 import * as consulta from './db/consulta'
+import * as arquivo from './arquivo'
 import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
@@ -29,6 +30,7 @@ import type {
   ArquivoImportacao,
   EntradaFavorito,
   PedidoConsulta,
+  PedidoSalvarArquivo,
   PedidoCopiarBanco,
   PedidoDumpBanco,
   PedidoEdicao,
@@ -195,6 +197,12 @@ export function registrarIpc(): void {
 
   ipcMain.handle('consulta:fecharAba', (_evento, conexaoId: string, abaId: string) =>
     responder(() => sessoes.fecharConexaoAba(conexaoId, abaId))
+  )
+
+  ipcMain.handle('arquivo:abrir', () => responder(() => arquivo.abrirArquivo()))
+
+  ipcMain.handle('arquivo:salvar', (_evento, pedido: PedidoSalvarArquivo) =>
+    responder(() => arquivo.salvarArquivo(pedido))
   )
 
   ipcMain.handle('exportar:grade', (_evento, pedido: PedidoExportacao) =>

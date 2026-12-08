@@ -4,6 +4,10 @@
 
 ### Interface
 
+- **Abrir arquivo SQL** cria uma aba com o nome do arquivo (truncado com `...`
+  quando necessário); **Salvar** grava no mesmo caminho (ou pede o destino na
+  primeira vez); **Inserir script do arquivo** insere o conteúdo na
+  seleção/cursor da aba ativa, sem criar outra aba.
 - O filtro global da árvore agora filtra apenas bancos; cada grupo, inclusive
   **Tables**, tem o seu próprio filtro por nome.
 - O botão **Recarregar bancos** foi para o cabeçalho **Objects**, alinhado à

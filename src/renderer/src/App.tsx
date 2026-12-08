@@ -429,6 +429,7 @@ export default function App(): JSX.Element {
             sql: aba.sql,
             banco: aba.banco,
             tabela: aba.tabela,
+            arquivo: aba.arquivo,
             executando: false
           }))
 
@@ -724,6 +725,68 @@ export default function App(): JSX.Element {
     )
   }, [])
 
+  const abrirArquivoSql = useCallback(async (): Promise<void> => {
+    const conexao = conexoesRef.current.find(
+      (item) => item.id === conexaoAtivaRef.current
+    )
+    if (!conexao?.sessao) {
+      avisar('erro', t('file.needConnection'))
+      return
+    }
+
+    try {
+      const arquivo = await desembrulhar(window.ohMySql.arquivo.abrir())
+      if (!arquivo) return
+
+      const aba: AbaConsulta = {
+        id: novoId(),
+        tipo: 'consulta',
+        titulo: arquivo.nome,
+        sql: arquivo.conteudo,
+        banco: conexao.bancoSelecionado ?? undefined,
+        arquivo: arquivo.caminho,
+        executando: false
+      }
+
+      setConexoes((lista) =>
+        lista.map((item) =>
+          item.id === conexao.id
+            ? { ...item, abas: [...item.abas, aba], abaAtiva: aba.id }
+            : item
+        )
+      )
+    } catch (falha) {
+      avisar('erro', mensagemDe(falha))
+    }
+  }, [avisar, t])
+
+  const salvarArquivoAba = useCallback(
+    async (conexaoId: string, abaId: string): Promise<void> => {
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
+      if (!conexao || !aba) return
+
+      try {
+        const salvo = await desembrulhar(
+          window.ohMySql.arquivo.salvar({
+            conteudo: aba.sql,
+            caminho: aba.arquivo,
+            nomeSugerido: /\.sql$/i.test(aba.titulo) ? aba.titulo : 'consulta.sql'
+          })
+        )
+        if (!salvo) return
+
+        const titulo =
+          !aba.arquivo && /^Query \d+$/i.test(aba.titulo) ? salvo.nome : aba.titulo
+        atualizarAba(conexaoId, abaId, { arquivo: salvo.caminho, titulo })
+        avisar('info', t('file.saved', { name: salvo.nome }))
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [atualizarAba, avisar, t]
+  )
+
   const montarWorkspace = useCallback((): WorkspaceSalvo => {
     const indiceAtivo = conexoes.findIndex((conexao) => conexao.id === conexaoAtivaId)
 
@@ -739,7 +802,8 @@ export default function App(): JSX.Element {
           titulo: aba.titulo,
           sql: aba.sql,
           banco: aba.banco,
-          tabela: aba.tabela
+          tabela: aba.tabela,
+          arquivo: aba.arquivo
         }))
       }))
     }
@@ -1993,6 +2057,11 @@ export default function App(): JSX.Element {
               }
               aoFecharAba={(abaId) => fecharAba(conexaoAtiva.id, abaId)}
               aoNovaConsulta={() => novaConsulta(conexaoAtiva.id)}
+              aoAbrirArquivo={() => void abrirArquivoSql()}
+              aoSalvarArquivo={(abaId) =>
+                void salvarArquivoAba(conexaoAtiva.id, abaId)
+              }
+              aoAvisar={avisar}
               aoMudarSql={(abaId, texto) =>
                 atualizarAba(conexaoAtiva.id, abaId, { sql: texto })
               }
