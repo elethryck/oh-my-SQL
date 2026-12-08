@@ -2,6 +2,16 @@
 
 ## Não lançado
 
+### SSH
+
+- Nova autenticação **SSH agent** para o servidor SSH e para o jump host, usando
+  as chaves do `ssh-agent` (`SSH_AUTH_SOCK`; no Windows, o agente do OpenSSH) —
+  útil para chaves com passphrase ou de hardware.
+- Bastions que só oferecem `keyboard-interactive` agora autenticam com a senha
+  configurada; antes a conexão era recusada mesmo com a senha correta.
+- O perfil preserva `autenticacao: 'agente'` ao salvar (antes era convertida
+  para chave) e a opção aparece no formulário para os dois saltos.
+
 ### Interface
 
 - `Ctrl+F` na árvore foca a busca do contexto do nó: filtro do grupo para

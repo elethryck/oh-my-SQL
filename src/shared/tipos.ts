@@ -2,7 +2,7 @@
 
 import type { Tema, TemasDisponiveis } from './temas'
 
-export type SshAutenticacao = 'senha' | 'chave'
+export type SshAutenticacao = 'senha' | 'chave' | 'agente'
 
 export interface SshConfig {
   host: string

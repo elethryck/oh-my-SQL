@@ -672,10 +672,16 @@ SSH. Os campos são:
   do OpenSSH. O app conecta no jump, dele abre o SSH server e deste encaminha
   para o banco.
 - **SSH host/port/user** — dados do salto correspondente.
-- **Private key / Password** — a chave privada é escolhida por um seletor de
-  arquivo; o conteúdo é lido no processo principal e guardado cifrado pelo cofre
-  do sistema. A passphrase também fica no cofre. A interface nunca recebe a
-  chave de volta, só o nome e os indicadores **Key stored in vault**.
+- **SSH authentication** — escolha por salto:
+  - **Private key** — a chave é escolhida por um seletor de arquivo; o conteúdo
+    é lido no processo principal e guardado cifrado pelo cofre do sistema. A
+    passphrase também fica no cofre. A interface nunca recebe a chave de volta,
+    só o nome e os indicadores **Key stored in vault**.
+  - **Password** — para bastions com senha; também cobre servidores que só
+    oferecem `keyboard-interactive` (o app responde o prompt com a senha).
+  - **SSH agent** — usa as chaves já carregadas no `ssh-agent`
+    (`SSH_AUTH_SOCK`; no Windows, o agente do OpenSSH). Bom para chaves com
+    passphrase ou chaves de hardware que ficam no agente.
 - **Database host/port** (campos principais) — o destino **visto a partir do
   último servidor SSH**. Ex.: `127.0.0.1:3306` se o banco estiver na própria
   máquina do SSH server, ou o IP interno do servidor do cliente.
@@ -688,6 +694,27 @@ Mapeando o fluxo `VM → host → jump host → servidor do cliente`:
   **SSH server = jump host**.
 - Se o host só possui um encaminhamento de porta local (sem SSH server), o app
   não consegue atravessá-lo; mantenha o túnel externo ou habilite SSH nele.
+
+Exemplo equivalente a:
+
+```bash
+ssh -J usuariojump@ip_jump_host usuariotarget@hostname-no-tailscale \
+  -L13306:localhost:3306
+```
+
+Preencha:
+
+| Campo no app | Valor |
+|---|---|
+| Jump host | `ip_jump_host` / `usuariojump` / **Password** (senha do bastion) |
+| SSH server (target) | `hostname-no-tailscale` / `usuariotarget` / **SSH agent** ou **Private key** |
+| Database host/port | `127.0.0.1` / `3306` (o `localhost:3306` visto pelo target) |
+| Cabo → Port | `13306` |
+
+O `-L` da linha de comando corresponde ao botão de **cabo** da aba de conexão.
+Se o bastion só oferecer `keyboard-interactive`, a opção **Password** já responde
+o prompt com a senha configurada; se o target usa uma chave que está no
+`ssh-agent`, escolha **SSH agent** e não é preciso selecionar o arquivo da chave.
 
 ### Porta local para o ERP
 

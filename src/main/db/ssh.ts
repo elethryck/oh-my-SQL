@@ -20,6 +20,18 @@ export interface TunelSsh {
   fechar: () => Promise<void>
 }
 
+/**
+ * Caminho do agente SSH do sistema. No Windows usamos o pipe do OpenSSH
+ * (o Pageant pode ser configurado no futuro); nos demais, o `ssh-agent`
+ * anunciado por `SSH_AUTH_SOCK`.
+ */
+function caminhoAgente(): string | undefined {
+  const anunciado = process.env.SSH_AUTH_SOCK?.trim()
+  if (anunciado) return anunciado
+  if (process.platform === 'win32') return '\\\\.\\pipe\\openssh-ssh-agent'
+  return undefined
+}
+
 function opcoes(ssh: SshConfig): ConnectConfig {
   if (!ssh.host.trim()) throw new Error(traduzir(idiomaAtual(), 'error.sshHostEmpty'))
   if (!ssh.usuario.trim()) throw new Error(traduzir(idiomaAtual(), 'error.sshUserEmpty'))
@@ -33,6 +45,12 @@ function opcoes(ssh: SshConfig): ConnectConfig {
     keepaliveCountMax: 3
   }
 
+  if (ssh.autenticacao === 'agente') {
+    const agente = caminhoAgente()
+    if (!agente) throw new Error(traduzir(idiomaAtual(), 'error.sshNoAgent'))
+    return { ...base, agent: agente }
+  }
+
   if (ssh.autenticacao === 'chave') {
     if (!ssh.chave?.trim()) throw new Error(traduzir(idiomaAtual(), 'error.sshNoKey'))
     return {
@@ -43,11 +61,14 @@ function opcoes(ssh: SshConfig): ConnectConfig {
   }
 
   if (!ssh.senha) throw new Error(traduzir(idiomaAtual(), 'error.sshNoPassword'))
-  return { ...base, password: ssh.senha }
+  // Alguns bastions só oferecem `keyboard-interactive` (é o que o OpenSSH
+  // chama de "password" no prompt); respondemos os prompts com a senha.
+  return { ...base, password: ssh.senha, tryKeyboard: true }
 }
 
 function conectar(ssh: SshConfig, sock?: net.Socket | ClientChannel): Promise<Client> {
   const cliente = new Client()
+  const config = opcoes(ssh)
 
   return new Promise<Client>((resolve, reject) => {
     const falhar = (erro: Error): void => {
@@ -65,7 +86,21 @@ function conectar(ssh: SshConfig, sock?: net.Socket | ClientChannel): Promise<Cl
     cliente.once('ready', pronto)
     cliente.once('error', falhar)
 
-    const config = opcoes(ssh)
+    if (config.password) {
+      cliente.on(
+        'keyboard-interactive',
+        (
+          _nome: string,
+          _instrucoes: string,
+          _idioma: string,
+          prompts: Array<{ prompt: string; echo?: boolean }>,
+          finalizar: (respostas: string[]) => void
+        ) => {
+          finalizar(prompts.map(() => config.password as string))
+        }
+      )
+    }
+
     if (sock) {
       delete config.host
       delete config.port

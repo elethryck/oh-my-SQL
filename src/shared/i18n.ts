@@ -136,6 +136,9 @@ const en = {
   'form.sshAuth': 'SSH authentication',
   'form.sshAuthKey': 'Private key',
   'form.sshAuthPassword': 'Password',
+  'form.sshAuthAgent': 'SSH agent',
+  'form.sshAgentHint':
+    'Uses the keys loaded in the system SSH agent (SSH_AUTH_SOCK; on Windows, the OpenSSH agent pipe).',
   'form.sshKey': 'Private key file',
   'form.sshKeyDialog': 'Choose SSH private key',
   'form.sshChooseKey': 'Choose key…',
@@ -722,6 +725,8 @@ const en = {
   'error.sshUserEmpty': 'SSH user is not configured.',
   'error.sshNoKey': 'SSH private key is not configured.',
   'error.sshNoPassword': 'SSH password is not configured.',
+  'error.sshNoAgent':
+    'No SSH agent found. Start ssh-agent and add the key, or use a private key file.',
   'error.sshTunnelPort': 'Could not open local port {porta}: {motivo}',
   'error.sshNotEnabled': 'This connection does not use an SSH tunnel.'
 } as const
@@ -855,6 +860,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.sshAuth': 'Autenticação SSH',
   'form.sshAuthKey': 'Chave privada',
   'form.sshAuthPassword': 'Senha',
+  'form.sshAuthAgent': 'Agente SSH',
+  'form.sshAgentHint':
+    'Usa as chaves carregadas no agente SSH do sistema (SSH_AUTH_SOCK; no Windows, o agente do OpenSSH).',
   'form.sshKey': 'Arquivo de chave privada',
   'form.sshKeyDialog': 'Escolher chave privada SSH',
   'form.sshChooseKey': 'Escolher chave…',
@@ -1442,6 +1450,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'error.sshUserEmpty': 'O usuário SSH não está configurado.',
   'error.sshNoKey': 'A chave privada SSH não está configurada.',
   'error.sshNoPassword': 'A senha SSH não está configurada.',
+  'error.sshNoAgent':
+    'Nenhum agente SSH encontrado. Inicie o ssh-agent e adicione a chave, ou use um arquivo de chave privada.',
   'error.sshTunnelPort': 'Não foi possível abrir a porta local {porta}: {motivo}',
   'error.sshNotEnabled': 'Esta conexão não usa túnel SSH.'
 }

@@ -119,6 +119,7 @@ export default function CamposSsh({
           >
             <option value="chave">{t('form.sshAuthKey')}</option>
             <option value="senha">{t('form.sshAuthPassword')}</option>
+            <option value="agente">{t('form.sshAuthAgent')}</option>
           </select>
         </div>
 
@@ -156,7 +157,7 @@ export default function CamposSsh({
               />
             </div>
           </>
-        ) : (
+        ) : valor.autenticacao === 'senha' ? (
           <div className="col-span-2">
             <label className={rotulo} htmlFor={`${id}-senha`}>
               {t('form.sshPassword')}
@@ -171,6 +172,10 @@ export default function CamposSsh({
               autoComplete="new-password"
             />
           </div>
+        ) : (
+          <p className="col-span-2 text-[10px] leading-relaxed text-suave/80">
+            {t('form.sshAgentHint')}
+          </p>
         )}
       </div>
     </div>

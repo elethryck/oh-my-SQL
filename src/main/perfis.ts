@@ -16,7 +16,7 @@ interface SshArmazenado {
   host: string
   porta: number
   usuario: string
-  autenticacao: 'senha' | 'chave'
+  autenticacao: SshConfig['autenticacao']
   chaveNome?: string
   senhaCifrada?: string
   chaveCifrada?: string
@@ -208,7 +208,12 @@ function sshParaArmazenado(
     host: limpar(entrada.host),
     porta: Number(entrada.porta) || 22,
     usuario: limpar(entrada.usuario),
-    autenticacao: entrada.autenticacao === 'senha' ? 'senha' : 'chave',
+    autenticacao:
+      entrada.autenticacao === 'senha'
+        ? 'senha'
+        : entrada.autenticacao === 'agente'
+          ? 'agente'
+          : 'chave',
     chaveNome:
       entrada.chaveNome ||
       (entrada.chaveCaminho ? basename(entrada.chaveCaminho) : existente?.chaveNome),
