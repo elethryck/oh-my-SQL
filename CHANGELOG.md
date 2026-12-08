@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.60.0 — 2026-12-07
+
+### Adicionado
+
+- **Cancelar consulta em andamento**: enquanto uma execução roda, o painel de
+  resultados exibe **Running…** com um botão **Cancel** — tanto no estado vazio
+  quanto acima de um resultado anterior. O cancelamento usa `KILL QUERY` numa
+  conexão auxiliar e mantém a sessão aberta; o erro de interrupção aparece na
+  aba.
+
 ## 0.59.0 — 2026-12-07
 
 ### Alterado

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Loader2, Maximize2, Minimize2, Plus, Star, Unlink, X } from 'lucide-react'
+import { Loader2, Maximize2, Minimize2, Plus, Square, Star, Unlink, X } from 'lucide-react'
 import type {
   EsquemaCompletacao,
   FormatoExportacao,
@@ -31,6 +31,7 @@ interface Props {
     intervalo: OrigemExecucao,
     edicao?: boolean
   ) => void
+  aoCancelar: (abaId: string) => void
   contexto: ContextoEditor
   aoMudarContexto: (contexto: ContextoEditor) => void
   aoReconectar: () => void
@@ -49,6 +50,8 @@ interface Props {
 }
 
 const ALTURA_INICIAL = 300
+const botaoCancelar =
+  'flex items-center gap-1.5 rounded-md border border-erro/50 px-2.5 py-1 text-[11px] text-erro transition hover:bg-erro/10'
 
 export default function PainelConexao({
   conexao,
@@ -61,6 +64,7 @@ export default function PainelConexao({
   aoMudarSql,
   aoMudarBanco,
   aoExecutar,
+  aoCancelar,
   contexto,
   aoMudarContexto,
   aoReconectar,
@@ -310,6 +314,21 @@ export default function PainelConexao({
           )}
 
           {!editorExpandido && (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {aba.executando && aba.resultado && !aba.erro && (
+              <div className="flex h-8 shrink-0 items-center gap-2 border-b border-borda bg-painel2 px-3 text-[11px]">
+                <Loader2 size={12} className="animate-spin text-marca" />
+                <span className="text-suave">{t('query.running')}</span>
+                <button
+                  onClick={() => aoCancelar(aba.id)}
+                  className={`${botaoCancelar} ml-auto py-0.5`}
+                  title={t('query.cancel')}
+                >
+                  <Square size={9} /> {t('query.cancel')}
+                </button>
+              </div>
+            )}
+
             <div className="min-h-0 flex-1 overflow-hidden">
             {aba.erro && (
               <div className="h-full overflow-auto bg-erro/5 p-4">
@@ -346,10 +365,23 @@ export default function PainelConexao({
             )}
 
             {!aba.erro && !aba.resultado && (
-              <div className="flex h-full items-center justify-center text-xs text-suave/60">
-                {aba.executando ? t('query.running') : t('query.noneHint')}
+              <div className="flex h-full flex-col items-center justify-center gap-3 text-xs text-suave/60">
+                {aba.executando ? (
+                  <>
+                    <span className="flex items-center gap-2">
+                      <Loader2 size={14} className="animate-spin text-marca" />
+                      {t('query.running')}
+                    </span>
+                    <button onClick={() => aoCancelar(aba.id)} className={botaoCancelar}>
+                      <Square size={9} /> {t('query.cancel')}
+                    </button>
+                  </>
+                ) : (
+                  t('query.noneHint')
+                )}
               </div>
             )}
+            </div>
             </div>
           )}
         </>

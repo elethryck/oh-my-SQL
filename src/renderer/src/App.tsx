@@ -1695,6 +1695,7 @@ export default function App(): JSX.Element {
               aoExecutar={(abaId, sql, intervalo, edicao) =>
                 void executarAba(conexaoAtiva.id, abaId, sql, intervalo, edicao)
               }
+              aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.id, abaId)}
               contexto={contexto}
               aoMudarContexto={setContexto}
               aoReconectar={() => void reconectar(conexaoAtiva.id)}

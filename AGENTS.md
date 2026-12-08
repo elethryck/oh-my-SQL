@@ -67,7 +67,10 @@ src/renderer/    React + Tailwind
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
   strings, comentários e blocos `BEGIN ... END`. `F9` no editor usa
   `stopPropagation`; fora dele, `PainelConexao` escuta o atalho e reaproveita o
-  último contexto (seleção/instrução) do editor ativo.
+  último contexto (seleção/instrução) do editor ativo. Enquanto `aba.executando`,
+  o painel de resultados mostra uma barra/estado **Running…** com botão
+  **Cancel** (além do botão de parar da `BarraSuperior`); `cancelarAba` chama
+  `consulta:cancelar` → `KILL QUERY` em conexão auxiliar e mantém a sessão.
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral. A borda direita da
