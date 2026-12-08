@@ -108,7 +108,10 @@ src/renderer/    React + Tailwind
   `detalheSelecionado`), então as setas entram nas seções; a busca de Columns
   filtra por nome/tipo e `↑`/`↓` no campo levam ao cabeçalho ou à primeira
   coluna. Digitar um caractere com o foco na árvore joga o texto e o foco no
-  campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis).
+  campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis). `Ctrl+F`
+  na árvore chama `focarFiltroColunas`: abre Columns da tabela em contexto
+  (`detalheSelecionado` ou tabela expandida) e foca o input marcado com
+  `data-filtro-colunas`; sem tabela, foca o filtro principal.
 - **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
   `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
   do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao

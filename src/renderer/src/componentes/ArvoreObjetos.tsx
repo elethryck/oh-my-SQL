@@ -193,6 +193,7 @@ export default function ArvoreObjetos({
   const [carregando, setCarregando] = useState<Set<string>>(new Set())
   const [filtro, setFiltro] = useState('')
   const filtroRef = useRef<HTMLInputElement>(null)
+  const raizRef = useRef<HTMLDivElement>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; alvo: Alvo } | null>(null)
   const [objetoSelecionado, setObjetoSelecionado] = useState<{
@@ -446,7 +447,50 @@ export default function ArvoreObjetos({
     })
   }
 
+  function focarFiltroColunas(): void {
+    const tabelaSelecionada =
+      objetoSelecionado &&
+      (objetoSelecionado.tipo === 'tabela' || objetoSelecionado.tipo === 'view')
+        ? objetoSelecionado
+        : null
+    const banco = detalheSelecionado?.banco ?? tabelaSelecionada?.banco ?? null
+    const tabela = detalheSelecionado?.tabela ?? tabelaSelecionada?.nome ?? null
+
+    if (!banco || !tabela || !tabelasAbertas.has(`${banco}:${tabela}`)) {
+      filtroRef.current?.focus()
+      filtroRef.current?.select()
+      return
+    }
+
+    const focar = (): void => {
+      const input = raizRef.current?.querySelector<HTMLInputElement>(
+        `[data-filtro-colunas="${banco}:${tabela}"]`
+      )
+      input?.focus()
+      input?.select()
+    }
+
+    if (!secaoAberta(banco, tabela, 'colunas')) {
+      alternarSecao(banco, tabela, 'colunas')
+      window.setTimeout(focar, 30)
+      return
+    }
+
+    focar()
+  }
+
   function aoTeclarArvore(evento: EventoTeclado<HTMLDivElement>): void {
+    if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'f') {
+      evento.preventDefault()
+      evento.stopPropagation()
+      if (evento.target === filtroRef.current) {
+        filtroRef.current.select()
+        return
+      }
+      focarFiltroColunas()
+      return
+    }
+
     if (evento.key === 'Escape' && filtro) {
       evento.preventDefault()
       evento.stopPropagation()
@@ -719,7 +763,7 @@ export default function ArvoreObjetos({
     : t('tree.filterDatabases')
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" onKeyDown={aoTeclarArvore}>
+    <div ref={raizRef} className="flex min-h-0 flex-1 flex-col" onKeyDown={aoTeclarArvore}>
       <div className="flex items-center gap-1.5 px-2 py-1.5">
         <div className="relative flex-1">
           <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-suave/70" />
@@ -1008,6 +1052,7 @@ export default function ArvoreObjetos({
                                                 className="absolute left-5 top-1/2 -translate-y-1/2 text-suave/60"
                                               />
                                               <input
+                                                data-filtro-colunas={chaveTabela}
                                                 value={filtroColuna}
                                                 onChange={(evento) =>
                                                   setFiltrosColunas((atual) => ({

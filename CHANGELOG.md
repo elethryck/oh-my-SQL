@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.0 — 2026-12-07
+
+### Adicionado
+
+- **`Ctrl+F` na árvore**: foca o filtro de colunas da tabela em contexto,
+  abrindo o grupo Columns se necessário. Sem tabela expandida, foca o filtro
+  principal. No próprio filtro, apenas seleciona o texto.
+
 ## 0.54.0 — 2026-12-07
 
 ### Adicionado
