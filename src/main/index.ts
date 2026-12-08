@@ -5,6 +5,7 @@ import { encerrarSessao, gravarAgora, iniciarSessao } from './workspace'
 import { idiomaAtual, lerConfig } from './config'
 import { montarMenu } from './menu'
 import { fecharTodas } from './db/sessoes'
+import { iniciarAtualizacoes } from './atualizacoes'
 
 let janela: BrowserWindow | null = null
 let splash: BrowserWindow | null = null
@@ -153,6 +154,7 @@ app.whenReady().then(() => {
   montarMenu(idiomaAtual())
   criarSplash()
   criarJanela()
+  iniciarAtualizacoes()
 
   // A splash fica até o renderer terminar de restaurar o workspace.
   ipcMain.on('app:pronto', () => fecharSplash())

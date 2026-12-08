@@ -47,6 +47,7 @@ import DialogoCriarBanco from './componentes/DialogoCriarBanco'
 import DialogoDesignerTabela from './componentes/DialogoDesignerTabela'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
+import DialogoAtualizacao from './componentes/DialogoAtualizacao'
 import DialogoSenha from './componentes/DialogoSenha'
 import ModalPerfil from './componentes/ModalPerfil'
 
@@ -1895,6 +1896,8 @@ export default function App(): JSX.Element {
           aoFechar={() => setDumpBanco(null)}
         />
       )}
+
+      <DialogoAtualizacao />
 
       {senhaPendente && (
         <DialogoSenha

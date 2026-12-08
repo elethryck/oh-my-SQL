@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.67.0 — 2026-12-07
+
+### Adicionado
+
+- **Base de atualizações via GitHub Releases** com `electron-updater`:
+  verificação silenciosa no arranque e a cada 24 h, menu **Help → Check for
+  updates…** e diálogo com versão, notas da release, **Download and install**,
+  **Later** e **Skip this version**. A versão pulada fica em `config.json`.
+- AppImage/NSIS podem baixar e instalar pelo próprio app; `.deb` abre a página
+  da release para download manual. Em desenvolvimento a checagem fica desligada
+  e informa que só funciona no app empacotado.
+- `publish: github` no `electron-builder.yml` apontando para
+  `elethryck/oh-my-SQL`.
+
 ## 0.66.0 — 2026-12-07
 
 ### Corrigido

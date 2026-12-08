@@ -83,6 +83,40 @@ export interface ResultadoCancelamento {
   forcado: boolean
 }
 
+export interface InfoAtualizacao {
+  versao: string
+  notas?: string
+  data?: string
+  /** Tamanho do download em bytes, quando informado. */
+  tamanho?: number
+  /** Instalação que não consegue se atualizar sozinha (ex.: .deb). */
+  manual?: boolean
+}
+
+export type FaseAtualizacao =
+  | 'ocioso'
+  | 'verificando'
+  | 'disponivel'
+  | 'baixando'
+  | 'pronta'
+  | 'atualizado'
+  | 'erro'
+
+export interface ProgressoAtualizacao {
+  percentual: number
+  transferido: number
+  total: number
+}
+
+export interface EstadoAtualizacao {
+  fase: FaseAtualizacao
+  info?: InfoAtualizacao
+  progresso?: ProgressoAtualizacao
+  erro?: string
+  /** A verificação foi pedida pelo usuário (mostra o resultado mesmo sem update). */
+  manual?: boolean
+}
+
 export interface PedidoConsulta {
   perfilId: string
   sql: string
@@ -427,6 +461,15 @@ export interface ApiOhMySql {
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>
     cancelar: (perfilId: string) => Promise<Resposta<ResultadoCancelamento>>
+  }
+  atualizacoes: {
+    estado: () => Promise<Resposta<EstadoAtualizacao>>
+    verificar: () => Promise<Resposta<EstadoAtualizacao>>
+    baixar: () => Promise<Resposta<void>>
+    instalar: () => Promise<Resposta<void>>
+    pular: (versao: string) => Promise<Resposta<void>>
+    abrirPagina: () => Promise<Resposta<void>>
+    aoMudar: (ouvinte: (estado: EstadoAtualizacao) => void) => () => void
   }
   exportar: {
     grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>

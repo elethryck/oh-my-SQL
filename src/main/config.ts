@@ -7,6 +7,8 @@ import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } fr
 
 interface Config extends Preferencias {
   idioma: Idioma
+  /** Versão que o usuário pediu para não avisar novamente. */
+  versaoIgnorada?: string
 }
 
 const PADRAO: Preferencias = {
@@ -54,7 +56,9 @@ export function lerConfig(): Config {
           TAMANHO_EDITOR.minimo,
           TAMANHO_EDITOR.maximo
         ),
-        limiteResultados: numero(bruto.limiteResultados, PADRAO.limiteResultados, 0, 10_000_000)
+        limiteResultados: numero(bruto.limiteResultados, PADRAO.limiteResultados, 0, 10_000_000),
+        versaoIgnorada:
+          typeof bruto.versaoIgnorada === 'string' ? bruto.versaoIgnorada : undefined
       }
     } else {
       cache = { idioma: IDIOMA_PADRAO, ...PADRAO }
@@ -92,6 +96,15 @@ export function preferencias(): Preferencias {
     tamanhoEditor: atual.tamanhoEditor,
     limiteResultados: atual.limiteResultados
   }
+}
+
+export function versaoIgnorada(): string | null {
+  return lerConfig().versaoIgnorada ?? null
+}
+
+export function ignorarVersao(versao: string | null): void {
+  cache = { ...lerConfig(), versaoIgnorada: versao ?? undefined }
+  gravar()
 }
 
 export function definirPreferencias(parcial: Partial<Preferencias>): void {

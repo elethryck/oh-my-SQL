@@ -1,5 +1,6 @@
 import { Menu } from 'electron'
 import { traduzir, type Idioma } from '../shared/i18n'
+import { verificarAtualizacoes } from './atualizacoes'
 
 /** Monta o menu da aplicação no idioma atual. */
 export function montarMenu(idioma: Idioma): void {
@@ -33,6 +34,17 @@ export function montarMenu(idioma: Idioma): void {
         { label: t('menu.resetZoom'), role: 'resetZoom' },
         { type: 'separator' },
         { label: t('menu.fullscreen'), role: 'togglefullscreen' }
+      ]
+    },
+    {
+      label: t('menu.help'),
+      submenu: [
+        {
+          label: t('menu.checkUpdates'),
+          click: () => {
+            verificarAtualizacoes(true)
+          }
+        }
       ]
     }
   ])

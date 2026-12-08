@@ -1,7 +1,7 @@
 {
   "name": "oh-my-sql",
   "productName": "oh-my-SQL",
-  "version": "0.66.0",
+  "version": "0.67.0",
   "description": "Cliente SQL para MySQL e MariaDB, com versões para Windows e Linux",
   "author": {
     "name": "elethryck",
@@ -38,6 +38,7 @@
   "dependencies": {
     "adm-zip": "^0.6.1",
     "codemirror": "^6.0.2",
+    "electron-updater": "^6.8.11",
     "mysql2": "^3.26.1",
     "xlsx": "^0.18.5"
   },

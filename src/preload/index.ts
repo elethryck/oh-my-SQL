@@ -8,6 +8,7 @@ import type {
   PedidoInsertsResultado,
   ProgressoImportacao,
   ProgressoDump,
+  EstadoAtualizacao,
   PedidoConsulta,
   PedidoEdicao,
   PedidoExportacao,
@@ -54,6 +55,20 @@ const api: ApiOhMySql = {
   consulta: {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),
     cancelar: (perfilId: string) => ipcRenderer.invoke('consulta:cancelar', perfilId)
+  },
+  atualizacoes: {
+    estado: () => ipcRenderer.invoke('atualizacoes:estado'),
+    verificar: () => ipcRenderer.invoke('atualizacoes:verificar'),
+    baixar: () => ipcRenderer.invoke('atualizacoes:baixar'),
+    instalar: () => ipcRenderer.invoke('atualizacoes:instalar'),
+    pular: (versao: string) => ipcRenderer.invoke('atualizacoes:pular', versao),
+    abrirPagina: () => ipcRenderer.invoke('atualizacoes:abrirPagina'),
+    aoMudar: (ouvinte: (estado: EstadoAtualizacao) => void) => {
+      const manipulador = (_evento: unknown, estado: EstadoAtualizacao): void =>
+        ouvinte(estado)
+      ipcRenderer.on('atualizacoes:estado', manipulador)
+      return () => ipcRenderer.removeListener('atualizacoes:estado', manipulador)
+    }
   },
   exportar: {
     grade: (pedido: PedidoExportacao) => ipcRenderer.invoke('exportar:grade', pedido)

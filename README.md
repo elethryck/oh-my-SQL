@@ -7,7 +7,7 @@ e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
-**Versão 0.66.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.67.0** — atualizado em 07/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
@@ -144,7 +144,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - à direita, seletor de temas e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
-(`oh-my-SQL v0.66.0`). Abaixo
+(`oh-my-SQL v0.67.0`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta. Arraste a borda direita da barra lateral para
 redimensioná-la (200–560 px); a largura fica salva entre sessões.
@@ -639,6 +639,25 @@ aplicação em `src/renderer/src/temas.ts`. Para trocar a marca, ajuste também:
 2. Crie um branch a partir de `main`.
 3. Rode `npm run typecheck` antes de abrir o pull request.
 4. Descreva a mudança no `CHANGELOG.md`.
+
+## Atualizações
+
+No app empacotado, o **Help → Check for updates…** consulta a última release do
+GitHub (`elethryck/oh-my-SQL`) pelo `electron-updater` e também faz uma verificação
+silenciosa no arranque e a cada 24 h.
+
+- Se houver versão nova, aparece um diálogo com a versão e as notas da release.
+- **Download and install** baixa em segundo plano e depois oferece reiniciar.
+- **Skip this version** grava a versão em `config.json` e não avisa novamente
+  sobre ela (uma verificação manual ainda mostra).
+- **AppImage** atualiza sozinho; **`.deb`** abre a página da release para
+  download manual.
+- Em desenvolvimento (`npm run dev`) as atualizações ficam desligadas.
+
+A publicação usa `publish: github` no `electron-builder.yml`; os assets
+(`latest.yml`, `latest-linux.yml`, instaladores) precisam estar numa release
+publicada. O Windows ainda não tem assinatura de código; o instalador pode
+mostrar avisos do SmartScreen até isso ser configurado.
 
 ## Licença
 

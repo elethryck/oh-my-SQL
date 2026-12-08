@@ -268,6 +268,16 @@ src/renderer/    React + Tailwind
   `(2)`.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
+- **Atualizações**: `src/main/atualizacoes.ts` usa `electron-updater` com
+  `publish: github` (`elethryck/oh-my-SQL`) e `autoDownload = false`. O app
+  verifica no arranque (15 s) e a cada 24 h; `update-available` emite
+  `atualizacoes:estado` e o `DialogoAtualizacao` mostra versão/notas com
+  **Baixar e instalar**, **Depois** e **Pular esta versão** (gravada em
+  `config.json` como `versaoIgnorada`). `.deb` cai no modo manual (abre a página
+  da release); AppImage/NSIS baixam via `downloadUpdate()` e instalam com
+  `quitAndInstall()`. Em dev a checagem retorna `update.devOnly`. O menu
+  **Help → Check for updates…** chama `verificarAtualizacoes(true)`. O CI de
+  release/assinatura Windows ainda não foi configurado.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados).
 

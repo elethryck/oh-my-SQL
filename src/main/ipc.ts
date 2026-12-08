@@ -12,6 +12,7 @@ import * as consulta from './db/consulta'
 import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
+import * as atualizacoes from './atualizacoes'
 import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from './config'
 import { carregarWorkspace, limparWorkspace, salvarWorkspace } from './workspace'
 import { montarMenu } from './menu'
@@ -265,6 +266,26 @@ export function registrarIpc(): void {
 
   ipcMain.handle('config:definir', (_evento, parcial: Partial<Preferencias>) =>
     responder(() => definirPreferencias(parcial))
+  )
+
+  ipcMain.handle('atualizacoes:estado', () => responder(() => atualizacoes.estadoAtualizacoes()))
+
+  ipcMain.handle('atualizacoes:verificar', () =>
+    responder(() => atualizacoes.verificarAtualizacoes(true))
+  )
+
+  ipcMain.handle('atualizacoes:baixar', () => responder(() => atualizacoes.baixarAtualizacao()))
+
+  ipcMain.handle('atualizacoes:instalar', () =>
+    responder(() => atualizacoes.instalarAtualizacao())
+  )
+
+  ipcMain.handle('atualizacoes:pular', (_evento, versao: string) =>
+    responder(() => atualizacoes.pularVersao(versao))
+  )
+
+  ipcMain.handle('atualizacoes:abrirPagina', () =>
+    responder(() => atualizacoes.abrirPaginaAtualizacao())
   )
 
   ipcMain.handle('idioma:obter', () => responder(() => idiomaAtual()))

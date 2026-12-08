@@ -47,3 +47,9 @@ linux:
 
 appImage:
   artifactName: ${productName}-${version}-${arch}.AppImage
+
+publish:
+  provider: github
+  owner: elethryck
+  repo: oh-my-SQL
+  releaseType: release
