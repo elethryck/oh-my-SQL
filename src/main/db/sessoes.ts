@@ -309,7 +309,8 @@ export async function abrir(
 
   const meta = mysql.createPool({
     ...opcoesDeConexao(perfil, destinoLocal),
-    connectionLimit: 2,
+    // Quatro conexões para a árvore e o designer de tabelas não ficarem em fila.
+    connectionLimit: 4,
     waitForConnections: true
   })
 

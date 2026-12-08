@@ -168,7 +168,7 @@ src/renderer/    React + Tailwind
   reabrir, `precisaSenha` dispara o `DialogoSenha`; o diálogo pode salvar a
   senha. A restauração de workspace marca a conexão como fechada até o usuário
   reconectar.
-- **Metadados**: `sessoes.obterMeta` mantém um pool separado (2 conexões) para
+- **Metadados**: `sessoes.obterMeta` mantém um pool separado (4 conexões) para
   `information_schema`; `metadados.listarObjetos` usa uma consulta UNION,
   cache de 60 s, deduplicação de requisições em voo e prefetch
   (`schema:prefetch`) das bases ativa/abas. `forcar=true` (revisão de DDL)
@@ -207,7 +207,10 @@ src/renderer/    React + Tailwind
   (`(Auto)`); colunas de índices únicos (inclusive compostos, via
   `information_schema.STATISTICS`) ganham destaque âmbar; só é gravada ao
   salvar.
-- **Designer de tabelas**: `db/designer.ts` lê colunas/índices/FKs/opções;
+- **Designer de tabelas**: `db/designer.ts` lê colunas/índices/FKs/opções com
+  `SHOW FULL FIELDS`, `SHOW KEYS` e `SHOW TABLE STATUS` (mais rápidos que
+  `information_schema`) em paralelo no pool de metadados; o esquema completo da
+  base só é carregado ao abrir a aba de chaves estrangeiras.
   `shared/designer-sql.ts` valida e gera CREATE/ALTER (comparando original e
   novo, com CHANGE em renomeações). O diálogo tem abas Colunas/Índices/FKs/
   Opções/SQL e aplica via `consulta.executar`, atualizando a árvore. A aba

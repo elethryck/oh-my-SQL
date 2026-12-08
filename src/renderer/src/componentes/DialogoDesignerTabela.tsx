@@ -144,6 +144,7 @@ export default function DialogoDesignerTabela({
   const [estrutura, setEstrutura] = useState<EstruturaDesign>(() => novaEstrutura(banco))
   const [original, setOriginal] = useState<EstruturaDesign | null>(null)
   const [esquema, setEsquema] = useState<Record<string, string[]>>({})
+  const [esquemaCarregado, setEsquemaCarregado] = useState(false)
   const [aba, setAba] = useState<Aba>(opcoes?.aba ?? 'colunas')
   const [carregando, setCarregando] = useState(Boolean(tabela))
   const [erro, setErro] = useState<string | null>(null)
@@ -152,14 +153,29 @@ export default function DialogoDesignerTabela({
   const [indiceFocado, setIndiceFocado] = useState<number | null>(null)
   const filtroColunasRef = useRef<HTMLInputElement>(null)
 
+  // O esquema completo (todas as colunas da base) só é necessário para as
+  // sugestões de chave estrangeira; carregá-lo na abertura atrasava o designer
+  // em bases grandes.
   useEffect(() => {
-    let ativo = true
+    if (aba !== 'chaves' || esquemaCarregado) return
 
+    let ativo = true
     desembrulhar(window.ohMySql.schema.completacao(perfilId, banco))
       .then((mapa) => {
         if (ativo) setEsquema(mapa)
       })
       .catch(() => undefined)
+      .finally(() => {
+        if (ativo) setEsquemaCarregado(true)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [aba, banco, esquemaCarregado, perfilId])
+
+  useEffect(() => {
+    let ativo = true
 
     if (!tabela) {
       setCarregando(false)

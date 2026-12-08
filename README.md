@@ -502,6 +502,11 @@ com a estrutura atual. A validação bloqueia nomes duplicados, PK inexistente,
 AUTO_INCREMENT sem chave, índices/FKs inválidos etc. O apply executa o script e
 atualiza a árvore.
 
+A abertura usa `SHOW FULL FIELDS`, `SHOW KEYS` e `SHOW TABLE STATUS` em
+paralelo (em vez de varrer `information_schema`), e o esquema completo da base
+só é carregado quando a aba de chaves estrangeiras é aberta — em bases grandes,
+o designer abre bem mais rápido.
+
 ## Importar script SQL
 
 O botão **Importar** na barra superior (ou o menu de contexto do banco) abre um

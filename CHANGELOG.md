@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+### Desempenho
+
+- O designer de tabelas abre com `SHOW FULL FIELDS`, `SHOW KEYS` e
+  `SHOW TABLE STATUS` em paralelo no pool de metadados, em vez de consultas
+  sequenciais ao `information_schema`. O esquema completo da base passa a ser
+  carregado só ao abrir a aba de chaves estrangeiras.
+
 ### Correções
 
 - Cada aba de script passa a ter a própria conexão MySQL: consultas em abas
