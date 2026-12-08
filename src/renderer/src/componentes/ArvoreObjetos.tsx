@@ -238,6 +238,64 @@ export default function ArvoreObjetos({
   const [detalheSelecionado, setDetalheSelecionado] = useState<DetalheSelecionado | null>(null)
   const [filtrosColunas, setFiltrosColunas] = useState<Record<string, string>>({})
 
+  const carregarComplementos = useCallback(
+    async (banco: string, forcar = false): Promise<void> => {
+      try {
+        const extras = await desembrulhar(
+          window.ohMySql.schema.complementos(perfilId, banco, forcar)
+        )
+
+        setObjetos((atual) => {
+          const lista = atual[banco]
+          if (!lista) return atual
+
+          const existentes = new Set(
+            lista.map((objeto) => `${objeto.tipo}:${objeto.nome}`)
+          )
+          const novos = extras.filter(
+            (objeto) => !existentes.has(`${objeto.tipo}:${objeto.nome}`)
+          )
+          if (novos.length === 0) return atual
+
+          return {
+            ...atual,
+            [banco]: [...lista, ...novos].sort((a, b) => a.nome.localeCompare(b.nome))
+          }
+        })
+      } catch {
+        // Rotinas/triggers são complementares; a lista de tabelas já está visível.
+      }
+    },
+    [perfilId]
+  )
+
+  const carregarContagens = useCallback(
+    async (banco: string, forcar = false): Promise<void> => {
+      try {
+        const contagens = await desembrulhar(
+          window.ohMySql.schema.contagens(perfilId, banco, forcar)
+        )
+
+        setObjetos((atual) => {
+          const lista = atual[banco]
+          if (!lista) return atual
+
+          return {
+            ...atual,
+            [banco]: lista.map((objeto) =>
+              objeto.tipo === 'tabela' && contagens[objeto.nome] !== undefined
+                ? { ...objeto, linhasAproximadas: contagens[objeto.nome] }
+                : objeto
+            )
+          }
+        })
+      } catch {
+        // Contadores são opcionais; a lista de objetos já está visível.
+      }
+    },
+    [perfilId]
+  )
+
   const carregar = useCallback(
     async (banco: string, forcar = false): Promise<ObjetoBanco[]> => {
       setCarregando((atual) => new Set(atual).add(banco))
@@ -248,6 +306,9 @@ export default function ArvoreObjetos({
           window.ohMySql.schema.objetos(perfilId, banco, forcar)
         )
         setObjetos((atual) => ({ ...atual, [banco]: lista }))
+        // Rotinas/triggers e linhas por tabela em segundo plano.
+        void carregarComplementos(banco, forcar)
+        void carregarContagens(banco, forcar)
         return lista
       } catch (falha) {
         setErro(mensagemDe(falha))
@@ -260,7 +321,7 @@ export default function ArvoreObjetos({
         })
       }
     },
-    [perfilId]
+    [carregarComplementos, carregarContagens, perfilId]
   )
 
   const carregarDetalhes = useCallback(

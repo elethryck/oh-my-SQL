@@ -494,6 +494,18 @@ export interface ApiOhMySql {
     prefetch: (perfilId: string, bancos: string[]) => Promise<Resposta<boolean>>
     /** Descarta o cache de objetos da conexão (reconexão/recarga manual). */
     invalidar: (perfilId: string) => Promise<Resposta<null>>
+    /** Rotinas/eventos/triggers, carregados depois das tabelas. */
+    complementos: (
+      perfilId: string,
+      banco: string,
+      forcar?: boolean
+    ) => Promise<Resposta<ObjetoBanco[]>>
+    /** Contadores de linhas por tabela, consultados em segundo plano. */
+    contagens: (
+      perfilId: string,
+      banco: string,
+      forcar?: boolean
+    ) => Promise<Resposta<Record<string, number>>>
     colunas: (perfilId: string, banco: string, tabela: string) => Promise<Resposta<ColunaTabela[]>>
     completacao: (perfilId: string, banco: string) => Promise<Resposta<EsquemaCompletacao>>
     detalhes: (

@@ -44,6 +44,10 @@ const api: ApiOhMySql = {
     prefetch: (perfilId: string, bancos: string[]) =>
       ipcRenderer.invoke('schema:prefetch', perfilId, bancos),
     invalidar: (perfilId: string) => ipcRenderer.invoke('schema:invalidar', perfilId),
+    complementos: (perfilId: string, banco: string, forcar = false) =>
+      ipcRenderer.invoke('schema:complementos', perfilId, banco, forcar),
+    contagens: (perfilId: string, banco: string, forcar = false) =>
+      ipcRenderer.invoke('schema:contagens', perfilId, banco, forcar),
     colunas: (perfilId: string, banco: string, tabela: string) =>
       ipcRenderer.invoke('schema:colunas', perfilId, banco, tabela),
     completacao: (perfilId: string, banco: string) =>

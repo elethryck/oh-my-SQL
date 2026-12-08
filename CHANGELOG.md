@@ -15,6 +15,12 @@
   `SHOW TABLE STATUS` em paralelo no pool de metadados, em vez de consultas
   sequenciais ao `information_schema`. O esquema completo da base passa a ser
   carregado só ao abrir a aba de chaves estrangeiras.
+- As FKs do designer usam `KEY_COLUMN_USAGE` + `REFERENTIAL_CONSTRAINTS`
+  separadas; o JOIN anterior podia levar dezenas de segundos em servidores
+  grandes.
+- A árvore abre com `SHOW FULL TABLES` e carrega rotinas/eventos/triggers e os
+  contadores de linhas em segundo plano, mantendo os contadores visíveis sem
+  bloquear a listagem.
 
 ### Correções
 

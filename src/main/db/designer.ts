@@ -54,29 +54,45 @@ export async function estruturaTabela(
    * do servidor inteiro). Rodam em paralelo no pool de metadados, sem ficar
    * atrás de uma consulta do usuário na sessão principal.
    */
-  const [camposResposta, indicesResposta, statusResposta, chavesResposta] =
-    await Promise.all([
-      meta.query({ sql: `SHOW FULL FIELDS FROM ${alvo}` }),
-      meta.query({ sql: `SHOW KEYS FROM ${alvo}` }),
-      meta.query({
-        sql: `SHOW TABLE STATUS FROM ${identificador(banco)} LIKE ?`,
-        values: [padraoLike(tabela)]
-      }),
-      meta.query({
-        sql: `SELECT k.CONSTRAINT_NAME AS nome, k.COLUMN_NAME AS coluna,
-                     k.REFERENCED_TABLE_NAME AS tabelaRef,
-                     k.REFERENCED_COLUMN_NAME AS colunaRef,
-                     r.DELETE_RULE AS aoDeletar, r.UPDATE_RULE AS aoAtualizar
-                FROM information_schema.KEY_COLUMN_USAGE k
-                JOIN information_schema.REFERENTIAL_CONSTRAINTS r
-                  ON r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA
-                 AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME
-               WHERE k.TABLE_SCHEMA = ? AND k.TABLE_NAME = ?
-                 AND k.REFERENCED_TABLE_NAME IS NOT NULL
-               ORDER BY k.CONSTRAINT_NAME, k.ORDINAL_POSITION`,
-        values: [banco, tabela]
-      })
-    ])
+  const [
+    camposResposta,
+    indicesResposta,
+    statusResposta,
+    chavesResposta,
+    regrasResposta
+  ] = await Promise.all([
+    meta.query({ sql: `SHOW FULL FIELDS FROM ${alvo}` }),
+    meta.query({ sql: `SHOW KEYS FROM ${alvo}` }),
+    meta.query({
+      sql: `SHOW TABLE STATUS FROM ${identificador(banco)} LIKE ?`,
+      values: [padraoLike(tabela)]
+    }),
+    meta.query({
+      sql: `SELECT CONSTRAINT_NAME AS nome, COLUMN_NAME AS coluna,
+                   REFERENCED_TABLE_NAME AS tabelaRef,
+                   REFERENCED_COLUMN_NAME AS colunaRef
+              FROM information_schema.KEY_COLUMN_USAGE
+             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+               AND REFERENCED_TABLE_NAME IS NOT NULL
+             ORDER BY CONSTRAINT_NAME, ORDINAL_POSITION`,
+      values: [banco, tabela]
+    }),
+    meta.query({
+      sql: `SELECT CONSTRAINT_NAME AS nome, DELETE_RULE AS aoDeletar,
+                   UPDATE_RULE AS aoAtualizar
+              FROM information_schema.REFERENTIAL_CONSTRAINTS
+             WHERE CONSTRAINT_SCHEMA = ? AND TABLE_NAME = ?`,
+      values: [banco, tabela]
+    })
+  ])
+
+  const regras = new Map<string, { aoDeletar: AcaoReferencial; aoAtualizar: AcaoReferencial }>()
+  for (const linha of regrasResposta[0] as Array<Record<string, unknown>>) {
+    regras.set(String(linha.nome), {
+      aoDeletar: acao(linha.aoDeletar),
+      aoAtualizar: acao(linha.aoAtualizar)
+    })
+  }
 
   const colunas: ColunaDesign[] = (
     camposResposta[0] as Array<Record<string, unknown>>
@@ -132,8 +148,8 @@ export async function estruturaTabela(
         colunas: [],
         tabelaRef: String(linha.tabelaRef),
         colunasRef: [],
-        aoDeletar: acao(linha.aoDeletar),
-        aoAtualizar: acao(linha.aoAtualizar)
+        aoDeletar: regras.get(nome)?.aoDeletar ?? 'RESTRICT',
+        aoAtualizar: regras.get(nome)?.aoAtualizar ?? 'RESTRICT'
       } as ChaveEstrangeiraDesign)
 
     atual.colunas.push(String(linha.coluna))

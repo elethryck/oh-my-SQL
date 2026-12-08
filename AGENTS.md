@@ -169,10 +169,12 @@ src/renderer/    React + Tailwind
   senha. A restauração de workspace marca a conexão como fechada até o usuário
   reconectar.
 - **Metadados**: `sessoes.obterMeta` mantém um pool separado (4 conexões) para
-  `information_schema`; `metadados.listarObjetos` usa uma consulta UNION,
+  `information_schema`; `metadados.listarObjetos` usa `SHOW FULL TABLES`,
   cache de 60 s, deduplicação de requisições em voo e prefetch
-  (`schema:prefetch`) das bases ativa/abas. `forcar=true` (revisão de DDL)
-  ignora o cache. `metadados.invalidarObjetos(perfilId)` (IPC
+  (`schema:prefetch`) das bases ativa/abas. Rotinas/eventos/triggers vêm de
+  `listarComplementos` e os contadores de linhas de `contagensTabelas`
+  (`SHOW TABLE STATUS`), ambos com cache próprio e carregados em segundo plano
+  pela árvore. `forcar=true` (revisão de DDL) ignora os caches. `metadados.invalidarObjetos(perfilId)` (IPC
   `schema:invalidar`) descarta o cache da conexão; o botão **Recarregar
   metadados** da árvore (`ArvoreObjetos`) limpa detalhes locais, invalida o
   cache e força a recarga das bases abertas. `conectarPerfil` incrementa
@@ -215,8 +217,10 @@ src/renderer/    React + Tailwind
   salvar.
 - **Designer de tabelas**: `db/designer.ts` lê colunas/índices/FKs/opções com
   `SHOW FULL FIELDS`, `SHOW KEYS` e `SHOW TABLE STATUS` (mais rápidos que
-  `information_schema`) em paralelo no pool de metadados; o esquema completo da
-  base só é carregado ao abrir a aba de chaves estrangeiras. O diálogo mantém
+  `information_schema`) em paralelo no pool de metadados; as FKs usam
+  `KEY_COLUMN_USAGE` + `REFERENTIAL_CONSTRAINTS` separadas, sem o JOIN que é
+  lento em alguns servidores. O esquema completo da base só é carregado ao
+  abrir a aba de chaves estrangeiras. O diálogo mantém
   tamanho fixo (`h-[min(94vh,760px)]` × `w-[min(96vw,72rem)]`) ao trocar de aba.
   `shared/designer-sql.ts` valida e gera CREATE/ALTER (comparando original e
   novo, com CHANGE em renomeações). O diálogo tem abas Colunas/Índices/FKs/

@@ -503,9 +503,10 @@ AUTO_INCREMENT sem chave, índices/FKs inválidos etc. O apply executa o script 
 atualiza a árvore.
 
 A abertura usa `SHOW FULL FIELDS`, `SHOW KEYS` e `SHOW TABLE STATUS` em
-paralelo (em vez de varrer `information_schema`), e o esquema completo da base
+paralelo, e as FKs vêm de `KEY_COLUMN_USAGE` + `REFERENTIAL_CONSTRAINTS`
+separadas (sem o JOIN lento de `information_schema`). O esquema completo da base
 só é carregado quando a aba de chaves estrangeiras é aberta — em bases grandes,
-o designer abre bem mais rápido.
+o designer abre em uma fração do tempo.
 
 ## Importar script SQL
 
@@ -574,6 +575,10 @@ Selecionar outra tabela, um **índice** ou um **trigger** da tabela também
 **não limpa o filtro** nem redesenha a lista; a seleção e o foco permanecem. O
 filtro é limpo pelo **X** dentro do campo, por `Esc`, ou ao selecionar outro
 banco de dados.
+
+A lista de tabelas usa `SHOW FULL TABLES` e aparece primeiro; rotinas, eventos,
+triggers e os contadores de linhas são carregados em segundo plano e preenchem
+os grupos/contadores sem bloquear a árvore.
 
 O botão de **recarregar metadados** (ícone de setas circulares ao lado do
 recarregar bancos) descarta o cache de objetos da conexão e recarrega as bases

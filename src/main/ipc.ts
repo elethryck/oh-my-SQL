@@ -142,6 +142,18 @@ export function registrarIpc(): void {
     responder(() => metadados.listarColunas(perfilId, banco, tabela))
   )
 
+  ipcMain.handle(
+    'schema:complementos',
+    (_evento, perfilId: string, banco: string, forcar = false) =>
+      responder(() => metadados.listarComplementos(perfilId, banco, forcar))
+  )
+
+  ipcMain.handle(
+    'schema:contagens',
+    (_evento, perfilId: string, banco: string, forcar = false) =>
+      responder(() => metadados.contagensTabelas(perfilId, banco, forcar))
+  )
+
   ipcMain.handle('schema:invalidar', (_evento, perfilId: string) =>
     responder(() => {
       metadados.invalidarObjetos(perfilId)

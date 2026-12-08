@@ -152,9 +152,19 @@ interface CacheObjetos {
 }
 
 const CACHE_OBJETOS_MS = 60_000
+const CACHE_CONTAGENS_MS = 60_000
 const cacheObjetos = new Map<string, CacheObjetos>()
+const cacheComplementos = new Map<string, CacheObjetos>()
+const cacheContagens = new Map<
+  string,
+  { valor: Record<string, number>; expira: number }
+>()
 const objetosEmVoo = new Map<string, Promise<ObjetoBanco[]>>()
+const complementosEmVoo = new Map<string, Promise<ObjetoBanco[]>>()
+const contagensEmVoo = new Map<string, Promise<Record<string, number>>>()
 const geracaoObjetos = new Map<string, number>()
+const geracaoComplementos = new Map<string, number>()
+const geracaoContagens = new Map<string, number>()
 
 async function carregarObjetos(
   perfilId: string,
@@ -162,60 +172,135 @@ async function carregarObjetos(
 ): Promise<ObjetoBanco[]> {
   const conexao = obterMeta(perfilId)
 
-  // information_schema.TRIGGERS é caro em bases com centenas de triggers.
-  // SHOW TRIGGERS é bem mais rápido e roda junto com a consulta dos demais
-  // objetos no pool de metadados.
-  const [resultadoObjetos, resultadoTriggers] = await Promise.all([
-    conexao.query({
-      sql: `SELECT TABLE_NAME AS nome,
-                   CASE WHEN TABLE_TYPE LIKE '%VIEW%' THEN 'view' ELSE 'tabela' END AS tipo,
-                   ENGINE AS motor,
-                   TABLE_ROWS AS linhasAproximadas,
-                   TABLE_COMMENT AS comentario,
-                   NULL AS status
-              FROM information_schema.TABLES
-             WHERE TABLE_SCHEMA = ?
-            UNION ALL
-            SELECT ROUTINE_NAME,
-                   IF(ROUTINE_TYPE = 'FUNCTION', 'funcao', 'procedimento'),
-                   NULL, NULL, NULL, NULL
-              FROM information_schema.ROUTINES
-             WHERE ROUTINE_SCHEMA = ?
-            UNION ALL
-            SELECT EVENT_NAME, 'evento', NULL, NULL, NULL, STATUS
-              FROM information_schema.EVENTS
-             WHERE EVENT_SCHEMA = ?
-             ORDER BY tipo, nome`,
-      values: [banco, banco, banco]
-    }),
-    conexao.query({
-      sql: `SHOW TRIGGERS FROM ${identificador(banco)}`
+  // SHOW FULL TABLES é rápido e entrega o que a árvore precisa para abrir.
+  // Rotinas/eventos/triggers e os contadores entram em segundo plano.
+  const [resultadoTabelas] = await conexao.query({
+    sql: `SHOW FULL TABLES FROM ${identificador(banco)}`
+  })
+
+  const objetos: ObjetoBanco[] = []
+
+  for (const linha of resultadoTabelas as Array<Record<string, unknown>>) {
+    const chaves = Object.keys(linha)
+    const nome = String(linha[chaves[0]] ?? '')
+    if (!nome) continue
+
+    const tipo = String(
+      linha.Table_type ?? linha.table_type ?? linha[chaves[1]] ?? ''
+    ).toUpperCase()
+    objetos.push({ nome, tipo: tipo.includes('VIEW') ? 'view' : 'tabela' })
+  }
+
+  objetos.sort((a, b) => a.nome.localeCompare(b.nome))
+  return objetos
+}
+
+async function carregarComplementos(
+  perfilId: string,
+  banco: string
+): Promise<ObjetoBanco[]> {
+  const conexao = obterMeta(perfilId)
+
+  const [resultadoRotinas, resultadoEventos, resultadoTriggers] =
+    await Promise.all([
+      conexao.query({
+        sql: `SELECT ROUTINE_NAME AS nome, ROUTINE_TYPE AS tipo
+                FROM information_schema.ROUTINES
+               WHERE ROUTINE_SCHEMA = ?`,
+        values: [banco]
+      }),
+      conexao.query({
+        sql: `SELECT EVENT_NAME AS nome, STATUS AS status
+                FROM information_schema.EVENTS
+               WHERE EVENT_SCHEMA = ?`,
+        values: [banco]
+      }),
+      conexao.query({ sql: `SHOW TRIGGERS FROM ${identificador(banco)}` })
+    ])
+
+  const objetos: ObjetoBanco[] = []
+
+  for (const linha of resultadoRotinas[0] as Array<Record<string, unknown>>) {
+    const nome = String(linha.nome ?? '')
+    if (!nome) continue
+    objetos.push({
+      nome,
+      tipo: String(linha.tipo ?? '').toUpperCase() === 'FUNCTION' ? 'funcao' : 'procedimento'
     })
-  ])
+  }
 
-  const objetos: ObjetoBanco[] = (
-    resultadoObjetos[0] as Array<Record<string, unknown>>
-  ).map((linha) => ({
-    nome: String(linha.nome),
-    tipo: String(linha.tipo) as TipoObjeto,
-    motor: linha.motor ? String(linha.motor) : undefined,
-    linhasAproximadas:
-      linha.linhasAproximadas === null || linha.linhasAproximadas === undefined
-        ? undefined
-        : Number(linha.linhasAproximadas),
-    comentario: String(linha.comentario || '') || undefined,
-    status: linha.status ? String(linha.status) : undefined
-  }))
+  for (const linha of resultadoEventos[0] as Array<Record<string, unknown>>) {
+    const nome = String(linha.nome ?? '')
+    if (!nome) continue
+    objetos.push({
+      nome,
+      tipo: 'evento',
+      status: linha.status ? String(linha.status) : undefined
+    })
+  }
 
-  const triggers: ObjetoBanco[] = []
   for (const linha of resultadoTriggers[0] as Array<Record<string, unknown>>) {
     const nome = String(linha.Trigger ?? linha.TRIGGER ?? linha.trigger ?? '')
-    if (nome) triggers.push({ nome, tipo: 'trigger' })
+    if (nome) objetos.push({ nome, tipo: 'trigger' })
   }
-  triggers.sort((a, b) => a.nome.localeCompare(b.nome))
-  objetos.push(...triggers)
 
+  objetos.sort((a, b) => a.nome.localeCompare(b.nome))
   return objetos
+}
+
+/**
+ * Contadores de linhas por tabela. Consulta pesada (SHOW TABLE STATUS), então
+ * roda em segundo plano e tem cache próprio; a árvore abre antes dos números.
+ */
+export async function contagensTabelas(
+  perfilId: string,
+  banco: string,
+  forcar = false
+): Promise<Record<string, number>> {
+  const chave = `${perfilId}:${banco}`
+
+  if (!forcar) {
+    const cache = cacheContagens.get(chave)
+    if (cache && cache.expira > Date.now()) return cache.valor
+
+    const emVoo = contagensEmVoo.get(chave)
+    if (emVoo) return emVoo
+  }
+
+  const geracao = forcar
+    ? (geracaoContagens.get(chave) ?? 0) + 1
+    : (geracaoContagens.get(chave) ?? 0)
+  if (forcar) geracaoContagens.set(chave, geracao)
+
+  const conexao = obterMeta(perfilId)
+  let promessa: Promise<Record<string, number>>
+
+  promessa = conexao
+    .query({ sql: `SHOW TABLE STATUS FROM ${identificador(banco)}` })
+    .then(([linhas]) => {
+      const mapa: Record<string, number> = {}
+
+      for (const linha of linhas as Array<Record<string, unknown>>) {
+        const nome = String(linha.Name ?? linha.name ?? '')
+        const valor = linha.Rows ?? linha.rows
+        if (!nome || valor === null || valor === undefined) continue
+        mapa[nome] = Number(valor)
+      }
+
+      if ((geracaoContagens.get(chave) ?? 0) === geracao) {
+        cacheContagens.set(chave, {
+          valor: mapa,
+          expira: Date.now() + CACHE_CONTAGENS_MS
+        })
+      }
+      return mapa
+    })
+    .finally(() => {
+      if (contagensEmVoo.get(chave) === promessa) contagensEmVoo.delete(chave)
+    })
+
+  contagensEmVoo.set(chave, promessa)
+  return promessa
 }
 
 /**
@@ -265,6 +350,49 @@ export async function listarObjetos(
 }
 
 /**
+ * Rotinas, eventos e triggers da base, carregados depois da lista de tabelas.
+ * Em bases grandes SHOW TRIGGERS pode levar segundos; a árvore não espera.
+ */
+export async function listarComplementos(
+  perfilId: string,
+  banco: string,
+  forcar = false
+): Promise<ObjetoBanco[]> {
+  const chave = `${perfilId}:${banco}`
+
+  if (!forcar) {
+    const cache = cacheComplementos.get(chave)
+    if (cache && cache.expira > Date.now()) return cache.valor
+
+    const emVoo = complementosEmVoo.get(chave)
+    if (emVoo) return emVoo
+  }
+
+  const geracao = forcar
+    ? (geracaoComplementos.get(chave) ?? 0) + 1
+    : (geracaoComplementos.get(chave) ?? 0)
+  if (forcar) geracaoComplementos.set(chave, geracao)
+
+  let promessa: Promise<ObjetoBanco[]>
+  promessa = carregarComplementos(perfilId, banco)
+    .then((valor) => {
+      if ((geracaoComplementos.get(chave) ?? 0) === geracao) {
+        cacheComplementos.set(chave, {
+          valor,
+          expira: Date.now() + CACHE_OBJETOS_MS
+        })
+      }
+      return valor
+    })
+    .finally(() => {
+      if (complementosEmVoo.get(chave) === promessa) complementosEmVoo.delete(chave)
+    })
+
+  complementosEmVoo.set(chave, promessa)
+  return promessa
+}
+
+/**
  * Descarta o cache de objetos de uma conexão (ex.: reconexão com outro
  * usuário, que pode enxergar rotinas/triggers diferentes). Consultas antigas
  * em voo não sobrescrevem o cache por causa da geração.
@@ -276,6 +404,18 @@ export function invalidarObjetos(perfilId: string): void {
     if (!chave.startsWith(prefixo)) continue
     cacheObjetos.delete(chave)
     geracaoObjetos.set(chave, (geracaoObjetos.get(chave) ?? 0) + 1)
+  }
+
+  for (const chave of [...cacheComplementos.keys()]) {
+    if (!chave.startsWith(prefixo)) continue
+    cacheComplementos.delete(chave)
+    geracaoComplementos.set(chave, (geracaoComplementos.get(chave) ?? 0) + 1)
+  }
+
+  for (const chave of [...cacheContagens.keys()]) {
+    if (!chave.startsWith(prefixo)) continue
+    cacheContagens.delete(chave)
+    geracaoContagens.set(chave, (geracaoContagens.get(chave) ?? 0) + 1)
   }
 }
 
