@@ -466,7 +466,7 @@ export default function DialogoDesignerTabela({
         if (evento.target === evento.currentTarget && !aplicando) aoFechar()
       }}
     >
-      <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(94vh,760px)] w-[min(96vw,72rem)] flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex shrink-0 items-center gap-2.5 border-b border-borda px-5 py-3">
           <Columns3 size={16} className="text-marca" />
           <div className="min-w-0 flex-1">

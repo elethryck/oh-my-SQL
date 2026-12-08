@@ -2,6 +2,11 @@
 
 ## Não lançado
 
+### Interface
+
+- O designer de tabelas mantém o mesmo tamanho ao alternar entre Colunas,
+  Índices, FKs, Opções e SQL.
+
 ### Desempenho
 
 - O designer de tabelas abre com `SHOW FULL FIELDS`, `SHOW KEYS` e
