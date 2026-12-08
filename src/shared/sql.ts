@@ -503,6 +503,37 @@ export function limiteDaConsulta(texto: string): number | null {
   return limite
 }
 
+/**
+ * Adiciona um `LIMIT` ao final de uma instrução `SELECT` simples, para o
+ * servidor devolver apenas as linhas que a grade vai exibir (mais uma, para
+ * detectar truncamento).
+ *
+ * Devolve `null` quando não é seguro reescrever a instrução: scripts com mais
+ * de uma declaração, `INTO`, `FOR UPDATE`/`LOCK IN SHARE MODE`, `PROCEDURE` ou
+ * instruções que não começam por `SELECT`. Nesses casos o resultado continua
+ * sendo cortado só na exibição.
+ */
+export function adicionarLimite(sql: string, quantidade: number): string | null {
+  const declaracoes = dividirDeclaracoes(sql)
+  if (declaracoes.length !== 1) return null
+
+  const { inicio, fim } = declaracoes[0]
+  const trecho = sql.slice(inicio, fim)
+  const mascarado = mascararSql(trecho)
+
+  if (!/^\s*select\b/i.test(mascarado)) return null
+  if (/\binto\b/i.test(mascarado)) return null
+  if (/\b(for\s+update|for\s+share|lock\s+in\s+share\s+mode)\b/i.test(mascarado)) return null
+  if (/\bprocedure\b/i.test(mascarado)) return null
+  if (limiteDaConsulta(trecho) !== null) return null
+
+  // Insere depois do último código real, antes de `;`, espaços e comentários
+  // finais (o texto mascarado preserva o comprimento original).
+  const semPontoVirgula = mascarado.replace(/;\s*$/, '')
+  const ponto = inicio + semPontoVirgula.trimEnd().length
+  return `${sql.slice(0, ponto)} LIMIT ${Math.max(0, Math.floor(quantidade))}${sql.slice(ponto)}`
+}
+
 const TIPO_DDL: Record<string, TipoObjeto> = {
   table: 'tabela',
   view: 'view',

@@ -1,5 +1,5 @@
 import { obter } from './sessoes'
-import { limiteDaConsulta } from '../../shared/sql'
+import { adicionarLimite, limiteDaConsulta } from '../../shared/sql'
 import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
 import type { ColunaResultado, ResultadoConsulta, ValorCelula } from '../../shared/tipos'
@@ -111,7 +111,14 @@ export async function executar(
 ): Promise<ResultadoConsulta> {
   // Sem LIMIT na instrução, o resultado é truncado no limite padrão; com
   // LIMIT, vale o que o usuário declarou (mesmo que seja muito maior).
-  const limite = limiteDaConsulta(sql) ?? opcoes.limite ?? 500
+  const declarado = limiteDaConsulta(sql)
+  const limite = declarado ?? opcoes.limite ?? 500
+
+  // Quando não há LIMIT declarado, tenta limitar no próprio servidor para não
+  // transferir uma tabela inteira só para exibir 500 linhas. O +1 permite
+  // detectar que a consulta foi truncada.
+  const sqlEfetivo =
+    declarado === null ? (adicionarLimite(sql, limite + 1) ?? sql) : sql
   const { conexao } = obter(perfilId)
 
   // O banco selecionado na árvore é o contexto de execução da conexão.
@@ -121,7 +128,7 @@ export async function executar(
   }
 
   const inicio = performance.now()
-  const [resultado, campos] = await conexao.query({ sql, rowsAsArray: true })
+  const [resultado, campos] = await conexao.query({ sql: sqlEfetivo, rowsAsArray: true })
   const tempoMs = Math.round(performance.now() - inicio)
 
   /*

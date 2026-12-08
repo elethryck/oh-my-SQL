@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.63.0 — 2026-12-07
+
+### Alterado
+
+- **Limite aplicado no servidor**: quando um `SELECT` simples não tem `LIMIT`,
+  o app envia `LIMIT 501` ao servidor em vez de baixar a tabela inteira e cortar
+  só na grade. As 500 linhas exibidas continuam iguais e o aviso de truncamento
+  é mantido. Consultas com `LIMIT` declarado não são reescritas.
+- Scripts com várias instruções e consultas com `INTO`, `FOR UPDATE`,
+  `LOCK IN SHARE MODE` ou `PROCEDURE` continuam sem reescrita (corte apenas na
+  exibição), para não alterar a semântica.
+
 ## 0.62.0 — 2026-12-07
 
 ### Adicionado
