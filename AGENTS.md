@@ -279,7 +279,8 @@ src/renderer/    React + Tailwind
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Atualizações**: `src/main/atualizacoes.ts` usa `electron-updater` com
   `publish: github` (`elethryck/oh-my-SQL`) e `autoDownload = false`. O app
-  verifica no arranque (15 s) e a cada 24 h; `update-available` emite
+  verifica no arranque (15 s) e a cada 24 h; builds com `-` na versão usam
+  `allowPrerelease=true` (beta), stable fica no canal stable; `update-available` emite
   `atualizacoes:estado` e o `DialogoAtualizacao` mostra versão/notas com
   **Baixar e instalar**, **Depois** e **Pular esta versão** (gravada em
   `config.json` como `versaoIgnorada`). `.deb` cai no modo manual (abre a página
@@ -287,13 +288,15 @@ src/renderer/    React + Tailwind
   `quitAndInstall()`. Em dev a checagem retorna `update.devOnly`. O menu
   **Help → Check for updates…** chama `verificarAtualizacoes(true)`. O workflow
   `.github/workflows/release.yml` roda em `windows-latest` e `ubuntu-latest` ao
-  enviar uma tag `v*`, confere a versão do `package.json`, empacota com
+  enviar uma tag `v*`, marca tags com `-` como prerelease, confere a versão do `package.json`, empacota com
   `--publish never` e publica os assets numa release via
   `softprops/action-gh-release` (NSIS, AppImage, `.deb`, `latest.yml`,
   `latest-linux.yml`). A assinatura Windows continua pendente.
 - **Prints do README**: as imagens ficam em `docs/prints/`
   (`tela-principal-default.png`, `tela-principal-one-monokai.png`,
-  `tela-principal-one-light.png`, `comparacao-linhas.png`). O README usa os
+  `tela-principal-one-light.png`, `comparacao-linhas.png`,
+  `tela-ssh-tunel.png`, `tela-ssh-perfil.png`,
+  `tela-editor-maiusculas.png`, `tela-atualizacao.png`). O README usa os
   marcadores `<!-- INICIO: prints -->`/`<!-- FIM: prints -->`; ao atualizar,
   mantenha os nomes dos arquivos. O roteiro de captura está em
   `docs/prints/README.md`.

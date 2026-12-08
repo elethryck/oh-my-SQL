@@ -61,7 +61,9 @@ function configurar(): void {
 
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
-  autoUpdater.allowPrerelease = false
+  // Builds beta (versão com sufixo) enxergam releases prerelease; builds
+  // estáveis continuam apenas no canal stable.
+  autoUpdater.allowPrerelease = app.getVersion().includes('-')
 
   autoUpdater.on('checking-for-update', () => {
     definir({ fase: 'verificando', manual })

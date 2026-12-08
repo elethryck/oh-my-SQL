@@ -124,6 +124,12 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
 - Aviso ao escutar fora de `127.0.0.1`; use Tailscale/VPN em vez de expor à
   rede.
 
+<p align="center">
+  <a href="docs/prints/tela-ssh-tunel.png"><img src="docs/prints/tela-ssh-tunel.png" width="49%" alt="Conexão SSH com dock de túneis ativos"></a>
+  <a href="docs/prints/tela-ssh-perfil.png"><img src="docs/prints/tela-ssh-perfil.png" width="49%" alt="Cadastro de conexão com SSH e jump host"></a>
+</p>
+<p align="center"><sub>À esquerda: conexão SSH com a dock de túneis ativos (13310) e a aba Local Demo selecionada. À direita: cadastro com servidor SSH, chave no cofre e jump host.</sub></p>
+
 ### Palavras-chave automáticas no editor
 
 Ao digitar um delimitador (espaço, `(`, `,`, operador ou `Enter`) depois de uma
@@ -131,9 +137,14 @@ palavra-chave ou função MySQL, o editor converte a palavra para maiúsculas
 (`select` → `SELECT`, `count(` → `COUNT(`). Strings, comentários e
 identificadores entre crases não são alterados.
 
+<p align="center">
+  <a href="docs/prints/tela-editor-maiusculas.png"><img src="docs/prints/tela-editor-maiusculas.png" width="70%" alt="Editor com palavras-chave em maiúsculas"></a>
+</p>
+<p align="center"><sub>O SQL estava sendo digitado em minúsculas; as palavras-chave/funções foram convertidas automaticamente.</sub></p>
+
 ## Estado atual
 
-**Versão 0.69.0** — atualizado em 08/12/2026 e validado contra um MariaDB
+**Versão 0.70.0-beta.1** — atualizado em 08/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -866,10 +877,17 @@ nenhum segredo extra.
 
 ## Atualizações
 
+<p align="center">
+  <a href="docs/prints/tela-atualizacao.png"><img src="docs/prints/tela-atualizacao.png" width="70%" alt="Diálogo de atualização com notas e opção de baixar"></a>
+</p>
+<p align="center"><sub>Diálogo de atualização da beta: versão, notas, baixar/instalar, adiar ou pular.</sub></p>
+
 No app empacotado, o **Help → Check for updates…** consulta a última release do
 GitHub (`elethryck/oh-my-SQL`) pelo `electron-updater` e também faz uma verificação
 silenciosa no arranque e a cada 24 h. No Windows/Linux a barra de menus fica
-oculta por padrão: pressione `Alt` para acessar **Help**.
+oculta por padrão: pressione `Alt` para acessar **Help**. Builds **beta** (versão
+com `-`, como `0.70.0-beta.1`) consideram releases prerelease; builds estáveis
+continuam apenas no canal stable.
 
 - Se houver versão nova, aparece um diálogo com a versão e as notas da release.
 - **Download and install** baixa em segundo plano e depois oferece reiniciar.

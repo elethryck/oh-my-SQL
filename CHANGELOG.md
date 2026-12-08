@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.70.0-beta.1 — 2026-12-08
+
+### Primeira beta
+
+- Reúne as novidades das versões 0.69.0 (SSH com jump host, cofre de chaves,
+  porta local para o ERP, palavras-chave em maiúsculas e dock de túneis) e a
+  base de atualização via GitHub Releases.
+- Builds beta (`-` na versão) passam a considerar releases prerelease; builds
+  estáveis continuam no canal stable.
+- Galeria/documentação com prints das conexões SSH, dock de túneis, editor com
+  palavras-chave em maiúsculas e diálogo de atualização beta.
+
 ## 0.69.0 — 2026-12-08
 
 ### Adicionado

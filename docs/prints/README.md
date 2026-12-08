@@ -12,6 +12,10 @@ referencia estes caminhos e o bloco está entre os marcadores
 | `tela-principal-one-monokai.png` | A mesma tela no tema **One Monokai** |
 | `tela-principal-one-light.png` | A mesma tela no tema **One Light** |
 | `comparacao-linhas.png` | Diálogo **Compare selected rows**, com 3 linhas e os campos diferentes destacados |
+| `tela-ssh-tunel.png` | Conexão SSH com jump, aba Local Demo e dock **Active tunnels** (porta 13310) |
+| `tela-ssh-perfil.png` | Formulário de conexão com SSH server, chave no cofre e jump host |
+| `tela-editor-maiusculas.png` | Editor SQL com palavras-chave convertidas para maiúsculas |
+| `tela-atualizacao.png` | Diálogo de atualização beta com notas, **Download and install**, **Later** e **Skip this version** |
 
 ## Roteiro para recapturar
 
@@ -44,5 +48,18 @@ referencia estes caminhos e o bloco está entre os marcadores
 8. Substitua os arquivos em `docs/prints/`, mantendo os nomes. Não é necessário
    editar o README.
 
-> As capturas usam apenas a conexão **Local** e o banco fictício `ohmy_demo`.
-> Não use conexões por túnel nem bases/dados reais nos prints.
+> As capturas usam apenas o banco fictício `ohmy_demo` e um servidor SSH local de
+> teste. Não use conexões por túnel nem bases/dados reais nos prints.
+
+## Novas capturas (SSH/editor/atualização)
+
+Para refazer `tela-ssh-tunel.png`, `tela-editor-maiusculas.png`,
+`tela-ssh-perfil.png` e `tela-atualizacao.png`:
+
+1. Use um banco `ohmy_demo` fictício e um SSH local com jump para o teste.
+2. Abra `SSH Demo (jump)` e `Local Demo` (ambos em `ohmy_demo`), ative a porta
+   local `13310` e deixe a dock visível.
+3. No formulário SSH, use hosts genéricos (`bastion.exemplo.com`,
+   `jump.exemplo.com`) e a chave de teste.
+4. Simule a atualização para `0.70.0-beta.2` com notas reais do changelog.
+5. Mantenha os nomes dos arquivos; o README e este guia já apontam para eles.
