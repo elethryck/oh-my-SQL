@@ -435,6 +435,48 @@ export default function GradeResultado({
     setEditando(false)
   }
 
+  function focarCelula(posicao: number, coluna: number): void {
+    if (posicao < 0 || posicao >= totalLinhas) return
+
+    const chave = `[data-celula="${posicao}:${coluna}"]`
+    const focar = (): boolean => {
+      const elemento = rolagem.current?.querySelector<HTMLElement>(chave)
+      if (!elemento) return false
+
+      elemento.focus()
+      elemento.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      setCelula({ posicao, coluna })
+      return true
+    }
+
+    if (focar()) return
+
+    // A linha ainda não está renderizada pela virtualização: rola até ela e
+    // tenta focar depois que o React montar a célula.
+    virtual.scrollToIndex(posicao, { align: 'auto' })
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(focar)
+    })
+  }
+
+  function moverCelula(
+    posicao: number,
+    coluna: number,
+    direcao: 'cima' | 'baixo' | 'esquerda' | 'direita'
+  ): void {
+    const ultimaColuna = resultado.colunas.length - 1
+    const ultimaLinha = totalLinhas - 1
+    let proximaPosicao = posicao
+    let proximaColuna = coluna
+
+    if (direcao === 'cima') proximaPosicao = Math.max(0, posicao - 1)
+    if (direcao === 'baixo') proximaPosicao = Math.min(ultimaLinha, posicao + 1)
+    if (direcao === 'esquerda') proximaColuna = Math.max(0, coluna - 1)
+    if (direcao === 'direita') proximaColuna = Math.min(ultimaColuna, coluna + 1)
+
+    focarCelula(proximaPosicao, proximaColuna)
+  }
+
   function teclarCelula(evento: EventoTeclado<HTMLDivElement>, posicao: number, coluna: number): void {
     const referencia = ordem[posicao]
     if (!referencia) return
@@ -443,6 +485,67 @@ export default function GradeResultado({
       evento.preventDefault()
       const valor = valorAtual(referencia, coluna)
       void navigator.clipboard.writeText(valor === null ? '' : String(valor))
+      return
+    }
+
+    const ultimaColuna = resultado.colunas.length - 1
+    const ultimaLinha = totalLinhas - 1
+
+    if (evento.key === 'ArrowUp' || evento.key === 'ArrowDown' ||
+        evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') {
+      evento.preventDefault()
+      moverCelula(
+        posicao,
+        coluna,
+        evento.key === 'ArrowUp'
+          ? 'cima'
+          : evento.key === 'ArrowDown'
+            ? 'baixo'
+            : evento.key === 'ArrowLeft'
+              ? 'esquerda'
+              : 'direita'
+      )
+      return
+    }
+
+    if (evento.key === 'Home' || evento.key === 'End') {
+      evento.preventDefault()
+      if (evento.ctrlKey || evento.metaKey) {
+        focarCelula(
+          evento.key === 'Home' ? 0 : ultimaLinha,
+          evento.key === 'Home' ? 0 : ultimaColuna
+        )
+      } else {
+        focarCelula(posicao, evento.key === 'Home' ? 0 : ultimaColuna)
+      }
+      return
+    }
+
+    if (evento.key === 'PageUp' || evento.key === 'PageDown') {
+      evento.preventDefault()
+      const altura = rolagem.current?.clientHeight ?? ALTURA_LINHA * 10
+      const porPagina = Math.max(1, Math.floor(altura / ALTURA_LINHA) - 1)
+      const deslocamento = evento.key === 'PageDown' ? porPagina : -porPagina
+      focarCelula(
+        Math.max(0, Math.min(ultimaLinha, posicao + deslocamento)),
+        coluna
+      )
+      return
+    }
+
+    if (evento.key === 'Tab') {
+      const passo = evento.shiftKey ? -1 : 1
+      const indiceLinear = posicao * (ultimaColuna + 1) + coluna + passo
+      const total = totalLinhas * (ultimaColuna + 1)
+
+      // Fora da grade, deixa o Tab seguir o fluxo normal (sem prender o foco).
+      if (indiceLinear < 0 || indiceLinear >= total) return
+
+      evento.preventDefault()
+      focarCelula(
+        Math.floor(indiceLinear / (ultimaColuna + 1)),
+        indiceLinear % (ultimaColuna + 1)
+      )
       return
     }
 
@@ -483,7 +586,23 @@ export default function GradeResultado({
 
     if (evento.key === 'Tab') {
       evento.preventDefault()
+      const passo = evento.shiftKey ? -1 : 1
+      const posicao = celula?.posicao ?? 0
+      const coluna = celula?.coluna ?? 0
       confirmarEdicao()
+
+      const ultimaColuna = resultado.colunas.length - 1
+      const indiceLinear = posicao * (ultimaColuna + 1) + coluna + passo
+      const total = totalLinhas * (ultimaColuna + 1)
+      const limitado = Math.max(0, Math.min(total - 1, indiceLinear))
+      window.setTimeout(
+        () =>
+          focarCelula(
+            Math.floor(limitado / (ultimaColuna + 1)),
+            limitado % (ultimaColuna + 1)
+          ),
+        0
+      )
       return
     }
 
@@ -1253,6 +1372,7 @@ export default function GradeResultado({
                     return (
                       <div
                         key={indice}
+                        data-celula={`${item.index}:${indice}`}
                         tabIndex={editavel ? 0 : -1}
                         onClick={(evento) => {
                           evento.stopPropagation()

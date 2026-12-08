@@ -110,6 +110,13 @@ src/renderer/    React + Tailwind
   última aba; o marcador é removido no `will-quit`.
 - **Cópia de célula**: a grade copia o valor da célula ativa com `Ctrl+C`
   (célula recebe foco no clique), inclusive em resultados somente leitura.
+- **Teclado na grade**: cada célula tem `data-celula="posicao:coluna"` e
+  `focarCelula` centraliza o foco (rolando via `virtual.scrollToIndex` quando a
+  linha ainda não foi renderizada). Setas movem uma célula; `Home`/`End` vão à
+  primeira/última coluna; `Ctrl+Home`/`Ctrl+End` ao primeiro/último registro;
+  `PageUp`/`PageDown` pulam uma tela; `Tab`/`Shift+Tab` percorrem a grade (e
+  saem dela nas pontas, sem prender o foco); `Enter`/`F2`/digitar inicia a
+  edição; `Ctrl+C` copia a célula ativa.
 - **Teclado na árvore**: `↑`/`↓` percorrem os nós visíveis; `→` expande/entra no
   primeiro filho; `←` recolhe ou sobe para o pai. Os nós usam `data-arvore`,
   `data-arvore-pai` e `data-arvore-toggle`; grupos têm seleção própria. Colunas,

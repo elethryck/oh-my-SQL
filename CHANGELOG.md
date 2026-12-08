@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.62.0 — 2026-12-07
+
+### Adicionado
+
+- **Navegação por teclado na grade de resultados**: setas movem entre células;
+  `Home`/`End` vão ao início/fim da linha; `Ctrl+Home`/`Ctrl+End` ao
+  início/fim do resultado; `PageUp`/`PageDown` pulam uma tela; `Tab`/`Shift+Tab`
+  percorrem as células e liberam o foco nas pontas. Funciona também em
+  resultados somente leitura e rola automaticamente até linhas virtualizadas.
+- `Tab` dentro da edição de célula confirma o valor e foca a célula seguinte.
+
 ## 0.61.0 — 2026-12-07
 
 ### Alterado

@@ -7,7 +7,7 @@ e suporte a temas do VS Code/VSCodium.
 
 ## Estado atual
 
-**Versão 0.61.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.62.0** — atualizado em 07/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
@@ -101,6 +101,10 @@ com prefixo/expressão e suporte à sintaxe de temas `.tmTheme`.
 - Durante uma execução, o painel de resultados mostra **Running…** com um botão
   **Cancel** (também há um botão de parar na barra superior). O cancelamento usa
   `KILL QUERY` e mantém a conexão aberta.
+- Na grade de resultados, as setas navegam pelas células; `Home`/`End` vão ao
+  início/fim da linha, `Ctrl+Home`/`Ctrl+End` ao início/fim do resultado,
+  `PageUp`/`PageDown` rolam uma tela, `Tab`/`Shift+Tab` percorrem as células e
+  `Ctrl+C` copia a célula ativa. `Enter`/`F2` (ou digitar) inicia a edição.
 - A barra lateral mostra apenas os **objetos** da conexão ativa, ocupando a
   altura inteira. Ao expandir uma base aparecem as categorias — Tabelas, Views,
   Procedimentos, Funções, Triggers e Eventos — com a contagem de cada uma.
@@ -138,7 +142,7 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - à direita, seletor de temas e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
-(`oh-my-SQL v0.61.0`). Abaixo
+(`oh-my-SQL v0.62.0`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
 as sub-abas de consulta. Arraste a borda direita da barra lateral para
 redimensioná-la (200–560 px); a largura fica salva entre sessões.
