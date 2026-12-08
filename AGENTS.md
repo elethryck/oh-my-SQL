@@ -282,8 +282,7 @@ src/renderer/    React + Tailwind
   outra tabela, um índice ou trigger da tabela preserva o filtro e o foco (o
   escopo é estado separado da seleção); limpar só pelo X, `Esc` ou ao trocar de
   banco. Clicar no grupo **Tables** já muda o escopo para as tabelas daquele
-  banco; Expandir
-  tabela mostra Columns/Indexes/Triggers via `schema:detalhes`
+  banco. Expandir a tabela mostra Columns/Indexes/Triggers via `schema:detalhes`
   (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. As linhas
   de colunas/índices/triggers têm seleção visual própria e navegação por setas;
   Columns aceita filtro por nome ou tipo. As seções
