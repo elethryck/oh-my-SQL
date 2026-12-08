@@ -24,7 +24,7 @@ jobs:
             target: --win
             artifact: windows
           - os: ubuntu-latest
-            target: --linux
+            target: --linux AppImage deb rpm
             artifact: linux
 
     steps:
@@ -50,9 +50,9 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Dependências Linux (deb)
+      - name: Dependências Linux (deb/rpm)
         if: matrix.artifact == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y libcrypt1
+        run: sudo apt-get update && sudo apt-get install -y libcrypt1 rpm
 
       - name: Typecheck
         run: npm run typecheck
@@ -76,6 +76,7 @@ jobs:
             dist/latest.yml
             dist/*.AppImage
             dist/*.deb
+            dist/*.rpm
             dist/latest-linux.yml
 
   release:
@@ -131,6 +132,7 @@ jobs:
             artifacts/latest.yml
             artifacts/*.AppImage
             artifacts/*.deb
+            artifacts/*.rpm
             artifacts/latest-linux.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

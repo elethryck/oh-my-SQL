@@ -358,9 +358,13 @@ src/renderer/    React + Tailwind
   `allowPrerelease=true` (beta), stable fica no canal stable; `update-available` emite
   `atualizacoes:estado` e o `DialogoAtualizacao` mostra versão/notas com
   **Baixar e instalar**, **Depois** e **Pular esta versão** (gravada em
-  `config.json` como `versaoIgnorada`). `.deb` cai no modo manual (abre a página
-  da release); AppImage/NSIS baixam via `downloadUpdate()` e instalam com
-  `quitAndInstall()`. Em dev a checagem retorna `update.devOnly`. O menu
+  `config.json` como `versaoIgnorada`). Alvos com auto-instalação (Windows,
+  AppImage, `.rpm` e `.deb`) baixam via `downloadUpdate()` e instalam com
+  `quitAndInstall(true, true)`: no NSIS o `/S` evita o wizard e `--force-run`
+  reabre o app; `.rpm`/`.deb` usam `dnf`/`apt` via `pkexec`/`sudo`. O Linux
+  detecta o formato pelo `resources/package-type` gravado pelo electron-builder;
+  sem esse arquivo (ou fora do AppImage), o diálogo cai no modo manual e abre a
+  página da release. Em dev a checagem retorna `update.devOnly`. O menu
   **Help → Check for updates…** chama `verificarAtualizacoes(true)`; a mesma
   verificação manual está na seção **Updates** de `TelaConfiguracoes` (versão
   atual + botão **Check for updates**), já que a barra de menus fica oculta por
@@ -371,8 +375,10 @@ src/renderer/    React + Tailwind
   `.github/workflows/release.yml` roda em `windows-latest` e `ubuntu-latest` ao
   enviar uma tag `v*`, marca tags com `-` como prerelease, confere a versão do `package.json`, empacota com
   `--publish never` e publica os assets numa release via
-  `softprops/action-gh-release` (NSIS, AppImage, `.deb`, `latest.yml`,
-  `latest-linux.yml`). A assinatura Windows continua pendente.
+  `softprops/action-gh-release` (NSIS, AppImage, `.deb`, `.rpm`, `latest.yml`,
+  `latest-linux.yml`). O NSIS usa `oneClick: true` (per-user) para o instalador
+  não ter páginas e a atualização poder rodar silenciosa. A assinatura Windows
+  continua pendente.
 - **Prints do README**: as imagens ficam em `docs/prints/`
   (`tela-principal-default.png`, `tela-principal-one-monokai.png`,
   `tela-principal-one-light.png`, `comparacao-linhas.png`,
@@ -412,6 +418,7 @@ npm run dev          # desenvolvimento
 npm run typecheck    # tsc nos dois projetos (node e web)
 npm run build        # bundle em out/
 npm run dist:linux   # AppImage + .deb em dist/
+npm run dist:rpm     # .rpm (Fedora/openSUSE) em dist/; precisa de rpmbuild
 npm run dist:win     # NSIS (precisa de Windows ou CI)
 ```
 

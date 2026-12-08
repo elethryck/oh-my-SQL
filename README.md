@@ -811,8 +811,10 @@ Além dos nativos, o seletor de temas (canto superior da barra lateral):
 **Para usar o app**
 
 - **Windows 10 ou 11** (x64).
-- **Linux x64** — AppImage ou `.deb` (no Fedora, o `.deb` exige
-  `libxcrypt-compat`; o AppImage não).
+- **Linux x64** — AppImage, `.rpm` (Fedora/openSUSE) ou `.deb` (Debian/Ubuntu).
+  O `.deb` no Fedora exige `libxcrypt-compat`; `.rpm` e AppImage não. O pacote
+  nativo integra entrada no menu e se atualiza pelo próprio app (com a senha do
+  sistema via `pkexec`).
 - **Windows 7, 8 e 8.1 não são suportados**: o Electron 45 exige Windows 10 ou
   superior. Também não há build para macOS.
 
@@ -835,17 +837,22 @@ instalação, rode `node node_modules/electron/install.js` uma vez.
 
 ```bash
 npm run dist:linux   # AppImage + .deb  → dist/
+npm run dist:rpm     # .rpm (Fedora/openSUSE) → dist/
 npm run dist:win     # instalador NSIS  → dist/
 ```
 
 Em distribuições com glibc recente (Fedora 41+), a geração do `.deb` pelo
 electron-builder precisa de `libxcrypt-compat`, porque o `fpm` embutido depende
-de `libcrypt.so.1`. O AppImage não tem essa dependência. No CI (Ubuntu) os dois
-alvos são gerados sem ajuste.
+de `libcrypt.so.1`. O AppImage não tem essa dependência. Para gerar `.rpm` no
+Fedora são necessários `rpmbuild` e a mesma `libxcrypt-compat`
+(`sudo dnf install rpm-build libxcrypt-compat`); no Ubuntu, `sudo apt install
+rpm`. No CI o workflow instala `rpm` e `libcrypt1` antes de empacotar.
+O `.rpm` sai como `oh-my-SQL-<versão>-x86_64.rpm` e é instalado com
+`sudo dnf install ./dist/oh-my-SQL-*.rpm`.
 
 O instalador do Windows é gerado em máquina Windows ou via CI. O workflow em
-`.github/workflows/build.yml` compila os dois alvos em runners nativos e publica
-os artefatos.
+`.github/workflows/release.yml` compila os alvos em runners nativos e publica os
+artefatos.
 
 ## Estrutura
 
@@ -963,7 +970,7 @@ aplicação em `src/renderer/src/temas.ts`. Para trocar a marca, ajuste também:
    ```
 4. O workflow `.github/workflows/release.yml` roda em `windows-latest` e
    `ubuntu-latest`, executa `typecheck`/build e publica uma release no GitHub
-   com NSIS, AppImage, `.deb`, `latest.yml` e `latest-linux.yml`.
+   com NSIS, AppImage, `.deb`, `.rpm`, `latest.yml` e `latest-linux.yml`.
 5. Confira a release publicada (não rascunho) e os assets antes de anunciar.
 
 O workflow usa `GITHUB_TOKEN` com `contents: write`; não é preciso configurar
@@ -988,8 +995,14 @@ continuam apenas no canal stable.
 - **Download and install** baixa em segundo plano e depois oferece reiniciar.
 - **Skip this version** grava a versão em `config.json` e não avisa novamente
   sobre ela (uma verificação manual ainda mostra).
-- **AppImage** atualiza sozinho; **`.deb`** abre a página da release para
-  download manual.
+- Ao reiniciar e instalar, o comportamento depende do pacote:
+  - **Windows (NSIS)**: o instalador roda em modo silencioso (`/S`) e reabre o
+    app na versão nova, sem páginas de Next/Next;
+  - **AppImage**: o arquivo é substituído no mesmo caminho e o app reabre;
+  - **`.rpm` / `.deb`**: o `electron-updater` instala com `dnf`/`apt` via
+    `pkexec`/`sudo` (pede a senha do sistema) e reabre o app.
+- Instalações fora desses formatos (por exemplo, cópia manual da pasta) abrem a
+  página da release para download manual.
 - Em desenvolvimento (`npm run dev`) as atualizações ficam desligadas.
 
 ### Como testar
@@ -1005,8 +1018,9 @@ continuam apenas no canal stable.
    aguarde o progresso e reinicie. O título deve mostrar a nova versão.
 5. Teste **Skip this version**: instale de novo a versão antiga, pule a nova,
    reinicie o app — a checagem automática não deve avisar; a manual ainda mostra.
-6. Teste `.deb`: a atualização não é feita pelo app; o botão deve abrir a página
-   da release.
+6. Teste `.rpm`: em Fedora, instale o pacote e use **Download and install**; o
+   `pkexec` deve pedir a senha e o app deve reabrir na versão nova. O `.deb` em
+   Debian/Ubuntu segue o mesmo caminho com `apt`.
 7. Teste a falha de rede: sem internet, a checagem automática é silenciosa e a
    manual mostra o erro.
 

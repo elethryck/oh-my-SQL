@@ -33,7 +33,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "start": "electron-vite preview",
     "dist:win": "npm run build && electron-builder --win",
-    "dist:linux": "npm run build && electron-builder --linux"
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist:rpm": "npm run build && electron-builder --linux rpm"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",

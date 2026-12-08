@@ -1,5 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron'
 import { autoUpdater, type ProgressInfo, type UpdateInfo } from 'electron-updater'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type {
   EstadoAtualizacao,
   InfoAtualizacao,
@@ -123,15 +125,34 @@ function notas(info: UpdateInfo): string | undefined {
   )
 }
 
+/**
+ * Alvos que o electron-updater consegue instalar sozinho: AppImage e pacotes
+ * gerenciados (deb/rpm/pacman, que elevam com pkexec/sudo). O electron-builder
+ * grava o tipo de pacote em `resources/package-type`; sem esse arquivo, o app
+ * foi instalado de outra forma e o download precisa ser manual.
+ */
+function suportaAutoInstalacao(): boolean {
+  if (process.platform !== 'linux') return true
+  if (process.env.APPIMAGE) return true
+
+  try {
+    const tipo = readFileSync(
+      join(process.resourcesPath, 'package-type'),
+      'utf8'
+    ).trim()
+    return tipo === 'deb' || tipo === 'rpm' || tipo === 'pacman'
+  } catch {
+    return false
+  }
+}
+
 function normalizarInfo(info: UpdateInfo): InfoAtualizacao {
   return {
     versao: info.version,
     notas: notas(info),
     data: info.releaseDate,
     tamanho: info.files?.[0]?.size,
-    // AppImage atualiza sozinho; pacotes .deb (e outros) precisam do download
-    // manual da release.
-    manual: process.platform === 'linux' && !process.env.APPIMAGE
+    manual: !suportaAutoInstalacao()
   }
 }
 
@@ -264,7 +285,11 @@ export async function baixarAtualizacao(): Promise<void> {
 
 export function instalarAtualizacao(): void {
   if (estado.fase !== 'pronta') return
-  autoUpdater.quitAndInstall(false, true)
+
+  // No Windows o NSIS roda com /S (sem Next/Next) e --force-run reabre o app
+  // na versão nova. No Linux o AppImage troca o arquivo e no .rpm/.deb o
+  // electron-updater chama dnf/dpkg via pkexec/sudo antes de relançar.
+  autoUpdater.quitAndInstall(true, true)
 }
 
 export function pularVersao(versao: string): void {

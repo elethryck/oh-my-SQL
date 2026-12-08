@@ -19,9 +19,10 @@ win:
   artifactName: ${productName}-${version}-setup-${arch}.${ext}
 
 nsis:
-  oneClick: false
+  # oneClick gera um instalador sem páginas (só progresso) e permite que a
+  # atualização rode com /S: baixar e instalar sem clicar em Next/Next.
+  oneClick: true
   perMachine: false
-  allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: oh-my-SQL

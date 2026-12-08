@@ -26,6 +26,15 @@
   ganharam filtro próprio por nome, com contador `visíveis/total`, limpeza pelo
   X/`Esc` e mensagem de nenhum resultado.
 
+### Atualizações
+
+- O instalador do Windows passou a ser **one-click** e a atualização roda em
+  modo silencioso (`/S` + `--force-run`): baixa, fecha o app, instala e reabre
+  na versão nova, sem as páginas de Next/Next.
+- Novo alvo **`.rpm`** (Fedora/openSUSE) no build e no workflow de release;
+  `.rpm` e `.deb` agora se atualizam pelo próprio app com `dnf`/`apt` via
+  `pkexec`/`sudo`, em vez de abrir a página da release.
+
 ## 0.72.0 — 2026-12-08
 
 `F6` na árvore, filtro pelo grupo Tables, recarga de metadados, conexões por aba,
