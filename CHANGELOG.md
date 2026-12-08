@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.54.0 — 2026-12-07
+
+### Adicionado
+
+- **Filtro por digitação**: com o foco na árvore de objetos, começar a digitar
+  preenche o campo de filtro e move o foco para ele, como uma busca rápida.
+  Campos de texto (inclusive a busca de colunas) continuam funcionando
+  normalmente.
+
 ## 0.53.0 — 2026-12-07
 
 ### Adicionado

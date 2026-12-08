@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type JSX,
   type KeyboardEvent as EventoTeclado,
@@ -191,6 +192,7 @@ export default function ArvoreObjetos({
   const [objetos, setObjetos] = useState<Record<string, ObjetoBanco[]>>({})
   const [carregando, setCarregando] = useState<Set<string>>(new Set())
   const [filtro, setFiltro] = useState('')
+  const filtroRef = useRef<HTMLInputElement>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; alvo: Alvo } | null>(null)
   const [objetoSelecionado, setObjetoSelecionado] = useState<{
@@ -452,6 +454,27 @@ export default function ArvoreObjetos({
       return
     }
 
+    const alvoOriginal = evento.target as HTMLElement
+    const editavel =
+      alvoOriginal instanceof HTMLInputElement ||
+      alvoOriginal instanceof HTMLTextAreaElement ||
+      alvoOriginal instanceof HTMLSelectElement ||
+      alvoOriginal.isContentEditable
+
+    // Datilografia com o foco na árvore manda o texto para o campo de filtro.
+    if (
+      !editavel &&
+      evento.key.length === 1 &&
+      !evento.ctrlKey &&
+      !evento.metaKey &&
+      !evento.altKey
+    ) {
+      evento.preventDefault()
+      setFiltro(evento.key)
+      filtroRef.current?.focus()
+      return
+    }
+
     const alvo = evento.target as HTMLElement
     const atual = alvo.closest<HTMLElement>('[data-arvore]')
     if (!atual) return
@@ -701,6 +724,7 @@ export default function ArvoreObjetos({
         <div className="relative flex-1">
           <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-suave/70" />
           <input
+            ref={filtroRef}
             value={filtro}
             onChange={(evento) => setFiltro(evento.target.value)}
             placeholder={placeholderFiltro}
