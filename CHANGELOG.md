@@ -1,5 +1,12 @@
 # Changelog
 
+## Não lançado
+
+### Interface
+
+- Os créditos em Configurações agora abrem o repositório do projeto ao clicar
+  em `elethryck`.
+
 ## 0.70.0 — 2026-12-08
 
 Primeira versão estável da linha 0.70.0, consolidando as betas 1–3.

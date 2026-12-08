@@ -250,7 +250,17 @@ export default function TelaConfiguracoes({
 
         <footer className="flex items-center gap-3 border-t border-borda bg-painel2/40 px-4 py-2.5">
           <span className="mr-auto text-[10px] text-suave/70">
-            © 2026 elethryck · Apache-2.0
+            © 2026{' '}
+            <a
+              href="https://github.com/elethryck/oh-my-SQL"
+              target="_blank"
+              rel="noreferrer"
+              title="GitHub · elethryck/oh-my-SQL"
+              className="underline-offset-2 transition hover:text-texto hover:underline"
+            >
+              elethryck
+            </a>{' '}
+            · Apache-2.0
           </span>
           <button
             onClick={aoFechar}
