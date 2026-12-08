@@ -4,6 +4,11 @@
 
 ### Interface
 
+- `F6` na árvore edita o item selecionado: tabela abre o designer, índice abre
+  o designer na aba de índices (ou colunas, se PRIMARY), e rotinas, funções,
+  triggers e eventos abrem a aba de edição com DROP/CREATE.
+- Clicar no grupo **Tables** já filtra pelas tabelas daquele banco, sem precisar
+  selecionar uma tabela antes.
 - Tamanho fixo também na lista de conexões, favoritos, formulário de conexão,
   configurações, dump, cópia, importação, comparação de linhas e prévia de
   edição — filtrar, mostrar mensagens ou trocar o conteúdo não redimensiona

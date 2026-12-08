@@ -477,8 +477,16 @@ export default function ArvoreObjetos({
     setObjetoSelecionado(null)
     setDetalheSelecionado(null)
     setGrupoSelecionado({ banco, tipo })
-    setEscopoFiltro('bancos')
-    setBancoFiltro(null)
+
+    // No grupo Tables, o filtro já passa a procurar tabelas daquele banco.
+    if (tipo === 'tabela') {
+      setEscopoFiltro('tabelas')
+      setBancoFiltro(banco)
+    } else {
+      setEscopoFiltro('bancos')
+      setBancoFiltro(null)
+    }
+
     aoSelecionarBanco(banco)
   }
 
@@ -578,6 +586,10 @@ export default function ArvoreObjetos({
   }
 
   function alternarGrupo(banco: string, tipo: TipoObjeto): void {
+    // O clique também seleciona o grupo (o foco sozinho não cobre clique
+    // programático nem todos os navegadores).
+    selecionarGrupo(banco, tipo)
+
     const chave = `${banco}:${tipo}`
     setGruposAbertos((atual) => {
       const proximo = new Set(atual)
@@ -619,7 +631,67 @@ export default function ArvoreObjetos({
     focar()
   }
 
+  function abrirDesignerIndice(banco: string, tabela: string, nome: string): void {
+    const lista = detalhes[`${banco}:${tabela}`]?.indices ?? []
+    const primario =
+      lista.find((indice) => indice.nome === nome)?.primario ??
+      nome.toUpperCase() === 'PRIMARY'
+
+    aoEditarTabela(banco, tabela, {
+      aba: primario ? 'colunas' : 'indices',
+      indiceFoco: primario ? undefined : nome
+    })
+  }
+
+  /** F6: edita o objeto/índice/trigger sob o foco da árvore. */
+  function editarSelecionado(alvo?: HTMLElement | null): void {
+    // O nó focado é a fonte mais confiável (não depende do estado do React já
+    // ter sido atualizado pelo onFocus).
+    const no = alvo?.closest<HTMLElement>('[data-arvore]')
+    const id = no?.dataset.arvore
+
+    if (id) {
+      const partes = id.split(':')
+      const banco = partes[1]
+      const nome = partes.slice(3).join(':')
+
+      if (partes[0] === 'objeto' && partes.length >= 4 && banco) {
+        const tipo = partes[2] as TipoObjeto
+        if (tipo === 'tabela') aoEditarTabela(banco, nome)
+        else aoEditarObjeto(banco, { nome, tipo })
+        return
+      }
+
+      if (partes[0] === 'indice' && partes.length >= 4 && banco && partes[2]) {
+        abrirDesignerIndice(banco, partes[2], nome)
+        return
+      }
+
+      if (partes[0] === 'trigger' && partes.length >= 4 && banco) {
+        aoEditarObjeto(banco, { nome, tipo: 'trigger' })
+        return
+      }
+    }
+
+    if (!objetoSelecionado) return
+    const { banco, tipo, nome } = objetoSelecionado
+
+    if (tipo === 'tabela') {
+      aoEditarTabela(banco, nome)
+      return
+    }
+
+    aoEditarObjeto(banco, { nome, tipo })
+  }
+
   function aoTeclarArvore(evento: EventoTeclado<HTMLDivElement>): void {
+    if (evento.key === 'F6') {
+      evento.preventDefault()
+      evento.stopPropagation()
+      editarSelecionado(evento.target as HTMLElement)
+      return
+    }
+
     if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'f') {
       evento.preventDefault()
       evento.stopPropagation()

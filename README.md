@@ -340,6 +340,7 @@ a janela), então não atrapalha a digitação.
 | `Ctrl+Shift+F9` / `Shift+F9` | Executa o script inteiro |
 | `F8` | Executa como o `F9` e entra em modo de edição (primeira tabela da consulta) |
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
+| `F6` na árvore | Edita a tabela (designer), o índice, a rotina ou o trigger selecionado |
 | `F12` | Formata a seleção ou a instrução do cursor |
 | `Ctrl+F` na árvore | Foca o filtro de colunas da tabela em contexto (ou o filtro principal) |
 | Digitar na árvore | Leva o texto ao filtro |
@@ -561,7 +562,9 @@ indicação.
 
 O objeto clicado fica destacado e define o **escopo do filtro**:
 
-- tabela selecionada → o campo passa a filtrar as tabelas do banco dela
+- grupo **Tables** clicado → o campo já filtra as tabelas daquele banco, sem
+  precisar selecionar uma tabela antes;
+- tabela selecionada → o filtro continua nas tabelas do banco dela
   (o hint mostra “Filter tables in *banco*”);
 - banco selecionado ou nenhum objeto → o campo filtra os nomes dos bancos.
 

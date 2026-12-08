@@ -158,7 +158,11 @@ src/renderer/    React + Tailwind
   `detalheSelecionado`), então as setas entram nas seções; a busca de Columns
   filtra por nome/tipo e `↑`/`↓` no campo levam ao cabeçalho ou à primeira
   coluna. Digitar um caractere com o foco na árvore joga o texto e o foco no
-  campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis). `Ctrl+F`
+  campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis). `F6`
+  edita o nó focado: tabela abre o designer, índice abre o designer na aba
+  Índices (ou Colunas, se PRIMARY), e rotina/trigger/evento abre a aba de edição
+  com DROP/CREATE. A resolução usa `data-arvore` do nó focado, sem depender do
+  estado assíncrono do `onFocus`. `Ctrl+F`
   na árvore chama `focarFiltroColunas`: abre Columns da tabela em contexto
   (`detalheSelecionado` ou tabela expandida) e foca o input marcado com
   `data-filtro-colunas`; sem tabela, foca o filtro principal.
@@ -277,7 +281,8 @@ src/renderer/    React + Tailwind
   (`tree.filterTablesIn`); banco ou nada selecionado filtra bancos. Selecionar
   outra tabela, um índice ou trigger da tabela preserva o filtro e o foco (o
   escopo é estado separado da seleção); limpar só pelo X, `Esc` ou ao trocar de
-  banco. Expandir
+  banco. Clicar no grupo **Tables** já muda o escopo para as tabelas daquele
+  banco; Expandir
   tabela mostra Columns/Indexes/Triggers via `schema:detalhes`
   (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. As linhas
   de colunas/índices/triggers têm seleção visual própria e navegação por setas;
