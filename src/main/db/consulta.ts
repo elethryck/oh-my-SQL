@@ -1,4 +1,5 @@
 import { obter } from './sessoes'
+import { limiteDaConsulta } from '../../shared/sql'
 import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
 import type { ColunaResultado, ResultadoConsulta, ValorCelula } from '../../shared/tipos'
@@ -108,7 +109,9 @@ export async function executar(
   sql: string,
   opcoes: OpcoesConsulta = {}
 ): Promise<ResultadoConsulta> {
-  const limite = opcoes.limite ?? 5_000
+  // Sem LIMIT na instrução, o resultado é truncado no limite padrão; com
+  // LIMIT, vale o que o usuário declarou (mesmo que seja muito maior).
+  const limite = limiteDaConsulta(sql) ?? opcoes.limite ?? 500
   const { conexao } = obter(perfilId)
 
   // O banco selecionado na árvore é o contexto de execução da conexão.

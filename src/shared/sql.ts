@@ -440,6 +440,69 @@ export function detectarTabelasConsulta(
 }
 
 
+/**
+ * Limite de linhas declarado no `LIMIT` da última instrução (a que fornece o
+ * resultado exibido). Devolve `null` quando não há `LIMIT` ou quando o valor
+ * não é literal.
+ *
+ * Aceita `LIMIT n`, `LIMIT n OFFSET m` e `LIMIT m, n` (MySQL) e ignora
+ * `LIMIT` de subconsultas.
+ */
+export function limiteDaConsulta(texto: string): number | null {
+  const sql = mascararSql(ultimaDeclaracao(texto))
+  let profundidade = 0
+  let i = 0
+  let limite: number | null = null
+
+  while (i < sql.length) {
+    const atual = sql[i]
+
+    if (atual === '(') {
+      profundidade++
+      i++
+      continue
+    }
+
+    if (atual === ')') {
+      profundidade = Math.max(0, profundidade - 1)
+      i++
+      continue
+    }
+
+    if (profundidade === 0 && /[A-Za-z_]/.test(atual)) {
+      let fim = i
+      while (fim < sql.length && /[A-Za-z0-9_$]/.test(sql[fim])) fim++
+
+      if (sql.slice(i, fim).toUpperCase() === 'LIMIT') {
+        let p = pularEspacos(sql, fim)
+        const primeiro = /^(\d+)/.exec(sql.slice(p))
+
+        if (primeiro) {
+          p = pularEspacos(sql, p + primeiro[0].length)
+          let valor = Number(primeiro[1])
+
+          if (sql[p] === ',') {
+            const segundo = /^(\d+)/.exec(sql.slice(pularEspacos(sql, p + 1)))
+            if (segundo) valor = Number(segundo[1])
+          }
+
+          if (Number.isSafeInteger(valor)) limite = valor
+        }
+
+        i = p
+        continue
+      }
+
+      i = fim
+      continue
+    }
+
+    i++
+  }
+
+  return limite
+}
+
 const TIPO_DDL: Record<string, TipoObjeto> = {
   table: 'tabela',
   view: 'view',

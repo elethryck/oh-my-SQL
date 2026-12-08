@@ -286,7 +286,9 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
 
 ## Pendências conhecidas
 
-- Resultados limitados a 5.000 linhas por consulta.
+- Resultados limitados a 500 linhas por consulta quando a instrução não tem
+  `LIMIT`; se houver `LIMIT` literal, `limiteDaConsulta` (`shared/sql.ts`) usa o
+  valor declarado como limite de exibição.
 - Sem importação de CSV (a importação de SQL já existe).
 - O modo `mysql_old_password` exige servidor com autenticação antiga permitida e
   é inseguro; usar só em servidores legados.

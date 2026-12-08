@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.61.0 — 2026-12-07
+
+### Alterado
+
+- **Limite padrão de resultados**: consultas sem `LIMIT` passam a exibir no
+  máximo **500 linhas** (antes 5.000), com o aviso de truncamento.
+- **`LIMIT` declarado prevalece**: se a instrução tiver `LIMIT` literal
+  (`LIMIT n`, `LIMIT n OFFSET m` ou `LIMIT m, n`), o limite de exibição passa a
+  ser o valor digitado, mesmo para 100 mil linhas. `LIMIT` em subconsultas é
+  ignorado no cálculo.
+
 ## 0.60.0 — 2026-12-07
 
 ### Adicionado
