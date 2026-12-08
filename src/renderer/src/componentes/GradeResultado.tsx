@@ -21,7 +21,7 @@ import type {
   ValorCelula
 } from '@shared/tipos'
 import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
-import { adicionarLimite } from '@shared/sql'
+import { adicionarLimite, limiteDaConsulta } from '@shared/sql'
 import { useI18n } from '../i18n'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
@@ -119,6 +119,10 @@ export default function GradeResultado({
   const inicial = edicaoAutomatica ? (tabelasConsulta[0] ?? null) : null
   const podeAjustarLimite = Boolean(
     execucao?.sql && adicionarLimite(execucao.sql, 1) !== null
+  )
+  const limiteDeclarado = execucao?.sql ? limiteDaConsulta(execucao.sql) : null
+  const mostraLimite = Boolean(
+    resultado.colunas.length > 0 && (podeAjustarLimite || limiteDeclarado !== null)
   )
 
   // Sincroniza o campo quando o limite aplicado muda por fora (ex.: preferência).
@@ -1563,10 +1567,14 @@ export default function GradeResultado({
           </>
         )}
 
-        {podeAjustarLimite && (
+        {mostraLimite && (
           <label
-            className="flex items-center gap-1.5 text-[10px] text-suave"
-            title={t('grid.rowLimitHint')}
+            className={`flex items-center gap-1.5 text-[10px] text-suave ${
+              podeAjustarLimite ? '' : 'opacity-70'
+            }`}
+            title={
+              podeAjustarLimite ? t('grid.rowLimitHint') : t('grid.rowLimitFromQuery')
+            }
           >
             <span>{t('grid.rowLimit')}</span>
             <input
@@ -1574,18 +1582,22 @@ export default function GradeResultado({
               min={0}
               max={10_000_000}
               step={100}
-              value={limiteTexto}
+              disabled={!podeAjustarLimite}
+              value={podeAjustarLimite ? limiteTexto : String(limiteDeclarado ?? limite)}
               onChange={(evento) => {
+                if (!podeAjustarLimite) return
                 limiteTextoRef.current = evento.target.value
                 setLimiteTexto(evento.target.value)
               }}
-              onBlur={() => void aplicarLimite()}
+              onBlur={() => {
+                if (podeAjustarLimite) void aplicarLimite()
+              }}
               onKeyDown={(evento) => {
-                if (evento.key !== 'Enter') return
+                if (!podeAjustarLimite || evento.key !== 'Enter') return
                 evento.preventDefault()
                 void aplicarLimite()
               }}
-              className="h-5 w-16 rounded border border-borda bg-fundo px-1 text-center text-[10px] text-texto outline-none transition focus:border-marca"
+              className="h-5 w-16 rounded border border-borda bg-fundo px-1 text-center text-[10px] text-texto outline-none transition focus:border-marca disabled:cursor-default disabled:opacity-70"
             />
           </label>
         )}

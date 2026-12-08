@@ -424,7 +424,9 @@ formato do TXT), pronta para colar no Excel, LibreOffice ou Google Sheets.
 - Sem `LIMIT` na instrução, a grade exibe **500 linhas** por padrão e sinaliza o
   truncamento.
 - O campo **Rows/Linhas** no rodapé permite outro valor; pressione `Enter` para
-  recarregar o resultado com a nova quantidade.
+  recarregar o resultado com a nova quantidade. Quando a instrução já tem
+  `LIMIT`, o campo aparece com o valor declarado e desabilitado (quem manda é a
+  consulta).
 - **0** desativa o truncamento e exibe todas as linhas devolvidas (a
   responsabilidade por valores altos é do usuário; a grade é virtualizada, mas
   volumes muito grandes podem deixar o app lento).

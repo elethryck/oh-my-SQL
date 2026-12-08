@@ -187,6 +187,18 @@ export default function App(): JSX.Element {
   const conexoesRef = useRef<ConexaoAberta[]>([])
   const conexaoAtivaRef = useRef<string | null>(null)
   const avisoTimer = useRef<number | null>(null)
+  /** Token por aba: descarta resultados/erros de uma execução já substituída. */
+  const execucoes = useRef(new Map<string, number>())
+
+  const iniciarExecucao = (perfilId: string, abaId: string): number => {
+    const chave = `${perfilId}:${abaId}`
+    const token = (execucoes.current.get(chave) ?? 0) + 1
+    execucoes.current.set(chave, token)
+    return token
+  }
+
+  const execucaoAtual = (perfilId: string, abaId: string, token: number): boolean =>
+    (execucoes.current.get(`${perfilId}:${abaId}`) ?? 0) === token
 
   conexoesRef.current = conexoes
   conexaoAtivaRef.current = conexaoAtivaId
@@ -669,6 +681,7 @@ export default function App(): JSX.Element {
       }
 
       protegerWorkspace()
+      const token = iniciarExecucao(perfilId, abaId)
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
 
       const bancosDaConexao = conexao.bancoSelecionado
@@ -684,6 +697,8 @@ export default function App(): JSX.Element {
             banco
           })
         )
+        if (!execucaoAtual(perfilId, abaId, token)) return
+
         atualizarAba(perfilId, abaId, {
           executando: false,
           resultado,
@@ -695,7 +710,9 @@ export default function App(): JSX.Element {
           bancoResultado: banco
         })
       } catch (falha) {
-        atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+        if (execucaoAtual(perfilId, abaId, token)) {
+          atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+        }
       } finally {
         // CREATE/DROP/ALTER/RENAME mudam a lista de objetos; recarrega a base
         // afetada e invalida o cache de autocomplete.
@@ -737,6 +754,7 @@ export default function App(): JSX.Element {
       if (!conexao?.sessao || !aba?.sqlResultado) return
       if (!adicionarLimite(aba.sqlResultado, 1)) return
 
+      const token = iniciarExecucao(perfilId, abaId)
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
 
       try {
@@ -749,9 +767,12 @@ export default function App(): JSX.Element {
           })
         )
 
+        if (!execucaoAtual(perfilId, abaId, token)) return
         atualizarAba(perfilId, abaId, { executando: false, resultado })
       } catch (falha) {
-        atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+        if (execucaoAtual(perfilId, abaId, token)) {
+          atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+        }
       }
     },
     [atualizarAba]
@@ -1293,7 +1314,12 @@ export default function App(): JSX.Element {
         (item) => item.id === conexaoAtivaRef.current
       )
       const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
-      if (!conexao?.sessao || !aba) return
+      if (!conexao?.sessao || !aba) {
+        if (conexao && conexao.estado !== 'conectada') {
+          avisar('erro', t('conn.reconnectToRun'))
+        }
+        return
+      }
 
       const texto =
         modo === 'script' ? aba.sql : contexto.selecao || contexto.declaracao || aba.sql
@@ -1305,7 +1331,7 @@ export default function App(): JSX.Element {
 
       void executarAba(conexao.id, aba.id, texto, origem, edicao)
     },
-    [contexto, executarAba]
+    [avisar, contexto, executarAba, t]
   )
 
   // O contexto pertence à aba; trocar de aba zera o rótulo do botão.

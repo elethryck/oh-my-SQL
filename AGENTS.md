@@ -69,7 +69,11 @@ src/renderer/    React + Tailwind
   `stopPropagation`; fora dele, `PainelConexao` escuta o atalho e reaproveita o
   último contexto (seleção/instrução) do editor ativo. Enquanto `aba.executando`,
   o painel de resultados mostra uma barra/estado **Running…** com botão
-  **Cancel** (além do botão de parar da `BarraSuperior`); `cancelarAba` chama
+  **Cancel** (além do botão de parar da `BarraSuperior`). Cada execução recebe
+  um token (`execucoes` por conexão/aba) e resultados/erros de execuções
+  substituídas são descartados — cancelar e rodar outra consulta não deixa o
+  erro antigo sobrescrever o novo resultado. Com a conexão fechada, `F9` mostra
+  `conn.reconnectToRun`. `cancelarAba` chama
   `consulta:cancelar` → `KILL QUERY` em conexão auxiliar e mantém a sessão.
   `sessoes.cancelar` usa prazos curtos (`connectTimeout` 2,5 s, `comPrazo` 3,5 s
   / 2,5 s); se a conexão auxiliar não abrir (rede caiu), `fecharForcado` remove a
@@ -324,7 +328,9 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
   `INTO`/`FOR UPDATE`/`LOCK IN SHARE MODE`/`PROCEDURE`) e o excedente é
   sinalizado. Se houver `LIMIT` literal, `limiteDaConsulta` usa o valor
   declarado; scripts e casos não reescritos continuam cortados só na exibição.
-  O campo do rodapé aplica no `Enter`/blur chamando `aoMudarLimite` →
+  Quando a consulta tem `LIMIT` declarado, o campo **Rows** aparece com o valor
+  dessa cláusula e desabilitado (`grid.rowLimitFromQuery`). O campo do rodapé
+  aplica no `Enter`/blur chamando `aoMudarLimite` →
   `reexecutarComLimite` (reexecuta `sqlResultado` preservando a origem e o modo
   de edição) e grava a preferência no `config.json`. O valor lido no Enter vem
   de `limiteTextoRef` (evita closure velha). A barra **Running…/Cancel** fica no

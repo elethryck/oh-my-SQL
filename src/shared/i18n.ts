@@ -71,6 +71,7 @@ const en = {
   'conn.closed': 'Connection closed',
   'conn.cancelForceClosed':
     'Cancellation failed (connection lost); the session was closed. Reconnect to continue.',
+  'conn.reconnectToRun': 'Connection closed. Reconnect to run queries.',
   'conn.reconnect': 'Reconnect',
   'conn.edit': 'Edit connection',
   'conn.remove': 'Remove connection',
@@ -281,6 +282,7 @@ const en = {
   'grade.rowMany': '{n} rows',
   'grid.rowLimit': 'Rows',
   'grid.rowLimitHint': 'Press Enter to reload with this limit. 0 shows all rows and may slow down the app.',
+  'grid.rowLimitFromQuery': 'Defined by the LIMIT in the query.',
   'grade.colOne': '1 column',
   'grade.colMany': '{n} columns',
   'grade.affectedOne': '1 affected row',
@@ -640,6 +642,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'conn.closed': 'Conexão fechada',
   'conn.cancelForceClosed':
     'Não foi possível cancelar (conexão perdida); a sessão foi encerrada. Reconecte para continuar.',
+  'conn.reconnectToRun': 'Conexão fechada. Reconecte para executar consultas.',
   'conn.reconnect': 'Reconectar',
   'conn.edit': 'Editar conexão',
   'conn.remove': 'Remover conexão',
@@ -851,6 +854,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'grade.rowMany': '{n} linhas',
   'grid.rowLimit': 'Linhas',
   'grid.rowLimitHint': 'Pressione Enter para recarregar com este limite. 0 mostra todas as linhas e pode deixar o app lento.',
+  'grid.rowLimitFromQuery': 'Definido pelo LIMIT da consulta.',
   'grade.colOne': '1 coluna',
   'grade.colMany': '{n} colunas',
   'grade.affectedOne': '1 linha afetada',

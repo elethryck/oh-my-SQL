@@ -16,6 +16,15 @@
   o diálogo de comparação de linhas; bloco do README marcado para facilitar a
   substituição das imagens.
 
+### Corrigido
+
+- O campo **Rows/Linhas** agora aparece também quando a consulta tem `LIMIT`,
+  mostrando o valor declarado desabilitado — antes ele simplesmente sumia.
+- Cancelar uma consulta e executar outra em seguida não deixa mais o erro/estado
+  da execução antiga sobrescrever o novo resultado (token por aba).
+- `F9` com a conexão fechada mostra o aviso para reconectar em vez de não fazer
+  nada.
+
 ### Infraestrutura
 
 - Workflow `.github/workflows/release.yml`: build Windows/Linux em tag `v*`,
