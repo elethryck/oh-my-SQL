@@ -165,7 +165,7 @@ export default function TelaConfiguracoes({
 
           <p className={secao}>{t('settings.workspace')}</p>
 
-          <div className="divide-y divide-borda rounded-md border border-borda px-3">
+          <div className="mb-4 divide-y divide-borda rounded-md border border-borda px-3">
             <div className={linha}>
               <div>
                 <p className={titulo}>{t('settings.saveOnExit')}</p>
@@ -228,7 +228,7 @@ export default function TelaConfiguracoes({
 
           <p className={secao}>{t('settings.updates')}</p>
 
-          <div className="rounded-md border border-borda p-3">
+          <div className="mb-4 rounded-md border border-borda p-3">
             <div className="flex items-center justify-between gap-6">
               <div>
                 <p className={titulo}>

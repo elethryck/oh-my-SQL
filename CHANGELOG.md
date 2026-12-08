@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.70.3 — 2026-12-08
+
+### Interface
+
+- Espaçamento da seção **Updates** em Configurações alinhado ao das demais
+  seções (margem abaixo do Workspace e antes do rodapé).
+
 ## 0.70.2 — 2026-12-08
 
 ### Atualizações

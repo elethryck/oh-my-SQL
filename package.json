@@ -1,7 +1,7 @@
 {
   "name": "oh-my-sql",
   "productName": "oh-my-SQL",
-  "version": "0.70.2",
+  "version": "0.70.3",
   "description": "Cliente SQL para MySQL e MariaDB, com versões para Windows e Linux",
   "author": {
     "name": "elethryck",
