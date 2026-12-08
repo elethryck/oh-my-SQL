@@ -744,6 +744,16 @@ Além dos nativos, o seletor de temas (canto superior da barra lateral):
 
 ## Requisitos
 
+**Para usar o app**
+
+- **Windows 10 ou 11** (x64).
+- **Linux x64** — AppImage ou `.deb` (no Fedora, o `.deb` exige
+  `libxcrypt-compat`; o AppImage não).
+- **Windows 7, 8 e 8.1 não são suportados**: o Electron 45 exige Windows 10 ou
+  superior. Também não há build para macOS.
+
+**Para desenvolver**
+
 - Node.js 20 ou superior (desenvolvido com Node 26)
 - npm 10 ou superior
 
