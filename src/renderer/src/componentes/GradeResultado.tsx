@@ -21,6 +21,7 @@ import type {
   ValorCelula
 } from '@shared/tipos'
 import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
+import { adicionarLimite } from '@shared/sql'
 import { useI18n } from '../i18n'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
@@ -50,6 +51,8 @@ interface Props {
     linhas: ValorCelula[][]
   ) => void
   aoAplicarEdicao: (pedido: Omit<PedidoEdicao, 'perfilId'>) => Promise<ResultadoEdicao>
+  limite: number
+  aoMudarLimite: (limite: number) => void
 }
 
 interface LinhaNova {
@@ -93,7 +96,9 @@ export default function GradeResultado({
   execucao,
   aoLocalizarSql,
   aoExportar,
-  aoAplicarEdicao
+  aoAplicarEdicao,
+  limite,
+  aoMudarLimite
 }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -101,8 +106,37 @@ export default function GradeResultado({
   const ignorarBlur = useRef(false)
   const confirmado = useRef(false)
   const salvarRef = useRef<() => void>(() => {})
+  const [limiteTexto, setLimiteTexto] = useState(String(limite))
+  const limiteAplicado = useRef(limite)
 
   const inicial = edicaoAutomatica ? (tabelasConsulta[0] ?? null) : null
+  const podeAjustarLimite = Boolean(
+    execucao?.sql && adicionarLimite(execucao.sql, 1) !== null
+  )
+
+  // Sincroniza o campo quando o limite aplicado muda por fora (ex.: preferência).
+  useEffect(() => {
+    limiteAplicado.current = limite
+    setLimiteTexto(String(limite))
+  }, [limite])
+
+  function aplicarLimite(): void {
+    const texto = limiteTexto.trim()
+    const valor = Number(texto)
+
+    if (!texto || !Number.isFinite(valor) || valor < 0) {
+      setLimiteTexto(String(limite))
+      return
+    }
+
+    const arredondado = Math.min(10_000_000, Math.floor(valor))
+    setLimiteTexto(String(arredondado))
+
+    if (arredondado !== limiteAplicado.current) {
+      limiteAplicado.current = arredondado
+      aoMudarLimite(arredondado)
+    }
+  }
 
   const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
   const [ajustes, setAjustes] = useState<Record<string, number>>(() =>
@@ -1497,6 +1531,30 @@ export default function GradeResultado({
               {t('grid.clearSelection')}
             </button>
           </>
+        )}
+
+        {podeAjustarLimite && (
+          <label
+            className="flex items-center gap-1.5 text-[10px] text-suave"
+            title={t('grid.rowLimitHint')}
+          >
+            <span>{t('grid.rowLimit')}</span>
+            <input
+              type="number"
+              min={0}
+              max={10_000_000}
+              step={100}
+              value={limiteTexto}
+              onChange={(evento) => setLimiteTexto(evento.target.value)}
+              onBlur={aplicarLimite}
+              onKeyDown={(evento) => {
+                if (evento.key !== 'Enter') return
+                evento.preventDefault()
+                aplicarLimite()
+              }}
+              className="h-5 w-16 rounded border border-borda bg-fundo px-1 text-center text-[10px] text-texto outline-none transition focus:border-marca"
+            />
+          </label>
         )}
 
         {resultado.aviso && <span className="text-alerta">{resultado.aviso}</span>}

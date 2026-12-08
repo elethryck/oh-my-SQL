@@ -26,7 +26,7 @@ import type {
   OrigemExecucao,
   RevisaoArvore
 } from './tipos-ui'
-import { bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
+import { adicionarLimite, bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
@@ -132,7 +132,8 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   fonteInterface: FONTES_INTERFACE[0].valor,
   tamanhoInterface: TAMANHO_INTERFACE.padrao,
   fonteEditor: FONTES_EDITOR[0].valor,
-  tamanhoEditor: TAMANHO_EDITOR.padrao
+  tamanhoEditor: TAMANHO_EDITOR.padrao,
+  limiteResultados: 500
 }
 
 export default function App(): JSX.Element {
@@ -675,7 +676,12 @@ export default function App(): JSX.Element {
 
       try {
         const resultado = await desembrulhar(
-          window.ohMySql.consulta.executar({ perfilId, sql, limite: 500, banco })
+          window.ohMySql.consulta.executar({
+            perfilId,
+            sql,
+            limite: preferencias.limiteResultados,
+            banco
+          })
         )
         atualizarAba(perfilId, abaId, {
           executando: false,
@@ -715,7 +721,59 @@ export default function App(): JSX.Element {
         }
       }
     },
-    [atualizarAba, protegerWorkspace]
+    [atualizarAba, protegerWorkspace, preferencias.limiteResultados]
+  )
+
+  /**
+   * Reexecuta o SQL que gerou o resultado atual só para aplicar outro limite de
+   * linhas, mantendo a origem (linha/seleção) e o modo de edição da grade.
+   */
+  const reexecutarComLimite = useCallback(
+    async (perfilId: string, abaId: string, limite: number) => {
+      const conexao = conexoesRef.current.find((item) => item.id === perfilId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
+
+      if (!conexao?.sessao || !aba?.sqlResultado) return
+      if (!adicionarLimite(aba.sqlResultado, 1)) return
+
+      atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
+
+      try {
+        const resultado = await desembrulhar(
+          window.ohMySql.consulta.executar({
+            perfilId,
+            sql: aba.sqlResultado,
+            limite,
+            banco: aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined
+          })
+        )
+
+        atualizarAba(perfilId, abaId, { executando: false, resultado })
+      } catch (falha) {
+        atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+      }
+    },
+    [atualizarAba]
+  )
+
+  const mudarLimiteResultados = useCallback(
+    (limite: number) => {
+      const normalizado = Math.max(0, Math.floor(limite))
+      setPreferencias((atual) =>
+        atual.limiteResultados === normalizado
+          ? atual
+          : { ...atual, limiteResultados: normalizado }
+      )
+
+      const conexao = conexoesRef.current.find(
+        (item) => item.id === conexaoAtivaRef.current
+      )
+      const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
+      if (!conexao || !aba) return
+
+      void reexecutarComLimite(conexao.id, aba.id, normalizado)
+    },
+    [reexecutarComLimite]
   )
 
   const abrirTabela = useCallback(
@@ -727,7 +785,7 @@ export default function App(): JSX.Element {
         id: novoId(),
         tipo: 'dados',
         titulo: `${banco}.${tabela}`,
-        sql: `SELECT *\n  FROM \`${banco}\`.\`${tabela}\`\n LIMIT 500;`,
+        sql: `SELECT *\n  FROM \`${banco}\`.\`${tabela}\`;`,
         banco,
         tabela,
         executando: false
@@ -1696,6 +1754,8 @@ export default function App(): JSX.Element {
                 void executarAba(conexaoAtiva.id, abaId, sql, intervalo, edicao)
               }
               aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.id, abaId)}
+              limiteResultados={preferencias.limiteResultados}
+              aoMudarLimite={mudarLimiteResultados}
               contexto={contexto}
               aoMudarContexto={setContexto}
               aoReconectar={() => void reconectar(conexaoAtiva.id)}

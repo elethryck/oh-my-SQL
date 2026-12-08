@@ -343,6 +343,8 @@ export interface Preferencias {
   tamanhoInterface: number
   fonteEditor: string
   tamanhoEditor: number
+  /** Limite de linhas exibido; 0 desativa o truncamento. */
+  limiteResultados: number
 }
 
 /** Workspace salvo ao fechar o app: conexões, abas e scripts. */

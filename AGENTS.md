@@ -293,12 +293,15 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
 
 ## Pendências conhecidas
 
-- Resultados limitados a 500 linhas por consulta quando a instrução não tem
-  `LIMIT`; `adicionarLimite` (`shared/sql.ts`) acrescenta `LIMIT 501` no próprio
-  servidor (SELECT simples, uma instrução, sem `INTO`/`FOR UPDATE`/`LOCK IN
-  SHARE MODE`/`PROCEDURE`) e o excedente é detectado/sinalizado. Se houver
-  `LIMIT` literal, `limiteDaConsulta` usa o valor declarado como limite de
-  exibição; scripts e casos não reescritos continuam cortados só na exibição.
+- Limite padrão de 500 linhas (`Preferencias.limiteResultados`, configurável no
+  rodapé da grade; `0` desativa). `adicionarLimite` (`shared/sql.ts`) acrescenta
+  `LIMIT 501` no servidor (SELECT simples, uma instrução, sem
+  `INTO`/`FOR UPDATE`/`LOCK IN SHARE MODE`/`PROCEDURE`) e o excedente é
+  sinalizado. Se houver `LIMIT` literal, `limiteDaConsulta` usa o valor
+  declarado; scripts e casos não reescritos continuam cortados só na exibição.
+  O campo do rodapé aplica no `Enter`/blur chamando `aoMudarLimite` →
+  `reexecutarComLimite` (reexecuta `sqlResultado` preservando a origem e o modo
+  de edição) e grava a preferência no `config.json`.
 - Sem importação de CSV (a importação de SQL já existe).
 - O modo `mysql_old_password` exige servidor com autenticação antiga permitida e
   é inseguro; usar só em servidores legados.

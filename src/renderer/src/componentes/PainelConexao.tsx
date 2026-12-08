@@ -32,6 +32,8 @@ interface Props {
     edicao?: boolean
   ) => void
   aoCancelar: (abaId: string) => void
+  limiteResultados: number
+  aoMudarLimite: (limite: number) => void
   contexto: ContextoEditor
   aoMudarContexto: (contexto: ContextoEditor) => void
   aoReconectar: () => void
@@ -65,6 +67,8 @@ export default function PainelConexao({
   aoMudarBanco,
   aoExecutar,
   aoCancelar,
+  limiteResultados,
+  aoMudarLimite,
   contexto,
   aoMudarContexto,
   aoReconectar,
@@ -361,6 +365,8 @@ export default function PainelConexao({
                   aoExportar(formato, colunas, linhas, aba.titulo)
                 }
                 aoAplicarEdicao={(pedido) => aoAplicarEdicao(aba.id, pedido)}
+                limite={limiteResultados}
+                aoMudarLimite={aoMudarLimite}
               />
             )}
 

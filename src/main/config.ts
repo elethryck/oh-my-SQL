@@ -15,7 +15,8 @@ const PADRAO: Preferencias = {
   fonteInterface: FONTES_INTERFACE[0].valor,
   tamanhoInterface: TAMANHO_INTERFACE.padrao,
   fonteEditor: FONTES_EDITOR[0].valor,
-  tamanhoEditor: TAMANHO_EDITOR.padrao
+  tamanhoEditor: TAMANHO_EDITOR.padrao,
+  limiteResultados: 500
 }
 
 function numero(valor: unknown, padrao: number, minimo: number, maximo: number): number {
@@ -52,7 +53,8 @@ export function lerConfig(): Config {
           PADRAO.tamanhoEditor,
           TAMANHO_EDITOR.minimo,
           TAMANHO_EDITOR.maximo
-        )
+        ),
+        limiteResultados: numero(bruto.limiteResultados, PADRAO.limiteResultados, 0, 10_000_000)
       }
     } else {
       cache = { idioma: IDIOMA_PADRAO, ...PADRAO }
@@ -87,7 +89,8 @@ export function preferencias(): Preferencias {
     fonteInterface: atual.fonteInterface,
     tamanhoInterface: atual.tamanhoInterface,
     fonteEditor: atual.fonteEditor,
-    tamanhoEditor: atual.tamanhoEditor
+    tamanhoEditor: atual.tamanhoEditor,
+    limiteResultados: atual.limiteResultados
   }
 }
 
@@ -110,6 +113,12 @@ export function definirPreferencias(parcial: Partial<Preferencias>): void {
       atual.tamanhoEditor,
       TAMANHO_EDITOR.minimo,
       TAMANHO_EDITOR.maximo
+    ),
+    limiteResultados: numero(
+      parcial.limiteResultados ?? atual.limiteResultados,
+      atual.limiteResultados,
+      0,
+      10_000_000
     )
   }
   gravar()

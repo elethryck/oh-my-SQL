@@ -112,13 +112,19 @@ export async function executar(
   // Sem LIMIT na instrução, o resultado é truncado no limite padrão; com
   // LIMIT, vale o que o usuário declarou (mesmo que seja muito maior).
   const declarado = limiteDaConsulta(sql)
-  const limite = declarado ?? opcoes.limite ?? 500
+  const preferido = opcoes.limite ?? 500
+  // `0` no limite preferido desativa o truncamento (responsabilidade do
+  // usuário); um LIMIT declarado sempre prevalece.
+  const ilimitado = declarado === null && preferido <= 0
+  const limite = declarado ?? preferido
 
   // Quando não há LIMIT declarado, tenta limitar no próprio servidor para não
-  // transferir uma tabela inteira só para exibir 500 linhas. O +1 permite
-  // detectar que a consulta foi truncada.
+  // transferir uma tabela inteira só para exibir o número escolhido. O +1
+  // permite detectar que a consulta foi truncada.
   const sqlEfetivo =
-    declarado === null ? (adicionarLimite(sql, limite + 1) ?? sql) : sql
+    declarado === null && !ilimitado
+      ? (adicionarLimite(sql, limite + 1) ?? sql)
+      : sql
   const { conexao } = obter(perfilId)
 
   // O banco selecionado na árvore é o contexto de execução da conexão.
@@ -181,9 +187,9 @@ export async function executar(
   }
 
   const nomes = colunasPorNome(conjunto.campos)
-  const truncado = conjunto.linhas.length > limite
+  const truncado = !ilimitado && conjunto.linhas.length > limite
 
-  const linhas = conjunto.linhas.slice(0, limite).map((linha) => {
+  const linhas = (ilimitado ? conjunto.linhas : conjunto.linhas.slice(0, limite)).map((linha) => {
     if (Array.isArray(linha)) return linha.map(normalizar)
     const registro = linha as Record<string, unknown>
     return nomes.map((nome) => normalizar(registro[nome]))

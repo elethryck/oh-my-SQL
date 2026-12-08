@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.64.0 — 2026-12-07
+
+### Adicionado
+
+- **Limite configurável no rodapé da grade**: campo numérico com o valor atual
+  (padrão 500). Pressione `Enter` para recarregar o resultado com a nova
+  quantidade; `0` desativa o truncamento e mostra todas as linhas. O valor é
+  salvo nas preferências e usado tanto na execução inicial quanto nas
+  recargas.
+
 ## 0.63.0 — 2026-12-07
 
 ### Alterado
