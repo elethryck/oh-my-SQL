@@ -8,7 +8,7 @@ import {
   type MouseEvent as EventoMouse
 } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronDown, Copy, GitCompare } from 'lucide-react'
+import { ChevronDown, Copy, GitCompare, Loader2, Square } from 'lucide-react'
 import type {
   ColunaResultado,
   EstruturaEdicao,
@@ -52,7 +52,9 @@ interface Props {
   ) => void
   aoAplicarEdicao: (pedido: Omit<PedidoEdicao, 'perfilId'>) => Promise<ResultadoEdicao>
   limite: number
-  aoMudarLimite: (limite: number) => void
+  aoMudarLimite: (limite: number) => Promise<void>
+  executando: boolean
+  aoCancelar: () => void
 }
 
 interface LinhaNova {
@@ -98,7 +100,9 @@ export default function GradeResultado({
   aoExportar,
   aoAplicarEdicao,
   limite,
-  aoMudarLimite
+  aoMudarLimite,
+  executando,
+  aoCancelar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -107,7 +111,10 @@ export default function GradeResultado({
   const confirmado = useRef(false)
   const salvarRef = useRef<() => void>(() => {})
   const [limiteTexto, setLimiteTexto] = useState(String(limite))
+  const limiteTextoRef = useRef(String(limite))
+  const [recarregando, setRecarregando] = useState(false)
   const limiteAplicado = useRef(limite)
+  const carregando = executando || recarregando
 
   const inicial = edicaoAutomatica ? (tabelasConsulta[0] ?? null) : null
   const podeAjustarLimite = Boolean(
@@ -117,24 +124,33 @@ export default function GradeResultado({
   // Sincroniza o campo quando o limite aplicado muda por fora (ex.: preferência).
   useEffect(() => {
     limiteAplicado.current = limite
+    limiteTextoRef.current = String(limite)
     setLimiteTexto(String(limite))
   }, [limite])
 
-  function aplicarLimite(): void {
-    const texto = limiteTexto.trim()
+  async function aplicarLimite(): Promise<void> {
+    const texto = limiteTextoRef.current.trim()
     const valor = Number(texto)
 
     if (!texto || !Number.isFinite(valor) || valor < 0) {
+      limiteTextoRef.current = String(limite)
       setLimiteTexto(String(limite))
       return
     }
 
     const arredondado = Math.min(10_000_000, Math.floor(valor))
+    limiteTextoRef.current = String(arredondado)
     setLimiteTexto(String(arredondado))
 
-    if (arredondado !== limiteAplicado.current) {
-      limiteAplicado.current = arredondado
-      aoMudarLimite(arredondado)
+    if (arredondado === limiteAplicado.current) return
+
+    limiteAplicado.current = arredondado
+    setRecarregando(true)
+
+    try {
+      await aoMudarLimite(arredondado)
+    } finally {
+      setRecarregando(false)
     }
   }
 
@@ -1272,6 +1288,20 @@ export default function GradeResultado({
         }}
       />
 
+      {carregando && (
+        <div className="flex h-8 shrink-0 items-center gap-2 border-b border-borda bg-painel2 px-3 text-[11px]">
+          <Loader2 size={12} className="animate-spin text-marca" />
+          <span className="text-suave">{t('query.running')}</span>
+          <button
+            onClick={aoCancelar}
+            className="ml-auto flex items-center gap-1.5 rounded-md border border-erro/50 px-2.5 py-0.5 text-[11px] text-erro transition hover:bg-erro/10"
+            title={t('query.cancel')}
+          >
+            <Square size={9} /> {t('query.cancel')}
+          </button>
+        </div>
+      )}
+
       {erroEdicao && (
         <div className="shrink-0 border-b border-erro/30 bg-erro/10 px-2 py-1 text-[11px] text-erro">
           {erroEdicao}
@@ -1545,12 +1575,15 @@ export default function GradeResultado({
               max={10_000_000}
               step={100}
               value={limiteTexto}
-              onChange={(evento) => setLimiteTexto(evento.target.value)}
-              onBlur={aplicarLimite}
+              onChange={(evento) => {
+                limiteTextoRef.current = evento.target.value
+                setLimiteTexto(evento.target.value)
+              }}
+              onBlur={() => void aplicarLimite()}
               onKeyDown={(evento) => {
                 if (evento.key !== 'Enter') return
                 evento.preventDefault()
-                aplicarLimite()
+                void aplicarLimite()
               }}
               className="h-5 w-16 rounded border border-borda bg-fundo px-1 text-center text-[10px] text-texto outline-none transition focus:border-marca"
             />

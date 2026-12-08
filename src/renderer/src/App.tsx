@@ -757,7 +757,7 @@ export default function App(): JSX.Element {
   )
 
   const mudarLimiteResultados = useCallback(
-    (limite: number) => {
+    async (limite: number): Promise<void> => {
       const normalizado = Math.max(0, Math.floor(limite))
       setPreferencias((atual) =>
         atual.limiteResultados === normalizado
@@ -771,7 +771,7 @@ export default function App(): JSX.Element {
       const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
       if (!conexao || !aba) return
 
-      void reexecutarComLimite(conexao.id, aba.id, normalizado)
+      await reexecutarComLimite(conexao.id, aba.id, normalizado)
     },
     [reexecutarComLimite]
   )

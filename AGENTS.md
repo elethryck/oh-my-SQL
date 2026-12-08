@@ -301,7 +301,10 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
   declarado; scripts e casos não reescritos continuam cortados só na exibição.
   O campo do rodapé aplica no `Enter`/blur chamando `aoMudarLimite` →
   `reexecutarComLimite` (reexecuta `sqlResultado` preservando a origem e o modo
-  de edição) e grava a preferência no `config.json`.
+  de edição) e grava a preferência no `config.json`. O valor lido no Enter vem
+  de `limiteTextoRef` (evita closure velha). A barra **Running…/Cancel** fica no
+  próprio `GradeResultado` e aparece com `executando` (aba) ou `recarregando`
+  (recarga do limite).
 - Sem importação de CSV (a importação de SQL já existe).
 - O modo `mysql_old_password` exige servidor com autenticação antiga permitida e
   é inseguro; usar só em servidores legados.

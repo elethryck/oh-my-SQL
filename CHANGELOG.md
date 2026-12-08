@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.65.0 — 2026-12-07
+
+### Corrigido
+
+- A recarga disparada pelo campo de limite agora mostra **Running…** e o botão
+  **Cancel** na própria grade, inclusive quando a consulta termina rápido. O
+  valor é lido direto do campo no `Enter`, evitando usar um valor antigo.
+
 ## 0.64.0 — 2026-12-07
 
 ### Adicionado

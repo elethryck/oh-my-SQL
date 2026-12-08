@@ -33,7 +33,7 @@ interface Props {
   ) => void
   aoCancelar: (abaId: string) => void
   limiteResultados: number
-  aoMudarLimite: (limite: number) => void
+  aoMudarLimite: (limite: number) => Promise<void>
   contexto: ContextoEditor
   aoMudarContexto: (contexto: ContextoEditor) => void
   aoReconectar: () => void
@@ -319,20 +319,6 @@ export default function PainelConexao({
 
           {!editorExpandido && (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            {aba.executando && aba.resultado && !aba.erro && (
-              <div className="flex h-8 shrink-0 items-center gap-2 border-b border-borda bg-painel2 px-3 text-[11px]">
-                <Loader2 size={12} className="animate-spin text-marca" />
-                <span className="text-suave">{t('query.running')}</span>
-                <button
-                  onClick={() => aoCancelar(aba.id)}
-                  className={`${botaoCancelar} ml-auto py-0.5`}
-                  title={t('query.cancel')}
-                >
-                  <Square size={9} /> {t('query.cancel')}
-                </button>
-              </div>
-            )}
-
             <div className="min-h-0 flex-1 overflow-hidden">
             {aba.erro && (
               <div className="h-full overflow-auto bg-erro/5 p-4">
@@ -367,6 +353,8 @@ export default function PainelConexao({
                 aoAplicarEdicao={(pedido) => aoAplicarEdicao(aba.id, pedido)}
                 limite={limiteResultados}
                 aoMudarLimite={aoMudarLimite}
+                executando={Boolean(aba.executando)}
+                aoCancelar={() => aoCancelar(aba.id)}
               />
             )}
 
