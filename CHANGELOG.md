@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.66.0 — 2026-12-07
+
+### Corrigido
+
+- **Cancelar com a conexão caída**: se o `KILL QUERY` não puder ser enviado
+  (rede/servidor inacessível), o app tenta por poucos segundos e então encerra
+  a sessão local à força. O loading e o botão Cancel somem na hora, a conexão
+  fica como **closed** com o botão **Reconnect** e não é mais necessário matar
+  o processo do app.
+- Erros ao cancelar agora são exibidos; o antigo aviso genérico de “nada para
+  cancelar” foi removido desse fluxo.
+
 ## 0.65.0 — 2026-12-07
 
 ### Corrigido

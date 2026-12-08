@@ -71,6 +71,11 @@ src/renderer/    React + Tailwind
   o painel de resultados mostra uma barra/estado **Running…** com botão
   **Cancel** (além do botão de parar da `BarraSuperior`); `cancelarAba` chama
   `consulta:cancelar` → `KILL QUERY` em conexão auxiliar e mantém a sessão.
+  `sessoes.cancelar` usa prazos curtos (`connectTimeout` 2,5 s, `comPrazo` 3,5 s
+  / 2,5 s); se a conexão auxiliar não abrir (rede caiu), `fecharForcado` remove a
+  sessão e dá `destroy()` na conexão/pool, devolvendo `{ forcado: true }`.
+  `cancelarAba` limpa `executando` na hora e marca a conexão como `fechada`
+  (`conn.cancelForceClosed`), exibindo o botão Reconnect.
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral. A borda direita da

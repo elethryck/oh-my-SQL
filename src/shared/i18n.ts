@@ -51,6 +51,8 @@ const en = {
   'conn.badgeOpen': 'open',
   'conn.connecting': 'Connecting…',
   'conn.closed': 'Connection closed',
+  'conn.cancelForceClosed':
+    'Cancellation failed (connection lost); the session was closed. Reconnect to continue.',
   'conn.reconnect': 'Reconnect',
   'conn.edit': 'Edit connection',
   'conn.remove': 'Remove connection',
@@ -600,6 +602,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'conn.badgeOpen': 'aberta',
   'conn.connecting': 'Conectando…',
   'conn.closed': 'Conexão fechada',
+  'conn.cancelForceClosed':
+    'Não foi possível cancelar (conexão perdida); a sessão foi encerrada. Reconecte para continuar.',
   'conn.reconnect': 'Reconectar',
   'conn.edit': 'Editar conexão',
   'conn.remove': 'Remover conexão',

@@ -78,6 +78,11 @@ export interface ColunaTabela {
 
 export type Resposta<T> = { ok: true; dados: T } | { ok: false; erro: string }
 
+export interface ResultadoCancelamento {
+  /** `true` quando o KILL não pôde ser enviado e a sessão local foi encerrada. */
+  forcado: boolean
+}
+
 export interface PedidoConsulta {
   perfilId: string
   sql: string
@@ -421,7 +426,7 @@ export interface ApiOhMySql {
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>
-    cancelar: (perfilId: string) => Promise<Resposta<void>>
+    cancelar: (perfilId: string) => Promise<Resposta<ResultadoCancelamento>>
   }
   exportar: {
     grade: (pedido: PedidoExportacao) => Promise<Resposta<string | null>>
@@ -429,7 +434,7 @@ export interface ApiOhMySql {
   importar: {
     escolherArquivo: () => Promise<Resposta<ArquivoImportacao | null>>
     sql: (pedido: PedidoImportacao) => Promise<Resposta<ResultadoImportacao>>
-    cancelar: (perfilId: string) => Promise<Resposta<void>>
+    cancelar: (perfilId: string) => Promise<Resposta<ResultadoCancelamento>>
     aoProgresso: (ouvinte: (progresso: ProgressoImportacao) => void) => () => void
   }
   copiar: {

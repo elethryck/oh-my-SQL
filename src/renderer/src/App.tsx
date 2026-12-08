@@ -982,15 +982,30 @@ export default function App(): JSX.Element {
 
   const cancelarAba = useCallback(
     async (perfilId: string, abaId: string) => {
-      try {
-        await desembrulhar(window.ohMySql.consulta.cancelar(perfilId))
-      } catch {
-        avisar('info', t('toast.nothingToCancel'))
-      }
-
+      // Libera o loading na hora; o KILL (ou o fechamento forçado) pode levar
+      // alguns segundos quando a rede caiu.
       atualizarAba(perfilId, abaId, { executando: false })
+
+      try {
+        const resultado = await desembrulhar(
+          window.ohMySql.consulta.cancelar(perfilId)
+        )
+
+        if (!resultado.forcado) return
+
+        // A conexão auxiliar não abriu: a sessão local foi encerrada para não
+        // deixar a consulta pendente presa. Pede reconexão ao usuário.
+        atualizarConexao(perfilId, (conexao) => ({
+          ...conexao,
+          sessao: null,
+          estado: 'fechada',
+          erro: t('conn.cancelForceClosed')
+        }))
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
     },
-    [atualizarAba, avisar]
+    [atualizarAba, atualizarConexao, avisar, t]
   )
 
   /* -------------------------------- perfis ---------------------------------- */

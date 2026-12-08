@@ -1,5 +1,5 @@
 import mysql, { type Connection, type ConnectionOptions, type Pool } from 'mysql2/promise'
-import type { Perfil, SessaoInfo } from '../../shared/tipos'
+import type { Perfil, ResultadoCancelamento, SessaoInfo } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
 import { authOldPassword } from './auth-old-password'
 import { basesDoPerfil } from '../../shared/bancos'
@@ -186,18 +186,62 @@ export async function fecharTodas(): Promise<void> {
   await Promise.all([...sessoes.keys()].map(fechar))
 }
 
-/**
- * Cancela a consulta corrente sem derrubar a conexão: abre uma conexão
- * auxiliar e envia KILL QUERY na thread da sessão.
- */
-export async function cancelar(conexaoId: string): Promise<void> {
+function fecharForcado(conexaoId: string): void {
   const sessao = sessoes.get(conexaoId)
   if (!sessao) return
 
-  const auxiliar = await mysql.createConnection(opcoesDeConexao(sessao.perfil))
+  sessoes.delete(conexaoId)
+
   try {
-    await auxiliar.query('KILL QUERY ?', [sessao.info.threadId])
+    sessao.conexao.destroy()
+  } catch {
+    // A conexão já pode estar morta.
+  }
+
+  try {
+    if (typeof sessao.meta.destroy === 'function') sessao.meta.destroy()
+    else void sessao.meta.end().catch(() => undefined)
+  } catch {
+    // Idem para o pool de metadados.
+  }
+}
+
+/**
+ * Cancela a consulta corrente sem derrubar a conexão: abre uma conexão
+ * auxiliar e envia KILL QUERY na thread da sessão.
+ *
+ * Se a rede caiu, a conexão auxiliar não abre e o KILL nunca chega. Nesse caso
+ * a sessão local é encerrada à força, para a consulta pendente falhar e a
+ * interface liberar o carregamento em vez de ficar presa.
+ */
+export async function cancelar(conexaoId: string): Promise<ResultadoCancelamento> {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao) return { forcado: false }
+
+  let auxiliar: Connection | null = null
+
+  try {
+    // Tempo curto: cancelar não pode travar a interface esperando a rede.
+    auxiliar = await comPrazo(
+      mysql.createConnection({
+        ...opcoesDeConexao(sessao.perfil),
+        connectTimeout: 2500
+      }),
+      3500,
+      'timeout ao abrir conexão para cancelar'
+    )
+
+    await comPrazo(
+      auxiliar.query('KILL QUERY ?', [sessao.info.threadId]),
+      2500,
+      'timeout ao enviar KILL QUERY'
+    )
+
+    return { forcado: false }
+  } catch {
+    fecharForcado(conexaoId)
+    return { forcado: true }
   } finally {
-    await auxiliar.end().catch(() => undefined)
+    auxiliar?.destroy()
   }
 }
