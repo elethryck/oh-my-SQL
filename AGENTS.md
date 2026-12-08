@@ -290,7 +290,9 @@ src/renderer/    React + Tailwind
   verificação manual está na seção **Updates** de `TelaConfiguracoes` (versão
   atual + botão **Check for updates**), já que a barra de menus fica oculta por
   padrão no Windows/Linux. As notas do feed do GitHub chegam em HTML e são
-  convertidas para texto por `notasEmTexto` (`atualizacoes.ts`). O workflow
+  convertidas para texto por `notasEmTexto` (`atualizacoes.ts`); com
+  `autoUpdater.fullChangelog = true`, o diálogo lista as notas de cada versão
+  entre a instalada e a mais recente. O workflow
   `.github/workflows/release.yml` roda em `windows-latest` e `ubuntu-latest` ao
   enviar uma tag `v*`, marca tags com `-` como prerelease, confere a versão do `package.json`, empacota com
   `--publish never` e publica os assets numa release via

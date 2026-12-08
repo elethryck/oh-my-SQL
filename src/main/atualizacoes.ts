@@ -98,15 +98,29 @@ function notas(info: UpdateInfo): string | undefined {
   const bruto = info.releaseNotes
   if (!bruto) return undefined
 
-  const html =
-    typeof bruto === 'string'
-      ? bruto
-      : bruto
-          .map((item) => (typeof item.note === 'string' ? item.note : ''))
-          .filter(Boolean)
-          .join('\n\n')
+  if (typeof bruto === 'string') {
+    return notasEmTexto(bruto) || undefined
+  }
 
-  return notasEmTexto(html) || undefined
+  // Com `fullChangelog`, o electron-updater devolve uma entrada por versão
+  // entre a instalada e a mais recente. Mostramos todas, com o número da
+  // versão, para o usuário saber o que mudou em cada salto.
+  const entradas = bruto
+    .map((item) => ({
+      versao: item.version,
+      texto: typeof item.note === 'string' ? notasEmTexto(item.note) : ''
+    }))
+    .filter((item) => item.texto)
+
+  return (
+    entradas
+      .map((item) =>
+        entradas.length > 1
+          ? `${traduzir(idiomaAtual(), 'update.version', { version: item.versao })}\n\n${item.texto}`
+          : item.texto
+      )
+      .join('\n\n') || undefined
+  )
 }
 
 function normalizarInfo(info: UpdateInfo): InfoAtualizacao {
@@ -131,6 +145,8 @@ function configurar(): void {
 
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
+  // Inclui as notas de todas as versões entre a instalada e a mais recente.
+  autoUpdater.fullChangelog = true
   // Builds beta (versão com sufixo) enxergam releases prerelease; builds
   // estáveis continuam apenas no canal stable.
   autoUpdater.allowPrerelease = app.getVersion().includes('-')

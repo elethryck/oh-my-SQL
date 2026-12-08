@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado
+
+### Atualizações
+
+- O diálogo passa a mostrar as notas de **todas** as versões entre a instalada
+  e a mais recente (`fullChangelog`), com o número da versão em cada bloco, em
+  vez de apenas as notas da versão de destino.
+
 ## 0.70.1 — 2026-12-08
 
 ### Interface
