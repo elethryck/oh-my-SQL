@@ -289,7 +289,8 @@ src/renderer/    React + Tailwind
   **Help → Check for updates…** chama `verificarAtualizacoes(true)`; a mesma
   verificação manual está na seção **Updates** de `TelaConfiguracoes` (versão
   atual + botão **Check for updates**), já que a barra de menus fica oculta por
-  padrão no Windows/Linux. O workflow
+  padrão no Windows/Linux. As notas do feed do GitHub chegam em HTML e são
+  convertidas para texto por `notasEmTexto` (`atualizacoes.ts`). O workflow
   `.github/workflows/release.yml` roda em `windows-latest` e `ubuntu-latest` ao
   enviar uma tag `v*`, marca tags com `-` como prerelease, confere a versão do `package.json`, empacota com
   `--publish never` e publica os assets numa release via

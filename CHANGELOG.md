@@ -6,6 +6,10 @@
 
 - Seção **Updates** em Configurações com a versão atual e o botão **Check for
   updates**; a verificação manual deixa de depender do menu **Help** oculto.
+- Notas da release exibidas como texto simples: o HTML do feed do GitHub é
+  convertido (parágrafos, listas e links) antes de aparecer no diálogo.
+- O corpo da release no GitHub passa a ser extraído da seção correspondente do
+  `CHANGELOG.md` pelo workflow, com as notas automáticas do GitHub em seguida.
 
 ## 0.70.0-beta.2 — 2026-12-08
 

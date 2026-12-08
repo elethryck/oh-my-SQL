@@ -28,15 +28,65 @@ function definir(novo: EstadoAtualizacao): void {
   emitir()
 }
 
+const ENTIDADES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' '
+}
+
+function decodificarEntidades(texto: string): string {
+  return texto
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+      String.fromCodePoint(parseInt(hex, 16))
+    )
+    .replace(/&#(\d+);/g, (_, decimal: string) =>
+      String.fromCodePoint(Number(decimal))
+    )
+    .replace(/&([a-z]+);/gi, (original, nome: string) => ENTIDADES[nome.toLowerCase()] ?? original)
+}
+
+/**
+ * O feed do GitHub entrega as notas como HTML. A interface mostra texto puro,
+ * então removemos as tags (preservando quebras, listas e o endereço dos links)
+ * antes de exibir. A linha automática "Full Changelog" é descartada.
+ */
+export function notasEmTexto(bruto: string): string {
+  const texto = bruto
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr|pre|blockquote)>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '- ')
+    .replace(
+      /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
+      (_original, href: string, rotulo: string) => {
+        const limpo = decodificarEntidades(rotulo.replace(/<[^>]+>/g, '')).trim()
+        return !limpo || limpo === href ? href : `${limpo} (${href})`
+      }
+    )
+    .replace(/<[^>]+>/g, '')
+
+  return decodificarEntidades(texto)
+    .replace(/^Full Changelog:.*$/gim, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 function notas(info: UpdateInfo): string | undefined {
   const bruto = info.releaseNotes
   if (!bruto) return undefined
-  if (typeof bruto === 'string') return bruto
 
-  return bruto
-    .map((item) => (typeof item.note === 'string' ? item.note : ''))
-    .filter(Boolean)
-    .join('\n\n')
+  const html =
+    typeof bruto === 'string'
+      ? bruto
+      : bruto
+          .map((item) => (typeof item.note === 'string' ? item.note : ''))
+          .filter(Boolean)
+          .join('\n\n')
+
+  return notasEmTexto(html) || undefined
 }
 
 function normalizarInfo(info: UpdateInfo): InfoAtualizacao {

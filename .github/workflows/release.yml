@@ -84,17 +84,44 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Baixar artefatos
         uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
+      - name: Extrair notas do CHANGELOG
+        shell: bash
+        run: |
+          python3 - "$GITHUB_REF_NAME" <<'PY'
+          import re
+          import sys
+
+          tag = sys.argv[1]
+          versao = tag[1:] if tag.startswith('v') else tag
+          texto = open('CHANGELOG.md', encoding='utf-8').read()
+          padrao = re.compile(
+              r'^## ' + re.escape(versao) + r'\b.*?(?=^## |\Z)',
+              re.M | re.S
+          )
+          achado = padrao.search(texto)
+          corpo = ''
+          if achado:
+              linhas = achado.group(0).strip().splitlines()
+              corpo = '\n'.join(linhas[1:]).strip()
+          open('body.md', 'w', encoding='utf-8').write(corpo + '\n')
+          print(f'Notas de {versao}: {len(corpo)} caracteres')
+          PY
+
       - name: Criar release
         uses: softprops/action-gh-release@v2
         with:
           name: oh-my-SQL ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
+          body_path: body.md
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
