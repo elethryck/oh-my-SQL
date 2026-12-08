@@ -159,7 +159,11 @@ src/renderer/    React + Tailwind
 - **Designer de tabelas**: `db/designer.ts` lê colunas/índices/FKs/opções;
   `shared/designer-sql.ts` valida e gera CREATE/ALTER (comparando original e
   novo, com CHANGE em renomeações). O diálogo tem abas Colunas/Índices/FKs/
-  Opções/SQL e aplica via `consulta.executar`, atualizando a árvore.
+  Opções/SQL e aplica via `consulta.executar`, atualizando a árvore. A aba
+  Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
+  linha em foco durante a edição (`indiceFocado`) e preserva o índice original
+  para editar/remover a coluna certa; `Ctrl+F` foca a busca e adicionar coluna
+  limpa o filtro.
 - **Importar SQL**: `src/main/importar/divisor.ts` divide o arquivo em comandos
   respeitando strings, comentários e `DELIMITER`; `importar/sql.ts` lê em
   streaming, executa comando a comando e envia `importar:progresso`. Opção de

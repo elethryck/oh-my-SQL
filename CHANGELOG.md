@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.58.0 — 2026-12-07
+
+### Adicionado
+
+- **Busca no Table Designer**: a aba Columns ganhou filtro por nome, tipo ou
+  comentário, com contador de resultados, botão de limpar, `Ctrl+F` para focar
+  e `Esc` para limpar. A linha em edição continua visível mesmo que deixe de
+  casar com o filtro.
+
 ## 0.57.0 — 2026-12-07
 
 ### Alterado

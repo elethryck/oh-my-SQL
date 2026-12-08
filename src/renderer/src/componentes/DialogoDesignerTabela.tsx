@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type JSX } from 'react'
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import {
   AlertTriangle,
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   KeyRound,
   Loader2,
   Plus,
+  Search,
   Settings2,
   Trash2,
   X
@@ -147,6 +148,9 @@ export default function DialogoDesignerTabela({
   const [carregando, setCarregando] = useState(Boolean(tabela))
   const [erro, setErro] = useState<string | null>(null)
   const [aplicando, setAplicando] = useState(false)
+  const [filtroColunas, setFiltroColunas] = useState('')
+  const [indiceFocado, setIndiceFocado] = useState<number | null>(null)
+  const filtroColunasRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     let ativo = true
@@ -193,11 +197,21 @@ export default function DialogoDesignerTabela({
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key === 'Escape' && !aplicando) aoFechar()
+
+      if (
+        aba === 'colunas' &&
+        (evento.ctrlKey || evento.metaKey) &&
+        evento.key.toLowerCase() === 'f'
+      ) {
+        evento.preventDefault()
+        filtroColunasRef.current?.focus()
+        filtroColunasRef.current?.select()
+      }
     }
 
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [aoFechar, aplicando])
+  }, [aoFechar, aplicando, aba])
 
   const problemas = useMemo(
     () => validarDesign(original, estrutura).map((codigo) => t(ERROS[codigo] ?? 'designer.err.noColumns')),
@@ -213,6 +227,18 @@ export default function DialogoDesignerTabela({
   }, [estrutura, original])
 
   const nomesColunas = estrutura.colunas.map((coluna) => coluna.nome).filter(Boolean)
+
+  const termoColunas = filtroColunas.trim().toLowerCase()
+  const colunasVisiveis = estrutura.colunas
+    .map((coluna, indice) => ({ coluna, indice }))
+    .filter(
+      ({ coluna, indice }) =>
+        indice === indiceFocado ||
+        !termoColunas ||
+        coluna.nome.toLowerCase().includes(termoColunas) ||
+        coluna.tipo.toLowerCase().includes(termoColunas) ||
+        coluna.comentario.toLowerCase().includes(termoColunas)
+    )
 
   function mudarColuna(indice: number, mudanca: Partial<ColunaDesign>): void {
     setEstrutura((atual) => {
@@ -257,6 +283,7 @@ export default function DialogoDesignerTabela({
   }
 
   function adicionarColuna(): void {
+    setFiltroColunas('')
     setEstrutura((atual) => {
       let numero = atual.colunas.length + 1
       while (atual.colunas.some((coluna) => coluna.nome === `coluna_${numero}`)) numero += 1
@@ -480,6 +507,50 @@ export default function DialogoDesignerTabela({
         <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
           {aba === 'colunas' && (
             <div className="min-w-[760px]">
+              <div className="mb-2 flex items-center gap-2">
+                <div className="relative w-64">
+                  <Search
+                    size={11}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 text-suave/70"
+                  />
+                  <input
+                    ref={filtroColunasRef}
+                    value={filtroColunas}
+                    onChange={(evento) => {
+                      setFiltroColunas(evento.target.value)
+                      setIndiceFocado(null)
+                    }}
+                    onFocus={() => setIndiceFocado(null)}
+                    onKeyDown={(evento) => {
+                      if (evento.key !== 'Escape' || !filtroColunas) return
+                      evento.preventDefault()
+                      evento.stopPropagation()
+                      setFiltroColunas('')
+                    }}
+                    placeholder={t('designer.filterColumns')}
+                    className="h-7 w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-7 text-[11px] text-texto outline-none transition focus:border-marca"
+                  />
+                  {filtroColunas && (
+                    <button
+                      onClick={() => {
+                        setFiltroColunas('')
+                        filtroColunasRef.current?.focus()
+                      }}
+                      className="absolute right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition hover:bg-painel2 hover:text-texto"
+                      title={t('tree.clearFilter')}
+                      aria-label={t('tree.clearFilter')}
+                    >
+                      <X size={11} />
+                    </button>
+                  )}
+                </div>
+                {termoColunas && (
+                  <span className="text-[10px] text-suave">
+                    {colunasVisiveis.length}/{estrutura.colunas.length}
+                  </span>
+                )}
+              </div>
+
               <div className="mb-1 grid grid-cols-[1.6fr_1.5fr_0.5fr_1.3fr_0.5fr_0.5fr_1.4fr_2rem] gap-1.5 px-1">
                 <span className={cabecalho}>{t('designer.colName')}</span>
                 <span className={cabecalho}>{t('designer.colType')}</span>
@@ -492,9 +563,11 @@ export default function DialogoDesignerTabela({
               </div>
 
               <div className="space-y-1">
-                {estrutura.colunas.map((coluna, indice) => (
+                {colunasVisiveis.map(({ coluna, indice }) => (
                   <div
                     key={indice}
+                    data-coluna={indice}
+                    onFocus={() => setIndiceFocado(indice)}
                     className="grid grid-cols-[1.6fr_1.5fr_0.5fr_1.3fr_0.5fr_0.5fr_1.4fr_2rem] items-center gap-1.5"
                   >
                     <input
@@ -556,6 +629,9 @@ export default function DialogoDesignerTabela({
                     </button>
                   </div>
                 ))}
+                {termoColunas && colunasVisiveis.length === 0 && (
+                  <p className="px-1 py-2 text-[11px] text-suave">{t('tree.noColumns')}</p>
+                )}
               </div>
 
               <datalist id="tipos-coluna">
