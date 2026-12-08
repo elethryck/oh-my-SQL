@@ -138,11 +138,14 @@ export default function DialogoFiltro({
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      if (evento.key === 'Escape') aoFechar()
+      if (evento.key !== 'Escape') return
+      evento.preventDefault()
+      evento.stopPropagation()
+      aoFechar()
     }
 
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
+    window.addEventListener('keydown', aoTeclar, true)
+    return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [aoFechar])
 
   function atualizar(indice: number, mudanca: Partial<CondicaoFiltro>): void {

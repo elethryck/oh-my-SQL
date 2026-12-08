@@ -685,6 +685,10 @@ export default function ArvoreObjetos({
   }
 
   function aoTeclarArvore(evento: EventoTeclado<HTMLDivElement>): void {
+    // Com qualquer modal aberto, o foco pode continuar na árvore; não deixa
+    // teclas (Esc, filtro, setas) vazarem para trás do diálogo.
+    if (document.querySelector('.fixed.inset-0')) return
+
     if (evento.key === 'F6') {
       evento.preventDefault()
       evento.stopPropagation()

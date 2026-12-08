@@ -1,6 +1,10 @@
 # Changelog
 
-## Não lançado
+## 0.72.0 — 2026-12-08
+
+`F6` na árvore, filtro pelo grupo Tables, recarga de metadados, conexões por aba,
+desempenho do designer e da árvore, diálogos com tamanho fixo e correções de
+eventos/atalhos.
 
 ### Interface
 
@@ -38,6 +42,9 @@
 - O **Cancel** atinge somente a consulta da aba ativa; as outras continuam, e
   uma aba cuja consulta já terminou não fica mais com loading indefinido.
 - O erro do `KILL QUERY` não aparece como falha da consulta cancelada.
+- `Esc` no designer fecha somente o diálogo; não limpa mais o filtro da árvore
+  atrás. A árvore ignora teclas enquanto há um modal aberto, e o designer captura
+  o `Esc` antes da propagação.
 
 ## 0.71.0 — 2026-12-08
 

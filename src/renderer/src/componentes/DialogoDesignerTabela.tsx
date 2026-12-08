@@ -212,7 +212,14 @@ export default function DialogoDesignerTabela({
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      if (evento.key === 'Escape' && !aplicando) aoFechar()
+      if (evento.key === 'Escape' && !aplicando) {
+        // Captura porque o foco pode continuar na árvore atrás do diálogo;
+        // sem isso o Esc também limparia o filtro de lá.
+        evento.preventDefault()
+        evento.stopPropagation()
+        aoFechar()
+        return
+      }
 
       if (
         aba === 'colunas' &&
@@ -220,13 +227,14 @@ export default function DialogoDesignerTabela({
         evento.key.toLowerCase() === 'f'
       ) {
         evento.preventDefault()
+        evento.stopPropagation()
         filtroColunasRef.current?.focus()
         filtroColunasRef.current?.select()
       }
     }
 
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
+    window.addEventListener('keydown', aoTeclar, true)
+    return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [aoFechar, aplicando, aba])
 
   const problemas = useMemo(
