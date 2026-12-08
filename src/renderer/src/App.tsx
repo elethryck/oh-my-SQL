@@ -171,6 +171,8 @@ export default function App(): JSX.Element {
   const [conexoes, setConexoes] = useState<ConexaoAberta[]>([])
   const [conexaoAtivaId, setConexaoAtivaId] = useState<string | null>(null)
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
+  /** Versão da recarga de metadados por conexão (reconexão/recarga manual). */
+  const [revisaoMetadados, setRevisaoMetadados] = useState<Record<string, number>>({})
   const [revisaoArvore, setRevisaoArvore] = useState<RevisaoArvore | null>(null)
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
@@ -343,6 +345,24 @@ export default function App(): JSX.Element {
             conexao.bancoSelecionado && bancos.includes(conexao.bancoSelecionado)
               ? conexao.bancoSelecionado
               : inicial
+        }))
+
+        setEsquemas((atual) => {
+          const prefixo = `${conexaoId}:`
+          const proximo = { ...atual }
+          let mudou = false
+
+          for (const chave of Object.keys(proximo)) {
+            if (!chave.startsWith(prefixo)) continue
+            delete proximo[chave]
+            mudou = true
+          }
+
+          return mudou ? proximo : atual
+        })
+        setRevisaoMetadados((atual) => ({
+          ...atual,
+          [conexaoId]: (atual[conexaoId] ?? 0) + 1
         }))
 
         if (sessao.encaminhamentoLocal) {
@@ -620,6 +640,22 @@ export default function App(): JSX.Element {
     },
     [avisar, conectarPerfil, t]
   )
+
+  const limparEsquema = useCallback((perfilId: string): void => {
+    setEsquemas((atual) => {
+      const prefixo = `${perfilId}:`
+      const proximo = { ...atual }
+      let mudou = false
+
+      for (const chave of Object.keys(proximo)) {
+        if (!chave.startsWith(prefixo)) continue
+        delete proximo[chave]
+        mudou = true
+      }
+
+      return mudou ? proximo : atual
+    })
+  }, [])
 
   const recarregarBancos = useCallback(async () => {
     const ativa = conexoesRef.current.find(
@@ -1897,6 +1933,8 @@ export default function App(): JSX.Element {
           aoAbrirDefinicao={abrirDefinicao}
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoRecarregarBancos={() => void recarregarBancos()}
+          revisaoMetadados={revisaoMetadados}
+          aoLimparEsquema={limparEsquema}
           aoAjustarZoom={ajustarZoomInterface}
           aoAbrirConexoes={() => setTelaConexoes(true)}
           aoCriar={criarObjeto}

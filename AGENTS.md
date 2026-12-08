@@ -172,7 +172,13 @@ src/renderer/    React + Tailwind
   `information_schema`; `metadados.listarObjetos` usa uma consulta UNION,
   cache de 60 s, deduplicação de requisições em voo e prefetch
   (`schema:prefetch`) das bases ativa/abas. `forcar=true` (revisão de DDL)
-  ignora o cache. Triggers vêm de `SHOW TRIGGERS` (mais rápido que
+  ignora o cache. `metadados.invalidarObjetos(perfilId)` (IPC
+  `schema:invalidar`) descarta o cache da conexão; o botão **Recarregar
+  metadados** da árvore (`ArvoreObjetos`) limpa detalhes locais, invalida o
+  cache e força a recarga das bases abertas. `conectarPerfil` incrementa
+  `revisaoMetadados[conexaoId]` e limpa `esquemas` daquela conexão, então
+  reconectar com outro usuário atualiza a árvore e o autocomplete. Triggers vêm
+  de `SHOW TRIGGERS` (mais rápido que
   `information_schema.TRIGGERS` em bases grandes), tanto na lista quanto nos
   detalhes da tabela. A lista de eventos traz `STATUS` de
   `information_schema.EVENTS` (coluna extra do UNION).

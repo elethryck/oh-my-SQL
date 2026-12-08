@@ -492,6 +492,8 @@ export interface ApiOhMySql {
       forcar?: boolean
     ) => Promise<Resposta<ObjetoBanco[]>>
     prefetch: (perfilId: string, bancos: string[]) => Promise<Resposta<boolean>>
+    /** Descarta o cache de objetos da conexão (reconexão/recarga manual). */
+    invalidar: (perfilId: string) => Promise<Resposta<null>>
     colunas: (perfilId: string, banco: string, tabela: string) => Promise<Resposta<ColunaTabela[]>>
     completacao: (perfilId: string, banco: string) => Promise<Resposta<EsquemaCompletacao>>
     detalhes: (

@@ -264,6 +264,21 @@ export async function listarObjetos(
   return promessa
 }
 
+/**
+ * Descarta o cache de objetos de uma conexão (ex.: reconexão com outro
+ * usuário, que pode enxergar rotinas/triggers diferentes). Consultas antigas
+ * em voo não sobrescrevem o cache por causa da geração.
+ */
+export function invalidarObjetos(perfilId: string): void {
+  const prefixo = `${perfilId}:`
+
+  for (const chave of [...cacheObjetos.keys()]) {
+    if (!chave.startsWith(prefixo)) continue
+    cacheObjetos.delete(chave)
+    geracaoObjetos.set(chave, (geracaoObjetos.get(chave) ?? 0) + 1)
+  }
+}
+
 /** Pré-carrega metadados em segundo plano, uma base por vez. */
 export async function prefetcharObjetos(
   perfilId: string,

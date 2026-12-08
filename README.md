@@ -575,6 +575,13 @@ Selecionar outra tabela, um **índice** ou um **trigger** da tabela também
 filtro é limpo pelo **X** dentro do campo, por `Esc`, ou ao selecionar outro
 banco de dados.
 
+O botão de **recarregar metadados** (ícone de setas circulares ao lado do
+recarregar bancos) descarta o cache de objetos da conexão e recarrega as bases
+abertas — útil quando permissões mudam no servidor. Ao **reconectar** uma
+conexão (por exemplo, após editar o usuário no formulário), a árvore também é
+recarregada automaticamente, mostrando rotinas/triggers que o usuário novo
+passou a enxergar.
+
 Ao expandir uma tabela, a árvore mostra **Columns**, **Indexes** e **Triggers**.
 As três seções vêm **recolhidas por padrão** e só renderizam o conteúdo quando
 abertas — útil em tabelas com centenas de colunas. Clique no cabeçalho para

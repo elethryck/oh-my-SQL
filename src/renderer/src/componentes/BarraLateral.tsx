@@ -39,6 +39,8 @@ interface Props {
     primario: boolean
   ) => void
   aoReconectar: () => void
+  revisaoMetadados: Record<string, number>
+  aoLimparEsquema: (perfilId: string) => void
   aoAjustarZoom: (delta: number) => void
   revisaoArvore: RevisaoArvore | null
 }
@@ -59,6 +61,8 @@ export default function BarraLateral({
   aoEditarTabela,
   aoDroparIndice,
   aoReconectar,
+  revisaoMetadados,
+  aoLimparEsquema,
   aoAjustarZoom,
   revisaoArvore
 }: Props): JSX.Element {
@@ -173,6 +177,8 @@ export default function BarraLateral({
           aoCriarTabela={aoCriarTabela}
           aoEditarTabela={aoEditarTabela}
           aoDroparIndice={aoDroparIndice}
+          revisaoMetadados={revisaoMetadados}
+          aoLimparEsquema={aoLimparEsquema}
           aoAjustarZoom={aoAjustarZoom}
           revisaoArvore={revisaoArvore}
         />

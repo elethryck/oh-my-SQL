@@ -25,6 +25,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  RefreshCcw,
   RefreshCw,
   Search,
   Table2,
@@ -53,6 +54,9 @@ interface Props {
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
   aoEditarObjeto: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
+  /** Versão da recarga de metadados por conexão. */
+  revisaoMetadados: Record<string, number>
+  aoLimparEsquema: (perfilId: string) => void
   aoCriar: (banco: string, tipo: TipoObjeto, tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
@@ -178,6 +182,8 @@ export default function ArvoreObjetos({
   aoAbrirDefinicao,
   aoEditarObjeto,
   aoRecarregarBancos,
+  revisaoMetadados,
+  aoLimparEsquema,
   aoCriar,
   aoNovaConsultaEm,
   aoDumpBanco,
@@ -208,6 +214,7 @@ export default function ArvoreObjetos({
   const [gruposAbertos, setGruposAbertos] = useState<Set<string>>(new Set())
   const [objetos, setObjetos] = useState<Record<string, ObjetoBanco[]>>({})
   const [carregando, setCarregando] = useState<Set<string>>(new Set())
+  const [recarregandoMetadados, setRecarregandoMetadados] = useState(false)
   const [filtro, setFiltro] = useState('')
   const filtroRef = useRef<HTMLInputElement>(null)
   const raizRef = useRef<HTMLDivElement>(null)
@@ -314,6 +321,61 @@ export default function ArvoreObjetos({
 
     void carregar(banco, true)
   }, [revisaoArvore, perfilId, carregar])
+
+  /**
+   * Descarta o cache de metadados da conexão e recarrega as bases já abertas.
+   * Usado no botão manual e ao reconectar (outro usuário pode enxergar mais
+   * objetos, como rotinas e triggers).
+   */
+  const recarregarMetadados = useCallback(async (): Promise<void> => {
+    setRecarregandoMetadados(true)
+    setErro(null)
+
+    try {
+      await desembrulhar(window.ohMySql.schema.invalidar(perfilId))
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    }
+
+    const bases = new Set(Object.keys(objetos))
+    for (const banco of bancosAbertos) bases.add(banco)
+    if (bancoSelecionado) bases.add(bancoSelecionado)
+
+    setTabelasAbertas(new Set())
+    setDetalhes({})
+    setCarregandoDetalhes(new Set())
+    setSecoesAbertas(new Set())
+    setDetalheSelecionado(null)
+    setObjetos({})
+    aoLimparEsquema(perfilId)
+    aoRecarregarBancos()
+
+    try {
+      await Promise.all([...bases].map((banco) => carregar(banco, true)))
+    } finally {
+      setRecarregandoMetadados(false)
+    }
+  }, [
+    aoLimparEsquema,
+    aoRecarregarBancos,
+    bancoSelecionado,
+    bancosAbertos,
+    carregar,
+    objetos,
+    perfilId
+  ])
+
+  const ultimaRevisaoMetadados = useRef(0)
+  const recarregarMetadadosRef = useRef(recarregarMetadados)
+  recarregarMetadadosRef.current = recarregarMetadados
+
+  useEffect(() => {
+    const versao = revisaoMetadados[perfilId] ?? 0
+    if (versao <= ultimaRevisaoMetadados.current) return
+
+    ultimaRevisaoMetadados.current = versao
+    void recarregarMetadadosRef.current()
+  }, [revisaoMetadados, perfilId])
 
   async function alternarBanco(banco: string): Promise<void> {
     const proximo = new Set(bancosAbertos)
@@ -807,6 +869,18 @@ export default function ArvoreObjetos({
             </button>
           )}
         </div>
+        <button
+          onClick={() => void recarregarMetadados()}
+          disabled={recarregandoMetadados}
+          className="rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
+          title={t('tree.reloadMetadata')}
+        >
+          {recarregandoMetadados ? (
+            <Loader2 size={12} className="animate-spin" />
+          ) : (
+            <RefreshCcw size={12} />
+          )}
+        </button>
         <button
           onClick={aoRecarregarBancos}
           className="rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto"

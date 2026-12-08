@@ -4,6 +4,8 @@
 
 ### Interface
 
+- Botão **Recarregar metadados** na árvore de objetos: descarta o cache da
+  conexão e recarrega as bases abertas, além de limpar detalhes de tabelas.
 - O designer de tabelas mantém o mesmo tamanho ao alternar entre Colunas,
   Índices, FKs, Opções e SQL.
 
@@ -45,6 +47,9 @@ melhorias de workspace/conexão.
 
 ### Correções
 
+- Reconectar uma conexão após editar o perfil (ex.: usuário com mais
+  permissões) invalida o cache de metadados e recarrega a árvore, exibindo
+  rotinas/triggers que antes não apareciam.
 - A lista de conexões mostra o selo **OPEN** e o ponto em **vermelho** quando a
   aba está aberta mas a conexão caiu (âmbar enquanto conecta, verde conectada).
 - Workspace passa a gravar a conexão e a aba de script ativas de forma síncrona
