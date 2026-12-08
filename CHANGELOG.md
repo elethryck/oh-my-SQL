@@ -4,6 +4,13 @@
 
 ### Correções
 
+- **Queda de conexão**: quando o túnel/rede cai, a sessão é descartada e o app
+  marca a aba como fechada, mostra o ícone quebrado, limpa a árvore, cancela as
+  execuções pendentes, desabilita os botões de gerenciamento e remove o túnel
+  do dock. Antes a interface continuava dizendo "conectada" e a reconexão pela
+  tela de conexões podia não fazer nada.
+- Reconectar pelo botão da barra lateral ou pelo duplo clique na tela de
+  conexões volta a abrir a sessão e atualizar a árvore.
 - **Backup do banco** e **copiar banco** ficam desabilitados quando a conexão
   ativa cai ou está fechada; antes o banco selecionado continuava no estado e os
   botões permaneciam clicáveis.

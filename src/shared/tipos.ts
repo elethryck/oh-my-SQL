@@ -71,6 +71,12 @@ export interface SessaoInfo {
   encaminhamentoLocal?: { host: string; porta: number }
 }
 
+/** Evento emitido quando a sessão cai por rede/túnel fechado. */
+export interface ConexaoPerdida {
+  conexaoId: string
+  erro: string
+}
+
 export interface ColunaResultado {
   nome: string
   tipo: string
@@ -519,6 +525,8 @@ export interface ApiOhMySql {
     abrir: (perfil: Perfil, conexaoId?: string) => Promise<Resposta<SessaoInfo>>
     fechar: (perfilId: string) => Promise<Resposta<void>>
     ativas: () => Promise<Resposta<string[]>>
+    /** Avisa quando a sessão cai (rede/túnel); devolve o cancelador. */
+    aoPerder: (callback: (dados: ConexaoPerdida) => void) => () => void
   }
   designer: {
     estrutura: (

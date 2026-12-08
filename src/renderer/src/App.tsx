@@ -250,6 +250,60 @@ export default function App(): JSX.Element {
     avisoTimer.current = window.setTimeout(() => setAviso(null), 7000)
   }, [])
 
+  /*
+   * A sessão caiu (túnel fechado, rede, servidor): marca a aba como fechada,
+   * descarta execuções pendentes, limpa a árvore e o dock de túneis. Sem isso,
+   * a interface continuaria mostrando "conectada" e os botões habilitados.
+   */
+  useEffect(() => {
+    return window.ohMySql.conexoes.aoPerder(({ conexaoId, erro }) => {
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      if (!conexao) return
+
+      for (const aba of conexao.abas) {
+        const chave = `${conexaoId}:${aba.id}`
+        execucoes.current.set(chave, (execucoes.current.get(chave) ?? 0) + 1)
+      }
+
+      setConexoes((lista) =>
+        lista.map((item) =>
+          item.id === conexaoId
+            ? {
+                ...item,
+                sessao: null,
+                estado: 'fechada',
+                erro,
+                abas: item.abas.map((aba) => ({ ...aba, executando: false }))
+              }
+            : item
+        )
+      )
+
+      setEsquemas((atual) => {
+        const prefixo = `${conexaoId}:`
+        const proximo = { ...atual }
+        let mudou = false
+
+        for (const chave of Object.keys(proximo)) {
+          if (!chave.startsWith(prefixo)) continue
+          delete proximo[chave]
+          mudou = true
+        }
+
+        return mudou ? proximo : atual
+      })
+
+      setTuneisAtivos((atual) => {
+        if (!(conexaoId in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[conexaoId]
+        return proximo
+      })
+
+      avisar('erro', t('conn.lost', { name: conexao.perfil.nome }))
+    })
+  }, [avisar, t])
+
   const tema = temaPorId(idTema, temasImportados)
 
   useEffect(() => {

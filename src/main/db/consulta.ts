@@ -1,4 +1,4 @@
-import { conexaoDaAba, fecharConexaoAba, obter } from './sessoes'
+import { conexaoDaAba, ehFalhaDeConexao, marcarPerdida, obter } from './sessoes'
 import { adicionarLimite, limiteDaConsulta } from '../../shared/sql'
 import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
@@ -144,15 +144,8 @@ export async function executar(
   try {
     ;[resultado, campos] = await conexao.query({ sql: sqlEfetivo, rowsAsArray: true })
   } catch (erro) {
-    const codigo = (erro as { code?: string }).code ?? ''
-    if (
-      opcoes.abaId &&
-      /PROTOCOL_CONNECTION_LOST|ECONNRESET|ETIMEDOUT|EPIPE|PROTOCOL_PACKETS_OUT_OF_ORDER/i.test(
-        codigo
-      )
-    ) {
-      await fecharConexaoAba(perfilId, opcoes.abaId).catch(() => undefined)
-    }
+    // Túnel/rede caiu: a sessão inteira (não só a conexão da aba) morreu.
+    if (ehFalhaDeConexao(erro)) marcarPerdida(perfilId, erro)
     throw erro
   }
 

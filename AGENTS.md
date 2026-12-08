@@ -367,6 +367,15 @@ src/renderer/    React + Tailwind
   quando a aba está aberta mas a sessão caiu.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
+- **Queda de conexão**: `sessoes.marcarPerdida` (evento `error` da conexão ou
+  falha de rede em `consulta.ts`) descarta a sessão/túnel e emite
+  `conexao:perdida`; o `App` marca `estado: 'fechada'`, `sessao: null`, limpa
+  `esquemas`, cancela os tokens das abas e remove o túnel do dock. A aba fica
+  vermelha com o ícone quebrado, a barra lateral mostra **Reconnect** e os
+  botões de gerenciamento ficam desabilitados. Reconectar pela barra lateral ou
+  pela `TelaConexoes` (duplo clique) recria a sessão. Conexões de aba e
+  auxiliares levam um ouvinte `error` vazio para não derrubar o processo com
+  evento sem tratamento.
 - **Atualizações**: `src/main/atualizacoes.ts` usa `electron-updater` com
   `publish: github` (`elethryck/oh-my-SQL`) e `autoDownload = false`. O app
   verifica no arranque (15 s) e a cada 24 h; builds com `-` na versão usam

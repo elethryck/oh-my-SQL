@@ -92,6 +92,7 @@ const en = {
   'conn.disconnected': 'Open, but disconnected',
   'conn.connecting': 'Connecting…',
   'conn.closed': 'Connection closed',
+  'conn.lost': 'Connection lost: {name}. Reconnect to continue.',
   'conn.cancelForceClosed':
     'Cancellation failed (connection lost); the session was closed. Reconnect to continue.',
   'conn.reconnectToRun': 'Connection closed. Reconnect to run queries.',
@@ -816,6 +817,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'conn.disconnected': 'Aberta, mas desconectada',
   'conn.connecting': 'Conectando…',
   'conn.closed': 'Conexão fechada',
+  'conn.lost': 'Conexão perdida: {name}. Reconecte para continuar.',
   'conn.cancelForceClosed':
     'Não foi possível cancelar (conexão perdida); a sessão foi encerrada. Reconecte para continuar.',
   'conn.reconnectToRun': 'Conexão fechada. Reconecte para executar consultas.',

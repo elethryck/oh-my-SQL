@@ -1,6 +1,7 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type {
   ApiOhMySql,
+  ConexaoPerdida,
   EntradaFavorito,
   PedidoCopiarBanco,
   PedidoDumpBanco,
@@ -31,7 +32,13 @@ const api: ApiOhMySql = {
     abrir: (perfil: Perfil, conexaoId?: string) =>
       ipcRenderer.invoke('conexoes:abrir', perfil, conexaoId),
     fechar: (perfilId: string) => ipcRenderer.invoke('conexoes:fechar', perfilId),
-    ativas: () => ipcRenderer.invoke('conexoes:ativas')
+    ativas: () => ipcRenderer.invoke('conexoes:ativas'),
+    aoPerder: (callback) => {
+      const ouvinte = (_evento: IpcRendererEvent, dados: ConexaoPerdida): void =>
+        callback(dados)
+      ipcRenderer.on('conexao:perdida', ouvinte)
+      return () => ipcRenderer.removeListener('conexao:perdida', ouvinte)
+    }
   },
   designer: {
     estrutura: (perfilId: string, banco: string, tabela: string) =>

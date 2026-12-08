@@ -21,6 +21,54 @@ interface Sessao {
 
 const sessoes = new Map<string, Sessao>()
 
+const FALHA_DE_CONEXAO =
+  /PROTOCOL_CONNECTION_LOST|PROTOCOL_PACKETS_OUT_OF_ORDER|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|EHOSTUNREACH|ENETUNREACH/i
+
+/** Erros de rede/socket que significam que a sessão não pode mais ser usada. */
+export function ehFalhaDeConexao(erro: unknown): boolean {
+  if (!erro) return false
+  const codigo = (erro as { code?: string }).code ?? ''
+  const mensagem = erro instanceof Error ? erro.message : String(erro)
+  return FALHA_DE_CONEXAO.test(codigo) || FALHA_DE_CONEXAO.test(mensagem)
+}
+
+type OuvintePerda = (conexaoId: string, mensagem: string) => void
+const ouvintesPerda = new Set<OuvintePerda>()
+
+/** Registra um ouvinte para sessões perdidas (o IPC repassa ao renderer). */
+export function aoPerderConexao(ouvinte: OuvintePerda): () => void {
+  ouvintesPerda.add(ouvinte)
+  return () => ouvintesPerda.delete(ouvinte)
+}
+
+/**
+ * Descarta uma sessão cuja conexão caiu (túnel, rede, servidor) e avisa a
+ * interface. Sem isso, a aba continuaria "conectada", a árvore seguiria cheia
+ * e os botões de gerenciamento ficariam habilitados.
+ */
+export function marcarPerdida(conexaoId: string, erro: unknown): void {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao) return
+
+  sessoes.delete(conexaoId)
+  destruirConexoesDaSessao(conexaoId)
+
+  void Promise.all([
+    sessao.conexao.end().catch(() => undefined),
+    sessao.meta.end().catch(() => undefined),
+    sessao.tunel?.fechar().catch(() => undefined)
+  ])
+
+  const mensagem = erro instanceof Error ? erro.message : String(erro)
+  for (const ouvinte of ouvintesPerda) {
+    try {
+      ouvinte(conexaoId, mensagem)
+    } catch {
+      // Um ouvinte quebrado não impede os demais.
+    }
+  }
+}
+
 /**
  * Cada aba de script tem sua própria conexão MySQL. Assim duas consultas em
  * abas diferentes não ficam enfileiradas na mesma sessão e o cancelamento
@@ -123,6 +171,9 @@ export async function conexaoDaAba(
     const conexao = await mysql.createConnection(
       opcoesDeConexao(sessao.perfil, sessao.destinoLocal)
     )
+    // O erro da conexão da aba também pode chegar como evento (sem consulta
+    // pendente); sem ouvinte, o EventEmitter derrubaria o processo.
+    conexao.on('error', () => undefined)
     execucao = {
       conexao,
       threadId: conexao.threadId ?? 0,
@@ -182,6 +233,7 @@ export async function cancelarAba(
       3500,
       'timeout ao abrir conexão para cancelar'
     )
+    auxiliar.on('error', () => undefined)
 
     await comPrazo(
       auxiliar.query('KILL QUERY ?', [execucao.threadId]),
@@ -285,6 +337,11 @@ export async function abrir(
     throw humanizarErro(erro, perfil)
   })
 
+  // A sessão pode cair a qualquer momento (túnel externo, rede). O ouvinte é
+  // instalado antes mesmo da consulta de versão para não deixar um evento
+  // 'error' sem tratamento.
+  conexao.on('error', (erro) => marcarPerdida(conexaoId, erro))
+
   const info: SessaoInfo = {
     perfilId: conexaoId,
     versao: 'desconhecida',
@@ -322,6 +379,9 @@ export async function fechar(perfilId: string): Promise<void> {
   const sessao = sessoes.get(perfilId)
   if (!sessao) return
 
+  sessao.conexao.removeAllListeners('error')
+  sessao.conexao.on('error', () => undefined)
+  sessao.meta.removeAllListeners('error')
   sessoes.delete(perfilId)
   destruirConexoesDaSessao(perfilId)
   await Promise.all([
@@ -343,6 +403,9 @@ function fecharForcado(conexaoId: string): void {
   const sessao = sessoes.get(conexaoId)
   if (!sessao) return
 
+  sessao.conexao.removeAllListeners('error')
+  sessao.conexao.on('error', () => undefined)
+  sessao.meta.removeAllListeners('error')
   sessoes.delete(conexaoId)
   destruirConexoesDaSessao(conexaoId)
 
@@ -386,6 +449,7 @@ export async function cancelar(conexaoId: string): Promise<ResultadoCancelamento
       3500,
       'timeout ao abrir conexão para cancelar'
     )
+    auxiliar.on('error', () => undefined)
 
     await comPrazo(
       auxiliar.query('KILL QUERY ?', [sessao.info.threadId]),

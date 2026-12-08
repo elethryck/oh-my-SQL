@@ -4,7 +4,7 @@ import { registrarIpc } from './ipc'
 import { encerrarSessao, gravarAgora, iniciarSessao } from './workspace'
 import { idiomaAtual, lerConfig } from './config'
 import { montarMenu } from './menu'
-import { fecharTodas } from './db/sessoes'
+import { aoPerderConexao, fecharTodas } from './db/sessoes'
 import { iniciarAtualizacoes } from './atualizacoes'
 
 let janela: BrowserWindow | null = null
@@ -12,6 +12,14 @@ let splash: BrowserWindow | null = null
 let inicioAbertura = Date.now()
 let janelaExibida = false
 let janelaPronta = false
+
+// Quando a rede/túnel cai, o renderer marca a aba como fechada e limpa a
+// árvore; o evento é registrado uma vez e reutiliza a janela atual.
+aoPerderConexao((conexaoId, erro) => {
+  if (janela && !janela.isDestroyed()) {
+    janela.webContents.send('conexao:perdida', { conexaoId, erro })
+  }
+})
 
 const SPLASH_MINIMO = 1000
 

@@ -742,6 +742,22 @@ abertura, sabe que a execução anterior caiu (energia, travamento, kill) e, com
 a restauração desligada, reabre automaticamente a conexão e a aba que estava em
 uso, com o script como estava. Aviso no rodapé confirma a recuperação.
 
+## Queda de conexão
+
+Se a conexão com o banco cair durante o uso — túnel externo fechado, VPN,
+firewall ou servidor reiniciado — o app percebe na hora:
+
+- a aba da conexão fica **vermelha** com o ícone de conexão quebrada;
+- a barra lateral troca a árvore pelo estado **Connection closed** com o erro;
+- o painel da consulta mostra o aviso e os botões de gerenciamento (backup,
+  copiar banco, importar…) ficam desabilitados;
+- o botão **Reconnect** recria a sessão; o duplo clique na tela de conexões
+  abre uma nova aba conectada (e fecha a tela).
+
+A detecção cobre o evento de erro do socket e falhas de rede em consultas
+(`ECONNRESET`, `PROTOCOL_CONNECTION_LOST`, `ETIMEDOUT`, `EPIPE`…). Não é
+preciso fechar e abrir o app.
+
 ## Favoritos
 
 O botão de **estrela** no fim da faixa de abas salva o script da aba ativa, com
