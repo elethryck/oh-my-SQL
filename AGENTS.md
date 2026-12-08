@@ -58,7 +58,10 @@ src/renderer/    React + Tailwind
   frases), para não recriar o documento nem perder cursor/histórico. O painel
   de busca do CodeMirror é traduzido via `EditorState.phrases` (`frasesEditor`,
   chaves `editor.search.*`); `Ctrl+H` abre a busca focando o campo de
-  substituição.
+  substituição. O visual do painel (`.cm-panel.cm-search`) é estilizado em
+  `editor-tema.ts`: cartão flutuante no rodapé com `width: max-content`, flex e
+  wrap, campos/botões de 24 px, checkboxes alinhados e o `<br>` original
+  oculto.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita

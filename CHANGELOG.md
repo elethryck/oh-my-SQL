@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.57.0 — 2026-12-07
+
+### Alterado
+
+- **Visual da busca do editor**: o painel deixou de ocupar toda a largura e
+  virou um cartão compacto no rodapé, dimensionado pelo conteúdo. Campos e
+  botões agora têm a mesma altura e espaçamento, os checkboxes ficam alinhados
+  com os rótulos e o painel acompanha o tema claro/escuro.
+
 ## 0.56.0 — 2026-12-07
 
 ### Adicionado
