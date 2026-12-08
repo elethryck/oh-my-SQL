@@ -58,7 +58,9 @@ src/renderer/    React + Tailwind
   frases), para não recriar o documento nem perder cursor/histórico. Ao digitar
   um delimitador, `inputHandler`/`updateListener` usam `maiusculaPalavraSql`
   (`formatador-sql.ts`) para colocar a palavra-chave anterior em maiúsculas;
-  `syntaxTree` evita strings, comentários e identificadores entre crases. O painel
+  `syntaxTree` evita strings, comentários e identificadores entre crases. O
+  closeBrackets do `basicSetup` intercepta `(`; um segundo updateListener
+  maiusculiza a função depois do `()` automático. O painel
   de busca do CodeMirror é traduzido via `EditorState.phrases` (`frasesEditor`,
   chaves `editor.search.*`); `Ctrl+H` abre a busca focando o campo de
   substituição. O visual do painel (`.cm-panel.cm-search`) é estilizado em

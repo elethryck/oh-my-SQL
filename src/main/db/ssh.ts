@@ -185,7 +185,7 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
     host: string,
     porta: number
   ): Promise<{ host: string; porta: number }> => {
-    const enderecoHost = host.trim() || '127.0.0.1'
+    const enderecoHost = (host ?? '').trim() || '127.0.0.1'
     const enderecoPorta = Number(porta)
 
     if (!Number.isInteger(enderecoPorta) || enderecoPorta < 1 || enderecoPorta > 65535) {

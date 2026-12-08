@@ -3,7 +3,7 @@ import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
 import { indentUnit, syntaxTree } from '@codemirror/language'
 import { EditorView, keymap } from '@codemirror/view'
-import { Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
+import { Annotation, Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
 import { MySQL, sql } from '@codemirror/lang-sql'
 import { openSearchPanel } from '@codemirror/search'
 import type { ChaveI18n } from '@shared/i18n'
@@ -75,6 +75,8 @@ function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extensi
   })
 }
 
+const maiusculas = Annotation.define<boolean>()
+
 /** Evita mexer em palavras dentro de strings, comentários e identificadores. */
 function emTextoOuComentario(estado: EditorState, posicao: number): boolean {
   let no: import('@lezer/common').SyntaxNode | null = syntaxTree(estado).resolveInner(
@@ -125,6 +127,7 @@ function maiusculizarDelimitador(
       insert: alvo.maiuscula + texto
     },
     selection: { anchor: alvo.inicio + alvo.maiuscula.length + texto.length },
+    annotations: maiusculas.of(true),
     userEvent: 'input.type'
   })
   return true
@@ -250,7 +253,43 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
               to: fim,
               insert: alvo.maiuscula
             },
+            annotations: maiusculas.of(true),
             userEvent: 'input.type'
+          })
+        }),
+        /*
+         * O closeBrackets do basicSetup intercepta `(` antes do nosso
+         * inputHandler; depois que ele insere `()`, colocamos a função anterior
+         * em maiúsculas (`count(` → `COUNT()`).
+         */
+        EditorView.updateListener.of((atualizacao) => {
+          if (!atualizacao.docChanged) return
+          if (atualizacao.transactions.some((tr) => tr.annotation(maiusculas))) return
+
+          let inseriuParentese = false
+          for (const transacao of atualizacao.transactions) {
+            transacao.changes.iterChanges((_a, _b, _c, _d, inserido) => {
+              if (inserido.toString().includes('(')) inseriuParentese = true
+            })
+          }
+          if (!inseriuParentese) return
+
+          const head = atualizacao.state.selection.main.head
+          const inicio = Math.max(0, head - 80)
+          const antes = atualizacao.state.sliceDoc(inicio, head)
+          const encontrado = /([A-Za-z0-9_$]+)\($/.exec(antes)
+          if (!encontrado) return
+
+          const palavra = encontrado[1]
+          const maiuscula = maiusculaPalavraSql(palavra)
+          if (!maiuscula || maiuscula === palavra) return
+
+          const de = head - 1 - palavra.length
+          if (emTextoOuComentario(atualizacao.state, de)) return
+
+          atualizacao.view.dispatch({
+            changes: { from: de, to: de + palavra.length, insert: maiuscula },
+            annotations: maiusculas.of(true)
           })
         }),
         Prec.highest(

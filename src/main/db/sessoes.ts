@@ -278,7 +278,10 @@ export async function iniciarEncaminhamento(
   const sessao = sessoes.get(conexaoId)
   if (!sessao?.tunel) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
 
-  const exposto = await sessao.tunel.iniciarExposicao(host, porta)
+  const exposto = await sessao.tunel.iniciarExposicao(
+    typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
+    porta
+  )
   sessao.info.encaminhamentoLocal = exposto
   return exposto
 }
