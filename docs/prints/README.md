@@ -16,10 +16,12 @@ referencia estes caminhos e o bloco está entre os marcadores
 ## Roteiro para recapturar
 
 1. Use uma janela de **1440×900** (a captura é feita pelo conteúdo do app).
-2. Crie uma tabela de demonstração em `cortex`:
-   `demo_clientes` com `id`, `nome`, `email`, `cidade`, `status`, `valor`,
-   `criado_em`, uma PK e um índice em `status`; insira ~18 linhas fictícias.
-3. Abra uma conexão **Local** e, na árvore, expanda `cortex` → Tables →
+2. Crie um banco **fictício** `ohmy_demo` e a tabela `demo_clientes` com
+   `id`, `nome`, `email`, `cidade`, `status`, `valor`, `criado_em`, uma PK e um
+   índice em `status`; insira ~18 linhas fictícias. Use o perfil **Local**
+   apontando temporariamente para esse banco (o `base` do perfil) e restaure
+   depois.
+3. Abra uma conexão **Local** e, na árvore, expanda `ohmy_demo` → Tables →
    `demo_clientes` e depois **Columns**.
 4. Execute:
    ```sql
@@ -29,7 +31,7 @@ referencia estes caminhos e o bloco está entre os marcadores
           c.cidade,
           c.status,
           c.valor
-     FROM cortex.demo_clientes c
+     FROM ohmy_demo.demo_clientes c
     WHERE c.status = 'ativo'
     ORDER BY c.nome;
    ```
@@ -41,3 +43,6 @@ referencia estes caminhos e o bloco está entre os marcadores
    `comparacao-linhas.png`.
 8. Substitua os arquivos em `docs/prints/`, mantendo os nomes. Não é necessário
    editar o README.
+
+> As capturas usam apenas a conexão **Local** e o banco fictício `ohmy_demo`.
+> Não use conexões por túnel nem bases/dados reais nos prints.

@@ -13,7 +13,7 @@ e suporte a temas do VS Code/VSCodium.
   <a href="docs/prints/tela-principal-one-monokai.png"><img src="docs/prints/tela-principal-one-monokai.png" width="32%" alt="Tela principal no tema One Monokai"></a>
   <a href="docs/prints/tela-principal-one-light.png"><img src="docs/prints/tela-principal-one-light.png" width="32%" alt="Tela principal no tema One Light"></a>
 </p>
-<p align="center"><sub>Da esquerda para a direita: tema padrão, One Monokai e One Light. A mesma tela mostra a árvore com Columns expandido, o editor e o resultado com três linhas selecionadas.</sub></p>
+<p align="center"><sub>Da esquerda para a direita: tema padrão, One Monokai e One Light. A mesma tela mostra a árvore com Columns expandido, o editor e o resultado com três linhas selecionadas. As capturas usam a conexão <b>Local</b> e o banco fictício <code>ohmy_demo</code>; nenhuma conexão por túnel ou base real aparece.</sub></p>
 
 <p align="center">
   <a href="docs/prints/comparacao-linhas.png"><img src="docs/prints/comparacao-linhas.png" width="64%" alt="Diálogo de comparação de linhas"></a>
