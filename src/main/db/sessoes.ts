@@ -21,6 +21,37 @@ interface Sessao {
 
 const sessoes = new Map<string, Sessao>()
 
+/**
+ * Cada aba de script tem sua própria conexão MySQL. Assim duas consultas em
+ * abas diferentes não ficam enfileiradas na mesma sessão e o cancelamento
+ * atinge só a execução da aba.
+ */
+interface ConexaoAba {
+  conexao: Connection
+  threadId: number
+  bancoAtual?: string
+}
+
+const conexoesAba = new Map<string, ConexaoAba>()
+
+function chaveAba(conexaoId: string, abaId: string): string {
+  return `${conexaoId}\u0000${abaId}`
+}
+
+function destruirConexoesDaSessao(conexaoId: string): void {
+  const prefixo = `${conexaoId}\u0000`
+
+  for (const [chave, execucao] of conexoesAba) {
+    if (!chave.startsWith(prefixo)) continue
+    conexoesAba.delete(chave)
+    try {
+      execucao.conexao.destroy()
+    } catch {
+      // A conexão da aba já pode estar morta.
+    }
+  }
+}
+
 export function opcoesDeConexao(
   perfil: Perfil,
   destino?: { host: string; porta: number }
@@ -73,6 +104,104 @@ export function obter(perfilId: string): Sessao {
 /** Conexão dedicada a metadados; aceita duas consultas simultâneas. */
 export function obterMeta(perfilId: string): Pool {
   return obter(perfilId).meta
+}
+
+/**
+ * Conexão dedicada da aba de script. É criada sob demanda e mantém o banco
+ * selecionado; a sessão principal continua servindo árvore/edição.
+ */
+export async function conexaoDaAba(
+  conexaoId: string,
+  abaId: string,
+  banco?: string
+): Promise<Connection> {
+  const sessao = obter(conexaoId)
+  const chave = chaveAba(conexaoId, abaId)
+  let execucao = conexoesAba.get(chave)
+
+  if (!execucao) {
+    const conexao = await mysql.createConnection(
+      opcoesDeConexao(sessao.perfil, sessao.destinoLocal)
+    )
+    execucao = {
+      conexao,
+      threadId: conexao.threadId ?? 0,
+      bancoAtual: basesDoPerfil(sessao.perfil.base)[0]
+    }
+    conexoesAba.set(chave, execucao)
+  }
+
+  if (banco && execucao.bancoAtual !== banco) {
+    const identificador = `\`${banco.replace(/`/g, '``')}\``
+    await execucao.conexao.query(`USE ${identificador}`)
+    execucao.bancoAtual = banco
+  }
+
+  return execucao.conexao
+}
+
+export async function fecharConexaoAba(
+  conexaoId: string,
+  abaId: string
+): Promise<void> {
+  const chave = chaveAba(conexaoId, abaId)
+  const execucao = conexoesAba.get(chave)
+  if (!execucao) return
+
+  conexoesAba.delete(chave)
+  try {
+    // destroy (e não end) para não esperar uma consulta longa da aba fechada.
+    execucao.conexao.destroy()
+  } catch {
+    // A conexão da aba já pode estar morta.
+  }
+}
+
+/**
+ * Cancela somente a consulta da aba indicada. Se o KILL não puder ser enviado
+ * (rede caiu), destrói apenas a conexão daquela aba — as demais continuam.
+ */
+export async function cancelarAba(
+  conexaoId: string,
+  abaId: string
+): Promise<ResultadoCancelamento> {
+  const chave = chaveAba(conexaoId, abaId)
+  const execucao = conexoesAba.get(chave)
+  const sessao = sessoes.get(conexaoId)
+
+  if (!execucao || !sessao) return { forcado: false }
+
+  let auxiliar: Connection | null = null
+
+  try {
+    auxiliar = await comPrazo(
+      mysql.createConnection({
+        ...opcoesDeConexao(sessao.perfil, sessao.destinoLocal),
+        connectTimeout: 2500
+      }),
+      3500,
+      'timeout ao abrir conexão para cancelar'
+    )
+
+    await comPrazo(
+      auxiliar.query('KILL QUERY ?', [execucao.threadId]),
+      2500,
+      'timeout ao enviar KILL QUERY'
+    )
+
+    return { forcado: false }
+  } catch {
+    // Sem o KILL, derruba só a conexão da aba cancelada.
+    conexoesAba.delete(chave)
+    try {
+      execucao.conexao.destroy()
+    } catch {
+      // A conexão da aba já pode estar morta.
+    }
+    return { forcado: true }
+  } finally {
+    auxiliar?.destroy()
+  }
 }
 
 /** Troca os erros de socket por mensagens que dizem o que verificar. */
@@ -193,6 +322,7 @@ export async function fechar(perfilId: string): Promise<void> {
   if (!sessao) return
 
   sessoes.delete(perfilId)
+  destruirConexoesDaSessao(perfilId)
   await Promise.all([
     sessao.conexao.end().catch(() => undefined),
     sessao.meta.end().catch(() => undefined),
@@ -213,6 +343,7 @@ function fecharForcado(conexaoId: string): void {
   if (!sessao) return
 
   sessoes.delete(conexaoId)
+  destruirConexoesDaSessao(conexaoId)
 
   try {
     sessao.conexao.destroy()

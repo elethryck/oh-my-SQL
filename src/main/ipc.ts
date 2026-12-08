@@ -160,13 +160,22 @@ export function registrarIpc(): void {
     responder(() =>
       consulta.executar(pedido.perfilId, pedido.sql, {
         limite: pedido.limite,
-        banco: pedido.banco
+        banco: pedido.banco,
+        abaId: pedido.abaId
       })
     )
   )
 
-  ipcMain.handle('consulta:cancelar', (_evento, conexaoId: string) =>
-    responder(() => sessoes.cancelar(conexaoId))
+  ipcMain.handle(
+    'consulta:cancelar',
+    (_evento, conexaoId: string, abaId?: string) =>
+      responder(() =>
+        abaId ? sessoes.cancelarAba(conexaoId, abaId) : sessoes.cancelar(conexaoId)
+      )
+  )
+
+  ipcMain.handle('consulta:fecharAba', (_evento, conexaoId: string, abaId: string) =>
+    responder(() => sessoes.fecharConexaoAba(conexaoId, abaId))
   )
 
   ipcMain.handle('exportar:grade', (_evento, pedido: PedidoExportacao) =>

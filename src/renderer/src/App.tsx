@@ -215,11 +215,14 @@ export default function App(): JSX.Element {
   const avisoTimer = useRef<number | null>(null)
   /** Token por aba: descarta resultados/erros de uma execução já substituída. */
   const execucoes = useRef(new Map<string, number>())
+  /** Abas cuja execução foi cancelada pelo usuário (não mostrar erro). */
+  const canceladas = useRef(new Set<string>())
 
   const iniciarExecucao = (perfilId: string, abaId: string): number => {
     const chave = `${perfilId}:${abaId}`
     const token = (execucoes.current.get(chave) ?? 0) + 1
     execucoes.current.set(chave, token)
+    canceladas.current.delete(chave)
     return token
   }
 
@@ -666,6 +669,9 @@ export default function App(): JSX.Element {
   }, [t])
 
   const fecharAba = useCallback((conexaoId: string, abaId: string) => {
+    canceladas.current.delete(`${conexaoId}:${abaId}`)
+    void window.ohMySql.consulta.fecharAba(conexaoId, abaId).catch(() => undefined)
+
     setConexoes((lista) =>
       lista.map((conexao) => {
         if (conexao.id !== conexaoId) return conexao
@@ -751,6 +757,7 @@ export default function App(): JSX.Element {
         const resultado = await desembrulhar(
           window.ohMySql.consulta.executar({
             perfilId,
+            abaId,
             sql,
             limite: preferencias.limiteResultados,
             banco
@@ -770,7 +777,14 @@ export default function App(): JSX.Element {
         })
       } catch (falha) {
         if (execucaoAtual(perfilId, abaId, token)) {
-          atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+          const cancelada = canceladas.current.delete(`${perfilId}:${abaId}`)
+          atualizarAba(
+            perfilId,
+            abaId,
+            cancelada
+              ? { executando: false }
+              : { executando: false, erro: mensagemDe(falha) }
+          )
         }
       } finally {
         // CREATE/DROP/ALTER/RENAME mudam a lista de objetos; recarrega a base
@@ -820,6 +834,7 @@ export default function App(): JSX.Element {
         const resultado = await desembrulhar(
           window.ohMySql.consulta.executar({
             perfilId,
+            abaId,
             sql: aba.sqlResultado,
             limite,
             banco: aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined
@@ -1087,30 +1102,20 @@ export default function App(): JSX.Element {
 
   const cancelarAba = useCallback(
     async (perfilId: string, abaId: string) => {
-      // Libera o loading na hora; o KILL (ou o fechamento forçado) pode levar
-      // alguns segundos quando a rede caiu.
+      // Libera o loading na hora; o KILL da conexão da aba pode levar alguns
+      // segundos quando a rede caiu. As demais abas não são afetadas.
+      canceladas.current.add(`${perfilId}:${abaId}`)
       atualizarAba(perfilId, abaId, { executando: false })
 
       try {
-        const resultado = await desembrulhar(
-          window.ohMySql.consulta.cancelar(perfilId)
+        await desembrulhar(
+          window.ohMySql.consulta.cancelar(perfilId, abaId)
         )
-
-        if (!resultado.forcado) return
-
-        // A conexão auxiliar não abriu: a sessão local foi encerrada para não
-        // deixar a consulta pendente presa. Pede reconexão ao usuário.
-        atualizarConexao(perfilId, (conexao) => ({
-          ...conexao,
-          sessao: null,
-          estado: 'fechada',
-          erro: t('conn.cancelForceClosed')
-        }))
       } catch (falha) {
         avisar('erro', mensagemDe(falha))
       }
     },
-    [atualizarAba, atualizarConexao, avisar, t]
+    [atualizarAba, avisar]
   )
 
   /* -------------------------------- perfis ---------------------------------- */

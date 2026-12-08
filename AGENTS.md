@@ -78,13 +78,17 @@ src/renderer/    React + Tailwind
   um token (`execucoes` por conexão/aba) e resultados/erros de execuções
   substituídas são descartados — cancelar e rodar outra consulta não deixa o
   erro antigo sobrescrever o novo resultado. Com a conexão fechada, `F9` mostra
-  `conn.reconnectToRun`. `cancelarAba` chama
-  `consulta:cancelar` → `KILL QUERY` em conexão auxiliar e mantém a sessão.
-  `sessoes.cancelar` usa prazos curtos (`connectTimeout` 2,5 s, `comPrazo` 3,5 s
-  / 2,5 s); se a conexão auxiliar não abrir (rede caiu), `fecharForcado` remove a
-  sessão e dá `destroy()` na conexão/pool, devolvendo `{ forcado: true }`.
-  `cancelarAba` limpa `executando` na hora e marca a conexão como `fechada`
-  (`conn.cancelForceClosed`), exibindo o botão Reconnect.
+  `conn.reconnectToRun`. Cada aba de script executa numa **conexão MySQL
+  própria** (`conexoesAba` em `sessoes.ts`), criada sob demanda com o banco da
+  aba; abas diferentes rodam em paralelo. `cancelarAba` chama
+  `consulta:cancelar(perfilId, abaId)` → `KILL QUERY` na thread da conexão
+  daquela aba; as outras continuam. Se o KILL não puder ser enviado (rede caiu),
+  só a conexão da aba é destruída e recriada na próxima execução — a sessão
+  principal e as demais abas ficam. `sessoes.cancelar` (KILL na sessão
+  principal) segue para dump/importação. Fechar a aba chama
+  `consulta:fecharAba` → `fecharConexaoAba` destrói a conexão dedicada. O
+  loading é por aba: a barra **Running…/Cancel** só aparece na aba que está
+  executando, e `canceladas` evita que o erro do `KILL` apareça como falha.
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral. A borda direita da

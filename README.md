@@ -68,11 +68,12 @@ instâncias.
 
 ### Cancelamento que não trava
 
-O botão **Cancel** aparece na grade e na barra superior enquanto a consulta
-roda. O cancelamento usa `KILL QUERY` numa conexão auxiliar e mantém a sessão.
-Se a rede caiu e o KILL não puder ser enviado, o app espera poucos segundos,
-**encerra a sessão local à força**, limpa o loading e mostra **Reconnect** — em
-vez de ficar cancelando indefinidamente como outros clientes.
+Cada aba de script executa numa **conexão MySQL própria**, então consultas em
+abas diferentes rodam em paralelo — uma consulta lenta não bloqueia a outra.
+O botão **Cancel** aparece só na aba cuja consulta está rodando (na grade e na
+barra superior) e usa `KILL QUERY` na thread daquela aba. As demais abas
+continuam; se a rede caiu e o KILL não puder ser enviado, apenas a conexão da
+aba é encerrada e recriada na próxima execução.
 
 ### Resultados sob controle
 
@@ -181,8 +182,8 @@ identificadores entre crases não são alterados.
   `EXPLAIN` para lotes e **comparação de linhas**.
 - Limite de resultados configurável (500 padrão, 0 = tudo), aplicado no servidor
   para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
-- Cancelamento visível com `KILL QUERY` e encerramento forçado da sessão quando
-  a rede caiu, com **Reconnect**.
+- Cancelamento por aba com `KILL QUERY` na conexão daquela aba; abas diferentes
+  executam em paralelo e o cancelamento de uma não afeta as outras.
 - Backup/dump, cópia de banco e importação `.sql` com progresso e cancelamento.
 - Workspace com salvar/restaurar independentes, descarte, proteção em toda
   execução, recuperação de queda abrupta e reconexão de abas.
@@ -224,10 +225,9 @@ identificadores entre crases não são alterados.
   cancelar. Sem alterações, conecta direto. Na confirmação, os três botões
   ficam em uma única linha, com a mesma largura e altura.
 - Durante uma execução, o painel de resultados mostra **Running…** com um botão
-  **Cancel** (também há um botão de parar na barra superior). O cancelamento usa
-  `KILL QUERY` e mantém a conexão aberta. Se a rede caiu e o KILL não puder ser
-  enviado, o app encerra a sessão local em poucos segundos e mostra
-  **Reconnect**, em vez de ficar carregando indefinidamente.
+  **Cancel** (também há um botão de parar na barra superior). Cada aba usa sua
+  própria conexão; o cancelamento atinge só aquela consulta e as outras abas
+  seguem carregando normalmente.
 - Em uma conexão com SSH, o ícone de **cabo** na barra de sub-abas abre o
   diálogo do túnel local. Escolha o endereço/porta, ative e use o endpoint
   exibido no ERP (mesmas credenciais MySQL). Use `127.0.0.1` para o mesmo

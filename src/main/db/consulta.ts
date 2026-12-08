@@ -1,4 +1,4 @@
-import { obter } from './sessoes'
+import { conexaoDaAba, fecharConexaoAba, obter } from './sessoes'
 import { adicionarLimite, limiteDaConsulta } from '../../shared/sql'
 import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
@@ -102,6 +102,8 @@ function colunasPorNome(campos: Campo[]): string[] {
 export interface OpcoesConsulta {
   limite?: number
   banco?: string
+  /** Aba de script; quando presente, a execução usa a conexão da aba. */
+  abaId?: string
 }
 
 export async function executar(
@@ -125,16 +127,35 @@ export async function executar(
     declarado === null && !ilimitado
       ? (adicionarLimite(sql, limite + 1) ?? sql)
       : sql
-  const { conexao } = obter(perfilId)
+  const conexao = opcoes.abaId
+    ? await conexaoDaAba(perfilId, opcoes.abaId, opcoes.banco)
+    : obter(perfilId).conexao
 
-  // O banco selecionado na árvore é o contexto de execução da conexão.
-  if (opcoes.banco) {
+  // Sem conexão própria da aba, o USE prepara a sessão principal.
+  if (!opcoes.abaId && opcoes.banco) {
     const identificador = `\`${opcoes.banco.replace(/`/g, '``')}\``
     await conexao.query(`USE ${identificador}`)
   }
 
   const inicio = performance.now()
-  const [resultado, campos] = await conexao.query({ sql: sqlEfetivo, rowsAsArray: true })
+  let resultado: unknown
+  let campos: unknown
+
+  try {
+    ;[resultado, campos] = await conexao.query({ sql: sqlEfetivo, rowsAsArray: true })
+  } catch (erro) {
+    const codigo = (erro as { code?: string }).code ?? ''
+    if (
+      opcoes.abaId &&
+      /PROTOCOL_CONNECTION_LOST|ECONNRESET|ETIMEDOUT|EPIPE|PROTOCOL_PACKETS_OUT_OF_ORDER/i.test(
+        codigo
+      )
+    ) {
+      await fecharConexaoAba(perfilId, opcoes.abaId).catch(() => undefined)
+    }
+    throw erro
+  }
+
   const tempoMs = Math.round(performance.now() - inicio)
 
   /*

@@ -164,6 +164,8 @@ export interface PedidoConsulta {
   limite?: number
   /** Banco em que a instrução deve rodar (vira `USE` antes da query). */
   banco?: string
+  /** Aba de script; quando presente, usa a conexão própria da aba. */
+  abaId?: string
 }
 
 export type ModoDump = 'estrutura' | 'dados' | 'ambos'
@@ -506,7 +508,12 @@ export interface ApiOhMySql {
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>
-    cancelar: (perfilId: string) => Promise<Resposta<ResultadoCancelamento>>
+    cancelar: (
+      perfilId: string,
+      abaId?: string
+    ) => Promise<Resposta<ResultadoCancelamento>>
+    /** Libera a conexão dedicada de uma aba de script fechada. */
+    fecharAba: (perfilId: string, abaId: string) => Promise<Resposta<void>>
   }
   ssh: {
     escolherChave: () => Promise<Resposta<{ caminho: string; nome: string } | null>>

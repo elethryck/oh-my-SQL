@@ -54,7 +54,10 @@ const api: ApiOhMySql = {
   },
   consulta: {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),
-    cancelar: (perfilId: string) => ipcRenderer.invoke('consulta:cancelar', perfilId)
+    cancelar: (perfilId: string, abaId?: string) =>
+      ipcRenderer.invoke('consulta:cancelar', perfilId, abaId),
+    fecharAba: (perfilId: string, abaId: string) =>
+      ipcRenderer.invoke('consulta:fecharAba', perfilId, abaId)
   },
   ssh: {
     escolherChave: () => ipcRenderer.invoke('ssh:escolherChave'),

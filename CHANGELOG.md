@@ -1,5 +1,15 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- Cada aba de script passa a ter a própria conexão MySQL: consultas em abas
+  diferentes rodam em paralelo, sem uma consulta lenta enfileirar as demais.
+- O **Cancel** atinge somente a consulta da aba ativa; as outras continuam, e
+  uma aba cuja consulta já terminou não fica mais com loading indefinido.
+- O erro do `KILL QUERY` não aparece como falha da consulta cancelada.
+
 ## 0.71.0 — 2026-12-08
 
 Filtro e ordenação na grade, zoom por roda do mouse, status dos eventos e
