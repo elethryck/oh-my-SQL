@@ -229,8 +229,6 @@ export default function ArvoreObjetos({
     banco: string
     tipo: TipoObjeto
   } | null>(null)
-  const [escopoFiltro, setEscopoFiltro] = useState<'tabelas' | 'bancos'>('bancos')
-  const [bancoFiltro, setBancoFiltro] = useState<string | null>(null)
   const [tabelasAbertas, setTabelasAbertas] = useState<Set<string>>(new Set())
   const [detalhes, setDetalhes] = useState<Record<string, DetalhesTabela>>({})
   const [carregandoDetalhes, setCarregandoDetalhes] = useState<Set<string>>(new Set())
@@ -460,8 +458,6 @@ export default function ArvoreObjetos({
     setObjetoSelecionado(null)
     setGrupoSelecionado(null)
     setDetalheSelecionado(null)
-    setEscopoFiltro('bancos')
-    setBancoFiltro(null)
     setFiltro('')
     aoSelecionarBanco(banco)
   }
@@ -474,36 +470,13 @@ export default function ArvoreObjetos({
   }
 
   function selecionarGrupo(banco: string, tipo: TipoObjeto): void {
-    setFiltro('')
     setObjetoSelecionado(null)
     setDetalheSelecionado(null)
     setGrupoSelecionado({ banco, tipo })
-
-    // No grupo Tables, o filtro já passa a procurar tabelas daquele banco.
-    if (tipo === 'tabela') {
-      setEscopoFiltro('tabelas')
-      setBancoFiltro(banco)
-    } else {
-      setEscopoFiltro('bancos')
-      setBancoFiltro(null)
-    }
-
     aoSelecionarBanco(banco)
   }
 
   function selecionarObjeto(banco: string, objeto: ObjetoBanco): void {
-    // Selecionar uma tabela define o escopo "tabelas". Triggers/índices
-    // abertos dentro dela mantêm esse escopo e o filtro; só trocar de banco
-    // (ou selecionar outro grupo/tipo fora desse contexto) limpa o filtro.
-    if (objeto.tipo === 'tabela') {
-      setEscopoFiltro('tabelas')
-      setBancoFiltro(banco)
-    } else if (escopoFiltro !== 'tabelas' || bancoFiltro !== banco) {
-      setEscopoFiltro('bancos')
-      setBancoFiltro(null)
-      setFiltro('')
-    }
-
     setGrupoSelecionado(null)
     setDetalheSelecionado(null)
     setObjetoSelecionado({ banco, tipo: objeto.tipo, nome: objeto.nome })
@@ -965,23 +938,14 @@ export default function ArvoreObjetos({
   }
 
   const termo = filtro.trim().toLowerCase()
-  const escopoTabelas = escopoFiltro === 'tabelas'
 
-  const bancosVisiveis = useMemo(() => {
-    if (!termo) return bancos
-    if (escopoTabelas) {
-      const banco = bancoFiltro
-      const encontrou = (objetos[banco ?? ''] ?? []).some(
-        (objeto) => objeto.tipo === 'tabela' && objeto.nome.toLowerCase().includes(termo)
-      )
-      return encontrou ? bancos.filter((item) => item === banco) : []
-    }
-    return bancos.filter((banco) => banco.toLowerCase().includes(termo))
-  }, [bancos, objetos, termo, escopoTabelas, bancoFiltro])
+  // O filtro do topo é só de bancos; cada grupo tem o seu próprio filtro.
+  const bancosVisiveis = useMemo(
+    () => (termo ? bancos.filter((banco) => banco.toLowerCase().includes(termo)) : bancos),
+    [bancos, termo]
+  )
 
-  const placeholderFiltro = escopoTabelas
-    ? t('tree.filterTablesIn', { database: bancoFiltro ?? '' })
-    : t('tree.filterDatabases')
+  const placeholderFiltro = t('tree.filterDatabases')
 
   return (
     <div ref={raizRef} className="flex min-h-0 flex-1 flex-col" onKeyDown={aoTeclarArvore}>
@@ -1033,9 +997,7 @@ export default function ArvoreObjetos({
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">
         {bancosVisiveis.length === 0 && (
-          <p className="px-3 py-4 text-[11px] text-suave">
-            {termo && escopoTabelas ? t('tree.noneTables') : t('tree.none')}
-          </p>
+          <p className="px-3 py-4 text-[11px] text-suave">{t('tree.none')}</p>
         )}
 
         {bancosVisiveis.map((banco) => {
@@ -1101,30 +1063,17 @@ export default function ArvoreObjetos({
 
                   {GRUPOS.map(({ tipo, chave, icone: Icone }) => {
                     const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
-                    const filtrarTabela = Boolean(
-                      termo && escopoTabelas && tipo === 'tabela'
-                    )
-
-                    if (termo && escopoTabelas && tipo !== 'tabela') return null
-
-                    const itens = filtrarTabela
-                      ? doTipo.filter((objeto) =>
-                          objeto.nome.toLowerCase().includes(termo)
-                        )
-                      : doTipo
-
-                    if (filtrarTabela && itens.length === 0) return null
+                    const itens = doTipo
 
                     const chaveGrupo = `${banco}:${tipo}`
-                    const grupoAberto = filtrarTabela || gruposAbertos.has(chaveGrupo)
+                    const grupoAberto = gruposAbertos.has(chaveGrupo)
                     const filtroGrupo = filtrosGrupos[chaveGrupo] ?? ''
                     const termoGrupo = filtroGrupo.trim().toLowerCase()
-                    const itensVisiveis =
-                      tipo === 'tabela' || !termoGrupo
-                        ? itens
-                        : itens.filter((objeto) =>
-                            objeto.nome.toLowerCase().includes(termoGrupo)
-                          )
+                    const itensVisiveis = !termoGrupo
+                      ? itens
+                      : itens.filter((objeto) =>
+                          objeto.nome.toLowerCase().includes(termoGrupo)
+                        )
                     const vazio = doTipo.length === 0
                     const selecionadoGrupo =
                       grupoSelecionado?.banco === banco &&
@@ -1164,7 +1113,7 @@ export default function ArvoreObjetos({
 
                         {grupoAberto && (
                           <div className="ml-[18px] border-l border-borda/70 pl-1">
-                            {tipo !== 'tabela' && doTipo.length > 0 && (
+                            {doTipo.length > 0 && (
                               <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
                                 <div className="relative min-w-0 flex-1">
                                   <Search

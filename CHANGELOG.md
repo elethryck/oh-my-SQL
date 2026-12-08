@@ -1,5 +1,17 @@
 # Changelog
 
+## Não lançado
+
+### Interface
+
+- O filtro global da árvore agora filtra apenas bancos; cada grupo, inclusive
+  **Tables**, tem o seu próprio filtro por nome.
+- O botão **Recarregar bancos** foi para o cabeçalho **Objects**, alinhado à
+  direita com o **Recarregar metadados** da barra de filtro.
+- Os grupos **Views**, **Procedures**, **Functions**, **Triggers** e **Events**
+  ganharam filtro próprio por nome, com contador `visíveis/total`, limpeza pelo
+  X/`Esc` e mensagem de nenhum resultado.
+
 ## 0.72.0 — 2026-12-08
 
 `F6` na árvore, filtro pelo grupo Tables, recarga de metadados, conexões por aba,
@@ -8,11 +20,6 @@ eventos/atalhos.
 
 ### Interface
 
-- O botão **Recarregar bancos** foi para o cabeçalho **Objects**, alinhado à
-  direita com o **Recarregar metadados** da barra de filtro.
-- Cada grupo de objetos da árvore (**Views**, **Procedures**, **Functions**,
-  **Triggers** e **Events**) ganhou um filtro próprio por nome, com contador
-  `visíveis/total`, limpeza pelo X/`Esc` e mensagem de nenhum resultado.
 - `F6` na árvore edita o item selecionado: tabela abre o designer, índice abre
   o designer na aba de índices (ou colunas, se PRIMARY), e rotinas, funções,
   triggers e eventos abrem a aba de edição com DROP/CREATE.

@@ -276,15 +276,13 @@ src/renderer/    React + Tailwind
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
   `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
   `EsquemaCompletacao` daquele banco é invalidado.
-- **Árvore**: o objeto clicado fica destacado (`objetoSelecionado`) e define o
-  escopo do filtro — tabela filtra tabelas do banco dela
-  (`tree.filterTablesIn`); banco ou nada selecionado filtra bancos. Selecionar
-  outra tabela, um índice ou trigger da tabela preserva o filtro e o foco (o
-  escopo é estado separado da seleção); limpar só pelo X, `Esc` ou ao trocar de
-  banco. Clicar no grupo **Tables** já muda o escopo para as tabelas daquele
-  banco. Cada grupo de objetos (exceto Tables) tem filtro próprio
-  (`filtrosGrupos`/`data-filtro-grupo`), com contador `visíveis/total`, limpeza
-  pelo X e `Esc`, e mensagem quando nada casa. Expandir a tabela mostra
+- **Árvore**: o objeto clicado fica destacado (`objetoSelecionado`); o filtro
+  do topo (`filtro`) filtra **apenas bancos** (`tree.filterDatabases`). Cada
+  grupo — **Tables**, **Views**, **Procedures**, **Functions**, **Triggers** e
+  **Events** — tem filtro próprio (`filtrosGrupos`/`data-filtro-grupo`) por
+  nome, com contador `visíveis/total`, limpeza pelo X/`Esc` e mensagem quando
+  nada casa. Selecionar tabela/índice/trigger preserva foco e filtros; o filtro
+  de bancos é limpo pelo X/`Esc` ou ao trocar de banco. Expandir a tabela mostra
   Columns/Indexes/Triggers via `schema:detalhes`
   (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. As linhas
   de colunas/índices/triggers têm seleção visual própria e navegação por setas;
