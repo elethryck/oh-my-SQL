@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- Notas da release: as quebras de linha do Markdown (que o GitHub envia como
+  `<br>`) viram espaço, títulos ganham espaçamento e listas ficam sem linhas em
+  branco entre os itens.
+
 ## 0.70.0-beta.3 — 2026-12-08
 
 ### Atualizações

@@ -54,10 +54,24 @@ function decodificarEntidades(texto: string): string {
  * antes de exibir. A linha automática "Full Changelog" é descartada.
  */
 export function notasEmTexto(bruto: string): string {
-  const texto = bruto
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|h[1-6]|tr|pre|blockquote)>/gi, '\n')
-    .replace(/<li[^>]*>/gi, '- ')
+  const blocos: string[] = []
+
+  // Marcadores internos: \u0000 quebra de item, \u0003 fim de bloco (parágrafo
+  // ou título) e \u0001...\u0001 para preservar o conteúdo de <pre>.
+  const html = bruto
+    .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_original, dentro: string) => {
+      blocos.push(decodificarEntidades(dentro.replace(/<[^>]+>/g, '')).trim())
+      return `\u0001${blocos.length - 1}\u0001`
+    })
+    .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, (_original, titulo: string) => {
+      return `\u0003${decodificarEntidades(titulo.replace(/<[^>]+>/g, '')).trim()}\u0003`
+    })
+    // No feed, o GitHub transforma as quebras de linha do Markdown em <br>.
+    // Como elas são apenas quebras de parágrafo, viram espaço.
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(p|div|tr|blockquote)>/gi, '\u0003')
+    .replace(/<\/li>/gi, '\u0000')
+    .replace(/<li[^>]*>/gi, '\u0000- ')
     .replace(
       /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi,
       (_original, href: string, rotulo: string) => {
@@ -67,7 +81,13 @@ export function notasEmTexto(bruto: string): string {
     )
     .replace(/<[^>]+>/g, '')
 
-  return decodificarEntidades(texto)
+  return decodificarEntidades(html)
+    .replace(/\s+/g, ' ')
+    .replace(/(?: ?\u0000 ?)+/g, '\n')
+    .replace(/(?: ?\u0003 ?)+/g, '\n\n')
+    .replace(/\u0001(\d+)\u0001/g, (_original, indice: string) => {
+      return `\n\n${blocos[Number(indice)]}\n\n`
+    })
     .replace(/^Full Changelog:.*$/gim, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
