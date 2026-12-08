@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.70.0-beta.3 — 2026-12-08
 
 ### Atualizações
 
@@ -10,6 +10,11 @@
   convertido (parágrafos, listas e links) antes de aparecer no diálogo.
 - O corpo da release no GitHub passa a ser extraído da seção correspondente do
   `CHANGELOG.md` pelo workflow, com as notas automáticas do GitHub em seguida.
+
+### Correções
+
+- Notas da release deixam de aparecer como HTML cru no diálogo de atualização.
+- Verificação manual acessível em Configurações, sem depender do menu oculto.
 
 ## 0.70.0-beta.2 — 2026-12-08
 
