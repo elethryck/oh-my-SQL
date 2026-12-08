@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import type {
   EsquemaCompletacao,
   Favorito,
@@ -26,7 +26,8 @@ import type {
   ContextoEditor,
   OpcoesDesignerTabela,
   OrigemExecucao,
-  RevisaoArvore
+  RevisaoArvore,
+  EstadoConexao
 } from './tipos-ui'
 import { adicionarLimite, bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
@@ -1290,6 +1291,26 @@ export default function App(): JSX.Element {
 
   /* -------------------------------- derivados -------------------------------- */
 
+  // Estado exibido na lista de conexões: um perfil pode ter mais de uma aba.
+  // Prioriza uma sessão conectada sobre "conectando" e "fechada".
+  const estadosConexoes = useMemo(() => {
+    const mapa: Record<string, EstadoConexao> = {}
+
+    for (const conexao of conexoes) {
+      const id = conexao.perfil.id
+      const atual = mapa[id]
+      if (
+        !atual ||
+        (atual === 'fechada' && conexao.estado !== 'fechada') ||
+        (atual === 'conectando' && conexao.estado === 'conectada')
+      ) {
+        mapa[id] = conexao.estado
+      }
+    }
+
+    return mapa
+  }, [conexoes])
+
   const conexaoAtiva = conexoes.find((conexao) => conexao.id === conexaoAtivaId) ?? null
   const rotuloConexao = useCallback(
     (conexao: ConexaoAberta): string => {
@@ -1984,7 +2005,7 @@ export default function App(): JSX.Element {
       {telaConexoes && (
         <TelaConexoes
           perfis={perfis}
-          abertas={conexoes.map((conexao) => conexao.perfil.id)}
+          abertas={estadosConexoes}
           aoAbrir={abrirConexao}
           aoEditar={(perfil) => setModal({ aberto: true, perfil })}
           aoRemover={(perfil) => void removerPerfil(perfil)}

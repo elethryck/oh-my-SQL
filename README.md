@@ -211,7 +211,9 @@ identificadores entre crases não são alterados.
 - A tela inicial traz o botão **Nova conexão**, que abre a lista de conexões
   salvas. Em qualquer momento, `Ctrl+K` abre a mesma lista.
 - Na lista, o filtro busca por nome, servidor, usuário ou banco; as setas
-  navegam, `Enter` ou duplo clique abrem a conexão.
+  navegam, `Enter` ou duplo clique abrem a conexão. O selo **OPEN** é verde com
+  a sessão conectada, âmbar enquanto conecta e **vermelho** quando a aba está
+  aberta mas a conexão caiu.
 - Cada conexão aberta vira uma **aba no topo**. Dentro dela, cada consulta roda
   em uma **sub-aba** — `Ctrl+T` cria, `Ctrl+W` fecha.
 - Abrir uma conexão salva sempre cria uma **nova aba**, mesmo que o mesmo perfil

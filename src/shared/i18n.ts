@@ -89,6 +89,7 @@ const en = {
   'conn.emptyNone': 'No saved connections yet.',
   'conn.emptyFilter': 'No connection matches the filter.',
   'conn.badgeOpen': 'open',
+  'conn.disconnected': 'Open, but disconnected',
   'conn.connecting': 'Connecting…',
   'conn.closed': 'Connection closed',
   'conn.cancelForceClosed':
@@ -751,6 +752,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'conn.emptyNone': 'Nenhuma conexão salva ainda.',
   'conn.emptyFilter': 'Nenhuma conexão corresponde ao filtro.',
   'conn.badgeOpen': 'aberta',
+  'conn.disconnected': 'Aberta, mas desconectada',
   'conn.connecting': 'Conectando…',
   'conn.closed': 'Conexão fechada',
   'conn.cancelForceClosed':

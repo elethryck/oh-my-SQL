@@ -20,6 +20,8 @@
 
 ### Correções
 
+- A lista de conexões mostra o selo **OPEN** e o ponto em **vermelho** quando a
+  aba está aberta mas a conexão caiu (âmbar enquanto conecta, verde conectada).
 - Workspace passa a gravar a conexão e a aba de script ativas de forma síncrona
   ao fechar, além da gravação em toda execução; a restauração localiza a
   conexão salva mesmo quando algum perfil não existe mais.

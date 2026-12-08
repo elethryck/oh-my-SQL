@@ -13,12 +13,13 @@ import {
 } from 'lucide-react'
 import type { PerfilPublico } from '@shared/tipos'
 import { mensagemDe } from '../lib/api'
+import type { EstadoConexao } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
 interface Props {
   perfis: PerfilPublico[]
-  /** Ids dos perfis que já estão com conexão aberta. */
-  abertas: string[]
+  /** Estado de cada perfil que já tem uma aba aberta. */
+  abertas: Record<string, EstadoConexao>
   aoAbrir: (perfil: PerfilPublico) => Promise<boolean>
   aoEditar: (perfil: PerfilPublico) => void
   aoRemover: (perfil: PerfilPublico) => void
@@ -159,7 +160,10 @@ export default function TelaConexoes({
           )}
 
           {filtrados.map((perfil, indice) => {
-            const ativa = abertas.includes(perfil.id)
+            const estado = abertas[perfil.id]
+            const ativa = estado !== undefined
+            const conectada = estado === 'conectada'
+            const conectando = estado === 'conectando'
             const escolhida = indice === selecionado
 
             return (
@@ -174,14 +178,37 @@ export default function TelaConexoes({
               >
                 <span
                   className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: ativa ? 'var(--ok)' : perfil.cor }}
+                  style={{
+                    backgroundColor: ativa
+                      ? conectada
+                        ? 'var(--ok)'
+                        : conectando
+                          ? 'var(--alerta)'
+                          : 'var(--erro)'
+                      : perfil.cor
+                  }}
                 />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium">{perfil.nome}</span>
                     {ativa && (
-                      <span className="rounded bg-ok/15 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-ok">
+                      <span
+                        className={`rounded px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide ${
+                          conectada
+                            ? 'bg-ok/15 text-ok'
+                            : conectando
+                              ? 'bg-alerta/15 text-alerta'
+                              : 'bg-erro/15 text-erro'
+                        }`}
+                        title={
+                          conectada
+                            ? undefined
+                            : conectando
+                              ? t('conn.connecting')
+                              : t('conn.disconnected')
+                        }
+                      >
                         {t('conn.badgeOpen')}
                       </span>
                     )}

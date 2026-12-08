@@ -298,6 +298,10 @@ src/renderer/    React + Tailwind
   sempre uma nova aba (`abrirConexao` não foca a existente); salvar uma conexão
   nova abre a aba automaticamente. A barra sufixa abas repetidas com `(1)`,
   `(2)`.
+- **Lista de conexões**: `TelaConexoes` recebe `abertas` como mapa
+  perfil → `EstadoConexao` (prioridade conectada > conectando > fechada); o
+  selo OPEN e o ponto ficam verdes conectados, âmbar conectando e vermelhos
+  quando a aba está aberta mas a sessão caiu.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Atualizações**: `src/main/atualizacoes.ts` usa `electron-updater` com
