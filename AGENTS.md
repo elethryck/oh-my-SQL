@@ -103,7 +103,11 @@ src/renderer/    React + Tailwind
   (célula recebe foco no clique), inclusive em resultados somente leitura.
 - **Teclado na árvore**: `↑`/`↓` percorrem os nós visíveis; `→` expande/entra no
   primeiro filho; `←` recolhe ou sobe para o pai. Os nós usam `data-arvore`,
-  `data-arvore-pai` e `data-arvore-toggle`; grupos têm seleção própria.
+  `data-arvore-pai` e `data-arvore-toggle`; grupos têm seleção própria. Colunas,
+  índices e triggers também são nós selecionáveis (estado separado
+  `detalheSelecionado`), então as setas entram nas seções; a busca de Columns
+  filtra por nome/tipo e `↑`/`↓` no campo levam ao cabeçalho ou à primeira
+  coluna.
 - **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
   `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
   do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao
@@ -196,7 +200,9 @@ src/renderer/    React + Tailwind
   escopo é estado separado da seleção); limpar só pelo X, `Esc` ou ao trocar de
   banco. Expandir
   tabela mostra Columns/Indexes/Triggers via `schema:detalhes`
-  (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. As seções
+  (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. As linhas
+  de colunas/índices/triggers têm seleção visual própria e navegação por setas;
+  Columns aceita filtro por nome ou tipo. As seções
   vêm recolhidas por padrão e só renderizam o conteúdo quando abertas. O grupo
   Triggers oferece **Create Trigger** pelo botão `+` ou menu de contexto, com
   scaffold de `modeloTriggerTabela` já vinculado à tabela (formato

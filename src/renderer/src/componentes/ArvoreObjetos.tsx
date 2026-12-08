@@ -99,6 +99,13 @@ const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'm
 
 type SecaoTabela = 'colunas' | 'indices' | 'triggers'
 
+type DetalheSelecionado = {
+  tipo: 'coluna' | 'indice' | 'trigger'
+  banco: string
+  tabela: string
+  nome: string
+}
+
 interface SecaoArvoreProps {
   idArvore: string
   idPai: string
@@ -107,6 +114,7 @@ interface SecaoArvoreProps {
   contagem: number
   aberta: boolean
   aoAlternar: () => void
+  aoFocar?: () => void
   aoMenu?: (evento: EventoMouse) => void
   extra?: ReactNode
   children: ReactNode
@@ -120,6 +128,7 @@ function SecaoArvore({
   contagem,
   aberta,
   aoAlternar,
+  aoFocar,
   aoMenu,
   extra,
   children
@@ -129,6 +138,7 @@ function SecaoArvore({
       <div className="flex items-center gap-0.5">
         <button
           onClick={aoAlternar}
+          onFocus={aoFocar}
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[9px] font-semibold uppercase tracking-wide text-suave/70 transition hover:bg-painel2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-marca/70"
           aria-expanded={aberta}
           data-arvore={idArvore}
@@ -144,7 +154,7 @@ function SecaoArvore({
         </button>
         {extra}
       </div>
-      {aberta && children}
+      {aberta && <div data-arvore-conteudo="true">{children}</div>}
     </div>
   )
 }
@@ -198,6 +208,8 @@ export default function ArvoreObjetos({
   const [detalhes, setDetalhes] = useState<Record<string, DetalhesTabela>>({})
   const [carregandoDetalhes, setCarregandoDetalhes] = useState<Set<string>>(new Set())
   const [secoesAbertas, setSecoesAbertas] = useState<Set<string>>(new Set())
+  const [detalheSelecionado, setDetalheSelecionado] = useState<DetalheSelecionado | null>(null)
+  const [filtrosColunas, setFiltrosColunas] = useState<Record<string, string>>({})
 
   const carregar = useCallback(
     async (banco: string, forcar = false): Promise<ObjetoBanco[]> => {
@@ -253,6 +265,7 @@ export default function ArvoreObjetos({
     const { banco, tipo } = revisaoArvore
 
     setTabelasAbertas(new Set())
+    setDetalheSelecionado(null)
     setSecoesAbertas(
       (atual) => new Set([...atual].filter((chave) => !chave.startsWith(`${banco}:`)))
     )
@@ -302,6 +315,7 @@ export default function ArvoreObjetos({
   function focarBanco(banco: string): void {
     setObjetoSelecionado(null)
     setGrupoSelecionado(null)
+    setDetalheSelecionado(null)
     setEscopoFiltro('bancos')
     setBancoFiltro(null)
     setFiltro('')
@@ -318,6 +332,7 @@ export default function ArvoreObjetos({
   function selecionarGrupo(banco: string, tipo: TipoObjeto): void {
     setFiltro('')
     setObjetoSelecionado(null)
+    setDetalheSelecionado(null)
     setGrupoSelecionado({ banco, tipo })
     setEscopoFiltro('bancos')
     setBancoFiltro(null)
@@ -338,8 +353,32 @@ export default function ArvoreObjetos({
     }
 
     setGrupoSelecionado(null)
+    setDetalheSelecionado(null)
     setObjetoSelecionado({ banco, tipo: objeto.tipo, nome: objeto.nome })
     aoSelecionarBanco(banco)
+  }
+
+  function selecionarDetalhe(
+    tipo: DetalheSelecionado['tipo'],
+    banco: string,
+    tabela: string,
+    nome: string
+  ): void {
+    setDetalheSelecionado({ tipo, banco, tabela, nome })
+  }
+
+  function detalheAtivo(
+    tipo: DetalheSelecionado['tipo'],
+    banco: string,
+    tabela: string,
+    nome: string
+  ): boolean {
+    return (
+      detalheSelecionado?.tipo === tipo &&
+      detalheSelecionado.banco === banco &&
+      detalheSelecionado.tabela === tabela &&
+      detalheSelecionado.nome === nome
+    )
   }
 
   function alternarTabela(banco: string, tabela: string): void {
@@ -356,6 +395,9 @@ export default function ArvoreObjetos({
     if (aberta) {
       setSecoesAbertas(
         (atual) => new Set([...atual].filter((item) => !item.startsWith(`${chave}:`)))
+      )
+      setDetalheSelecionado((atual) =>
+        atual?.banco === banco && atual.tabela === tabela ? null : atual
       )
     } else if (!detalhes[chave]) {
       void carregarDetalhes(banco, tabela)
@@ -830,6 +872,16 @@ export default function ArvoreObjetos({
                                 objetoSelecionado?.banco === banco &&
                                 objetoSelecionado.tipo === objeto.tipo &&
                                 objetoSelecionado.nome === objeto.nome
+                              const filtroColuna = filtrosColunas[chaveTabela] ?? ''
+                              const termoColuna = filtroColuna.trim().toLowerCase()
+                              const colunasVisiveis = detalhe
+                                ? detalhe.colunas.filter(
+                                    (coluna) =>
+                                      !termoColuna ||
+                                      coluna.nome.toLowerCase().includes(termoColuna) ||
+                                      coluna.tipo.toLowerCase().includes(termoColuna)
+                                  )
+                                : []
 
                               return (
                                 <div key={`${tipo}:${objeto.nome}`}>
@@ -924,39 +976,154 @@ export default function ArvoreObjetos({
                                             aoAlternar={() =>
                                               alternarSecao(banco, objeto.nome, 'colunas')
                                             }
+                                            aoFocar={() => setDetalheSelecionado(null)}
                                           >
-                                            {detalhe.colunas.map((coluna) => (
-                                              <div
-                                                key={coluna.nome}
-                                                className="flex items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave"
-                                              >
-                                                {coluna.chave ? (
-                                                  <KeyRound
-                                                    size={9}
-                                                    className={`shrink-0 ${
-                                                      coluna.chave === 'PRI'
-                                                        ? 'text-alerta'
-                                                        : coluna.chave === 'UNI'
-                                                          ? 'text-marca/70'
-                                                          : 'text-suave/40'
-                                                    }`}
-                                                  />
-                                                ) : (
-                                                  <span className="w-[9px] shrink-0" />
-                                                )}
-                                                <span className="min-w-0 truncate">
-                                                  {coluna.nome}
-                                                  <span className="text-suave/60">
-                                                    , {coluna.tipo}
+                                            <div className="relative py-1 pl-4 pr-1">
+                                              <Search
+                                                size={10}
+                                                className="absolute left-5 top-1/2 -translate-y-1/2 text-suave/60"
+                                              />
+                                              <input
+                                                value={filtroColuna}
+                                                onChange={(evento) =>
+                                                  setFiltrosColunas((atual) => ({
+                                                    ...atual,
+                                                    [chaveTabela]: evento.target.value
+                                                  }))
+                                                }
+                                                onKeyDown={(evento) => {
+                                                  if (evento.key === 'Escape' && filtroColuna) {
+                                                    evento.preventDefault()
+                                                    evento.stopPropagation()
+                                                    setFiltrosColunas((atual) => ({
+                                                      ...atual,
+                                                      [chaveTabela]: ''
+                                                    }))
+                                                    return
+                                                  }
+
+                                                  if (
+                                                    evento.key !== 'ArrowDown' &&
+                                                    evento.key !== 'ArrowUp'
+                                                  ) {
+                                                    return
+                                                  }
+
+                                                  evento.preventDefault()
+                                                  const caixa =
+                                                    evento.currentTarget.closest<HTMLElement>(
+                                                      '[data-arvore-conteudo]'
+                                                    )
+                                                  if (!caixa) return
+
+                                                  if (evento.key === 'ArrowUp') {
+                                                    caixa.parentElement
+                                                      ?.querySelector<HTMLElement>(
+                                                        '[data-arvore-toggle]'
+                                                      )
+                                                      ?.focus()
+                                                    return
+                                                  }
+
+                                                  caixa
+                                                    .querySelector<HTMLElement>(
+                                                      `[data-arvore^="coluna:${banco}:${objeto.nome}:"]`
+                                                    )
+                                                    ?.focus()
+                                                }}
+                                                placeholder={t('tree.filterColumns')}
+                                                className="h-6 w-full rounded border border-borda bg-fundo pl-6 pr-6 text-[10px] text-texto outline-none transition focus:border-marca"
+                                              />
+                                              {filtroColuna && (
+                                                <button
+                                                  onClick={(evento) => {
+                                                    setFiltrosColunas((atual) => ({
+                                                      ...atual,
+                                                      [chaveTabela]: ''
+                                                    }))
+                                                    evento.currentTarget.parentElement
+                                                      ?.querySelector('input')
+                                                      ?.focus()
+                                                  }}
+                                                  className="absolute right-2.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition hover:bg-painel2 hover:text-texto"
+                                                  title={t('tree.clearFilter')}
+                                                  aria-label={t('tree.clearFilter')}
+                                                >
+                                                  <X size={10} />
+                                                </button>
+                                              )}
+                                            </div>
+
+                                            {colunasVisiveis.map((coluna) => {
+                                              const ativa = detalheAtivo(
+                                                'coluna',
+                                                banco,
+                                                objeto.nome,
+                                                coluna.nome
+                                              )
+
+                                              return (
+                                                <button
+                                                  key={coluna.nome}
+                                                  type="button"
+                                                  onClick={() =>
+                                                    selecionarDetalhe(
+                                                      'coluna',
+                                                      banco,
+                                                      objeto.nome,
+                                                      coluna.nome
+                                                    )
+                                                  }
+                                                  onFocus={() =>
+                                                    selecionarDetalhe(
+                                                      'coluna',
+                                                      banco,
+                                                      objeto.nome,
+                                                      coluna.nome
+                                                    )
+                                                  }
+                                                  data-arvore={`coluna:${banco}:${objeto.nome}:${coluna.nome}`}
+                                                  data-arvore-pai={`secao:${banco}:${objeto.nome}:colunas`}
+                                                  className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition ${
+                                                    ativa
+                                                      ? 'bg-selecao text-texto'
+                                                      : 'text-suave hover:bg-painel2 hover:text-texto'
+                                                  }`}
+                                                >
+                                                  {coluna.chave ? (
+                                                    <KeyRound
+                                                      size={9}
+                                                      className={`shrink-0 ${
+                                                        coluna.chave === 'PRI'
+                                                          ? 'text-alerta'
+                                                          : coluna.chave === 'UNI'
+                                                            ? 'text-marca/70'
+                                                            : 'text-suave/40'
+                                                      }`}
+                                                    />
+                                                  ) : (
+                                                    <span className="w-[9px] shrink-0" />
+                                                  )}
+                                                  <span className="min-w-0 truncate">
+                                                    {coluna.nome}
+                                                    <span className="text-suave/60">
+                                                      , {coluna.tipo}
+                                                    </span>
                                                   </span>
-                                                </span>
-                                                {coluna.nulo && (
-                                                  <span className="ml-auto shrink-0 text-[9px] text-suave/50">
-                                                    {t('tree.nullable')}
-                                                  </span>
-                                                )}
-                                              </div>
-                                            ))}
+                                                  {coluna.nulo && (
+                                                    <span className="ml-auto shrink-0 text-[9px] text-suave/50">
+                                                      {t('tree.nullable')}
+                                                    </span>
+                                                  )}
+                                                </button>
+                                              )
+                                            })}
+
+                                            {colunasVisiveis.length === 0 && (
+                                              <p className="px-1 py-1 text-[10px] text-suave">
+                                                {t('tree.noColumns')}
+                                              </p>
+                                            )}
                                           </SecaoArvore>
 
                                           <SecaoArvore
@@ -969,44 +1136,77 @@ export default function ArvoreObjetos({
                                             aoAlternar={() =>
                                               alternarSecao(banco, objeto.nome, 'indices')
                                             }
+                                            aoFocar={() => setDetalheSelecionado(null)}
                                           >
-                                            {detalhe.indices.map((indice) => (
-                                              <div
-                                                key={indice.nome}
-                                                className="flex cursor-context-menu items-center gap-1.5 py-[1px] pl-5 pr-1 text-[10.5px] text-suave transition hover:bg-painel2"
-                                                onContextMenu={(evento) =>
-                                                  abrirMenu(evento, {
-                                                    tipo: 'indice',
-                                                    banco,
-                                                    tabela: objeto.nome,
-                                                    indice
-                                                  })
-                                                }
-                                                onDoubleClick={() =>
-                                                  aoEditarTabela(banco, objeto.nome, {
-                                                    aba: indice.primario
-                                                      ? 'colunas'
-                                                      : 'indices',
-                                                    indiceFoco: indice.primario
-                                                      ? undefined
-                                                      : indice.nome
-                                                  })
-                                                }
-                                                title={t('tree.indexActions')}
-                                              >
-                                                <KeyRound
-                                                  size={9}
-                                                  className={
-                                                    indice.primario || indice.unico
-                                                      ? 'shrink-0 text-alerta'
-                                                      : 'shrink-0 text-suave/40'
+                                            {detalhe.indices.map((indice) => {
+                                              const ativa = detalheAtivo(
+                                                'indice',
+                                                banco,
+                                                objeto.nome,
+                                                indice.nome
+                                              )
+
+                                              return (
+                                                <button
+                                                  key={indice.nome}
+                                                  type="button"
+                                                  onClick={() =>
+                                                    selecionarDetalhe(
+                                                      'indice',
+                                                      banco,
+                                                      objeto.nome,
+                                                      indice.nome
+                                                    )
                                                   }
-                                                />
-                                                <span className="truncate">
-                                                  {indice.nome} ({indice.colunas.join(', ')})
-                                                </span>
-                                              </div>
-                                            ))}
+                                                  onFocus={() =>
+                                                    selecionarDetalhe(
+                                                      'indice',
+                                                      banco,
+                                                      objeto.nome,
+                                                      indice.nome
+                                                    )
+                                                  }
+                                                  data-arvore={`indice:${banco}:${objeto.nome}:${indice.nome}`}
+                                                  data-arvore-pai={`secao:${banco}:${objeto.nome}:indices`}
+                                                  className={`flex w-full cursor-context-menu items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition ${
+                                                    ativa
+                                                      ? 'bg-selecao text-texto'
+                                                      : 'text-suave hover:bg-painel2 hover:text-texto'
+                                                  }`}
+                                                  onContextMenu={(evento) =>
+                                                    abrirMenu(evento, {
+                                                      tipo: 'indice',
+                                                      banco,
+                                                      tabela: objeto.nome,
+                                                      indice
+                                                    })
+                                                  }
+                                                  onDoubleClick={() =>
+                                                    aoEditarTabela(banco, objeto.nome, {
+                                                      aba: indice.primario
+                                                        ? 'colunas'
+                                                        : 'indices',
+                                                      indiceFoco: indice.primario
+                                                        ? undefined
+                                                        : indice.nome
+                                                    })
+                                                  }
+                                                  title={t('tree.indexActions')}
+                                                >
+                                                  <KeyRound
+                                                    size={9}
+                                                    className={
+                                                      indice.primario || indice.unico
+                                                        ? 'shrink-0 text-alerta'
+                                                        : 'shrink-0 text-suave/40'
+                                                    }
+                                                  />
+                                                  <span className="truncate">
+                                                    {indice.nome} ({indice.colunas.join(', ')})
+                                                  </span>
+                                                </button>
+                                              )
+                                            })}
                                           </SecaoArvore>
 
                                           <SecaoArvore
@@ -1019,6 +1219,7 @@ export default function ArvoreObjetos({
                                             aoAlternar={() =>
                                               alternarSecao(banco, objeto.nome, 'triggers')
                                             }
+                                            aoFocar={() => setDetalheSelecionado(null)}
                                             aoMenu={(evento) =>
                                               abrirMenu(evento, {
                                                 tipo: 'triggerTabela',
@@ -1045,19 +1246,31 @@ export default function ArvoreObjetos({
                                                 tipo: 'trigger',
                                                 nome: trigger
                                               }
-                                              const selecionadoTrigger =
-                                                objetoSelecionado?.banco === banco &&
-                                                objetoSelecionado.tipo === 'trigger' &&
-                                                objetoSelecionado.nome === trigger
+                                              const selecionadoTrigger = detalheAtivo(
+                                                'trigger',
+                                                banco,
+                                                objeto.nome,
+                                                trigger
+                                              )
 
                                               return (
                                                 <button
                                                   key={trigger}
                                                   onClick={() =>
-                                                    selecionarObjeto(banco, objetoTrigger)
+                                                    selecionarDetalhe(
+                                                      'trigger',
+                                                      banco,
+                                                      objeto.nome,
+                                                      trigger
+                                                    )
                                                   }
                                                   onFocus={() =>
-                                                    selecionarObjeto(banco, objetoTrigger)
+                                                    selecionarDetalhe(
+                                                      'trigger',
+                                                      banco,
+                                                      objeto.nome,
+                                                      trigger
+                                                    )
                                                   }
                                                   onDoubleClick={() =>
                                                     aoAbrirDefinicao(banco, objetoTrigger)

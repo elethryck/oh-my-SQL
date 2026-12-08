@@ -139,6 +139,8 @@ const en = {
 
   'tree.filter': 'Filter objects',
   'tree.filterDatabases': 'Filter databases…',
+  'tree.filterColumns': 'Filter columns…',
+  'tree.noColumns': 'No columns found.',
   'tree.clearFilter': 'Clear filter',
   'tree.filterTablesIn': 'Filter tables in {database}',
   'tree.loadingDetails': 'Loading…',
@@ -666,6 +668,8 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'tree.filter': 'Filtrar objetos',
   'tree.filterDatabases': 'Filtrar bancos…',
+  'tree.filterColumns': 'Filtrar colunas…',
+  'tree.noColumns': 'Nenhuma coluna encontrada.',
   'tree.clearFilter': 'Limpar filtro',
   'tree.filterTablesIn': 'Filtrar tabelas em {database}',
   'tree.loadingDetails': 'Carregando…',

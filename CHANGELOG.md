@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.53.0 — 2026-12-07
+
+### Adicionado
+
+- **Seleção nos detalhes da tabela**: colunas, índices e triggers agora ficam
+  destacados ao clicar ou focar, com navegação por `↑`/`↓` entre os registros e
+  `→`/`←` para abrir, entrar, recolher e voltar ao nó pai.
+- **Busca em Columns**: campo de filtro dentro do grupo de colunas, por nome ou
+  tipo; `Esc` limpa e `↑`/`↓` no campo levam ao cabeçalho ou à primeira coluna.
+
 ## 0.52.0 — 2026-12-07
 
 ### Adicionado
