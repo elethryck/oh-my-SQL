@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.70.1 — 2026-12-08
 
 ### Interface
 

@@ -144,7 +144,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.70.0** — atualizado em 08/12/2026 e validado contra um MariaDB
+**Versão 0.70.1** — atualizado em 08/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
