@@ -286,7 +286,10 @@ src/renderer/    React + Tailwind
   `config.json` como `versaoIgnorada`). `.deb` cai no modo manual (abre a página
   da release); AppImage/NSIS baixam via `downloadUpdate()` e instalam com
   `quitAndInstall()`. Em dev a checagem retorna `update.devOnly`. O menu
-  **Help → Check for updates…** chama `verificarAtualizacoes(true)`. O workflow
+  **Help → Check for updates…** chama `verificarAtualizacoes(true)`; a mesma
+  verificação manual está na seção **Updates** de `TelaConfiguracoes` (versão
+  atual + botão **Check for updates**), já que a barra de menus fica oculta por
+  padrão no Windows/Linux. O workflow
   `.github/workflows/release.yml` roda em `windows-latest` e `ubuntu-latest` ao
   enviar uma tag `v*`, marca tags com `-` como prerelease, confere a versão do `package.json`, empacota com
   `--publish never` e publica os assets numa release via

@@ -882,7 +882,8 @@ nenhum segredo extra.
 </p>
 <p align="center"><sub>Diálogo de atualização da beta: versão, notas, baixar/instalar, adiar ou pular.</sub></p>
 
-No app empacotado, o **Help → Check for updates…** consulta a última release do
+No app empacotado, **Settings → Updates → Check for updates** (engrenagem da
+barra superior) ou **Help → Check for updates…** consulta a última release do
 GitHub (`elethryck/oh-my-SQL`) pelo `electron-updater` e também faz uma verificação
 silenciosa no arranque e a cada 24 h. No Windows/Linux a barra de menus fica
 oculta por padrão: pressione `Alt` para acessar **Help**. Builds **beta** (versão

@@ -1,5 +1,12 @@
 # Changelog
 
+## Não lançado
+
+### Atualizações
+
+- Seção **Updates** em Configurações com a versão atual e o botão **Check for
+  updates**; a verificação manual deixa de depender do menu **Help** oculto.
+
 ## 0.70.0-beta.2 — 2026-12-08
 
 ### Atualização

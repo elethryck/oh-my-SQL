@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Check, Settings, Trash2, X } from 'lucide-react'
+import { Check, RefreshCw, Settings, Trash2, X } from 'lucide-react'
 import { IDIOMAS } from '@shared/i18n'
 import type { Preferencias } from '@shared/tipos'
 import {
@@ -8,6 +8,7 @@ import {
   TAMANHO_EDITOR,
   TAMANHO_INTERFACE
 } from '@shared/fontes'
+import { marca } from '../marca'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -221,6 +222,27 @@ export default function TelaConfiguracoes({
                 className="flex shrink-0 items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-erro hover:text-erro"
               >
                 <Trash2 size={12} /> {t('settings.clearWorkspaceAction')}
+              </button>
+            </div>
+          </div>
+
+          <p className={secao}>{t('settings.updates')}</p>
+
+          <div className="rounded-md border border-borda p-3">
+            <div className="flex items-center justify-between gap-6">
+              <div>
+                <p className={titulo}>
+                  {t('settings.version', { versao: marca.versao })}
+                </p>
+                <p className={detalhe}>{t('settings.updatesHint')}</p>
+              </div>
+              <button
+                onClick={() => {
+                  void window.ohMySql.atualizacoes.verificar().catch(() => undefined)
+                }}
+                className="flex shrink-0 items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+              >
+                <RefreshCw size={12} /> {t('settings.checkUpdates')}
               </button>
             </div>
           </div>

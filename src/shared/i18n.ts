@@ -195,6 +195,11 @@ const en = {
     'Removes the saved workspace file. The current session is not affected.',
   'settings.clearWorkspaceAction': 'Discard',
   'settings.cleared': 'Saved workspace discarded.',
+  'settings.updates': 'Updates',
+  'settings.version': 'Version {versao}',
+  'settings.updatesHint':
+    'Checks GitHub for a new release. Beta builds also see pre-releases.',
+  'settings.checkUpdates': 'Check for updates',
   'settings.close': 'Close',
 
   'sidebar.objects': 'Objects',
@@ -818,6 +823,11 @@ const ptBR: Record<ChaveI18n, string> = {
     'Remove o arquivo de workspace salvo. A sessão atual não é afetada.',
   'settings.clearWorkspaceAction': 'Descartar',
   'settings.cleared': 'Workspace salvo descartado.',
+  'settings.updates': 'Atualizações',
+  'settings.version': 'Versão {versao}',
+  'settings.updatesHint':
+    'Consulta o GitHub por uma nova versão. Builds beta também veem pré-releases.',
+  'settings.checkUpdates': 'Verificar atualizações',
   'settings.close': 'Fechar',
 
   'sidebar.objects': 'Objetos',
