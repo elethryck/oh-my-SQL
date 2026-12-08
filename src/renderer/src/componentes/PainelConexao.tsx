@@ -36,6 +36,7 @@ interface Props {
   aoMudarLimite: (limite: number) => Promise<void>
   contexto: ContextoEditor
   aoMudarContexto: (contexto: ContextoEditor) => void
+  aoAjustarZoom: (delta: number) => void
   aoReconectar: () => void
   aoFavoritar: () => void
   aoRenomearAba: (abaId: string, titulo: string) => void
@@ -71,6 +72,7 @@ export default function PainelConexao({
   aoMudarLimite,
   contexto,
   aoMudarContexto,
+  aoAjustarZoom,
   aoReconectar,
   aoFavoritar,
   aoRenomearAba,
@@ -303,6 +305,7 @@ export default function PainelConexao({
                 aoExecutar(aba.id, sql, intervalo, edicao)
               }
               aoMudarContexto={aoMudarContexto}
+              aoAjustarZoom={aoAjustarZoom}
             />
           </div>
 

@@ -134,6 +134,13 @@ export const authOldPassword: AuthPlugin = ({ connection, command }) => {
     // Servidores antigos enviam o marcador 0xfe sem plugin/data; nesse caso o
     // desafio é o scramble do handshake inicial.
     const desafio = dados.length > 0 ? dados : desafioOriginal
-    return desafio ? scramble323(desafio, senha) : Buffer.alloc(0)
+    if (!desafio) return Buffer.alloc(0)
+
+    const resposta = scramble323(desafio, senha)
+
+    // No switch legado (MySQL 5.0/5.1) o cliente precisa responder os 8 bytes
+    // do scramble seguidos de um terminador nulo — o servidor exige
+    // SCRAMBLE_LENGTH_323 + 1 bytes e devolve "Bad handshake" caso contrário.
+    return dados.length > 0 ? resposta : Buffer.concat([resposta, Buffer.from([0])])
   }
 }

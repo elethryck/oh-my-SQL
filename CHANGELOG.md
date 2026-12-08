@@ -1,5 +1,22 @@
 # Changelog
 
+## Não lançado
+
+### Interface
+
+- Clique no título de uma coluna da grade ordena o resultado (ascendente →
+  descendente → sem ordenação), sem reexecutar a consulta; `NULL` fica no fim.
+- `Ctrl`/`Cmd` + roda do mouse no editor SQL aumenta/diminui a fonte, com o
+  tamanho salvo nas configurações.
+
+### Correções
+
+- Conexão com MySQL 5.0/5.1 e senha antiga (`mysql_old_password`): a resposta do
+  switch legado passa a incluir o terminador nulo exigido pelo servidor, que
+  devolvia `Bad handshake`.
+- O `LIMIT` automático não é mais inserido antes de um literal no fim da
+  consulta (ex.: `... WHERE nome = 'x'`).
+
 ## 0.70.3 — 2026-12-08
 
 ### Interface

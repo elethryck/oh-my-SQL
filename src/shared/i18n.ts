@@ -340,6 +340,7 @@ const en = {
 
   'grid.selectAll': 'Select all rows',
   'grid.selectRow': 'Select row',
+  'grid.sortColumn': 'Sort by {coluna}',
   'grid.selectedOne': '1 selected',
   'grid.selectedMany': '{n} selected',
   'grid.clearSelection': 'Clear',
@@ -970,6 +971,7 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'grid.selectAll': 'Selecionar todas as linhas',
   'grid.selectRow': 'Selecionar linha',
+  'grid.sortColumn': 'Ordenar por {coluna}',
   'grid.selectedOne': '1 selecionada',
   'grid.selectedMany': '{n} selecionadas',
   'grid.clearSelection': 'Limpar',

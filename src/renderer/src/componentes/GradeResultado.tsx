@@ -8,7 +8,7 @@ import {
   type MouseEvent as EventoMouse
 } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronDown, Copy, GitCompare, Loader2, Square } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Copy, GitCompare, Loader2, Square } from 'lucide-react'
 import type {
   ColunaResultado,
   EstruturaEdicao,
@@ -82,6 +82,13 @@ const LARGURA_MAXIMA = 420
 const LARGURA_SELECAO = 34
 
 const COLUNA_NUMERICA = /^(tiny|small|medium|big)?int\b|^decimal|^numeric|^float|^double|^real|^year|^bit\b/i
+
+const colator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+/** Ordena números (inclusive os que vêm como texto) e textos; NULL vai para o fim. */
+function compararCelulas(a: ValorCelula, b: ValorCelula): number {
+  return colator.compare(String(a), String(b))
+}
 const COLUNA_TEXTO = /char|text|enum|set|json/i
 
 /** Larguras ajustadas pelo usuário, mantidas entre abas e consultas da sessão. */
@@ -173,6 +180,10 @@ export default function GradeResultado({
   const [novas, setNovas] = useState<LinhaNova[]>([])
   const [excluidas, setExcluidas] = useState<Set<number>>(new Set())
   const [celula, setCelula] = useState<Celula | null>(null)
+  const [ordenacao, setOrdenacao] = useState<{
+    coluna: number
+    direcao: 'asc' | 'desc'
+  } | null>(null)
   const [editando, setEditando] = useState(false)
   const [textoEdicao, setTextoEdicao] = useState('')
   const [ehNullEdicao, setEhNullEdicao] = useState(false)
@@ -204,6 +215,13 @@ export default function GradeResultado({
     },
     []
   )
+
+  // Uma nova consulta/recarga invalida a ordenação e a seleção anteriores.
+  useEffect(() => {
+    setOrdenacao(null)
+    setSelecionadas(new Set())
+    setCelula(null)
+  }, [resultado])
 
   const bancosDisponiveis = useMemo(() => {
     const vistos = new Set<string>()
@@ -965,8 +983,27 @@ export default function GradeResultado({
 
     for (const nova of soltas) lista.push({ tipo: 'nova', indice: nova })
 
-    return lista
-  }, [resultado, novas])
+    if (!ordenacao) return lista
+
+    const existentes = lista.filter((item) => item.tipo === 'existente')
+    const novasRefs = lista.filter((item) => item.tipo === 'nova')
+
+    existentes.sort((a, b) => {
+      const va = resultado.linhas[a.indice]?.[ordenacao.coluna] ?? null
+      const vb = resultado.linhas[b.indice]?.[ordenacao.coluna] ?? null
+
+      // NULL fica sempre no fim, independentemente da direção.
+      if (va === null && vb === null) return 0
+      if (va === null) return 1
+      if (vb === null) return -1
+
+      const comparacao = compararCelulas(va, vb)
+      return ordenacao.direcao === 'asc' ? comparacao : -comparacao
+    })
+
+    // Linhas novas continuam no fim enquanto a ordenação estiver ativa.
+    return [...existentes, ...novasRefs]
+  }, [resultado, novas, ordenacao])
 
   const alvoInserts = useMemo(() => {
     if (tabelasConsulta.length === 0) return null
@@ -1193,13 +1230,25 @@ export default function GradeResultado({
             .map((posicao) => ordem[posicao])
             .filter((referencia): referencia is ReferenciaLinha => referencia?.tipo === 'existente')
             .map((referencia) => resultado.linhas[referencia.indice])
-        : resultado.linhas
+        : ordem
+            .filter((referencia) => referencia.tipo === 'existente')
+            .map((referencia) => resultado.linhas[referencia.indice])
 
     aoExportar(
       formato,
       resultado.colunas.map((coluna) => coluna.nome),
       escolhidas
     )
+  }
+
+  function ordenarPorColuna(coluna: number): void {
+    setOrdenacao((atual) => {
+      if (!atual || atual.coluna !== coluna) return { coluna, direcao: 'asc' }
+      if (atual.direcao === 'asc') return { coluna, direcao: 'desc' }
+      return null
+    })
+    setSelecionadas(new Set())
+    setCelula(null)
   }
 
   /* ------------------------------- redimensionar ----------------------------- */
@@ -1331,13 +1380,27 @@ export default function GradeResultado({
             {resultado.colunas.map((coluna, indice) => (
               <div
                 key={`${indice}-${coluna.nome}`}
-                className="relative flex min-w-0 items-center gap-1.5 overflow-hidden border-r border-borda/70 px-2 py-1.5"
-                title={`${coluna.nome} · ${coluna.tipo}`}
+                className={`relative flex min-w-0 items-center border-r border-borda/70 ${
+                  ordenacao?.coluna === indice ? 'bg-marca/10' : ''
+                }`}
               >
-                <span className="whitespace-nowrap">{coluna.nome}</span>
-                <span className="ml-auto shrink-0 rounded bg-fundo px-1 py-px font-mono text-[9px] font-normal normal-case tracking-normal text-suave/80">
-                  {coluna.tipo}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => ordenarPorColuna(indice)}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-2 py-1.5 text-left transition hover:text-texto"
+                  title={t('grid.sortColumn', { coluna: coluna.nome })}
+                >
+                  <span className="whitespace-nowrap">{coluna.nome}</span>
+                  {ordenacao?.coluna === indice &&
+                    (ordenacao.direcao === 'asc' ? (
+                      <ArrowUp size={10} className="shrink-0 text-marca" />
+                    ) : (
+                      <ArrowDown size={10} className="shrink-0 text-marca" />
+                    ))}
+                  <span className="ml-auto shrink-0 rounded bg-fundo px-1 py-px font-mono text-[9px] font-normal normal-case tracking-normal text-suave/80">
+                    {coluna.tipo}
+                  </span>
+                </button>
 
                 <span
                   onMouseDown={(evento) =>

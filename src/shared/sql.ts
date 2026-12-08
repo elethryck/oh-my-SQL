@@ -220,8 +220,12 @@ const PALAVRAS_FIM = new Set([
   'WINDOW', 'OFFSET', 'SET', 'INTO', 'PROCEDURE', 'VALUES', 'RETURNING', 'AS'
 ])
 
-/** Troca strings e comentários por espaços, preservando os identificadores. */
-function mascararSql(texto: string): string {
+/**
+ * Troca strings e comentários por espaços, preservando os identificadores.
+ * Com `manterTextos`, só os comentários são apagados: usado para achar o fim
+ * real de uma consulta sem perder um literal no final.
+ */
+function mascararSql(texto: string, manterTextos = false): string {
   const saida = texto.split('')
   let i = 0
 
@@ -236,7 +240,7 @@ function mascararSql(texto: string): string {
 
     if (atual === "'" || atual === '"') {
       const fim = fimDeTexto(texto, i, atual)
-      apagar(i, fim)
+      if (!manterTextos) apagar(i, fim)
       i = fim
       continue
     }
@@ -528,8 +532,8 @@ export function adicionarLimite(sql: string, quantidade: number): string | null 
   if (limiteDaConsulta(trecho) !== null) return null
 
   // Insere depois do último código real, antes de `;`, espaços e comentários
-  // finais (o texto mascarado preserva o comprimento original).
-  const semPontoVirgula = mascarado.replace(/;\s*$/, '')
+  // finais. Literais são preservados aqui para o ponto não cair antes deles.
+  const semPontoVirgula = mascararSql(trecho, true).replace(/;\s*$/, '')
   const ponto = inicio + semPontoVirgula.trimEnd().length
   return `${sql.slice(0, ponto)} LIMIT ${Math.max(0, Math.floor(quantidade))}${sql.slice(ponto)}`
 }

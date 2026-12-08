@@ -100,6 +100,10 @@ src/renderer/    React + Tailwind
   rotina inteira.
 - **Tab no editor**: `indentWithTab` com `indentUnit` de 4 espaços; `Tab` recua
   a seleção e `Shift+Tab` remove o recuo.
+- **Zoom do editor**: `Ctrl`/`Cmd` + roda sobre o editor chama
+  `aoAjustarZoom` (`EditorSQL` → `PainelConexao` → `App`), que altera
+  `tamanhoEditor` entre `TAMANHO_EDITOR.minimo` e `maximo`; o valor persiste no
+  `config.json`. Sem o modificador, a roda continua rolando o texto.
 - **Editor em tela cheia**: `PainelConexao` guarda `editorExpandido`; a seção
   vira `fixed inset-0` (z-40), a grade/resizer somem e o editor ocupa
   `flex-1`. O botão fica fixo à direita da barra de sub-abas e devolve o foco
@@ -131,6 +135,12 @@ src/renderer/    React + Tailwind
   `PageUp`/`PageDown` pulam uma tela; `Tab`/`Shift+Tab` percorrem a grade (e
   saem dela nas pontas, sem prender o foco); `Enter`/`F2`/digitar inicia a
   edição; `Ctrl+C` copia a célula ativa.
+- **Ordenação da grade**: o título de cada coluna é um botão que alterna
+  ascendente → descendente → sem ordenação (`ordenacao` em `GradeResultado`).
+  A ordenação é só de exibição: `ordem` reordena as referências existentes e
+  mantém as linhas novas no fim; uma nova consulta/recarga limpa a ordenação e
+  a seleção. `NULL` fica no fim nos dois sentidos; a exportação de todas as
+  linhas segue a ordem exibida.
 - **Teclado na árvore**: `↑`/`↓` percorrem os nós visíveis; `→` expande/entra no
   primeiro filho; `←` recolhe ou sobe para o pai. Os nós usam `data-arvore`,
   `data-arvore-pai` e `data-arvore-toggle`; grupos têm seleção própria. Colunas,
@@ -157,11 +167,13 @@ src/renderer/    React + Tailwind
   detalhes da tabela.
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
-  vir com `\0`). Túnel SSH não é embutido; use encaminhamento local.
+  vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.
 - **Senha antiga**: `Perfil.senhaAntiga` liga `authPlugins` com
   `mysql_old_password` e o plugin vazio (`''`) em `db/auth-old-password.ts`;
-  `insecureAuth` também é enviado. O servidor precisa permitir o método antigo
-  (`secure_auth=0`).
+  `insecureAuth` também é enviado. O switch legado (MySQL 5.0/5.1) responde o
+  scramble de 8 bytes **com terminador nulo** (o servidor exige 9 bytes); o
+  switch com plugin explícito responde só os 8 bytes. O servidor precisa
+  permitir o método antigo (`secure_auth=0`).
 - **Edição inline**: `src/main/db/edicao.ts` lê a tabela via
   `information_schema`, monta `UPDATE`/`INSERT`/`DELETE` por chave primária e
   aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a

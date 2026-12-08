@@ -75,7 +75,10 @@ vez de ficar cancelando indefinidamente como outros clientes.
 ### Resultados sob controle
 
 - Grade virtualizada com cabeçalho fixo, tipo por coluna, `NULL` distinto de
-  string vazia e colunas redimensionáveis.
+  string vazia e colunas redimensionáveis. Um clique no título da coluna ordena
+  a exibição (ascendente → descendente → sem ordenação), sem reexecutar a
+  consulta; `NULL` fica no fim e linhas novas vão para o final enquanto a
+  ordenação estiver ativa.
 - Limite padrão de **500 linhas**; um campo **Rows/Linhas** no rodapé permite
   trocar o valor e recarregar com `Enter`. **0 desativa o truncamento** e mostra
   tudo (a responsabilidade por valores altos é do usuário).
@@ -85,6 +88,9 @@ vez de ficar cancelando indefinidamente como outros clientes.
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
   em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
+- **Ctrl + roda do mouse** sobre o editor aumenta/diminui a fonte do SQL (o
+  tamanho fica gravado nas configurações). Sem o modificador, a roda rola o
+  texto normalmente.
 
 ### Busca e navegação em todo o app
 
@@ -598,13 +604,14 @@ salvá-la dali em diante. Isso é útil em manutenções feitas na máquina do
 cliente, quando a senha do banco não deve ficar armazenada.
 
 Para servidores legados, a opção **Senha antiga (pré-4.1)** habilita o plugin
-`mysql_old_password` (hash de 16 bytes). O servidor precisa aceitar esse método
-(`secure_auth=0` no MariaDB/MySQL antigo). É um protocolo inseguro e deve ser
-usado apenas para compatibilidade temporária.
+`mysql_old_password` (hash de 16 bytes), incluindo o switch legado do MySQL
+5.0/5.1 (resposta de 8 bytes com terminador nulo). O servidor precisa aceitar
+esse método (`secure_auth=0` no MariaDB/MySQL antigo). É um protocolo inseguro e
+deve ser usado apenas para compatibilidade temporária.
 
 Hosts e nomes colados de túneis/terminais são normalizados: bytes nulos e
-espaços nas pontas são removidos. Para um túnel SSH, use um encaminhamento
-local (`127.0.0.1` + porta local); o app não abre túneis por conta própria.
+espaços nas pontas são removidos. Túneis SSH são feitos pelos próprios perfis
+com **Use SSH tunnel** — veja [Conexões SSH](#conexões-ssh).
 
 Perfis antigos (sem a opção) continuam com a senha salva normalmente.
 
@@ -832,8 +839,8 @@ instaladores (Windows Authenticode / repositório APT assinado).
   antigo; é insegura e não funciona em MySQL 5.7+ com autenticação antiga
   removida.
 - A exportação usa os valores já carregados na grade (até o limite exibido).
-- Sem túnel SSH embutido nem configuração fina de TLS (há um interruptor
-  SSL/TLS); para túnel, use um encaminhamento local e conecte em `127.0.0.1`.
+- O túnel SSH cobre um jump host e não verifica fingerprint/`known_hosts`; TLS é
+  apenas um interruptor liga/desliga.
 - Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas
   BLOB são exportadas pela representação textual do grid, não pelo binário
   original (para binários, use o dump do banco).

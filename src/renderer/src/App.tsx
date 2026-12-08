@@ -850,6 +850,18 @@ export default function App(): JSX.Element {
     [reexecutarComLimite]
   )
 
+  const ajustarZoomEditor = useCallback((delta: number): void => {
+    setPreferencias((atual) => {
+      const tamanho = Math.max(
+        TAMANHO_EDITOR.minimo,
+        Math.min(TAMANHO_EDITOR.maximo, atual.tamanhoEditor + delta)
+      )
+      return tamanho === atual.tamanhoEditor
+        ? atual
+        : { ...atual, tamanhoEditor: tamanho }
+    })
+  }, [])
+
   const abrirTabela = useCallback(
     (banco: string, tabela: string) => {
       const alvo = conexaoAtivaRef.current
@@ -1911,6 +1923,7 @@ export default function App(): JSX.Element {
               aoMudarLimite={mudarLimiteResultados}
               contexto={contexto}
               aoMudarContexto={setContexto}
+              aoAjustarZoom={ajustarZoomEditor}
               aoReconectar={() => void reconectar(conexaoAtiva.id)}
               aoFavoritar={abrirDialogoFavorito}
               aoRenomearAba={(abaId, titulo) =>

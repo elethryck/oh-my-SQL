@@ -35,6 +35,8 @@ interface Props {
    * contém o cursor. Usado para rotular o botão e decidir o que executar.
    */
   aoMudarContexto?: (contexto: ContextoEditor) => void
+  /** Ctrl/Cmd + roda do mouse: +1 aumenta, -1 diminui o tamanho da fonte. */
+  aoAjustarZoom?: (delta: number) => void
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -134,7 +136,7 @@ function maiusculizarDelimitador(
 }
 
 const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
-  { valor, tema, banco, esquema, aoMudar, aoExecutar, aoMudarContexto },
+  { valor, tema, banco, esquema, aoMudar, aoExecutar, aoMudarContexto, aoAjustarZoom },
   ref
 ): JSX.Element {
   const { t } = useI18n()
@@ -151,6 +153,20 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
   contextoRef.current = aoMudarContexto
+
+  useEffect(() => {
+    const elemento = recipiente.current
+    if (!elemento || !aoAjustarZoom) return
+
+    function aoRolar(evento: WheelEvent): void {
+      if (!evento.ctrlKey && !evento.metaKey) return
+      evento.preventDefault()
+      aoAjustarZoom?.(evento.deltaY < 0 ? 1 : -1)
+    }
+
+    elemento.addEventListener('wheel', aoRolar, { passive: false })
+    return () => elemento.removeEventListener('wheel', aoRolar)
+  }, [aoAjustarZoom])
 
   useEffect(() => {
     if (!recipiente.current) return
