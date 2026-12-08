@@ -1,6 +1,9 @@
 # Changelog
 
-## Não lançado
+## 0.71.0 — 2026-12-08
+
+Filtro e ordenação na grade, zoom por roda do mouse, status dos eventos e
+melhorias de workspace/conexão.
 
 ### Interface
 
