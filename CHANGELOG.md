@@ -4,6 +4,10 @@
 
 ### Interface
 
+- Filtro local na barra da grade: ícone de funil abre um diálogo com busca de
+  coluna, condição, valor, várias condições e combinação **E/OU**. O filtro vale
+  só para as linhas carregadas e mantém visíveis linhas novas e edições
+  pendentes.
 - Clique no título de uma coluna da grade ordena o resultado (ascendente →
   descendente → sem ordenação), sem reexecutar a consulta; `NULL` fica no fim.
 - `Ctrl`/`Cmd` + roda do mouse no editor SQL aumenta/diminui a fonte, com o

@@ -30,6 +30,13 @@ import DialogoCompararLinhas, {
 } from './DialogoCompararLinhas'
 import DialogoInserts from './DialogoInserts'
 import DialogoPreviaEdicao from './DialogoPreviaEdicao'
+import DialogoFiltro from './DialogoFiltro'
+import {
+  condicoesAtivas,
+  linhaCorresponde,
+  type CombinacaoFiltro,
+  type CondicaoFiltro
+} from '@shared/filtro-grade'
 
 interface TabelaConsultaUI {
   banco: string
@@ -184,6 +191,11 @@ export default function GradeResultado({
     coluna: number
     direcao: 'asc' | 'desc'
   } | null>(null)
+  const [filtro, setFiltro] = useState<{
+    condicoes: CondicaoFiltro[]
+    combinacao: CombinacaoFiltro
+  }>({ condicoes: [], combinacao: 'e' })
+  const [dialogoFiltro, setDialogoFiltro] = useState(false)
   const [editando, setEditando] = useState(false)
   const [textoEdicao, setTextoEdicao] = useState('')
   const [ehNullEdicao, setEhNullEdicao] = useState(false)
@@ -216,9 +228,11 @@ export default function GradeResultado({
     []
   )
 
-  // Uma nova consulta/recarga invalida a ordenação e a seleção anteriores.
+  // Uma nova consulta/recarga invalida ordenação, filtro e seleção anteriores.
   useEffect(() => {
     setOrdenacao(null)
+    setFiltro({ condicoes: [], combinacao: 'e' })
+    setDialogoFiltro(false)
     setSelecionadas(new Set())
     setCelula(null)
   }, [resultado])
@@ -983,27 +997,46 @@ export default function GradeResultado({
 
     for (const nova of soltas) lista.push({ tipo: 'nova', indice: nova })
 
-    if (!ordenacao) return lista
+    let ordenada = lista
 
-    const existentes = lista.filter((item) => item.tipo === 'existente')
-    const novasRefs = lista.filter((item) => item.tipo === 'nova')
+    if (ordenacao) {
+      const existentes = lista.filter((item) => item.tipo === 'existente')
+      const novasRefs = lista.filter((item) => item.tipo === 'nova')
 
-    existentes.sort((a, b) => {
-      const va = resultado.linhas[a.indice]?.[ordenacao.coluna] ?? null
-      const vb = resultado.linhas[b.indice]?.[ordenacao.coluna] ?? null
+      existentes.sort((a, b) => {
+        const va = resultado.linhas[a.indice]?.[ordenacao.coluna] ?? null
+        const vb = resultado.linhas[b.indice]?.[ordenacao.coluna] ?? null
 
-      // NULL fica sempre no fim, independentemente da direção.
-      if (va === null && vb === null) return 0
-      if (va === null) return 1
-      if (vb === null) return -1
+        // NULL fica sempre no fim, independentemente da direção.
+        if (va === null && vb === null) return 0
+        if (va === null) return 1
+        if (vb === null) return -1
 
-      const comparacao = compararCelulas(va, vb)
-      return ordenacao.direcao === 'asc' ? comparacao : -comparacao
+        const comparacao = compararCelulas(va, vb)
+        return ordenacao.direcao === 'asc' ? comparacao : -comparacao
+      })
+
+      // Linhas novas continuam no fim enquanto a ordenação estiver ativa.
+      ordenada = [...existentes, ...novasRefs]
+    }
+
+    const ativas = condicoesAtivas(filtro.condicoes)
+    if (ativas.length === 0) return ordenada
+
+    return ordenada.filter((referencia) => {
+      // Linhas novas e existentes com edições pendentes permanecem visíveis.
+      if (referencia.tipo === 'nova') return true
+      if (Object.keys(alteracoes[referencia.indice] ?? {}).length > 0) return true
+
+      return linhaCorresponde(
+        resultado.linhas[referencia.indice] ?? [],
+        ativas,
+        filtro.combinacao
+      )
     })
+  }, [resultado, novas, ordenacao, filtro, alteracoes])
 
-    // Linhas novas continuam no fim enquanto a ordenação estiver ativa.
-    return [...existentes, ...novasRefs]
-  }, [resultado, novas, ordenacao])
+  const filtrosAtivos = condicoesAtivas(filtro.condicoes).length
 
   const alvoInserts = useMemo(() => {
     if (tabelasConsulta.length === 0) return null
@@ -1068,6 +1101,7 @@ export default function GradeResultado({
 
 
   const totalLinhas = ordem.length
+  const linhasExportaveis = ordem.filter((referencia) => referencia.tipo === 'existente').length
 
   const virtual = useVirtualizer({
     count: totalLinhas,
@@ -1241,6 +1275,16 @@ export default function GradeResultado({
     )
   }
 
+  function aplicarFiltro(
+    condicoes: CondicaoFiltro[],
+    combinacao: CombinacaoFiltro
+  ): void {
+    setFiltro({ condicoes, combinacao })
+    setDialogoFiltro(false)
+    setSelecionadas(new Set())
+    setCelula(null)
+  }
+
   function ordenarPorColuna(coluna: number): void {
     setOrdenacao((atual) => {
       if (!atual || atual.coluna !== coluna) return { coluna, direcao: 'asc' }
@@ -1317,6 +1361,9 @@ export default function GradeResultado({
         carregando={carregandoEstrutura}
         bloqueio={bloqueio}
         pendentes={pendentes}
+        filtroAtivo={filtrosAtivos > 0}
+        filtrosAtivos={filtrosAtivos}
+        aoAbrirFiltro={() => setDialogoFiltro(true)}
         podeInserir={podeEditar && indicesAlvo.length > 0}
         podeDuplicar={podeEditar && totalLinhas > 0 && indicesAlvo.length > 0}
         podeExcluir={podeEditar && (selecionadas.size > 0 || celula !== null)}
@@ -1413,6 +1460,12 @@ export default function GradeResultado({
               </div>
             ))}
           </div>
+
+          {totalLinhas === 0 && filtrosAtivos > 0 && (
+            <div className="py-10 text-center text-[11px] text-suave/70">
+              {t('filter.empty')}
+            </div>
+          )}
 
           <div style={{ height: virtual.getTotalSize(), position: 'relative' }}>
             {virtual.getVirtualItems().map((item) => {
@@ -1686,7 +1739,7 @@ export default function GradeResultado({
                     exportar(formato)
                     setMenuExportar(false)
                   }}
-                  disabled={resultado.linhas.length === 0}
+                  disabled={linhasExportaveis === 0}
                   className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
                   title={
                     selecionadas.size > 0
@@ -1695,7 +1748,7 @@ export default function GradeResultado({
                           formato: formato.toUpperCase()
                         })
                       : t('grid.exportAll', {
-                          n: resultado.linhas.length,
+                          n: linhasExportaveis,
                           formato: formato.toUpperCase()
                         })
                   }
@@ -1739,6 +1792,16 @@ export default function GradeResultado({
           colunas={comparacao.colunas}
           linhas={comparacao.linhas}
           aoFechar={() => setComparacao(null)}
+        />
+      )}
+
+      {dialogoFiltro && (
+        <DialogoFiltro
+          colunas={resultado.colunas}
+          condicoes={filtro.condicoes}
+          combinacao={filtro.combinacao}
+          aoAplicar={aplicarFiltro}
+          aoFechar={() => setDialogoFiltro(false)}
         />
       )}
 

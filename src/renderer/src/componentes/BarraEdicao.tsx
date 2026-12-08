@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Copy, Database, Loader2, Plus, Save, Table2, Trash2, Undo2 } from 'lucide-react'
+import { Copy, Database, ListFilter, Loader2, Plus, Save, Table2, Trash2, Undo2 } from 'lucide-react'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
   carregando: boolean
   bloqueio: string | null
   pendentes: number
+  filtroAtivo: boolean
+  filtrosAtivos: number
   podeInserir: boolean
   podeDuplicar: boolean
   podeExcluir: boolean
@@ -20,6 +22,7 @@ interface Props {
   salvando: boolean
   aoMudarBanco: (banco: string) => void
   aoMudarTabela: (tabela: string) => void
+  aoAbrirFiltro: () => void
   aoInserir: () => void
   aoDuplicar: () => void
   aoExcluir: () => void
@@ -41,6 +44,8 @@ export default function BarraEdicao({
   carregando,
   bloqueio,
   pendentes,
+  filtroAtivo,
+  filtrosAtivos,
   podeInserir,
   podeDuplicar,
   podeExcluir,
@@ -48,6 +53,7 @@ export default function BarraEdicao({
   salvando,
   aoMudarBanco,
   aoMudarTabela,
+  aoAbrirFiltro,
   aoInserir,
   aoDuplicar,
   aoExcluir,
@@ -126,6 +132,25 @@ export default function BarraEdicao({
       </div>
 
       <div className="ml-auto flex items-center gap-1">
+        <button
+          onClick={aoAbrirFiltro}
+          className={`${botao} relative ${filtroAtivo ? 'text-marca' : ''}`}
+          title={
+            filtroAtivo
+              ? t('filter.buttonActive', { n: filtrosAtivos })
+              : t('filter.button')
+          }
+        >
+          <ListFilter size={12} />
+          {filtrosAtivos > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-3 place-items-center rounded-full bg-marca px-0.5 font-mono text-[8px] font-semibold leading-3 text-[var(--texto-marca)]">
+              {filtrosAtivos}
+            </span>
+          )}
+        </button>
+
+        <span className="mx-0.5 h-4 w-px bg-borda" />
+
         {pendentes > 0 && (
           <span className="mr-1 rounded bg-marca/15 px-1.5 py-0.5 text-[10px] font-medium text-marca">
             {pendentes === 1

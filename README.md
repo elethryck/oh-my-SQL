@@ -79,6 +79,10 @@ vez de ficar cancelando indefinidamente como outros clientes.
   a exibição (ascendente → descendente → sem ordenação), sem reexecutar a
   consulta; `NULL` fica no fim e linhas novas vão para o final enquanto a
   ordenação estiver ativa.
+- O ícone de **funil** na barra da grade abre o filtro local: coluna (com busca),
+  condição e valor, com **Adicionar condição** para combinar várias colunas em
+  **E** ou **OU**. O filtro age só nas linhas já carregadas (não reexecuta o
+  SQL); linhas novas e com edições pendentes continuam visíveis.
 - Limite padrão de **500 linhas**; um campo **Rows/Linhas** no rodapé permite
   trocar o valor e recarregar com `Enter`. **0 desativa o truncamento** e mostra
   tudo (a responsabilidade por valores altos é do usuário).
