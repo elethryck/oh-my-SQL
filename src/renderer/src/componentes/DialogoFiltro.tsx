@@ -175,7 +175,7 @@ export default function DialogoFiltro({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(78vh,560px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
           <ListFilter size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('filter.title')}</h2>
@@ -188,7 +188,7 @@ export default function DialogoFiltro({
           </button>
         </header>
 
-        <div className="space-y-3 overflow-y-auto px-4 py-3">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-suave">
             <span>{t('filter.match')}</span>
             <select
