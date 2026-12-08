@@ -59,7 +59,7 @@ export default function DialogoCompararLinhas({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(88vh,640px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex shrink-0 items-center gap-2.5 border-b border-borda px-5 py-3">
           <GitCompare size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('compare.title')}</h2>

@@ -169,7 +169,7 @@ export default function DialogoImportarSql({
         if (evento.target === evento.currentTarget && !importando) aoFechar()
       }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(90vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
           <Upload size={16} className="text-marca" />
           <div className="min-w-0">

@@ -54,7 +54,7 @@ export default function TelaFavoritos({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex max-h-[78vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(78vh,560px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-3 border-b border-borda px-4 py-3">
           <Star size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('favorites.title')}</h2>

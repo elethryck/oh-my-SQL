@@ -270,7 +270,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
         if (evento.target === evento.currentTarget && !exportando) aoFechar()
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(92vh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
           <Download size={17} className="text-marca" />
           <div className="min-w-0">

@@ -4,6 +4,10 @@
 
 ### Interface
 
+- Tamanho fixo também na lista de conexões, favoritos, formulário de conexão,
+  configurações, dump, cópia, importação, comparação de linhas e prévia de
+  edição — filtrar, mostrar mensagens ou trocar o conteúdo não redimensiona
+  mais a janela.
 - Botão **Recarregar metadados** na árvore de objetos: descarta o cache da
   conexão e recarrega as bases abertas, além de limpar detalhes de tabelas.
 - O designer de tabelas mantém o mesmo tamanho ao alternar entre Colunas,

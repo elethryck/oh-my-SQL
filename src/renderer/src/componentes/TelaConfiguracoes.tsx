@@ -42,7 +42,7 @@ export default function TelaConfiguracoes({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(82vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
           <Settings size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('settings.title')}</h2>
@@ -55,7 +55,7 @@ export default function TelaConfiguracoes({
           </button>
         </header>
 
-        <div className="max-h-[70vh] overflow-y-auto px-4 py-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <p className={secao}>{t('settings.language')}</p>
 
           <div className="mb-4 overflow-hidden rounded-md border border-borda">

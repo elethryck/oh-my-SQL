@@ -42,7 +42,7 @@ export default function DialogoPreviaEdicao({
         if (evento.target === evento.currentTarget && !salvando) aoCancelar()
       }}
     >
-      <div className="flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(86vh,600px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
           <AlertTriangle size={16} className="text-alerta" />
           <h2 className="text-sm font-semibold">{t('edition.previewTitle')}</h2>

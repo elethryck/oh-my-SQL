@@ -289,7 +289,7 @@ export default function ModalPerfil({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(90vh,720px)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center justify-between border-b border-borda px-5 py-3">
           <div>
             <h2 className="text-sm font-semibold">
@@ -306,7 +306,7 @@ export default function ModalPerfil({
           </button>
         </header>
 
-        <div className="grid max-h-[72vh] grid-cols-2 gap-3 overflow-y-auto px-5 py-4">
+        <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 overflow-y-auto px-5 py-4">
           <div className="col-span-2">
             <label className={rotulo} htmlFor="nome">
               {t('form.name')}
