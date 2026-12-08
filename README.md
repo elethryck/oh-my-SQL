@@ -586,6 +586,9 @@ A lista de tabelas usa `SHOW FULL TABLES` e aparece primeiro; rotinas, eventos,
 triggers e os contadores de linhas são carregados em segundo plano e preenchem
 os grupos/contadores sem bloquear a árvore.
 
+O cabeçalho **Objects** tem o botão de **recarregar bancos**; a barra de filtro
+logo abaixo tem o de **recarregar metadados**, alinhados à direita.
+
 O botão de **recarregar metadados** (ícone de setas circulares ao lado do
 recarregar bancos) descarta o cache de objetos da conexão e recarrega as bases
 abertas — útil quando permissões mudam no servidor. Ao **reconectar** uma

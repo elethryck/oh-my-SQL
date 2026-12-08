@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { ArrowRight, Database, Loader2, Unlink } from 'lucide-react'
+import { ArrowRight, Database, Loader2, RefreshCw, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
 import type { ConexaoAberta, OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -128,7 +128,7 @@ export default function BarraLateral({
         aria-valuemax={larguraMaxima()}
         aria-valuenow={largura}
       />
-      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda px-3">
+      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda pl-3 pr-2">
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave">
           <Database size={11} /> {t('sidebar.objects')}
         </span>
@@ -138,6 +138,15 @@ export default function BarraLateral({
             {conexao.perfil.nome}
           </span>
         )}
+
+        <button
+          onClick={aoRecarregarBancos}
+          className="ml-auto shrink-0 rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto"
+          title={t('tree.refresh')}
+          aria-label={t('tree.refresh')}
+        >
+          <RefreshCw size={12} />
+        </button>
       </div>
 
       {conexao?.estado === 'conectando' ? (

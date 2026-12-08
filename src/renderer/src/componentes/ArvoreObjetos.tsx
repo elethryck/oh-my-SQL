@@ -1023,13 +1023,6 @@ export default function ArvoreObjetos({
             <RefreshCcw size={12} />
           )}
         </button>
-        <button
-          onClick={aoRecarregarBancos}
-          className="rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto"
-          title={t('tree.refresh')}
-        >
-          <RefreshCw size={12} />
-        </button>
       </div>
 
       {erro && (

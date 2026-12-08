@@ -8,6 +8,8 @@ eventos/atalhos.
 
 ### Interface
 
+- O botão **Recarregar bancos** foi para o cabeçalho **Objects**, alinhado à
+  direita com o **Recarregar metadados** da barra de filtro.
 - Cada grupo de objetos da árvore (**Views**, **Procedures**, **Functions**,
   **Triggers** e **Events**) ganhou um filtro próprio por nome, com contador
   `visíveis/total`, limpeza pelo X/`Esc` e mensagem de nenhum resultado.
