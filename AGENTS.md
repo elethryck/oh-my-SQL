@@ -135,8 +135,13 @@ src/renderer/    React + Tailwind
   config como fonte da verdade no arranque e só começa a gravar depois de
   hidratar.
 - **Favoritos**: `src/main/favoritos.ts` grava `favoritos.json` em `userData`
-  (título, observações, SQL, datas). IPC `favoritos:*`; a tela `TelaFavoritos`
-  carrega na aba atual ou cria nova aba. Abas são renomeadas com duplo clique.
+  com `favoritos` + `pastas` (título, observações, SQL, `pastaId`, datas). IPC
+  `favoritos:*` (inclui `pastas`, `salvarPasta`, `removerPasta` e `mover`). A
+  `TelaFavoritos` tem a lista lateral de pastas (Todas/Sem pasta), criação,
+  renomeação e exclusão; excluir uma pasta move os favoritos para sem pasta.
+  Cada linha tem um `select` de pasta e o diálogo de salvar também escolhe a
+  pasta. `Ctrl+S` atualiza o favorito preservando a pasta. A tela carrega na aba
+  atual ou cria nova aba; abas são renomeadas com duplo clique.
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload` (que usa

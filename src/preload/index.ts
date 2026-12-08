@@ -6,6 +6,7 @@ import type {
   PedidoDumpBanco,
   PedidoImportacao,
   PedidoInsertsResultado,
+  EntradaPastaFavorito,
   ProgressoImportacao,
   ProgressoDump,
   EstadoAtualizacao,
@@ -133,7 +134,13 @@ const api: ApiOhMySql = {
     salvar: (entrada: EntradaFavorito) => ipcRenderer.invoke('favoritos:salvar', entrada),
     atualizarSql: (id: string, sql: string) =>
       ipcRenderer.invoke('favoritos:atualizarSql', id, sql),
-    remover: (id: string) => ipcRenderer.invoke('favoritos:remover', id)
+    remover: (id: string) => ipcRenderer.invoke('favoritos:remover', id),
+    pastas: () => ipcRenderer.invoke('favoritos:pastas'),
+    salvarPasta: (entrada: EntradaPastaFavorito) =>
+      ipcRenderer.invoke('favoritos:salvarPasta', entrada),
+    removerPasta: (id: string) => ipcRenderer.invoke('favoritos:removerPasta', id),
+    mover: (favoritoId: string, pastaId: string | null) =>
+      ipcRenderer.invoke('favoritos:mover', favoritoId, pastaId)
   },
   app: {
     pronto: () => ipcRenderer.send('app:pronto'),

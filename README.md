@@ -723,6 +723,13 @@ Na lista, é possível carregar o script na **aba atual** (duplo clique ou
 **Load**) ou abrir em uma **nova aba**, além de excluir. Os favoritos ficam em
 `favoritos.json` na pasta de dados do usuário.
 
+Os favoritos podem ser organizados em **pastas**: a lista lateral mostra
+**Todas**, **Sem pasta** e as pastas com contagem; **Nova pasta**, renomear e
+excluir ficam ali. Cada favorito tem um seletor de pasta na própria linha, e o
+diálogo de salvar também permite escolher a pasta. Excluir uma pasta move os
+favoritos dela para **Sem pasta**. `Ctrl+S` no editor atualiza o favorito de
+origem sem mudar a pasta.
+
 Abas também podem ser renomeadas com **duplo clique no título**.
 
 ## Menus de contexto

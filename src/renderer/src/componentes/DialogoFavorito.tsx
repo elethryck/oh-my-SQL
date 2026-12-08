@@ -1,23 +1,31 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Star, X } from 'lucide-react'
+import type { PastaFavorito } from '@shared/tipos'
 import { useI18n } from '../i18n'
 
 interface Props {
   tituloInicial: string
   sql: string
-  aoSalvar: (titulo: string, observacoes: string) => Promise<void>
+  pastas: PastaFavorito[]
+  aoSalvar: (
+    titulo: string,
+    observacoes: string,
+    pastaId: string | null
+  ) => Promise<void>
   aoFechar: () => void
 }
 
 export default function DialogoFavorito({
   tituloInicial,
   sql,
+  pastas,
   aoSalvar,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [titulo, setTitulo] = useState(tituloInicial)
   const [observacoes, setObservacoes] = useState('')
+  const [pastaId, setPastaId] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -39,7 +47,7 @@ export default function DialogoFavorito({
     setErro(null)
 
     try {
-      await aoSalvar(titulo.trim(), observacoes.trim())
+      await aoSalvar(titulo.trim(), observacoes.trim(), pastaId || null)
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha))
       setSalvando(false)
@@ -97,6 +105,25 @@ export default function DialogoFavorito({
               value={observacoes}
               onChange={(evento) => setObservacoes(evento.target.value)}
             />
+          </div>
+
+          <div>
+            <label className={rotulo} htmlFor="favorito-pasta">
+              {t('favorites.folder')}
+            </label>
+            <select
+              id="favorito-pasta"
+              className={campo}
+              value={pastaId}
+              onChange={(evento) => setPastaId(evento.target.value)}
+            >
+              <option value="">{t('favorites.noFolder')}</option>
+              {pastas.map((pasta) => (
+                <option key={pasta.id} value={pasta.id}>
+                  {pasta.nome}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

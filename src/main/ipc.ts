@@ -29,6 +29,7 @@ import { basename } from 'node:path'
 import type {
   ArquivoImportacao,
   EntradaFavorito,
+  EntradaPastaFavorito,
   PedidoConsulta,
   PedidoSalvarArquivo,
   PedidoCopiarBanco,
@@ -296,6 +297,20 @@ export function registrarIpc(): void {
 
   ipcMain.handle('favoritos:atualizarSql', (_evento, id: string, sql: string) =>
     responder(() => favoritos.atualizarSql(id, sql))
+  )
+
+  ipcMain.handle('favoritos:pastas', () => responder(() => favoritos.listarPastas()))
+
+  ipcMain.handle('favoritos:salvarPasta', (_evento, entrada: EntradaPastaFavorito) =>
+    responder(() => favoritos.salvarPasta(entrada))
+  )
+
+  ipcMain.handle('favoritos:removerPasta', (_evento, id: string) =>
+    responder(() => favoritos.removerPasta(id))
+  )
+
+  ipcMain.handle('favoritos:mover', (_evento, favoritoId: string, pastaId: string | null) =>
+    responder(() => favoritos.mover(favoritoId, pastaId))
   )
 
   ipcMain.handle('favoritos:remover', (_evento, id: string) =>

@@ -4,6 +4,9 @@
 
 ### Interface
 
+- **Favoritos em pastas**: lista lateral com Todas/Sem pasta e pastas, contagem,
+  criação, renomeação e exclusão; seletor de pasta em cada favorito e no diálogo
+  de salvar. Excluir uma pasta move os favoritos para Sem pasta.
 - `Ctrl+S`/`Cmd+S` no editor salva a aba ativa: no arquivo associado ou, se o
   script veio de um favorito, atualiza o SQL desse favorito preservando título e
   observações.

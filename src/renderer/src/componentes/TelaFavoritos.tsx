@@ -1,27 +1,44 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Search, Star, Trash2, X } from 'lucide-react'
-import type { Favorito } from '@shared/tipos'
+import { Folder, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import type { Favorito, PastaFavorito } from '@shared/tipos'
+import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 
 interface Props {
   favoritos: Favorito[]
+  pastas: PastaFavorito[]
   podeCarregar: boolean
   aoCarregar: (favorito: Favorito) => void
   aoAbrirEmNovaAba: (favorito: Favorito) => void
   aoRemover: (favorito: Favorito) => void
+  aoSalvarPasta: (nome: string, id?: string) => Promise<void>
+  aoRemoverPasta: (id: string) => Promise<void>
+  aoMoverFavorito: (favoritoId: string, pastaId: string | null) => Promise<void>
   aoFechar: () => void
 }
 
+const TODAS = 'todas'
+const SEM_PASTA = 'sem'
+
 export default function TelaFavoritos({
   favoritos,
+  pastas,
   podeCarregar,
   aoCarregar,
   aoAbrirEmNovaAba,
   aoRemover,
+  aoSalvarPasta,
+  aoRemoverPasta,
+  aoMoverFavorito,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [filtro, setFiltro] = useState('')
+  const [pastaSelecionada, setPastaSelecionada] = useState<string>(TODAS)
+  const [criandoPasta, setCriandoPasta] = useState(false)
+  const [editandoPasta, setEditandoPasta] = useState<string | null>(null)
+  const [nomePasta, setNomePasta] = useState('')
+  const [erroPasta, setErroPasta] = useState<string | null>(null)
   const campo = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -30,22 +47,160 @@ export default function TelaFavoritos({
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      if (evento.key === 'Escape') aoFechar()
+      if (evento.key !== 'Escape') return
+
+      // Com um nome de pasta sendo criado/editado, o Esc cancela só o input.
+      const alvo = evento.target as HTMLElement | null
+      if ((criandoPasta || editandoPasta) && alvo?.closest('aside')) return
+
+      evento.preventDefault()
+      evento.stopPropagation()
+      aoFechar()
     }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  }, [aoFechar])
+    window.addEventListener('keydown', aoTeclar, true)
+    return () => window.removeEventListener('keydown', aoTeclar, true)
+  }, [aoFechar, criandoPasta, editandoPasta])
+
+  useEffect(() => {
+    if (
+      pastaSelecionada !== TODAS &&
+      pastaSelecionada !== SEM_PASTA &&
+      !pastas.some((pasta) => pasta.id === pastaSelecionada)
+    ) {
+      setPastaSelecionada(TODAS)
+    }
+  }, [pastas, pastaSelecionada])
 
   const termo = filtro.trim().toLowerCase()
 
+  const contagem = (pastaId?: string): number =>
+    favoritos.filter((favorito) =>
+      pastaId === undefined ? !favorito.pastaId : favorito.pastaId === pastaId
+    ).length
+
+  const porPasta = useMemo(() => {
+    if (pastaSelecionada === TODAS) return favoritos
+    if (pastaSelecionada === SEM_PASTA) {
+      return favoritos.filter((favorito) => !favorito.pastaId)
+    }
+    return favoritos.filter((favorito) => favorito.pastaId === pastaSelecionada)
+  }, [favoritos, pastaSelecionada])
+
   const lista = useMemo(() => {
-    const ordenados = [...favoritos].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
+    const ordenados = [...porPasta].sort((a, b) =>
+      b.atualizadoEm.localeCompare(a.atualizadoEm)
+    )
     if (!termo) return ordenados
 
     return ordenados.filter((favorito) =>
-      `${favorito.titulo} ${favorito.observacoes} ${favorito.sql}`.toLowerCase().includes(termo)
+      `${favorito.titulo} ${favorito.observacoes} ${favorito.sql}`
+        .toLowerCase()
+        .includes(termo)
     )
-  }, [favoritos, termo])
+  }, [porPasta, termo])
+
+  function iniciarCriacao(): void {
+    setCriandoPasta(true)
+    setEditandoPasta(null)
+    setNomePasta('')
+    setErroPasta(null)
+  }
+
+  function iniciarRenomeio(pasta: PastaFavorito): void {
+    setCriandoPasta(false)
+    setEditandoPasta(pasta.id)
+    setNomePasta(pasta.nome)
+    setErroPasta(null)
+  }
+
+  function nomeDuplicado(nome: string, id?: string): boolean {
+    return pastas.some(
+      (pasta) =>
+        pasta.id !== id && pasta.nome.toLowerCase() === nome.trim().toLowerCase()
+    )
+  }
+
+  async function criarPasta(): Promise<void> {
+    const nome = nomePasta.trim()
+    if (!nome) {
+      setErroPasta(t('favorites.folderNamePlaceholder'))
+      return
+    }
+    if (nomeDuplicado(nome)) {
+      setErroPasta(t('favorites.folderDuplicate'))
+      return
+    }
+
+    try {
+      await aoSalvarPasta(nome)
+      setCriandoPasta(false)
+      setNomePasta('')
+      setErroPasta(null)
+    } catch (falha) {
+      setErroPasta(mensagemDe(falha))
+    }
+  }
+
+  async function renomearPasta(): Promise<void> {
+    if (!editandoPasta) return
+
+    const nome = nomePasta.trim()
+    if (!nome) {
+      setErroPasta(t('favorites.folderNamePlaceholder'))
+      return
+    }
+    if (nomeDuplicado(nome, editandoPasta)) {
+      setErroPasta(t('favorites.folderDuplicate'))
+      return
+    }
+
+    try {
+      await aoSalvarPasta(nome, editandoPasta)
+      setEditandoPasta(null)
+      setNomePasta('')
+      setErroPasta(null)
+    } catch (falha) {
+      setErroPasta(mensagemDe(falha))
+    }
+  }
+
+  async function excluirPasta(pasta: PastaFavorito): Promise<void> {
+    if (!window.confirm(t('favorites.deleteFolderConfirm', { name: pasta.nome }))) {
+      return
+    }
+
+    try {
+      await aoRemoverPasta(pasta.id)
+      if (pastaSelecionada === pasta.id) setPastaSelecionada(TODAS)
+      setErroPasta(null)
+    } catch (falha) {
+      setErroPasta(mensagemDe(falha))
+    }
+  }
+
+  async function moverFavorito(
+    favorito: Favorito,
+    pastaId: string
+  ): Promise<void> {
+    try {
+      await aoMoverFavorito(favorito.id, pastaId || null)
+      setErroPasta(null)
+    } catch (falha) {
+      setErroPasta(mensagemDe(falha))
+    }
+  }
+
+  const vazio =
+    favoritos.length === 0
+      ? t('favorites.empty')
+      : termo
+        ? t('favorites.noMatch')
+        : t('favorites.emptyFolder')
+
+  const linhaPasta = (selecionada: boolean): string =>
+    `flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-[11px] transition ${
+      selecionada ? 'bg-selecao text-texto' : 'text-suave hover:bg-painel2'
+    }`
 
   return (
     <div
@@ -54,7 +209,7 @@ export default function TelaFavoritos({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex h-[min(78vh,560px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(78vh,560px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-3 border-b border-borda px-4 py-3">
           <Star size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('favorites.title')}</h2>
@@ -67,70 +222,238 @@ export default function TelaFavoritos({
           </button>
         </header>
 
-        <div className="border-b border-borda px-4 py-2.5">
-          <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-suave" />
-            <input
-              ref={campo}
-              value={filtro}
-              onChange={(evento) => setFiltro(evento.target.value)}
-              placeholder={t('favorites.search')}
-              className="w-full rounded-md border border-borda bg-fundo py-1.5 pl-8 pr-3 text-sm outline-none transition focus:border-marca"
-            />
-          </div>
-        </div>
+        <div className="flex min-h-0 flex-1">
+          <aside className="flex w-56 shrink-0 flex-col border-r border-borda">
+            <div className="flex items-center gap-1.5 border-b border-borda px-3 py-2">
+              <Folder size={12} className="text-suave" />
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-suave">
+                {t('favorites.folders')}
+              </span>
+              <button
+                onClick={iniciarCriacao}
+                className="ml-auto rounded p-0.5 text-suave transition hover:bg-painel2 hover:text-texto"
+                title={t('favorites.newFolder')}
+                aria-label={t('favorites.newFolder')}
+              >
+                <Plus size={12} />
+              </button>
+            </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto py-1">
-          {lista.length === 0 && (
-            <p className="px-4 py-8 text-center text-xs text-suave">
-              {favoritos.length === 0 ? t('favorites.empty') : t('favorites.noMatch')}
-            </p>
-          )}
-
-          {lista.map((favorito) => (
-            <div
-              key={favorito.id}
-              onDoubleClick={() => podeCarregar && aoCarregar(favorito)}
-              className="group mx-1 flex items-start gap-3 rounded-md px-3 py-2 transition hover:bg-painel2"
-              title={podeCarregar ? t('favorites.hint') : t('favorites.needConnection')}
-            >
-              <Star size={13} className="mt-0.5 shrink-0 text-marca/80" />
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{favorito.titulo}</p>
-                {favorito.observacoes && (
-                  <p className="truncate text-[11px] text-suave">{favorito.observacoes}</p>
-                )}
-                <p className="truncate font-mono text-[10px] text-suave/60">
-                  {favorito.sql.replace(/\s+/g, ' ').slice(0, 90)}
-                </p>
+            {criandoPasta && (
+              <div className="border-b border-borda p-2">
+                <input
+                  autoFocus
+                  value={nomePasta}
+                  onChange={(evento) => setNomePasta(evento.target.value)}
+                  onKeyDown={(evento) => {
+                    if (evento.key === 'Enter') {
+                      evento.preventDefault()
+                      void criarPasta()
+                    }
+                    if (evento.key === 'Escape') {
+                      evento.preventDefault()
+                      evento.stopPropagation()
+                      setCriandoPasta(false)
+                      setNomePasta('')
+                      setErroPasta(null)
+                    }
+                  }}
+                  placeholder={t('favorites.folderNamePlaceholder')}
+                  className="h-7 w-full rounded border border-marca bg-fundo px-2 text-[11px] outline-none"
+                />
               </div>
+            )}
 
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  onClick={() => aoCarregar(favorito)}
-                  disabled={!podeCarregar}
-                  className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                >
-                  {t('favorites.load')}
-                </button>
-                <button
-                  onClick={() => aoAbrirEmNovaAba(favorito)}
-                  disabled={!podeCarregar}
-                  className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                >
-                  {t('favorites.loadNew')}
-                </button>
-                <button
-                  onClick={() => aoRemover(favorito)}
-                  className="rounded p-1.5 text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100"
-                  title={t('favorites.delete')}
-                >
-                  <Trash2 size={12} />
-                </button>
+            {erroPasta && (
+              <p className="border-b border-erro/30 bg-erro/10 px-2 py-1 text-[10px] text-erro">
+                {erroPasta}
+              </p>
+            )}
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-1">
+              <button
+                onClick={() => setPastaSelecionada(TODAS)}
+                className={linhaPasta(pastaSelecionada === TODAS)}
+              >
+                <Star size={12} className="shrink-0" />
+                <span className="truncate">{t('favorites.all')}</span>
+                <span className="ml-auto text-[10px] text-suave/60">{favoritos.length}</span>
+              </button>
+
+              <button
+                onClick={() => setPastaSelecionada(SEM_PASTA)}
+                className={linhaPasta(pastaSelecionada === SEM_PASTA)}
+              >
+                <Folder size={12} className="shrink-0" />
+                <span className="truncate">{t('favorites.noFolder')}</span>
+                <span className="ml-auto text-[10px] text-suave/60">{contagem()}</span>
+              </button>
+
+              <div className="my-1 h-px bg-borda/60" />
+
+              {pastas.map((pasta) => {
+                const selecionada = pastaSelecionada === pasta.id
+                const editando = editandoPasta === pasta.id
+
+                return (
+                  <div
+                    key={pasta.id}
+                    className={`group flex items-center gap-1 rounded px-1 ${
+                      selecionada ? 'bg-selecao' : ''
+                    }`}
+                  >
+                    {editando ? (
+                      <input
+                        autoFocus
+                        value={nomePasta}
+                        onChange={(evento) => setNomePasta(evento.target.value)}
+                        onKeyDown={(evento) => {
+                          if (evento.key === 'Enter') {
+                            evento.preventDefault()
+                            void renomearPasta()
+                          }
+                          if (evento.key === 'Escape') {
+                            evento.preventDefault()
+                            evento.stopPropagation()
+                            setEditandoPasta(null)
+                            setNomePasta('')
+                            setErroPasta(null)
+                          }
+                        }}
+                        className="my-1 h-6 min-w-0 flex-1 rounded border border-marca bg-fundo px-1.5 text-[11px] outline-none"
+                      />
+                    ) : (
+                      <button
+                        onClick={() => setPastaSelecionada(pasta.id)}
+                        className={`${linhaPasta(selecionada)} min-w-0 flex-1`}
+                      >
+                        <Folder size={12} className="shrink-0" />
+                        <span className="truncate">{pasta.nome}</span>
+                        <span className="ml-auto text-[10px] text-suave/60">
+                          {contagem(pasta.id)}
+                        </span>
+                      </button>
+                    )}
+
+                    {!editando && (
+                      <div className="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100">
+                        <button
+                          onClick={() => iniciarRenomeio(pasta)}
+                          className="rounded p-0.5 text-suave/60 hover:bg-painel2 hover:text-texto"
+                          title={t('favorites.renameFolder')}
+                          aria-label={t('favorites.renameFolder')}
+                        >
+                          <Pencil size={10} />
+                        </button>
+                        <button
+                          onClick={() => void excluirPasta(pasta)}
+                          className="rounded p-0.5 text-suave/60 hover:bg-painel2 hover:text-erro"
+                          title={t('favorites.deleteFolder')}
+                          aria-label={t('favorites.deleteFolder')}
+                        >
+                          <Trash2 size={10} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="border-b border-borda px-4 py-2.5">
+              <div className="relative">
+                <Search
+                  size={13}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-suave"
+                />
+                <input
+                  ref={campo}
+                  value={filtro}
+                  onChange={(evento) => setFiltro(evento.target.value)}
+                  placeholder={t('favorites.search')}
+                  className="w-full rounded-md border border-borda bg-fundo py-1.5 pl-8 pr-3 text-sm outline-none transition focus:border-marca"
+                />
               </div>
             </div>
-          ))}
+
+            <div className="min-h-0 flex-1 overflow-y-auto py-1">
+              {lista.length === 0 && (
+                <p className="px-4 py-8 text-center text-xs text-suave">{vazio}</p>
+              )}
+
+              {lista.map((favorito) => (
+                <div
+                  key={favorito.id}
+                  onDoubleClick={() => podeCarregar && aoCarregar(favorito)}
+                  className="group mx-1 flex items-start gap-3 rounded-md px-3 py-2 transition hover:bg-painel2"
+                  title={
+                    podeCarregar ? t('favorites.hint') : t('favorites.needConnection')
+                  }
+                >
+                  <Star size={13} className="mt-0.5 shrink-0 text-marca/80" />
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{favorito.titulo}</p>
+                    {favorito.observacoes && (
+                      <p className="truncate text-[11px] text-suave">
+                        {favorito.observacoes}
+                      </p>
+                    )}
+                    <p className="truncate font-mono text-[10px] text-suave/60">
+                      {favorito.sql.replace(/\s+/g, ' ').slice(0, 90)}
+                    </p>
+
+                    <div className="mt-1 flex items-center gap-1">
+                      <Folder size={10} className="shrink-0 text-suave/60" />
+                      <select
+                        value={favorito.pastaId ?? ''}
+                        onChange={(evento) =>
+                          void moverFavorito(favorito, evento.target.value)
+                        }
+                        onClick={(evento) => evento.stopPropagation()}
+                        onDoubleClick={(evento) => evento.stopPropagation()}
+                        className="h-5 min-w-0 max-w-[170px] rounded border border-borda bg-fundo px-1 text-[10px] text-suave outline-none focus:border-marca"
+                        title={t('favorites.folder')}
+                      >
+                        <option value="">{t('favorites.noFolder')}</option>
+                        {pastas.map((pasta) => (
+                          <option key={pasta.id} value={pasta.id}>
+                            {pasta.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      onClick={() => aoCarregar(favorito)}
+                      disabled={!podeCarregar}
+                      className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                    >
+                      {t('favorites.load')}
+                    </button>
+                    <button
+                      onClick={() => aoAbrirEmNovaAba(favorito)}
+                      disabled={!podeCarregar}
+                      className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                    >
+                      {t('favorites.loadNew')}
+                    </button>
+                    <button
+                      onClick={() => aoRemover(favorito)}
+                      className="rounded p-1.5 text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100"
+                      title={t('favorites.delete')}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <footer className="flex items-center gap-3 border-t border-borda bg-painel2/40 px-4 py-2.5 text-[10px] text-suave">
@@ -139,7 +462,9 @@ export default function TelaFavoritos({
               ? t('favorites.countOne')
               : t('favorites.countMany', { n: lista.length })}
           </span>
-          {!podeCarregar && <span className="text-alerta">{t('favorites.needConnection')}</span>}
+          {!podeCarregar && (
+            <span className="text-alerta">{t('favorites.needConnection')}</span>
+          )}
           <button
             onClick={aoFechar}
             className="ml-auto rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"

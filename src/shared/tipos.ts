@@ -400,12 +400,27 @@ export interface PedidoExportacao {
   nomeSugerido: string
 }
 
+/** Pasta de favoritos. */
+export interface PastaFavorito {
+  id: string
+  nome: string
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface EntradaPastaFavorito {
+  id?: string
+  nome: string
+}
+
 /** Script salvo nos favoritos. */
 export interface Favorito {
   id: string
   titulo: string
   observacoes: string
   sql: string
+  /** Pasta do favorito; ausente = sem pasta. */
+  pastaId?: string
   criadoEm: string
   atualizadoEm: string
 }
@@ -415,6 +430,7 @@ export interface EntradaFavorito {
   titulo: string
   observacoes?: string
   sql: string
+  pastaId?: string | null
 }
 
 /** Preferências do usuário, guardadas no config.json do processo principal. */
@@ -604,6 +620,10 @@ export interface ApiOhMySql {
     salvar: (entrada: EntradaFavorito) => Promise<Resposta<Favorito>>
     atualizarSql: (id: string, sql: string) => Promise<Resposta<Favorito | null>>
     remover: (id: string) => Promise<Resposta<void>>
+    pastas: () => Promise<Resposta<PastaFavorito[]>>
+    salvarPasta: (entrada: EntradaPastaFavorito) => Promise<Resposta<PastaFavorito>>
+    removerPasta: (id: string) => Promise<Resposta<void>>
+    mover: (favoritoId: string, pastaId: string | null) => Promise<Resposta<Favorito | null>>
   }
   app: {
     /** Avisa o processo principal que a restauração terminou. */

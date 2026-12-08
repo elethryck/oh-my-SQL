@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'rea
 import type {
   EsquemaCompletacao,
   Favorito,
+  PastaFavorito,
   FormatoExportacao,
   ValorCelula,
   ObjetoBanco,
@@ -178,6 +179,7 @@ export default function App(): JSX.Element {
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
+  const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
   const [dialogoFavorito, setDialogoFavorito] = useState<{
     aberto: boolean
     titulo: string
@@ -290,7 +292,12 @@ export default function App(): JSX.Element {
 
   const recarregarFavoritos = useCallback(async () => {
     try {
-      setFavoritos(await desembrulhar(window.ohMySql.favoritos.listar()))
+      const [favoritos, pastas] = await Promise.all([
+        desembrulhar(window.ohMySql.favoritos.listar()),
+        desembrulhar(window.ohMySql.favoritos.pastas())
+      ])
+      setFavoritos(favoritos)
+      setPastasFavoritos(pastas)
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
     }
@@ -1664,12 +1671,13 @@ export default function App(): JSX.Element {
   }, [])
 
   const salvarFavorito = useCallback(
-    async (titulo: string, observacoes: string) => {
+    async (titulo: string, observacoes: string, pastaId: string | null) => {
       const salvo = await desembrulhar(
         window.ohMySql.favoritos.salvar({
           titulo,
           observacoes,
-          sql: dialogoFavorito.sql
+          sql: dialogoFavorito.sql,
+          pastaId
         })
       )
 
@@ -1692,6 +1700,30 @@ export default function App(): JSX.Element {
       recarregarFavoritos,
       t
     ]
+  )
+
+  const salvarPastaFavorito = useCallback(
+    async (nome: string, id?: string): Promise<void> => {
+      await desembrulhar(window.ohMySql.favoritos.salvarPasta({ nome, id }))
+      await recarregarFavoritos()
+    },
+    [recarregarFavoritos]
+  )
+
+  const removerPastaFavorito = useCallback(
+    async (id: string): Promise<void> => {
+      await desembrulhar(window.ohMySql.favoritos.removerPasta(id))
+      await recarregarFavoritos()
+    },
+    [recarregarFavoritos]
+  )
+
+  const moverFavorito = useCallback(
+    async (favoritoId: string, pastaId: string | null): Promise<void> => {
+      await desembrulhar(window.ohMySql.favoritos.mover(favoritoId, pastaId))
+      await recarregarFavoritos()
+    },
+    [recarregarFavoritos]
   )
 
   const removerFavorito = useCallback(
@@ -2196,10 +2228,14 @@ export default function App(): JSX.Element {
       {telaFavoritos && (
         <TelaFavoritos
           favoritos={favoritos}
+          pastas={pastasFavoritos}
           podeCarregar={conexoes.some((conexao) => conexao.id === conexaoAtivaId)}
           aoCarregar={(favorito) => carregarFavorito(favorito, false)}
           aoAbrirEmNovaAba={(favorito) => carregarFavorito(favorito, true)}
           aoRemover={(favorito) => void removerFavorito(favorito)}
+          aoSalvarPasta={salvarPastaFavorito}
+          aoRemoverPasta={removerPastaFavorito}
+          aoMoverFavorito={moverFavorito}
           aoFechar={() => setTelaFavoritos(false)}
         />
       )}
@@ -2208,6 +2244,7 @@ export default function App(): JSX.Element {
         <DialogoFavorito
           tituloInicial={dialogoFavorito.titulo}
           sql={dialogoFavorito.sql}
+          pastas={pastasFavoritos}
           aoSalvar={salvarFavorito}
           aoFechar={() => setDialogoFavorito({ aberto: false, titulo: '', sql: '' })}
         />
