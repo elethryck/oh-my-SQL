@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.68.0 — 2026-12-07
+
+### Documentação
+
+- README reformulado para refletir o estado atual (0.68.0), com uma seção de
+  **Recursos e diferenciais** destacando a **comparação de linhas**, o
+  **controle fino do workspace**, as múltiplas sessões, o cancelamento
+  resiliente, o limite configurável de resultados e a busca/navegação por
+  teclado.
+- Novas seções para comparação de linhas, limite de resultados e busca/
+  substituição no editor; atalhos, limitações e próximos passos atualizados.
+- Descrição do fluxo de publicação e de como testar as atualizações.
+- Galeria de telas em `docs/prints/` com o tema padrão, One Monokai, One Light e
+  o diálogo de comparação de linhas; bloco do README marcado para facilitar a
+  substituição das imagens.
+
+### Infraestrutura
+
+- Workflow `.github/workflows/release.yml`: build Windows/Linux em tag `v*`,
+  validação de versão, `typecheck`, empacotamento e publicação dos artefatos
+  (NSIS, AppImage, `.deb` e arquivos `latest*.yml`) numa release do GitHub.
+
 ## 0.67.0 — 2026-12-07
 
 ### Adicionado

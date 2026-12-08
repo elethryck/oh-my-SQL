@@ -5,83 +5,168 @@ Cliente SQL desktop para MySQL e MariaDB, com versões para **Windows** e **Linu
 Interface em inglês (padrão) ou português, tema padrão baseado no **One Monokai**
 e suporte a temas do VS Code/VSCodium.
 
+## Telas
+
+<!-- INICIO: prints -->
+<p align="center">
+  <a href="docs/prints/tela-principal-default.png"><img src="docs/prints/tela-principal-default.png" width="32%" alt="Tela principal no tema padrão"></a>
+  <a href="docs/prints/tela-principal-one-monokai.png"><img src="docs/prints/tela-principal-one-monokai.png" width="32%" alt="Tela principal no tema One Monokai"></a>
+  <a href="docs/prints/tela-principal-one-light.png"><img src="docs/prints/tela-principal-one-light.png" width="32%" alt="Tela principal no tema One Light"></a>
+</p>
+<p align="center"><sub>Da esquerda para a direita: tema padrão, One Monokai e One Light. A mesma tela mostra a árvore com Columns expandido, o editor e o resultado com três linhas selecionadas.</sub></p>
+
+<p align="center">
+  <a href="docs/prints/comparacao-linhas.png"><img src="docs/prints/comparacao-linhas.png" width="64%" alt="Diálogo de comparação de linhas"></a>
+</p>
+<p align="center"><sub>Comparação de linhas: campos com valores diferentes ficam destacados, com o valor de cada linha.</sub></p>
+<!-- FIM: prints -->
+
+As imagens ficam em `docs/prints/` com nomes fixos; para atualizá-las, substitua os
+arquivos mantendo os nomes. O bloco acima está marcado com
+`<!-- INICIO: prints -->` e `<!-- FIM: prints -->`; veja `docs/prints/README.md`
+para o roteiro de captura.
+
+## Recursos e diferenciais
+
+### Comparação de linhas
+
+Recurso pouco comum em clientes SQL: marque duas ou mais linhas na grade
+(checkbox, `Ctrl` ou `Shift`) e clique em **Compare** no rodapé. O diálogo
+compara **coluna a coluna** e destaca somente os campos com valores diferentes,
+mostrando o valor de cada linha lado a lado. Funciona com **edições pendentes e
+linhas novas** antes de salvar, e o **Copy** copia a seleção em TSV (com
+cabeçalho e CRLF), pronta para Excel/Sheets. Bom para conferir o antes/depois de
+um `UPDATE`, comparar registros parecidos ou descobrir exatamente qual campo
+mudou.
+
+### Workspace com controle fino
+
+O workspace fica em `workspace.json` com conexões, banco selecionado, abas,
+títulos e scripts. O controle é separado:
+
+- **Salvar workspace ao fechar** e **Restaurar workspace ao abrir** são opções
+  independentes;
+- **Saved workspace → Discard** apaga o arquivo salvo sem alterar a sessão atual;
+- mesmo com as duas opções desligadas, **toda execução protege o workspace** em
+  segundo plano (gravação em fila + rename atômico, sem bloquear a interface);
+- um marcador de sessão detecta queda abrupta (energia, travamento, kill) e
+  recupera a última aba usada;
+- a restauração abre até quatro conexões em paralelo; as que não respondem ficam
+  **fechadas**, com os scripts preservados e o botão **Reconnect**;
+- **resultados não são gravados** — somente os SQLs, que podem ser reexecutados
+  com `F9`.
+
+### Múltiplas sessões no mesmo servidor
+
+Cada conexão aberta é uma sessão própria (`ConexaoAberta.id`), mesmo quando usa
+o mesmo perfil/servidor. Abrir o mesmo perfil cria outra aba, com sufixos
+`(1)`, `(2)`; cada uma tem seu banco selecionado, suas abas de consulta e sua
+thread independente. Salvar um perfil já aberto atualiza/reconecta todas as
+instâncias.
+
+### Cancelamento que não trava
+
+O botão **Cancel** aparece na grade e na barra superior enquanto a consulta
+roda. O cancelamento usa `KILL QUERY` numa conexão auxiliar e mantém a sessão.
+Se a rede caiu e o KILL não puder ser enviado, o app espera poucos segundos,
+**encerra a sessão local à força**, limpa o loading e mostra **Reconnect** — em
+vez de ficar cancelando indefinidamente como outros clientes.
+
+### Resultados sob controle
+
+- Grade virtualizada com cabeçalho fixo, tipo por coluna, `NULL` distinto de
+  string vazia e colunas redimensionáveis.
+- Limite padrão de **500 linhas**; um campo **Rows/Linhas** no rodapé permite
+  trocar o valor e recarregar com `Enter`. **0 desativa o truncamento** e mostra
+  tudo (a responsabilidade por valores altos é do usuário).
+- Sem `LIMIT` declarado, o app acrescenta `LIMIT 501` **no servidor** para não
+  baixar a tabela inteira. Com `LIMIT` na instrução, o valor digitado prevalece.
+- Navegação por teclado: setas, `Home`/`End`, `Ctrl+Home`/`Ctrl+End`,
+  `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
+- `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
+  em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
+
+### Busca e navegação em todo o app
+
+- Digitar com o foco na árvore leva o texto ao filtro; `Ctrl+F` na árvore foca o
+  filtro de colunas da tabela em contexto (abrindo Columns se necessário).
+- Columns tem busca por nome/tipo; Indexes e Triggers são selecionáveis e
+  navegáveis por setas.
+- No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
+  idioma da interface e vira um cartão compacto no rodapé do editor.
+- `F12` formata a seleção/instrução no layout Oracle.
+
+### Table Designer com busca
+
+O designer cobre colunas, índices, chaves estrangeiras, engine/charset/collation
+e comentário, com abas e prévia do SQL. A aba **Columns** tem filtro por nome,
+tipo ou comentário, contador de resultados, `Ctrl+F` para focar e `Esc` para
+limpar. A linha em edição continua visível mesmo que deixe de casar com o
+filtro; o índice original é preservado para editar/remover a coluna certa.
+
+### Backup, cópia e importação
+
+- Dump SQL por objeto, com estrutura/dados/ambos, DROP, INSERT em lote ou linha
+  a linha, `DEFINER`, BLOB em HEX, `max_allowed_packet` e progresso/cancelamento.
+- Cópia entre conexões ou bancos, com criação do destino, seleção por objeto e
+  triggers; streaming.
+- Importação `.sql` em streaming, com `DELIMITER`, progresso e opção de parar no
+  primeiro erro.
+
+### Temas, idioma e atualizações
+
+- Temas nativos e importação de temas do VS Code/VSCodium (interface e sintaxe).
+- Interface em inglês ou português, incluindo menus e o painel de busca.
+- Atualizações pelo GitHub Releases com aviso, notas, download/instalação e
+  opção de pular a versão.
+
 ## Estado atual
 
-**Versão 0.67.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.68.0** — atualizado em 07/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
-- Cadastro de conexões com teste de conexão e senha protegida pelo cofre do
-  sistema (`safeStorage`: DPAPI no Windows, libsecret no Linux).
-- Navegação por conexões em abas, cada uma com suas sub-abas de consulta
-  (veja [Navegação](#navegação)).
-- Explorador de objetos com grupos expansíveis por categoria (Tabelas, Views,
-  Procedimentos, Funções, Triggers e Eventos), contagem por grupo, filtro por
-  escopo e destaque do objeto selecionado. Duplo clique em tabela/view abre os
-  dados; em rotina, trigger ou evento abre a definição (`SHOW CREATE`).
-- Ao expandir uma tabela: **Columns**, **Indexes** e **Triggers** em seções
-  recolhíveis (fechadas por padrão), com menu de contexto dos índices e scaffold
-  de trigger vinculado à tabela.
-- **Designer de tabelas** para criar/alterar colunas, índices, chaves
-  estrangeiras, engine/charset/collation e comentário, com prévia do SQL.
-- **Backup, cópia e importação**: dump SQL por objeto, cópia entre conexões ou
-  bancos e importação de scripts `.sql` em streaming, com progresso e
-  cancelamento.
-- **Metadados em segundo plano** em servidores carregados: pool separado para
-  `information_schema`, uma consulta única para objetos, cache de 60 s e
-  prefetch das bases em uso. Triggers são lidos por `SHOW TRIGGERS`, mais rápido
-  que `information_schema.TRIGGERS` em bases com centenas de triggers.
-- Abas de consulta com editor SQL (CodeMirror 6, dialeto MySQL), destaque de
-  sintaxe e execução por `Ctrl+Enter` (executa a seleção, se houver).
-- **Cópia rápida de célula**: clique na célula e use `Ctrl+C` para copiar o
-  valor sem precisar selecionar o texto.
-- **Editor em tela cheia**: o botão de expandir na barra de sub-abas ocupa a
-  janela inteira; o mesmo botão restaura a divisão editor/grade.
-- **Árvore navegável por teclado**: `↑`/`↓` movem a seleção; `→` expande ou
-  entra no primeiro filho; `←` recolhe ou sobe para o pai.
-- **Senha antiga (pré-4.1)**: opção no formulário de conexão para usuários
-  `mysql_old_password`, com o plugin de autenticação antigo implementado no
-  processo principal.
-- Autocomplete de schema: tabelas e colunas da base **selecionada na árvore**.
-  O esquema é lido do `information_schema` ao selecionar o banco.
-- Execução de várias instruções de uma vez, com exibição do último conjunto de
-  linhas.
-- Grade de resultados virtualizada, cabeçalho fixo, tipo de cada coluna,
-  distinção entre `NULL` e string vazia, redimensionamento vertical entre
-  editor e grid e **colunas redimensionáveis** (arraste a borda do cabeçalho;
-  duplo clique volta à largura automática).
-- Cancelamento de consulta em andamento via `KILL QUERY`.
-- Exportação do resultado por linha de seleção (checkbox na grade) em **CSV**,
-  **Excel (xlsx)**, **XML** e **TXT**, ou do conjunto inteiro quando nada está
-  marcado. `Ctrl`/`Shift` no clique também selecionam linhas.
-- **Edição inline** no resultado: o seletor de banco/tabela acima da grade
-  lista apenas as tabelas citadas no `FROM`/`JOIN` da consulta. A edição é
-  habilitada quando a tabela escolhida tem chave primária no resultado; colunas
-  de outras tabelas do join ficam em somente leitura. O `F9` abre sempre em
-  **Read only**; o `F8` executa igual e seleciona a primeira tabela da consulta
-  para edição. Abrir uma tabela pela árvore também já entra em modo de edição.
-  Duplo clique (ou `F2`) edita a célula, `Ctrl+0` grava `NULL`, `Enter`
-  confirma, `Esc` cancela; o botão **Salvar** aplica as alterações em
-  transação. Inserir, duplicar e excluir linhas também ficam pendentes até
-  salvar. Cancelar alterações e trocar de tabela não pedem confirmação. Quando
-  o lote altera **mais de uma linha**, o app mostra a prévia com o SQL gerado e
-  o `EXPLAIN` de cada instrução antes de aplicar (uma linha é aplicada direto);
-  ali é possível voltar ou descartar.
+- Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
+  senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
+  perfil e SSL/TLS liga/desliga.
+- Abas de conexão com múltiplas sessões no mesmo perfil/servidor; cada uma com
+  sub-abas de consulta, banco e thread próprios. Salvar uma conexão nova ou
+  alterada abre/reconecta a sessão automaticamente.
+- Árvore de objetos com categorias, contagem, filtro por escopo, busca por
+  digitação, navegação por teclado e detalhes de tabela (Columns, Indexes,
+  Triggers) com seleção, busca de colunas e navegação por setas.
+- Designer de tabelas com abas (Colunas/Índices/FKs/Opções/SQL), busca de
+  colunas, validação e geração de `CREATE`/`ALTER`.
+- Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema, execução
+  por seleção/instrução/script, formatação Oracle e busca/substituição
+  localizada (`Ctrl+F`/`Ctrl+H`), inclusive em tela cheia.
+- Grade virtualizada com cópia de célula, navegação por teclado, edição inline
+  por chave primária, inserção/duplicação/exclusão de linhas, prévia com
+  `EXPLAIN` para lotes e **comparação de linhas**.
+- Limite de resultados configurável (500 padrão, 0 = tudo), aplicado no servidor
+  para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
+- Cancelamento visível com `KILL QUERY` e encerramento forçado da sessão quando
+  a rede caiu, com **Reconnect**.
+- Backup/dump, cópia de banco e importação `.sql` com progresso e cancelamento.
+- Workspace com salvar/restaurar independentes, descarte, proteção em toda
+  execução, recuperação de queda abrupta e reconexão de abas.
+- Metadados em segundo plano (pool separado, cache de 60 s, prefetch,
+  `SHOW TRIGGERS`), árvore recarregada após DDL e cache de autocomplete
+  invalidado.
+- Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
+  SQL e atualizações via GitHub Releases.
 
 ## Próximas implementações previstas
 
-Prioridades para o próximo ciclo:
-
-1. **Importação de CSV** — escolher arquivo, delimitador e mapeamento de
-   colunas, inserindo em lote e reaproveitando o progresso/cancelamento da
-   importação SQL.
-2. **Teste de carga da árvore** — validar o comportamento com tabelas de 500+
-   colunas; se necessário, adicionar busca/filtro dentro de
-   Columns/Indexes/Triggers.
-3. **Fechamento da release** — rodar `typecheck`/`build`, validar no MariaDB
-   local e no perfil Windows, gerar AppImage/NSIS e atualizar o CHANGELOG.
-
-Backlog próximo: túnel SSH e TLS configurável (CA/cliente), editor de índices
-com prefixo/expressão e suporte à sintaxe de temas `.tmTheme`.
+1. **Importação de CSV** — arquivo, delimitador e mapeamento de colunas,
+   inserindo em lote e reaproveitando o progresso/cancelamento da importação SQL.
+2. **Túnel SSH e TLS configurável** — CA/cliente e verificação de identidade,
+   além do liga/desliga atual.
+3. **Editor de índices** com prefixo e expressões, e suporte à sintaxe de temas
+   `.tmTheme`.
+4. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
+   anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
+5. **Release e assinatura** — workflow de build/publicação já preparado; definir
+   SignPath.io ou outro certificado para o Windows.
 
 ## Navegação
 
@@ -160,14 +245,28 @@ O botão de engrenagem abre a tela de configurações:
 - **Restaurar workspace ao abrir** — reconecta e recria as abas da última sessão;
 - **Workspace salvo** — descarta o arquivo salvo (a sessão atual continua igual).
 
+O limite de linhas da grade fica no rodapé do resultado, não nas configurações:
+ele é salvo em `config.json` e vale para as próximas execuções.
+
 As preferências ficam em `config.json`, junto do idioma e do tema, na pasta de
 dados do usuário; o workspace em si fica em `workspace.json` no mesmo lugar.
 
-## Sessões salvas
+## Sessões salvas e workspace
 
 Ao fechar o app, o workspace é gravado em `workspace.json` na pasta de dados do
 usuário (`~/.config/oh-my-SQL` no Linux): conexões abertas, banco selecionado,
-abas de consulta, títulos e o SQL de cada uma.
+abas de consulta, títulos e o SQL de cada uma. O controle é fino:
+
+- **Salvar workspace ao fechar** e **Restaurar workspace ao abrir** são
+  independentes;
+- **Saved workspace → Discard** apaga o arquivo salvo sem mexer na sessão atual;
+- toda execução chama `protegerWorkspace`, que grava em segundo plano mesmo com
+  as preferências desligadas;
+- o marcador `sessao-ativa` detecta queda abrupta e, com restauração desligada,
+  reabre só a última aba;
+- os resultados não são gravados, apenas os SQLs;
+- conexões que não reconectam ficam marcadas como fechadas, com botão
+  **Reconnect** e o script preservado.
 
 Na próxima abertura, as abas são recriadas **na hora**, cada conexão em estado
 "Conectando…" com animação própria. Até 4 conexões são abertas em paralelo,
@@ -193,7 +292,16 @@ a janela), então não atrapalha a digitação.
 | `F8` | Executa como o `F9` e entra em modo de edição (primeira tabela da consulta) |
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
 | `F12` | Formata a seleção ou a instrução do cursor |
+| `Ctrl+F` na árvore | Foca o filtro de colunas da tabela em contexto (ou o filtro principal) |
+| Digitar na árvore | Leva o texto ao filtro |
+| `Ctrl+F` / `Ctrl+H` no editor | Busca / busca com substituição |
 | `Ctrl+C` na grade | Copia o valor da célula ativa |
+| `↑` `↓` `←` `→` na grade | Navega entre células |
+| `Home` / `End` na grade | Primeira / última coluna da linha |
+| `Ctrl+Home` / `Ctrl+End` na grade | Primeira / última célula do resultado |
+| `PageUp` / `PageDown` na grade | Pula uma tela de linhas |
+| `Tab` / `Shift+Tab` na grade | Próxima / célula anterior |
+| `Enter` / `F2` na grade | Edita a célula (tabela editável) |
 | `Tab` no editor | Recua o bloco selecionado em 4 espaços |
 | `Shift+Tab` no editor | Desfaz o recuo do bloco selecionado |
 | `↑` / `↓` na árvore | Move a seleção entre os nós visíveis |
@@ -224,6 +332,16 @@ sobre toda a janela, escondendo temporariamente a barra superior, a barra
 lateral e a grade de resultados. O editor continua o mesmo: texto, cursor,
 seleção e histórico de undo são preservados. Use o botão de restaurar (o mesmo
 ícone, agora de minimizar) para voltar à divisão editor/grade.
+
+## Busca e substituição no editor
+
+- `Ctrl+F` abre a busca; `Ctrl+H` abre já no campo de substituição.
+- `Enter`/`Shift+Enter` vão para a próxima/anterior; `Esc` fecha.
+- As opções **match case**, **regexp** e **by word** ficam no painel.
+- O painel segue o idioma da interface (Localizar/Substituir, próxima,
+  anterior, todas, diferenciar maiúsculas, regex, palavra inteira).
+- O visual é um cartão compacto no rodapé do editor, dimensionado pelo
+  conteúdo, com campos e botões do mesmo tamanho.
 
 ## Formatação (F12)
 
@@ -287,6 +405,35 @@ A **exportação do resultado** (menu **Exportar** no rodapé da grade) tem CSV,
 Excel (XLSX), XML, TXT e **SQL (INSERTs)**. No SQL, escolhe-se a tabela alvo
 (selecionada na grade ou a única da consulta), se inclui `CREATE TABLE`/`DROP`,
 e INSERT linha a linha ou em lote; usa as linhas marcadas ou todas.
+
+## Comparação de linhas na grade
+
+Marque duas ou mais linhas (checkbox, `Ctrl` ou `Shift` no clique) e use
+**Compare** no rodapé da grade. O diálogo:
+
+- compara **campo a campo** as linhas selecionadas;
+- destaca apenas as colunas cujo valor difere entre elas;
+- mostra o valor de cada linha, com o número/identificação da linha;
+- usa os **valores atuais**, incluindo edições pendentes e linhas novas.
+
+O botão **Copy** ao lado copia a seleção em **TSV com cabeçalho e CRLF** (o mesmo
+formato do TXT), pronta para colar no Excel, LibreOffice ou Google Sheets.
+
+## Limite de resultados
+
+- Sem `LIMIT` na instrução, a grade exibe **500 linhas** por padrão e sinaliza o
+  truncamento.
+- O campo **Rows/Linhas** no rodapé permite outro valor; pressione `Enter` para
+  recarregar o resultado com a nova quantidade.
+- **0** desativa o truncamento e exibe todas as linhas devolvidas (a
+  responsabilidade por valores altos é do usuário; a grade é virtualizada, mas
+  volumes muito grandes podem deixar o app lento).
+- Para `SELECT` simples sem `LIMIT`, o app envia `LIMIT 501` ao servidor para
+  não transferir a tabela inteira. Se a instrução declarar `LIMIT`, o valor
+  digitado é respeitado, inclusive 100 mil ou mais.
+- Scripts com várias instruções e consultas com `INTO`, `FOR UPDATE`,
+  `LOCK IN SHARE MODE` ou `PROCEDURE` não são reescritos; nesses casos o corte
+  continua só na exibição.
 
 ## Designer de tabelas
 
@@ -589,21 +736,13 @@ instaladores (Windows Authenticode / repositório APT assinado).
 
 ## Limitações conhecidas
 
-- Resultados limitados a **500 linhas** por consulta quando não há `LIMIT`: o
-  app acrescenta `LIMIT 501` no servidor (para detectar truncamento) e exibe
-  500, o restante é sinalizado. Se a instrução declarar `LIMIT`, vale o valor
-  digitado, mesmo que seja 100 mil ou mais. Scripts com várias instruções e
-  consultas com `INTO`, `FOR UPDATE` ou `LOCK IN SHARE MODE` não são
-  reescritos; nesses casos o corte continua só na exibição.
-- O rodapé da grade tem um campo **Rows/Linhas**: digite outro limite e pressione
-  `Enter` para recarregar o resultado com a nova quantidade. `0` desativa o
-  truncamento e mostra todas as linhas (responsabilidade do usuário; valores
-  altos podem deixar o app lento). A escolha fica salva nas preferências. A
-  recarga mostra **Running…** e o botão **Cancel** na grade.
+- Sem paginação de resultados (o limite configurável e o `0` = tudo cobrem o
+  caso; páginas com `LIMIT/OFFSET` estão no backlog).
 - Sem importação de CSV (a importação de SQL já existe).
-- A árvore carrega os detalhes da tabela ao expandir; as seções recolhem a
-  renderização, mas tabelas com milhares de colunas ainda podem pedir busca ou
-  virtualização dentro de Columns.
+- A árvore carrega os detalhes da tabela ao expandir; Columns tem busca, mas
+  tabelas com milhares de colunas ainda podem pedir virtualização interna.
+- Sem assinatura de código no Windows; o instalador e as atualizações podem
+  mostrar avisos do SmartScreen até o certificado ser configurado.
 - O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
   índices por expressão ainda não têm editor dedicado.
 - A importação executa um comando por vez; arquivos que abusem de um único INSERT
@@ -640,11 +779,30 @@ aplicação em `src/renderer/src/temas.ts`. Para trocar a marca, ajuste também:
 3. Rode `npm run typecheck` antes de abrir o pull request.
 4. Descreva a mudança no `CHANGELOG.md`.
 
+## Publicando uma versão
+
+1. Atualize `package.json` (`version`) e `src/renderer/src/marca.ts`
+   (`versao`).
+2. Registre a mudança no `CHANGELOG.md`.
+3. Commit, crie a tag e envie:
+   ```bash
+   git tag v0.68.1
+   git push origin v0.68.1
+   ```
+4. O workflow `.github/workflows/release.yml` roda em `windows-latest` e
+   `ubuntu-latest`, executa `typecheck`/build e publica uma release no GitHub
+   com NSIS, AppImage, `.deb`, `latest.yml` e `latest-linux.yml`.
+5. Confira a release publicada (não rascunho) e os assets antes de anunciar.
+
+O workflow usa `GITHUB_TOKEN` com `contents: write`; não é preciso configurar
+nenhum segredo extra.
+
 ## Atualizações
 
 No app empacotado, o **Help → Check for updates…** consulta a última release do
 GitHub (`elethryck/oh-my-SQL`) pelo `electron-updater` e também faz uma verificação
-silenciosa no arranque e a cada 24 h.
+silenciosa no arranque e a cada 24 h. No Windows/Linux a barra de menus fica
+oculta por padrão: pressione `Alt` para acessar **Help**.
 
 - Se houver versão nova, aparece um diálogo com a versão e as notas da release.
 - **Download and install** baixa em segundo plano e depois oferece reiniciar.
@@ -653,6 +811,27 @@ silenciosa no arranque e a cada 24 h.
 - **AppImage** atualiza sozinho; **`.deb`** abre a página da release para
   download manual.
 - Em desenvolvimento (`npm run dev`) as atualizações ficam desligadas.
+
+### Como testar
+
+1. Instale o AppImage/NSIS da versão **anterior** (por exemplo 0.68.0) e guarde
+   uma cópia do instalador.
+2. Publique a versão seguinte (0.68.1) com a tag `v0.68.1`; aguarde o workflow
+   terminar e confirme a release publicada.
+3. Abra a versão antiga empacotada (não `npm run dev`), aguarde a checagem
+   automática ou use **Help → Check for updates…**.
+4. Confira versão, notas e os botões; clique em **Download and install**,
+   aguarde o progresso e reinicie. O título deve mostrar a nova versão.
+5. Teste **Skip this version**: instale de novo a versão antiga, pule a nova,
+   reinicie o app — a checagem automática não deve avisar; a manual ainda mostra.
+6. Teste `.deb`: a atualização não é feita pelo app; o botão deve abrir a página
+   da release.
+7. Teste a falha de rede: sem internet, a checagem automática é silenciosa e a
+   manual mostra o erro.
+
+Para testar o workflow sem publicar para usuários, use um fork/privado ou
+altere temporariamente `draft: true` no `softprops/action-gh-release`; releases
+em rascunho não são vistas pelo `electron-updater`.
 
 A publicação usa `publish: github` no `electron-builder.yml`; os assets
 (`latest.yml`, `latest-linux.yml`, instaladores) precisam estar numa release
