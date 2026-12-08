@@ -1,8 +1,7 @@
-import { useEffect, useState, type JSX } from 'react'
+import type { JSX } from 'react'
 import { Cable, Loader2, Plus, Unlink, X } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
-import DialogoTunel from './DialogoTunel'
 
 interface Props {
   conexoes: ConexaoAberta[]
@@ -10,6 +9,8 @@ interface Props {
   aoSelecionar: (perfilId: string) => void
   aoFechar: (perfilId: string) => void
   aoAbrirTela: () => void
+  aoAbrirTunel: (conexaoId: string) => void
+  tuneis: Record<string, { host: string; porta: number }>
 }
 
 export default function BarraConexoes({
@@ -17,39 +18,13 @@ export default function BarraConexoes({
   ativa,
   aoSelecionar,
   aoFechar,
-  aoAbrirTela
+  aoAbrirTela,
+  aoAbrirTunel,
+  tuneis
 }: Props): JSX.Element {
   const { t } = useI18n()
-  const conexaoAtiva = conexoes.find((conexao) => conexao.id === ativa) ?? null
-  const [dialogoTunel, setDialogoTunel] = useState(false)
-  const [tunelLocal, setTunelLocal] = useState<{ host: string; porta: number } | null>(null)
-
-  useEffect(() => {
-    setDialogoTunel(false)
-  }, [ativa])
-
-  useEffect(() => {
-    let vigente = true
-
-    if (!conexaoAtiva?.perfil.ssh || !conexaoAtiva.sessao) {
-      setTunelLocal(null)
-      return
-    }
-
-    void window.ohMySql.ssh
-      .estadoEncaminhamento(conexaoAtiva.id)
-      .then((resposta) => {
-        if (vigente && resposta.ok) setTunelLocal(resposta.dados)
-      })
-      .catch(() => undefined)
-
-    return () => {
-      vigente = false
-    }
-  }, [conexaoAtiva?.id, conexaoAtiva?.sessao, conexaoAtiva?.perfil.ssh])
 
   return (
-    <>
     <div
       className="flex h-9 shrink-0 items-stretch gap-px overflow-x-auto border-b border-borda bg-painel"
       onDoubleClick={(evento) => {
@@ -106,6 +81,27 @@ export default function BarraConexoes({
               </span>
             </button>
 
+            {conexao.perfil.ssh && conexao.sessao && (
+              <button
+                onClick={() => aoAbrirTunel(conexao.id)}
+                className="rounded p-0.5 text-suave/60 transition hover:bg-painel2 hover:text-marca"
+                title={
+                  tuneis[conexao.id]
+                    ? t('ssh.activeAt', {
+                        host: tuneis[conexao.id].host,
+                        porta: tuneis[conexao.id].porta
+                      })
+                    : t('ssh.openTunnel')
+                }
+                aria-label={t('ssh.openTunnel')}
+              >
+                <Cable
+                  size={11}
+                  className={tuneis[conexao.id] ? 'text-ok' : 'text-suave/60'}
+                />
+              </button>
+            )}
+
             <button
               onClick={() => aoFechar(conexao.id)}
               className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel2 hover:text-texto group-hover:opacity-100"
@@ -117,23 +113,6 @@ export default function BarraConexoes({
         )
       })}
 
-      {conexaoAtiva?.perfil.ssh && conexaoAtiva.sessao && (
-        <button
-          onClick={() => setDialogoTunel(true)}
-          className="flex shrink-0 items-center gap-1 border-l border-borda px-2.5 text-suave transition hover:bg-painel2 hover:text-marca"
-          title={
-            tunelLocal
-              ? t('ssh.activeAt', { host: tunelLocal.host, porta: tunelLocal.porta })
-              : t('ssh.title')
-          }
-        >
-          <Cable size={12} className={tunelLocal ? 'text-ok' : ''} />
-          {tunelLocal && (
-            <span className="text-[9px] text-ok">{tunelLocal.porta}</span>
-          )}
-        </button>
-      )}
-
       <button
         onClick={aoAbrirTela}
         className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
@@ -142,16 +121,5 @@ export default function BarraConexoes({
         <Plus size={13} />
       </button>
     </div>
-
-    {dialogoTunel && conexaoAtiva?.sessao && (
-      <DialogoTunel
-        key={conexaoAtiva.id}
-        conexaoId={conexaoAtiva.id}
-        perfilId={conexaoAtiva.perfil.id}
-        aoFechar={() => setDialogoTunel(false)}
-        aoMudar={setTunelLocal}
-      />
-    )}
-    </>
   )
 }

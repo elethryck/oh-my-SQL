@@ -304,10 +304,12 @@ src/renderer/    React + Tailwind
   cofre. `db/ssh.ts` faz `-J` (jump → SSH server → destino), cria um servidor
   privado em `127.0.0.1:0` para o mysql2 e permite `iniciarExposicao`/`parar`
   (porta local para o ERP). `sessoes.abrir` usa esse endpoint; `cancelar` também.
-  A UI expõe o túnel pelo ícone de cabo na `BarraConexoes` (um por conexão
-  ativa, não por sub-aba de script) e `DialogoTunel`, com host/porta em
-  `localStorage` (`oh-my-sql:tunel:<perfilId>`). Fingerprint do
-  host SSH ainda não é verificado e só há um jump.
+  A UI expõe o túnel por um ícone de cabo **em cada aba de conexão SSH** na
+  `BarraConexoes` (não na barra de scripts). O estado ativo fica em
+  `tuneisAtivos` no `App`; a `DockTuneis` à direita lista porta + conexão e
+  permanece visível ao trocar de aba. `DialogoTunel` fica no `App` e host/porta
+  em `localStorage` (`oh-my-sql:tunel:<perfilId>`). Fingerprint do host SSH
+  ainda não é verificado e só há um jump.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados).
 

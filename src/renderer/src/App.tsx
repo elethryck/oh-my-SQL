@@ -50,6 +50,8 @@ import DialogoDesignerTabela from './componentes/DialogoDesignerTabela'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
+import DialogoTunel from './componentes/DialogoTunel'
+import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
 import ModalPerfil from './componentes/ModalPerfil'
 
@@ -195,6 +197,10 @@ export default function App(): JSX.Element {
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [tuneisAtivos, setTuneisAtivos] = useState<
+    Record<string, { host: string; porta: number }>
+  >({})
+  const [tunelDialogo, setTunelDialogo] = useState<string | null>(null)
   const [pronto, setPronto] = useState(false)
   const [contexto, setContexto] = useState<ContextoEditor>({
     selecao: '',
@@ -1266,6 +1272,62 @@ export default function App(): JSX.Element {
     [conexoes]
   )
 
+  useEffect(() => {
+    setTuneisAtivos((atual) => {
+      const proximo = { ...atual }
+      let mudou = false
+
+      for (const id of Object.keys(proximo)) {
+        if (!conexoes.some((conexao) => conexao.id === id && conexao.sessao)) {
+          delete proximo[id]
+          mudou = true
+        }
+      }
+
+      return mudou ? proximo : atual
+    })
+
+    if (tunelDialogo && !conexoes.some((conexao) => conexao.id === tunelDialogo)) {
+      setTunelDialogo(null)
+    }
+  }, [conexoes, tunelDialogo])
+
+  const abrirTunel = useCallback((conexaoId: string) => {
+    setConexaoAtivaId(conexaoId)
+    setTunelDialogo(conexaoId)
+  }, [])
+
+  const mudarTunel = useCallback(
+    (conexaoId: string, endpoint: { host: string; porta: number } | null) => {
+      setTuneisAtivos((atual) => {
+        const proximo = { ...atual }
+        if (endpoint) proximo[conexaoId] = endpoint
+        else delete proximo[conexaoId]
+        return proximo
+      })
+    },
+    []
+  )
+
+  const tuneisAtivosLista: TunelAtivo[] = Object.entries(tuneisAtivos).flatMap(
+    ([conexaoId, endpoint]) => {
+      const conexao = conexoes.find((item) => item.id === conexaoId)
+      if (!conexao?.sessao) return []
+      return [
+        {
+          conexaoId,
+          nome: rotuloConexao(conexao),
+          host: endpoint.host,
+          porta: endpoint.porta
+        }
+      ]
+    }
+  )
+
+  const conexaoTunel = tunelDialogo
+    ? (conexoes.find((conexao) => conexao.id === tunelDialogo) ?? null)
+    : null
+
   const abaAtiva = conexaoAtiva?.abas.find((aba) => aba.id === conexaoAtiva.abaAtiva) ?? null
   const conexaoCopiarOrigem = copiarBanco
     ? (conexoes.find((conexao) => conexao.id === copiarBanco.perfilId) ?? null)
@@ -1807,7 +1869,8 @@ export default function App(): JSX.Element {
           revisaoArvore={revisaoArvore}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
           {conexoes.length > 0 && (
             <BarraConexoes
               conexoes={conexoes}
@@ -1815,6 +1878,8 @@ export default function App(): JSX.Element {
               aoSelecionar={setConexaoAtivaId}
               aoFechar={(perfilId) => void fecharConexao(perfilId)}
               aoAbrirTela={() => setTelaConexoes(true)}
+              aoAbrirTunel={abrirTunel}
+              tuneis={tuneisAtivos}
             />
           )}
 
@@ -1859,10 +1924,29 @@ export default function App(): JSX.Element {
           ) : (
             <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />
           )}
+          </div>
+
+          {tuneisAtivosLista.length > 0 && (
+            <DockTuneis
+              tuneis={tuneisAtivosLista}
+              aoSelecionar={setConexaoAtivaId}
+              aoAbrir={abrirTunel}
+            />
+          )}
         </div>
       </div>
 
       <StatusBar conexao={conexaoAtiva} totalConexoes={conexoes.length} />
+
+      {conexaoTunel && (
+        <DialogoTunel
+          key={conexaoTunel.id}
+          conexaoId={conexaoTunel.id}
+          perfilId={conexaoTunel.perfil.id}
+          aoFechar={() => setTunelDialogo(null)}
+          aoMudar={(endpoint) => mudarTunel(conexaoTunel.id, endpoint)}
+        />
+      )}
 
       {telaConexoes && (
         <TelaConexoes

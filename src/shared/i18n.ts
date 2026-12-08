@@ -74,6 +74,11 @@ const en = {
   'ssh.warning': 'Binding outside 127.0.0.1 exposes the database to your network. Use only on trusted interfaces (Tailscale/VPN).',
   'ssh.invalidPort': 'Enter a valid port (1–65535).',
   'ssh.close': 'Close',
+  'ssh.openTunnel': 'Open SSH tunnel',
+  'ssh.activeTunnels': 'Active tunnels',
+  'ssh.hideDock': 'Hide active tunnels',
+  'ssh.openTunnelName': 'Open tunnel for {name}',
+  'ssh.showDock': 'Show active tunnels',
 
   'initial.shortcutHint': 'to see saved connections',
 
@@ -692,6 +697,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'ssh.warning': 'Escutar fora de 127.0.0.1 expõe o banco à sua rede. Use apenas em interfaces confiáveis (Tailscale/VPN).',
   'ssh.invalidPort': 'Informe uma porta válida (1–65535).',
   'ssh.close': 'Fechar',
+  'ssh.openTunnel': 'Abrir túnel SSH',
+  'ssh.activeTunnels': 'Túneis ativos',
+  'ssh.hideDock': 'Ocultar túneis ativos',
+  'ssh.openTunnelName': 'Abrir túnel de {name}',
+  'ssh.showDock': 'Mostrar túneis ativos',
 
   'initial.shortcutHint': 'para ver as conexões salvas',
 
