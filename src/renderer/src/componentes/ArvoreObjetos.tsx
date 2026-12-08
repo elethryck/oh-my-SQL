@@ -69,6 +69,8 @@ interface Props {
     indice: string,
     primario: boolean
   ) => void
+  /** Ctrl/Cmd + roda: +1 aumenta, -1 diminui a fonte da interface. */
+  aoAjustarZoom: (delta: number) => void
   revisaoArvore: RevisaoArvore | null
 }
 
@@ -183,9 +185,24 @@ export default function ArvoreObjetos({
   aoCriarTabela,
   aoEditarTabela,
   aoDroparIndice,
+  aoAjustarZoom,
   revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
+
+  useEffect(() => {
+    const elemento = raizRef.current
+    if (!elemento) return
+
+    function aoRolar(evento: WheelEvent): void {
+      if (!evento.ctrlKey && !evento.metaKey) return
+      evento.preventDefault()
+      aoAjustarZoom(evento.deltaY < 0 ? 1 : -1)
+    }
+
+    elemento.addEventListener('wheel', aoRolar, { passive: false })
+    return () => elemento.removeEventListener('wheel', aoRolar)
+  }, [aoAjustarZoom])
 
   const [bancosAbertos, setBancosAbertos] = useState<Set<string>>(new Set())
   const [gruposAbertos, setGruposAbertos] = useState<Set<string>>(new Set())

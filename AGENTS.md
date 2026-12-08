@@ -104,6 +104,9 @@ src/renderer/    React + Tailwind
   `aoAjustarZoom` (`EditorSQL` → `PainelConexao` → `App`), que altera
   `tamanhoEditor` entre `TAMANHO_EDITOR.minimo` e `maximo`; o valor persiste no
   `config.json`. Sem o modificador, a roda continua rolando o texto.
+- **Zoom da interface na árvore**: `Ctrl`/`Cmd` + roda em `ArvoreObjetos` chama
+  `aoAjustarZoom` (`BarraLateral` → `App`) e altera `tamanhoInterface` entre
+  `TAMANHO_INTERFACE.minimo` e `maximo`, com a mesma persistência.
 - **Editor em tela cheia**: `PainelConexao` guarda `editorExpandido`; a seção
   vira `fixed inset-0` (z-40), a grade/resizer somem e o editor ocupa
   `flex-1`. O botão fica fixo à direita da barra de sub-abas e devolve o foco
@@ -351,6 +354,9 @@ npm run build        # bundle em out/
 npm run dist:linux   # AppImage + .deb em dist/
 npm run dist:win     # NSIS (precisa de Windows ou CI)
 ```
+
+Ao concluir alterações, subir `npm run dev` e deixar o app aberto para o teste
+manual do usuário.
 
 No Fedora, o `.deb` exige `libxcrypt-compat`; o AppImage não.
 

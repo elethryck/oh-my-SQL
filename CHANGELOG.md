@@ -12,6 +12,8 @@
   descendente → sem ordenação), sem reexecutar a consulta; `NULL` fica no fim.
 - `Ctrl`/`Cmd` + roda do mouse no editor SQL aumenta/diminui a fonte, com o
   tamanho salvo nas configurações.
+- `Ctrl`/`Cmd` + roda do mouse sobre a árvore de objetos ajusta a fonte da
+  interface, como o zoom do editor.
 
 ### Correções
 

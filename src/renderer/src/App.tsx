@@ -850,6 +850,18 @@ export default function App(): JSX.Element {
     [reexecutarComLimite]
   )
 
+  const ajustarZoomInterface = useCallback((delta: number): void => {
+    setPreferencias((atual) => {
+      const tamanho = Math.max(
+        TAMANHO_INTERFACE.minimo,
+        Math.min(TAMANHO_INTERFACE.maximo, atual.tamanhoInterface + delta)
+      )
+      return tamanho === atual.tamanhoInterface
+        ? atual
+        : { ...atual, tamanhoInterface: tamanho }
+    })
+  }, [])
+
   const ajustarZoomEditor = useCallback((delta: number): void => {
     setPreferencias((atual) => {
       const tamanho = Math.max(
@@ -1852,6 +1864,7 @@ export default function App(): JSX.Element {
           aoAbrirDefinicao={abrirDefinicao}
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoRecarregarBancos={() => void recarregarBancos()}
+          aoAjustarZoom={ajustarZoomInterface}
           aoAbrirConexoes={() => setTelaConexoes(true)}
           aoCriar={criarObjeto}
           aoNovaConsultaEm={novaConsultaEm}

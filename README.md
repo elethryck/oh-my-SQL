@@ -92,9 +92,9 @@ vez de ficar cancelando indefinidamente como outros clientes.
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
   em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
-- **Ctrl + roda do mouse** sobre o editor aumenta/diminui a fonte do SQL (o
-  tamanho fica gravado nas configurações). Sem o modificador, a roda rola o
-  texto normalmente.
+- **Ctrl + roda do mouse** ajusta a fonte: sobre o editor, o tamanho do SQL;
+  sobre a árvore de objetos, o tamanho da interface. O valor fica gravado nas
+  configurações; sem o modificador, a roda rola o conteúdo normalmente.
 
 ### Busca e navegação em todo o app
 

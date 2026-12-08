@@ -39,6 +39,7 @@ interface Props {
     primario: boolean
   ) => void
   aoReconectar: () => void
+  aoAjustarZoom: (delta: number) => void
   revisaoArvore: RevisaoArvore | null
 }
 
@@ -58,6 +59,7 @@ export default function BarraLateral({
   aoEditarTabela,
   aoDroparIndice,
   aoReconectar,
+  aoAjustarZoom,
   revisaoArvore
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -171,6 +173,7 @@ export default function BarraLateral({
           aoCriarTabela={aoCriarTabela}
           aoEditarTabela={aoEditarTabela}
           aoDroparIndice={aoDroparIndice}
+          aoAjustarZoom={aoAjustarZoom}
           revisaoArvore={revisaoArvore}
         />
       ) : (
