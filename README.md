@@ -49,6 +49,8 @@ títulos e scripts. O controle é separado:
 - **Saved workspace → Discard** apaga o arquivo salvo sem alterar a sessão atual;
 - mesmo com as duas opções desligadas, **toda execução protege o workspace** em
   segundo plano (gravação em fila + rename atômico, sem bloquear a interface);
+- a **conexão e a aba de script ativas** são lembradas ao executar e ao fechar
+  a janela (gravação síncrona no fechamento) e voltam selecionadas ao restaurar;
 - um marcador de sessão detecta queda abrupta (energia, travamento, kill) e
   recupera a última aba usada;
 - a restauração abre até quatro conexões em paralelo; as que não respondem ficam
@@ -237,6 +239,9 @@ identificadores entre crases não são alterados.
   Procedimentos, Funções, Triggers e Eventos — com a contagem de cada uma.
 - Duplo clique em tabela/view abre uma sub-aba com os dados; em rotina, trigger
   ou evento, abre a definição via `SHOW CREATE`.
+- Eventos mostram um ponto/realce **verde** quando `ENABLED` e **vermelho**
+  quando parados (`DISABLED`, `SLAVESIDE_DISABLED`…); o `STATUS` aparece no
+  tooltip.
 - **Clicar numa base a seleciona** como contexto de execução da conexão. O app
   envia `USE` antes de cada instrução, então consultas sem nome de banco rodam
   na base selecionada. A seleção aparece na árvore, no seletor do editor e na
@@ -302,6 +307,8 @@ abas de consulta, títulos e o SQL de cada uma. O controle é fino:
 - **Saved workspace → Discard** apaga o arquivo salvo sem mexer na sessão atual;
 - toda execução chama `protegerWorkspace`, que grava em segundo plano mesmo com
   as preferências desligadas;
+- ao fechar, a conexão/aba ativa é gravada de forma síncrona (`beforeunload`),
+  sem depender do debounce de 700 ms;
 - o marcador `sessao-ativa` detecta queda abrupta e, com restauração desligada,
   reabre só a última aba;
 - os resultados não são gravados, apenas os SQLs;

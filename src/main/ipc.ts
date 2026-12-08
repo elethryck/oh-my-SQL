@@ -14,7 +14,12 @@ import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
 import * as atualizacoes from './atualizacoes'
 import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from './config'
-import { carregarWorkspace, limparWorkspace, salvarWorkspace } from './workspace'
+import {
+  carregarWorkspace,
+  gravarWorkspaceAgora,
+  limparWorkspace,
+  salvarWorkspace
+} from './workspace'
 import { montarMenu } from './menu'
 import { traduzir, type Idioma } from '../shared/i18n'
 import { stat } from 'node:fs/promises'
@@ -258,6 +263,13 @@ export function registrarIpc(): void {
   )
 
   ipcMain.on('workspace:salvar', (_evento, estado: WorkspaceSalvo) => salvarWorkspace(estado))
+
+  // Usado no beforeunload: grava de forma síncrona para não perder a última
+  // conexão/aba ativa se a janela fechar antes do debounce.
+  ipcMain.on('workspace:salvarAgora', (evento, estado: WorkspaceSalvo) => {
+    gravarWorkspaceAgora(estado)
+    evento.returnValue = true
+  })
 
   ipcMain.handle('workspace:carregar', () => responder(() => carregarWorkspace()))
 

@@ -130,6 +130,8 @@ const api: ApiOhMySql = {
   },
   workspace: {
     salvar: (estado: WorkspaceSalvo) => ipcRenderer.send('workspace:salvar', estado),
+    salvarAgora: (estado: WorkspaceSalvo) =>
+      ipcRenderer.sendSync('workspace:salvarAgora', estado),
     carregar: () => ipcRenderer.invoke('workspace:carregar'),
     limpar: () => ipcRenderer.invoke('workspace:limpar')
   },

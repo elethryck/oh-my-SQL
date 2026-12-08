@@ -171,17 +171,18 @@ async function carregarObjetos(
                    CASE WHEN TABLE_TYPE LIKE '%VIEW%' THEN 'view' ELSE 'tabela' END AS tipo,
                    ENGINE AS motor,
                    TABLE_ROWS AS linhasAproximadas,
-                   TABLE_COMMENT AS comentario
+                   TABLE_COMMENT AS comentario,
+                   NULL AS status
               FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = ?
             UNION ALL
             SELECT ROUTINE_NAME,
                    IF(ROUTINE_TYPE = 'FUNCTION', 'funcao', 'procedimento'),
-                   NULL, NULL, NULL
+                   NULL, NULL, NULL, NULL
               FROM information_schema.ROUTINES
              WHERE ROUTINE_SCHEMA = ?
             UNION ALL
-            SELECT EVENT_NAME, 'evento', NULL, NULL, NULL
+            SELECT EVENT_NAME, 'evento', NULL, NULL, NULL, STATUS
               FROM information_schema.EVENTS
              WHERE EVENT_SCHEMA = ?
              ORDER BY tipo, nome`,
@@ -202,7 +203,8 @@ async function carregarObjetos(
       linha.linhasAproximadas === null || linha.linhasAproximadas === undefined
         ? undefined
         : Number(linha.linhasAproximadas),
-    comentario: String(linha.comentario || '') || undefined
+    comentario: String(linha.comentario || '') || undefined,
+    status: linha.status ? String(linha.status) : undefined
   }))
 
   const triggers: ObjetoBanco[] = []

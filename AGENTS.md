@@ -123,12 +123,15 @@ src/renderer/    React + Tailwind
   carrega na aba atual ou cria nova aba. Abas são renomeadas com duplo clique.
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
-  com debounce de 700 ms e no `beforeunload`, e restaura após carregar os
-  perfis. Resultados não são persistidos. **Toda execução** chama
+  com debounce de 700 ms e no `beforeunload` (que usa
+  `workspace:salvarAgora`/`sendSync` para garantir a conexão e a aba ativas),
+  e restaura após carregar os perfis. Resultados não são persistidos. **Toda execução** chama
   `protegerWorkspace` (IPC `workspace:salvar`, sem esperar), mesmo com as
   preferências desligadas; a escrita usa fila e rename atômico. Um marcador
   `sessao-ativa` detecta queda abrupta e, com restauração desligada, reabre só a
-  última aba; o marcador é removido no `will-quit`.
+  última aba; o marcador é removido no `will-quit`. Na restauração, a conexão
+  ativa é localizada pelo snapshot (não por índice bruto), então perfis
+  removidos não deslocam a seleção.
 - **Cópia de célula**: a grade copia o valor da célula ativa com `Ctrl+C`
   (célula recebe foco no clique), inclusive em resultados somente leitura.
 - **Teclado na grade**: cada célula tem `data-celula="posicao:coluna"` e
@@ -167,7 +170,12 @@ src/renderer/    React + Tailwind
   (`schema:prefetch`) das bases ativa/abas. `forcar=true` (revisão de DDL)
   ignora o cache. Triggers vêm de `SHOW TRIGGERS` (mais rápido que
   `information_schema.TRIGGERS` em bases grandes), tanto na lista quanto nos
-  detalhes da tabela.
+  detalhes da tabela. A lista de eventos traz `STATUS` de
+  `information_schema.EVENTS` (coluna extra do UNION).
+- **Eventos na árvore**: `ArvoreObjetos` colore o nome/ícone do evento de verde
+  quando `STATUS` começa com `ENABLED` e de vermelho nos demais estados
+  (`DISABLED`, `SLAVESIDE_DISABLED`), com um ponto da mesma cor e o status no
+  tooltip.
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
   vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.

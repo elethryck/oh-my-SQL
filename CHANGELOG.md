@@ -15,9 +15,14 @@
   tamanho salvo nas configurações.
 - `Ctrl`/`Cmd` + roda do mouse sobre a árvore de objetos ajusta a fonte da
   interface, como o zoom do editor.
+- Eventos na árvore aparecem em **verde** quando habilitados e em **vermelho**
+  quando parados, com o status no tooltip.
 
 ### Correções
 
+- Workspace passa a gravar a conexão e a aba de script ativas de forma síncrona
+  ao fechar, além da gravação em toda execução; a restauração localiza a
+  conexão salva mesmo quando algum perfil não existe mais.
 - Conexão com MySQL 5.0/5.1 e senha antiga (`mysql_old_password`): a resposta do
   switch legado passa a incluir o terminador nulo exigido pelo servidor, que
   devolvia `Bad handshake`.

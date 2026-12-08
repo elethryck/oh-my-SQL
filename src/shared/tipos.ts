@@ -103,6 +103,8 @@ export interface ObjetoBanco {
   motor?: string
   linhasAproximadas?: number
   comentario?: string
+  /** Status do evento (`ENABLED`, `DISABLED`, `SLAVESIDE_DISABLED`…). */
+  status?: string
 }
 
 export interface ColunaTabela {
@@ -568,6 +570,8 @@ export interface ApiOhMySql {
   }
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void
+    /** Gravação síncrona usada ao fechar a janela. */
+    salvarAgora: (estado: WorkspaceSalvo) => void
     carregar: () => Promise<Resposta<WorkspaceCarregado>>
     limpar: () => Promise<Resposta<void>>
   }

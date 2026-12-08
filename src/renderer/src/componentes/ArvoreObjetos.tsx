@@ -957,6 +957,17 @@ export default function ArvoreObjetos({
                                 objetoSelecionado?.banco === banco &&
                                 objetoSelecionado.tipo === objeto.tipo &&
                                 objetoSelecionado.nome === objeto.nome
+                              const statusEvento =
+                                objeto.tipo === 'evento'
+                                  ? (objeto.status ?? '').toUpperCase()
+                                  : ''
+                              const eventoParado =
+                                statusEvento !== '' && !statusEvento.startsWith('ENABLED')
+                              const corStatus = eventoParado
+                                ? 'text-erro'
+                                : statusEvento.startsWith('ENABLED')
+                                  ? 'text-ok'
+                                  : ''
                               const filtroColuna = filtrosColunas[chaveTabela] ?? ''
                               const termoColuna = filtroColuna.trim().toLowerCase()
                               const colunasVisiveis = detalhe
@@ -1007,14 +1018,15 @@ export default function ArvoreObjetos({
                                       onContextMenu={(evento) =>
                                         abrirMenu(evento, { tipo: 'objeto', banco, objeto })
                                       }
-                                      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-[3px] text-left text-[11.5px] transition ${
-                                        selecionado
+                                      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-[3px] text-left text-[11.5px] transition hover:bg-painel2 ${
+                                        corStatus ||
+                                        (selecionado
                                           ? 'text-texto'
-                                          : 'text-suave hover:bg-painel2 hover:text-texto'
+                                          : 'text-suave hover:text-texto')
                                       }`}
                                       title={`${banco}.${objeto.nome} — ${
                                         abreDados ? t('tree.data') : t('tree.definition')
-                                      }`}
+                                      }${statusEvento ? ` · ${statusEvento}` : ''}`}
                                       data-arvore={`objeto:${banco}:${objeto.tipo}:${objeto.nome}`}
                                       data-arvore-pai={`grupo:${banco}:${tipo}`}
                                       data-arvore-expansivel={
@@ -1029,10 +1041,19 @@ export default function ArvoreObjetos({
                                       <Icone
                                         size={11}
                                         className={`shrink-0 ${
-                                          selecionado ? 'text-marca' : 'text-suave/70'
+                                          corStatus ||
+                                          (selecionado ? 'text-marca' : 'text-suave/70')
                                         }`}
                                       />
                                       <span className="truncate">{objeto.nome}</span>
+                                      {statusEvento && (
+                                        <span
+                                          className={`size-1.5 shrink-0 rounded-full ${
+                                            eventoParado ? 'bg-erro' : 'bg-ok'
+                                          }`}
+                                          title={statusEvento}
+                                        />
+                                      )}
                                       {objeto.linhasAproximadas !== undefined && (
                                         <span className="ml-auto shrink-0 text-[10px] text-suave/50">
                                           {objeto.linhasAproximadas.toLocaleString()}

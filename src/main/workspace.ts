@@ -68,6 +68,20 @@ export function gravarAgora(): void {
   }
 }
 
+/** Grava o snapshot recebido na hora, sem passar pela fila assíncrona. */
+export function gravarWorkspaceAgora(estado: WorkspaceSalvo): void {
+  try {
+    const conteudo = JSON.stringify(estado, null, 2)
+    ultimoConteudo = conteudo
+
+    const caminho = arquivo()
+    mkdirSync(dirname(caminho), { recursive: true })
+    writeFileSync(caminho, conteudo, 'utf8')
+  } catch (erro) {
+    console.error('Falha ao gravar o workspace imediatamente:', erro)
+  }
+}
+
 export function limparWorkspace(): void {
   ultimoConteudo = null
   rmSync(arquivo(), { force: true })

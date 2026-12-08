@@ -391,6 +391,8 @@ export default function App(): JSX.Element {
 
         // As abas entram na tela imediatamente, todas como "conectando".
         const iniciais: ConexaoAberta[] = []
+        const ativaSalva = conexoesSalvas[indiceAtivo]
+        let ativaConstruida: ConexaoAberta | null = null
 
         for (const salva of conexoesSalvas) {
           const perfil = lista.find((item) => item.id === salva.perfilId)
@@ -406,7 +408,7 @@ export default function App(): JSX.Element {
             executando: false
           }))
 
-          iniciais.push({
+          const conexao: ConexaoAberta = {
             id: novoIdConexao(),
             perfil,
             sessao: null,
@@ -415,13 +417,17 @@ export default function App(): JSX.Element {
             bancoSelecionado: salva.bancoSelecionado,
             abas,
             abaAtiva: abas[salva.abaAtiva]?.id ?? abas[0]?.id ?? null
-          })
+          }
+
+          iniciais.push(conexao)
+          if (salva === ativaSalva) ativaConstruida = conexao
         }
 
         if (iniciais.length === 0) return null
 
-        const indice = indiceAtivo
-        const ativa = iniciais[indice] ?? iniciais[0]
+        // Se o perfil da conexão ativa não existe mais, cai na primeira que
+        // abriu — o índice antigo não vale mais depois dos perfis ausentes.
+        const ativa = ativaConstruida ?? iniciais[0]
         const prioridade = [ativa, ...iniciais.filter((conexao) => conexao !== ativa)]
 
         setConexoes(iniciais)
@@ -1425,7 +1431,8 @@ export default function App(): JSX.Element {
   useEffect(() => {
     if (!pronto || !preferencias.salvarWorkspace) return
 
-    const salvarAgora = (): void => window.ohMySql.workspace.salvar(montarWorkspace())
+    const salvarAgora = (): void =>
+      window.ohMySql.workspace.salvarAgora(montarWorkspace())
     window.addEventListener('beforeunload', salvarAgora)
 
     return () => window.removeEventListener('beforeunload', salvarAgora)
