@@ -108,6 +108,8 @@ export default function PainelConexao({
 }: Props): JSX.Element {
   const { t } = useI18n()
   const editorRef = useRef<EditorSQLHandle>(null)
+  const areaEditor = useRef<HTMLDivElement>(null)
+  const [larguraGutter, setLarguraGutter] = useState<number | null>(null)
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
   const [editorExpandido, setEditorExpandido] = useState(false)
   const [renomeando, setRenomeando] = useState<string | null>(null)
@@ -157,6 +159,24 @@ export default function PainelConexao({
       ? t('favorites.modified')
       : t('favorites.linked', { name: favorito.titulo })
     : t('favorites.save')
+
+  /*
+   * A borda direita do gutter (números de linha + dobras) precisa continuar
+   * exatamente a borda da estrela. A largura do gutter muda com a quantidade
+   * de dígitos e com o tamanho da fonte do editor, então medimos o elemento
+   * real em vez de fixar um valor.
+   */
+  useEffect(() => {
+    const gutter = areaEditor.current?.querySelector('.cm-gutters')
+    if (!gutter) return
+
+    const medir = (): void => setLarguraGutter(gutter.getBoundingClientRect().width)
+    medir()
+
+    const observador = new ResizeObserver(medir)
+    observador.observe(gutter)
+    return () => observador.disconnect()
+  }, [aba?.id])
 
   // O seletor de edição só oferece as tabelas citadas no SQL que gerou o
   // resultado. O editor pode estar com outro texto enquanto a grade mostra a
@@ -209,7 +229,8 @@ export default function PainelConexao({
         <button
           onClick={aoFavoritar}
           disabled={!aba || !aba.sql.trim()}
-          className={`sticky left-0 z-10 flex shrink-0 items-center border-r border-borda bg-painel px-2.5 transition hover:bg-painel2 disabled:opacity-30 ${
+          style={larguraGutter ? { width: `${larguraGutter}px` } : undefined}
+          className={`sticky left-0 z-10 flex w-8 shrink-0 items-center justify-center border-r border-borda bg-painel transition hover:bg-painel2 disabled:opacity-30 ${
             favorito
               ? favoritoModificado
                 ? 'text-alerta'
@@ -377,6 +398,7 @@ export default function PainelConexao({
       {aba && (
         <>
           <div
+            ref={areaEditor}
             className={editorExpandido ? 'min-h-0 flex-1' : 'min-h-0 shrink-0'}
             style={editorExpandido ? undefined : { height: alturaEditor }}
           >

@@ -10,6 +10,8 @@
   o favorito e limpam o aviso.
 - Carregar um favorito na aba atual agora sincroniza o documento do editor
   imediatamente (antes o texto antigo continuava na tela).
+- A estrela acompanha a largura do gutter do editor, mantendo a borda vertical
+  contínua com 1, 2 ou 3 dígitos de número de linha.
 - **Backup completo portátil** em Configurações: exporta/importa um `.ohmysql`
   com conexões (senhas e chaves SSH), favoritos/pastas, workspace, configurações
   e temas, cifrado com passphrase (AES-256-GCM + scrypt). Funciona entre Linux e

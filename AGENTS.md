@@ -146,7 +146,10 @@ src/renderer/    React + Tailwind
   ativa: preenchida na cor da marca quando o script veio de um favorito,
   âmbar com um ponto quando o `sql` da aba difere do favorito (`favoritos` é
   passado ao `PainelConexao` para comparar) e vazada quando não é favorito.
-  `Ctrl+S`/o disquete atualizam o favorito e apagam o aviso. O `EditorSQL` tem
+  `Ctrl+S`/o disquete atualizam o favorito e apagam o aviso. A largura da
+  estrela acompanha a do gutter do editor (`ResizeObserver` em `.cm-gutters`),
+  para a borda vertical continuar reta mesmo com números de linha mais largos
+  ou outra fonte. O `EditorSQL` tem
   um efeito que troca o documento quando `valor` muda sem remontar a aba
   (carregar favorito na aba atual).
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
