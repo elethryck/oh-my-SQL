@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.69.0 — 2026-12-08
+
+### Adicionado
+
+- **Palavras-chave em maiúsculas no editor**: ao digitar espaço, `(`, `,`,
+  operador ou `Enter` depois de uma palavra-chave/função MySQL, a palavra é
+  convertida para maiúsculas; strings, comentários e identificadores entre
+  crases ficam intactos.
+- **Conexão por SSH com jump host**: perfil com SSH server e `ProxyJump`
+  opcional, autenticação por chave privada ou senha. Chave, passphrase e senha
+  SSH ficam no cofre do sistema (`safeStorage`); o renderer só vê o nome da
+  chave e indicadores de segredo guardado.
+- **Porta local do túnel SSH**: na aba da conexão, o ícone de cabo permite
+  expor um endereço/porta local para o ERP ou outras ferramentas usarem o mesmo
+  túnel e as mesmas credenciais MySQL; endpoint com cópia e aviso para bind
+  fora de `127.0.0.1`.
+
 ## 0.68.0 — 2026-12-07
 
 ### Documentação

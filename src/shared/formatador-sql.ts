@@ -26,6 +26,12 @@ const PALAVRAS = new Set(
   ).split(/\s+/)
 )
 
+/** Devolve a palavra em maiúsculas quando é uma palavra-chave/função SQL. */
+export function maiusculaPalavraSql(palavra: string): string | null {
+  const maiuscula = palavra.toUpperCase()
+  return PALAVRAS.has(maiuscula) || FUNCOES.has(maiuscula) ? maiuscula : null
+}
+
 const FUNCOES = new Set(
   (
     'COUNT SUM AVG MIN MAX COALESCE IFNULL NULLIF NOW CURDATE CURTIME DATE_FORMAT STR_TO_DATE ' +

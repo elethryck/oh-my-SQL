@@ -1,12 +1,32 @@
 import { app, safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import type { Perfil, PerfilPublico } from '../shared/tipos'
+import { basename, dirname, join } from 'node:path'
+import type {
+  Perfil,
+  PerfilPublico,
+  SshConfig,
+  SshConfigPublico
+} from '../shared/tipos'
 import { normalizarBases } from '../shared/bancos'
+import { traduzir } from '../shared/i18n'
+import { idiomaAtual } from './config'
 
-interface PerfilArmazenado extends Omit<Perfil, 'senha'> {
+interface SshArmazenado {
+  host: string
+  porta: number
+  usuario: string
+  autenticacao: 'senha' | 'chave'
+  chaveNome?: string
   senhaCifrada?: string
+  chaveCifrada?: string
+  passphraseCifrada?: string
+  jump?: SshArmazenado
+}
+
+interface PerfilArmazenado extends Omit<Perfil, 'senha' | 'ssh' | 'sshAtivo'> {
+  senhaCifrada?: string
+  sshArmazenado?: SshArmazenado
   /** safeStorage quando o cofre do sistema está disponível; base64 como último recurso. */
   protecao: 'safeStorage' | 'base64'
 }
@@ -72,8 +92,171 @@ function decifrar(perfil: PerfilArmazenado): string | undefined {
   }
 }
 
+/** Cada segredo de SSH guarda o próprio método de cifra no prefixo. */
+function cifrarSegredo(valor: string | undefined): string | undefined {
+  if (!valor) return undefined
+
+  if (safeStorage.isEncryptionAvailable()) {
+    return `s1:${safeStorage.encryptString(valor).toString('base64')}`
+  }
+
+  console.warn('Cofre do sistema indisponível: segredo SSH guardado com ofuscação fraca (base64).')
+  return `b64:${Buffer.from(valor, 'utf8').toString('base64')}`
+}
+
+function decifrarSegredo(valor: string | undefined): string | undefined {
+  if (!valor) return undefined
+
+  try {
+    if (valor.startsWith('s1:')) {
+      return safeStorage.decryptString(Buffer.from(valor.slice(3), 'base64'))
+    }
+    if (valor.startsWith('b64:')) {
+      return Buffer.from(valor.slice(4), 'base64').toString('utf8')
+    }
+  } catch (erro) {
+    console.error('Não foi possível decifrar um segredo SSH:', erro)
+  }
+
+  return undefined
+}
+
+function lerChave(caminho: string): string {
+  try {
+    const conteudo = readFileSync(caminho, 'utf8')
+    if (!conteudo.trim()) {
+      throw new Error(traduzir(idiomaAtual(), 'error.sshKeyEmpty'))
+    }
+    if (Buffer.byteLength(conteudo, 'utf8') > 512 * 1024) {
+      throw new Error(traduzir(idiomaAtual(), 'error.sshKeyLarge'))
+    }
+    return conteudo
+  } catch (erro) {
+    if (
+      erro instanceof Error &&
+      (erro.message === traduzir(idiomaAtual(), 'error.sshKeyEmpty') ||
+        erro.message === traduzir(idiomaAtual(), 'error.sshKeyLarge'))
+    ) {
+      throw erro
+    }
+    throw new Error(traduzir(idiomaAtual(), 'error.sshKeyRead', { path: caminho }))
+  }
+}
+
+function sshPublico(ssh?: SshArmazenado): SshConfigPublico | undefined {
+  if (!ssh) return undefined
+
+  return {
+    host: ssh.host,
+    porta: ssh.porta,
+    usuario: ssh.usuario,
+    autenticacao: ssh.autenticacao,
+    chaveNome: ssh.chaveNome,
+    temSenha: Boolean(ssh.senhaCifrada),
+    temChave: Boolean(ssh.chaveCifrada),
+    temPassphrase: Boolean(ssh.passphraseCifrada),
+    jump: sshPublico(ssh.jump)
+  }
+}
+
+function sshComSegredos(ssh?: SshArmazenado): SshConfig | undefined {
+  if (!ssh) return undefined
+
+  return {
+    host: ssh.host,
+    porta: ssh.porta,
+    usuario: ssh.usuario,
+    autenticacao: ssh.autenticacao,
+    chaveNome: ssh.chaveNome,
+    senha: decifrarSegredo(ssh.senhaCifrada),
+    chave: decifrarSegredo(ssh.chaveCifrada),
+    passphrase: decifrarSegredo(ssh.passphraseCifrada),
+    jump: sshComSegredos(ssh.jump)
+  }
+}
+
+function sshParaArmazenado(
+  entrada: SshConfig,
+  existente?: SshArmazenado
+): SshArmazenado {
+  const chaveExistente = decifrarSegredo(existente?.chaveCifrada)
+  let chave = entrada.chave
+
+  if (entrada.chaveCaminho) {
+    chave = lerChave(entrada.chaveCaminho)
+  } else if (chave === undefined) {
+    chave = chaveExistente
+  }
+
+  const senha =
+    entrada.senha !== undefined
+      ? entrada.senha
+      : decifrarSegredo(existente?.senhaCifrada)
+  const passphrase =
+    entrada.passphrase !== undefined
+      ? entrada.passphrase
+      : decifrarSegredo(existente?.passphraseCifrada)
+
+  const jump =
+    entrada.jumpAtivo === false
+      ? undefined
+      : entrada.jump
+        ? sshParaArmazenado(entrada.jump, existente?.jump)
+        : existente?.jump
+
+  return {
+    host: limpar(entrada.host),
+    porta: Number(entrada.porta) || 22,
+    usuario: limpar(entrada.usuario),
+    autenticacao: entrada.autenticacao === 'senha' ? 'senha' : 'chave',
+    chaveNome:
+      entrada.chaveNome ||
+      (entrada.chaveCaminho ? basename(entrada.chaveCaminho) : existente?.chaveNome),
+    senhaCifrada: cifrarSegredo(senha),
+    chaveCifrada: cifrarSegredo(chave),
+    passphraseCifrada: cifrarSegredo(passphrase),
+    jump
+  }
+}
+
+function combinarSsh(atual: SshConfig, salvo?: SshConfig): SshConfig {
+  const jump =
+    atual.jumpAtivo === false
+      ? undefined
+      : atual.jump
+        ? combinarSsh(atual.jump, salvo?.jump)
+        : salvo?.jump
+
+  return {
+    host: limpar(atual.host) || salvo?.host || '',
+    porta: Number(atual.porta) || salvo?.porta || 22,
+    usuario: limpar(atual.usuario) || salvo?.usuario || '',
+    autenticacao: atual.autenticacao ?? salvo?.autenticacao ?? 'chave',
+    chaveNome: atual.chaveNome ?? salvo?.chaveNome,
+    chaveCaminho: atual.chaveCaminho,
+    senha: atual.senha !== undefined ? atual.senha : salvo?.senha,
+    chave: atual.chave !== undefined ? atual.chave : salvo?.chave,
+    passphrase: atual.passphrase !== undefined ? atual.passphrase : salvo?.passphrase,
+    jump
+  }
+}
+
+/** Resolve a chave escolhida no formulário e mantém os caminhos fora da sessão. */
+function resolverChave(ssh?: SshConfig): SshConfig | undefined {
+  if (!ssh) return undefined
+
+  const chave = ssh.chaveCaminho ? lerChave(ssh.chaveCaminho) : ssh.chave
+  return {
+    ...ssh,
+    chave,
+    chaveNome: ssh.chaveCaminho ? basename(ssh.chaveCaminho) : ssh.chaveNome,
+    chaveCaminho: undefined,
+    jump: resolverChave(ssh.jump)
+  }
+}
+
 export function listarPublicos(): PerfilPublico[] {
-  return carregar().map(({ senhaCifrada, protecao: _protecao, ...resto }) => ({
+  return carregar().map(({ senhaCifrada, protecao: _protecao, sshArmazenado, ...resto }) => ({
     ...resto,
     nome: limpar(resto.nome),
     host: limpar(resto.host),
@@ -81,17 +264,45 @@ export function listarPublicos(): PerfilPublico[] {
     base: normalizarBases(resto.base),
     senhaAntiga: resto.senhaAntiga === true,
     salvarSenha: resto.salvarSenha !== false,
-    temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id)
+    temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id),
+    ssh: sshPublico(sshArmazenado)
   }))
 }
 
-/** Uso interno: devolve o perfil com a senha em claro para abrir conexões. */
+/** Uso interno: devolve o perfil com senha e segredos SSH em claro. */
 export function obterComSenha(id: string): Perfil | undefined {
   const perfil = carregar().find((p) => p.id === id)
   if (!perfil) return undefined
 
-  const { senhaCifrada: _cifrada, protecao: _protecao, ...resto } = perfil
-  return { ...resto, senha: decifrar(perfil) ?? senhasSessao.get(id) }
+  const { senhaCifrada: _cifrada, protecao: _protecao, sshArmazenado, ...resto } = perfil
+  return {
+    ...resto,
+    senha: decifrar(perfil) ?? senhasSessao.get(id),
+    ssh: sshComSegredos(sshArmazenado)
+  }
+}
+
+/**
+ * Combina os segredos digitados no formulário com os guardados no cofre. Para
+ * conexões de perfis salvos, o renderer não envia a chave; o main recupera.
+ */
+export function completarSegredos(entrada: Perfil): Perfil {
+  const salvo = entrada.id ? obterComSenha(entrada.id) : undefined
+
+  let ssh: SshConfig | undefined
+  if (entrada.sshAtivo === false) {
+    ssh = undefined
+  } else if (entrada.ssh) {
+    ssh = combinarSsh(entrada.ssh, salvo?.ssh)
+  } else {
+    ssh = salvo?.ssh
+  }
+
+  return {
+    ...entrada,
+    senha: entrada.senha ?? salvo?.senha,
+    ssh: resolverChave(ssh)
+  }
 }
 
 /** Guarda a senha só na memória do processo principal (não vai para o disco). */
@@ -124,6 +335,13 @@ export function salvar(entrada: Perfil): PerfilPublico {
     cifra = { protecao: 'safeStorage' }
   }
 
+  const sshArmazenado =
+    entrada.sshAtivo === false
+      ? undefined
+      : entrada.ssh
+        ? sshParaArmazenado(entrada.ssh, existente?.sshArmazenado)
+        : existente?.sshArmazenado
+
   const registro: PerfilArmazenado = {
     id,
     nome: limpar(entrada.nome),
@@ -135,7 +353,8 @@ export function salvar(entrada: Perfil): PerfilPublico {
     senhaAntiga: Boolean(entrada.senhaAntiga),
     cor: entrada.cor,
     salvarSenha: pretendeSalvar,
-    ...cifra
+    ...cifra,
+    sshArmazenado
   }
 
   if (existente) {

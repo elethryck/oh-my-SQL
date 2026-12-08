@@ -11,6 +11,8 @@ import type {
   Preferencias,
   ResultadoEdicao,
   SessaoInfo,
+  SshConfig,
+  SshConfigPublico,
   TipoObjeto,
   WorkspaceSalvo
 } from '@shared/tipos'
@@ -125,6 +127,23 @@ function bancoInicialDoPerfil(
     bancos[0] ??
     null
   )
+}
+
+function sshPublicoDe(
+  ssh: SshConfig,
+  original?: SshConfigPublico
+): SshConfigPublico {
+  return {
+    host: ssh.host,
+    porta: ssh.porta,
+    usuario: ssh.usuario,
+    autenticacao: ssh.autenticacao,
+    chaveNome: ssh.chaveNome,
+    temSenha: Boolean(ssh.senha) || Boolean(original?.temSenha),
+    temChave: Boolean(ssh.chaveCaminho) || Boolean(original?.temChave),
+    temPassphrase: Boolean(ssh.passphrase) || Boolean(original?.temPassphrase),
+    jump: ssh.jump ? sshPublicoDe(ssh.jump, original?.jump) : undefined
+  }
 }
 
 const PREFERENCIAS_PADRAO: Preferencias = {
@@ -315,6 +334,17 @@ export default function App(): JSX.Element {
               ? conexao.bancoSelecionado
               : inicial
         }))
+
+        if (sessao.encaminhamentoLocal) {
+          avisar(
+            'info',
+            t('ssh.tunnelReady', {
+              host: sessao.encaminhamentoLocal.host,
+              porta: sessao.encaminhamentoLocal.porta
+            })
+          )
+        }
+
         return true
       } catch (falha) {
         alterar((conexao) => ({
@@ -326,7 +356,7 @@ export default function App(): JSX.Element {
         return false
       }
     },
-    [t]
+    [avisar, t]
   )
 
   const restaurarWorkspace = useCallback(
@@ -461,10 +491,16 @@ export default function App(): JSX.Element {
   )
 
   const conectarSessao = useCallback(
-    async (perfil: PerfilPublico, senha?: string): Promise<void> => {
+    async (
+      perfil: PerfilPublico,
+      senha?: string,
+      ssh?: SshConfig,
+      sshAtivo?: boolean
+    ): Promise<void> => {
       const conexaoId = novoIdConexao()
+      const pedido: Perfil = { ...perfil, senha, ssh, sshAtivo }
       const sessao: SessaoInfo = await desembrulhar(
-        window.ohMySql.conexoes.abrir({ ...perfil, senha }, conexaoId)
+        window.ohMySql.conexoes.abrir(pedido, conexaoId)
       )
       const todos = await desembrulhar(window.ohMySql.schema.bancos(conexaoId))
       const bancos = bancosDoPerfilVisiveis(perfil, todos)
@@ -491,8 +527,18 @@ export default function App(): JSX.Element {
         }
       ])
       setConexaoAtivaId(conexaoId)
+
+      if (sessao.encaminhamentoLocal) {
+        avisar(
+          'info',
+          t('ssh.tunnelReady', {
+            host: sessao.encaminhamentoLocal.host,
+            porta: sessao.encaminhamentoLocal.porta
+          })
+        )
+      }
     },
-    [t]
+    [avisar, t]
   )
 
   const abrirConexao = useCallback(
@@ -1072,6 +1118,7 @@ export default function App(): JSX.Element {
   const conectarDoFormulario = useCallback(
     async (perfil: Perfil) => {
       const idPerfil = perfil.id || novoIdConexao()
+      const atual = perfis.find((item) => item.id === perfil.id)
       const publico: PerfilPublico = {
         id: idPerfil,
         nome: perfil.nome,
@@ -1083,12 +1130,11 @@ export default function App(): JSX.Element {
         senhaAntiga: perfil.senhaAntiga,
         cor: perfil.cor,
         salvarSenha: perfil.salvarSenha !== false,
-        temSenha:
-          Boolean(perfil.senha) ||
-          Boolean(perfis.find((item) => item.id === perfil.id)?.temSenha)
+        temSenha: Boolean(perfil.senha) || Boolean(atual?.temSenha),
+        ssh: perfil.ssh ? sshPublicoDe(perfil.ssh, atual?.ssh) : undefined
       }
 
-      await conectarSessao(publico, perfil.senha)
+      await conectarSessao(publico, perfil.senha, perfil.ssh, perfil.sshAtivo)
       setModal({ aberto: false })
       setTelaConexoes(false)
     },

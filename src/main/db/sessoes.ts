@@ -4,6 +4,7 @@ import { traduzir } from '../../shared/i18n'
 import { authOldPassword } from './auth-old-password'
 import { basesDoPerfil } from '../../shared/bancos'
 import { idiomaAtual } from '../config'
+import { abrirTunelSsh, type TunelSsh } from './ssh'
 
 interface Sessao {
   conexao: Connection
@@ -12,14 +13,21 @@ interface Sessao {
   info: SessaoInfo
   /** Perfil com a senha, necessário para abrir a conexão auxiliar de KILL. */
   perfil: Perfil
+  /** Túnel SSH, quando o perfil usa SSH. */
+  tunel?: TunelSsh
+  /** Endpoint local privado usado pelo mysql2 (quando há túnel). */
+  destinoLocal?: { host: string; porta: number }
 }
 
 const sessoes = new Map<string, Sessao>()
 
-export function opcoesDeConexao(perfil: Perfil): ConnectionOptions {
+export function opcoesDeConexao(
+  perfil: Perfil,
+  destino?: { host: string; porta: number }
+): ConnectionOptions {
   const limpar = (valor: string | undefined): string =>
     (valor ?? '').replace(/\0/g, '').trim()
-  const host = limpar(perfil.host)
+  const host = destino?.host ?? limpar(perfil.host)
   const bases = basesDoPerfil(perfil.base)
 
   if (!host) {
@@ -28,7 +36,7 @@ export function opcoesDeConexao(perfil: Perfil): ConnectionOptions {
 
   return {
     host,
-    port: perfil.porta || 3306,
+    port: destino?.porta ?? (perfil.porta || 3306),
     user: limpar(perfil.usuario),
     password: perfil.senha ?? '',
     // A conexão usa o primeiro banco como contexto inicial; os demais ficam
@@ -117,7 +125,18 @@ export async function abrir(
   await fechar(conexaoId)
 
   const limite = 15_000
-  const promessa = mysql.createConnection(opcoesDeConexao(perfil))
+  let tunel: TunelSsh | undefined
+  let destinoLocal: { host: string; porta: number } | undefined
+
+  if (perfil.ssh) {
+    tunel = await abrirTunelSsh(perfil.ssh, {
+      host: (perfil.host ?? '').replace(/\0/g, '').trim(),
+      porta: perfil.porta || 3306
+    })
+    destinoLocal = { host: tunel.host, porta: tunel.porta }
+  }
+
+  const promessa = mysql.createConnection(opcoesDeConexao(perfil, destinoLocal))
   let estourou = false
 
   // Se a conexão chegar depois do prazo, fecha para não vazar socket.
@@ -133,6 +152,7 @@ export async function abrir(
     traduzir(idiomaAtual(), 'error.connectTimeout', { seconds: limite / 1000 })
   ).catch((erro) => {
     estourou = true
+    void tunel?.fechar()
     throw humanizarErro(erro, perfil)
   })
 
@@ -154,16 +174,17 @@ export async function abrir(
     }
   } catch (erro) {
     await conexao.end().catch(() => undefined)
+    await tunel?.fechar().catch(() => undefined)
     throw erro
   }
 
   const meta = mysql.createPool({
-    ...opcoesDeConexao(perfil),
+    ...opcoesDeConexao(perfil, destinoLocal),
     connectionLimit: 2,
     waitForConnections: true
   })
 
-  sessoes.set(conexaoId, { conexao, meta, info, perfil })
+  sessoes.set(conexaoId, { conexao, meta, info, perfil, tunel, destinoLocal })
   return info
 }
 
@@ -174,7 +195,8 @@ export async function fechar(perfilId: string): Promise<void> {
   sessoes.delete(perfilId)
   await Promise.all([
     sessao.conexao.end().catch(() => undefined),
-    sessao.meta.end().catch(() => undefined)
+    sessao.meta.end().catch(() => undefined),
+    sessao.tunel?.fechar().catch(() => undefined)
   ])
 }
 
@@ -204,6 +226,8 @@ function fecharForcado(conexaoId: string): void {
   } catch {
     // Idem para o pool de metadados.
   }
+
+  void sessao.tunel?.fechar().catch(() => undefined)
 }
 
 /**
@@ -224,7 +248,7 @@ export async function cancelar(conexaoId: string): Promise<ResultadoCancelamento
     // Tempo curto: cancelar não pode travar a interface esperando a rede.
     auxiliar = await comPrazo(
       mysql.createConnection({
-        ...opcoesDeConexao(sessao.perfil),
+        ...opcoesDeConexao(sessao.perfil, sessao.destinoLocal),
         connectTimeout: 2500
       }),
       3500,
@@ -244,4 +268,29 @@ export async function cancelar(conexaoId: string): Promise<ResultadoCancelamento
   } finally {
     auxiliar?.destroy()
   }
+}
+
+export async function iniciarEncaminhamento(
+  conexaoId: string,
+  host: string,
+  porta: number
+): Promise<{ host: string; porta: number }> {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao?.tunel) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
+
+  const exposto = await sessao.tunel.iniciarExposicao(host, porta)
+  sessao.info.encaminhamentoLocal = exposto
+  return exposto
+}
+
+export async function pararEncaminhamento(conexaoId: string): Promise<void> {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao?.tunel) return
+
+  await sessao.tunel.pararExposicao()
+  sessao.info.encaminhamentoLocal = undefined
+}
+
+export function estadoEncaminhamento(conexaoId: string): { host: string; porta: number } | null {
+  return sessoes.get(conexaoId)?.tunel?.exposto ?? null
 }

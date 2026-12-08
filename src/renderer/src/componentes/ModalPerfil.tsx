@@ -1,10 +1,11 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Check, Database, Loader2, Search, X } from 'lucide-react'
-import type { Perfil, PerfilPublico } from '@shared/tipos'
+import type { Perfil, PerfilPublico, SshConfig, SshConfigPublico } from '@shared/tipos'
 import { basesDoPerfil, normalizarBases } from '@shared/bancos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
+import CamposSsh, { hopVazio, type SshHopForm } from './CamposSsh'
 
 interface Props {
   perfil?: PerfilPublico
@@ -42,6 +43,11 @@ export default function ModalPerfil({
   const [senhaAntiga, setSenhaAntiga] = useState(perfil?.senhaAntiga ?? false)
   const [salvarSenha, setSalvarSenha] = useState(perfil?.salvarSenha ?? true)
   const [cor, setCor] = useState(perfil?.cor ?? marca.cores[0])
+  const sshInicial = perfil?.ssh
+  const [sshAtivo, setSshAtivo] = useState(Boolean(sshInicial))
+  const [ssh, setSsh] = useState<SshHopForm>(() => hopDe(sshInicial))
+  const [jumpAtivo, setJumpAtivo] = useState(Boolean(sshInicial?.jump))
+  const [jump, setJump] = useState<SshHopForm>(() => hopDe(sshInicial?.jump))
   const [teste, setTeste] = useState<EstadoTeste>({ tipo: 'ocioso' })
   const [salvando, setSalvando] = useState(false)
   const [confirmarSalvar, setConfirmarSalvar] = useState(false)
@@ -64,6 +70,43 @@ export default function ModalPerfil({
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [aoFechar, confirmarSalvar, mostrarBancos])
 
+  function hopDe(origem?: SshConfigPublico): SshHopForm {
+    return {
+      ...hopVazio(),
+      host: origem?.host ?? '',
+      porta: String(origem?.porta ?? 22),
+      usuario: origem?.usuario ?? '',
+      autenticacao: origem?.autenticacao ?? 'chave',
+      chaveNome: origem?.chaveNome ?? '',
+      temSenha: Boolean(origem?.temSenha),
+      temChave: Boolean(origem?.temChave),
+      temPassphrase: Boolean(origem?.temPassphrase)
+    }
+  }
+
+  function hopParaConfig(hop: SshHopForm): SshConfig {
+    return {
+      host: hop.host.trim(),
+      porta: Number(hop.porta) || 22,
+      usuario: hop.usuario.trim(),
+      autenticacao: hop.autenticacao,
+      senha: hop.senha || undefined,
+      passphrase: hop.passphrase || undefined,
+      chaveCaminho: hop.chaveCaminho || undefined,
+      chaveNome: hop.chaveNome || undefined
+    }
+  }
+
+  function montarSsh(): SshConfig | undefined {
+    if (!sshAtivo) return undefined
+
+    return {
+      ...hopParaConfig(ssh),
+      jumpAtivo,
+      jump: jumpAtivo ? hopParaConfig(jump) : undefined
+    }
+  }
+
   function montarPerfil(): Perfil {
     return {
       id: perfil?.id ?? '',
@@ -77,8 +120,53 @@ export default function ModalPerfil({
       cor,
       salvarSenha,
       // senha vazia em perfil existente significa "manter a atual"
-      senha: senha || (perfil?.temSenha ? undefined : '')
+      senha: senha || (perfil?.temSenha ? undefined : ''),
+      ssh: montarSsh(),
+      sshAtivo
     }
+  }
+
+  function hopMudou(hop: SshHopForm, original?: SshConfigPublico): boolean {
+    if (!original) return true
+
+    return (
+      hop.host.trim() !== original.host ||
+      Number(hop.porta) !== original.porta ||
+      hop.usuario.trim() !== original.usuario ||
+      hop.autenticacao !== original.autenticacao ||
+      Boolean(hop.senha) ||
+      Boolean(hop.passphrase) ||
+      Boolean(hop.chaveCaminho)
+    )
+  }
+
+  async function escolherChave(qual: 'ssh' | 'jump'): Promise<void> {
+    try {
+      const escolhida = await desembrulhar(window.ohMySql.ssh.escolherChave())
+      if (!escolhida) return
+
+      const alterar = qual === 'ssh' ? setSsh : setJump
+      alterar((atual) => ({
+        ...atual,
+        chaveCaminho: escolhida.caminho,
+        chaveNome: escolhida.nome,
+        temChave: true
+      }))
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    }
+  }
+
+  function validarHop(hop: SshHopForm): string | null {
+    if (!hop.host.trim()) return t('form.err.sshHost')
+    if (!hop.usuario.trim()) return t('form.err.sshUser')
+    if (hop.autenticacao === 'chave' && !hop.chaveCaminho && !hop.temChave) {
+      return t('form.err.sshKey')
+    }
+    if (hop.autenticacao === 'senha' && !hop.senha && !hop.temSenha) {
+      return t('form.err.sshPassword')
+    }
+    return null
   }
 
   function validar(): string | null {
@@ -88,6 +176,16 @@ export default function ModalPerfil({
     // Em um perfil existente a senha pode ficar em branco; ela será pedida ao
     // conectar (caso não esteja salva) ou mantida como está.
     if (!perfil && !senha) return t('form.errPassword')
+
+    if (sshAtivo) {
+      const problema = validarHop(ssh)
+      if (problema) return problema
+      if (jumpAtivo) {
+        const problemaJump = validarHop(jump)
+        if (problemaJump) return problemaJump
+      }
+    }
+
     return null
   }
 
@@ -143,7 +241,11 @@ export default function ModalPerfil({
       atual.senhaAntiga !== perfil.senhaAntiga ||
       atual.salvarSenha !== perfil.salvarSenha ||
       atual.cor !== perfil.cor ||
-      Boolean(atual.senha)
+      Boolean(atual.senha) ||
+      sshAtivo !== Boolean(perfil.ssh) ||
+      (sshAtivo && hopMudou(ssh, perfil.ssh)) ||
+      (sshAtivo && jumpAtivo !== Boolean(perfil.ssh?.jump)) ||
+      (sshAtivo && jumpAtivo && hopMudou(jump, perfil.ssh?.jump))
     )
   }
 
@@ -204,7 +306,7 @@ export default function ModalPerfil({
           </button>
         </header>
 
-        <div className="grid grid-cols-2 gap-3 px-5 py-4">
+        <div className="grid max-h-[72vh] grid-cols-2 gap-3 overflow-y-auto px-5 py-4">
           <div className="col-span-2">
             <label className={rotulo} htmlFor="nome">
               {t('form.name')}
@@ -338,6 +440,54 @@ export default function ModalPerfil({
               />
               {t('form.oldPassword')}
             </label>
+          </div>
+
+          <div className="col-span-2 space-y-3 rounded-lg border border-borda/70 bg-painel2/20 p-3">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
+              <input
+                type="checkbox"
+                checked={sshAtivo}
+                onChange={(evento) => setSshAtivo(evento.target.checked)}
+                className="size-3.5 accent-[var(--marca)]"
+              />
+              {t('form.useSsh')}
+            </label>
+
+            {sshAtivo && (
+              <>
+                <p className="text-[10px] leading-relaxed text-suave/80">
+                  {t('form.sshHint')}
+                </p>
+
+                <CamposSsh
+                  id="ssh"
+                  titulo={t('form.sshServer')}
+                  valor={ssh}
+                  aoMudar={setSsh}
+                  aoEscolherChave={() => void escolherChave('ssh')}
+                />
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
+                  <input
+                    type="checkbox"
+                    checked={jumpAtivo}
+                    onChange={(evento) => setJumpAtivo(evento.target.checked)}
+                    className="size-3.5 accent-[var(--marca)]"
+                  />
+                  {t('form.useJump')}
+                </label>
+
+                {jumpAtivo && (
+                  <CamposSsh
+                    id="jump"
+                    titulo={t('form.sshJump')}
+                    valor={jump}
+                    aoMudar={setJump}
+                    aoEscolherChave={() => void escolherChave('jump')}
+                  />
+                )}
+              </>
+            )}
           </div>
 
           <div className="col-span-2 flex items-center gap-3 border-t border-borda/60 pt-3">

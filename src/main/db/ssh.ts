@@ -1,0 +1,234 @@
+import net from 'node:net'
+import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
+import type { SshConfig } from '../../shared/tipos'
+import { traduzir } from '../../shared/i18n'
+import { idiomaAtual } from '../config'
+
+interface Destino {
+  host: string
+  porta: number
+}
+
+export interface TunelSsh {
+  /** Endpoint privado usado pelo mysql2. */
+  host: string
+  porta: number
+  /** Porta local exposta para o ERP/outros clientes, quando ativa. */
+  exposto?: { host: string; porta: number }
+  iniciarExposicao: (host: string, porta: number) => Promise<{ host: string; porta: number }>
+  pararExposicao: () => Promise<void>
+  fechar: () => Promise<void>
+}
+
+function opcoes(ssh: SshConfig): ConnectConfig {
+  if (!ssh.host.trim()) throw new Error(traduzir(idiomaAtual(), 'error.sshHostEmpty'))
+  if (!ssh.usuario.trim()) throw new Error(traduzir(idiomaAtual(), 'error.sshUserEmpty'))
+
+  const base: ConnectConfig = {
+    host: ssh.host.trim(),
+    port: Number(ssh.porta) || 22,
+    username: ssh.usuario.trim(),
+    readyTimeout: 20_000,
+    keepaliveInterval: 10_000,
+    keepaliveCountMax: 3
+  }
+
+  if (ssh.autenticacao === 'chave') {
+    if (!ssh.chave?.trim()) throw new Error(traduzir(idiomaAtual(), 'error.sshNoKey'))
+    return {
+      ...base,
+      privateKey: ssh.chave,
+      passphrase: ssh.passphrase || undefined
+    }
+  }
+
+  if (!ssh.senha) throw new Error(traduzir(idiomaAtual(), 'error.sshNoPassword'))
+  return { ...base, password: ssh.senha }
+}
+
+function conectar(ssh: SshConfig, sock?: net.Socket | ClientChannel): Promise<Client> {
+  const cliente = new Client()
+
+  return new Promise<Client>((resolve, reject) => {
+    const falhar = (erro: Error): void => {
+      cliente.removeListener('ready', pronto)
+      cliente.destroy()
+      reject(erro)
+    }
+    const pronto = (): void => {
+      cliente.removeListener('error', falhar)
+      // Erros posteriores são tratados pelos canais/forwardOut.
+      cliente.on('error', () => undefined)
+      resolve(cliente)
+    }
+
+    cliente.once('ready', pronto)
+    cliente.once('error', falhar)
+
+    const config = opcoes(ssh)
+    if (sock) {
+      delete config.host
+      delete config.port
+      cliente.connect({ ...config, sock })
+    } else {
+      cliente.connect(config)
+    }
+  })
+}
+
+async function abrirClientes(ssh: SshConfig): Promise<Client[]> {
+  if (!ssh.jump || ssh.jumpAtivo === false) {
+    return [await conectar(ssh)]
+  }
+
+  const pulo = await conectar(ssh.jump)
+
+  try {
+    const canal = await new Promise<ClientChannel>((resolve, reject) => {
+      pulo.forwardOut(
+        '127.0.0.1',
+        0,
+        ssh.host,
+        Number(ssh.porta) || 22,
+        (erro, stream) => {
+          if (erro) reject(erro)
+          else resolve(stream)
+        }
+      )
+    })
+
+    return [pulo, await conectar(ssh, canal)]
+  } catch (erro) {
+    pulo.end()
+    throw erro
+  }
+}
+
+function encaminhar(final: Client, destino: Destino, socket: net.Socket): void {
+  final.forwardOut(
+    '127.0.0.1',
+    0,
+    destino.host,
+    destino.porta,
+    (erro, canal) => {
+      if (erro) {
+        socket.destroy()
+        return
+      }
+
+      socket.pipe(canal).pipe(socket)
+      canal.on('error', () => socket.destroy())
+      socket.on('error', () => canal.destroy())
+      canal.on('close', () => socket.destroy())
+    }
+  )
+}
+
+function criarServidor(
+  final: Client,
+  destino: Destino,
+  host: string,
+  porta: number
+): Promise<net.Server> {
+  return new Promise((resolve, reject) => {
+    const servidor = net.createServer((socket) => encaminhar(final, destino, socket))
+
+    const falhar = (erro: Error): void => {
+      servidor.removeListener('listening', pronto)
+      reject(erro)
+    }
+    const pronto = (): void => {
+      servidor.removeListener('error', falhar)
+      servidor.on('error', () => undefined)
+      resolve(servidor)
+    }
+
+    servidor.once('error', falhar)
+    servidor.once('listening', pronto)
+    servidor.listen(porta, host)
+  })
+}
+
+function fecharServidor(servidor: net.Server): Promise<void> {
+  return new Promise((resolve) => {
+    ;(servidor as net.Server & { closeAllConnections?: () => void }).closeAllConnections?.()
+    servidor.close(() => resolve())
+  })
+}
+
+export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<TunelSsh> {
+  const clientes = await abrirClientes(ssh)
+  const final = clientes[clientes.length - 1]
+
+  let interno: net.Server
+  try {
+    interno = await criarServidor(final, destino, '127.0.0.1', 0)
+  } catch (erro) {
+    for (const cliente of clientes) cliente.end()
+    throw erro
+  }
+
+  const endereco = interno.address() as net.AddressInfo
+  let externo: net.Server | null = null
+  let exposto: { host: string; porta: number } | undefined
+
+  const pararExposicao = async (): Promise<void> => {
+    if (externo) {
+      const servidor = externo
+      externo = null
+      exposto = undefined
+      await fecharServidor(servidor)
+    }
+  }
+
+  const iniciarExposicao = async (
+    host: string,
+    porta: number
+  ): Promise<{ host: string; porta: number }> => {
+    const enderecoHost = host.trim() || '127.0.0.1'
+    const enderecoPorta = Number(porta)
+
+    if (!Number.isInteger(enderecoPorta) || enderecoPorta < 1 || enderecoPorta > 65535) {
+      throw new Error(traduzir(idiomaAtual(), 'error.sshTunnelPort', { porta: String(porta) }))
+    }
+
+    await pararExposicao()
+
+    try {
+      const servidor = await criarServidor(final, destino, enderecoHost, enderecoPorta)
+      const local = servidor.address() as net.AddressInfo
+      externo = servidor
+      exposto = { host: enderecoHost, porta: local.port }
+      return exposto
+    } catch (erro) {
+      const mensagem = erro instanceof Error ? erro.message : String(erro)
+      throw new Error(
+        traduzir(idiomaAtual(), 'error.sshTunnelPort', {
+          porta: String(enderecoPorta),
+          motivo: mensagem
+        })
+      )
+    }
+  }
+
+  return {
+    host: '127.0.0.1',
+    porta: endereco.port,
+    get exposto() {
+      return exposto
+    },
+    iniciarExposicao,
+    pararExposicao,
+    async fechar() {
+      await pararExposicao()
+      await fecharServidor(interno).catch(() => undefined)
+      for (const cliente of [...clientes].reverse()) {
+        try {
+          cliente.end()
+        } catch {
+          cliente.destroy()
+        }
+      }
+    }
+  }
+}

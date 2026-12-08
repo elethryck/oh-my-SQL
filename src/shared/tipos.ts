@@ -2,6 +2,38 @@
 
 import type { Tema, TemasDisponiveis } from './temas'
 
+export type SshAutenticacao = 'senha' | 'chave'
+
+export interface SshConfig {
+  host: string
+  porta: number
+  usuario: string
+  autenticacao: SshAutenticacao
+  /** Jump host (ProxyJump); o app conecta nele primeiro e dele no SSH host. */
+  jump?: SshConfig
+  /** Usado só pelo formulário: indica que o jump foi desligado. */
+  jumpAtivo?: boolean
+  /** Caminho escolhido no formulário; o main lê e cifra o conteúdo. */
+  chaveCaminho?: string
+  chaveNome?: string
+  /** Conteúdo da chave; só existe no processo principal. */
+  chave?: string
+  senha?: string
+  passphrase?: string
+}
+
+export interface SshConfigPublico {
+  host: string
+  porta: number
+  usuario: string
+  autenticacao: SshAutenticacao
+  chaveNome?: string
+  temSenha: boolean
+  temChave: boolean
+  temPassphrase: boolean
+  jump?: SshConfigPublico
+}
+
 export interface Perfil {
   id: string
   nome: string
@@ -17,11 +49,16 @@ export interface Perfil {
   senha?: string
   /** Falso quando o usuário opta por não gravar a senha no disco. */
   salvarSenha?: boolean
+  /** Túnel SSH com jump host opcional. Segredos só no processo principal. */
+  ssh?: SshConfig
+  /** Transitório: o formulário envia false quando o SSH foi desligado. */
+  sshAtivo?: boolean
 }
 
-export type PerfilPublico = Omit<Perfil, 'senha' | 'salvarSenha'> & {
+export type PerfilPublico = Omit<Perfil, 'senha' | 'salvarSenha' | 'ssh' | 'sshAtivo'> & {
   temSenha: boolean
   salvarSenha: boolean
+  ssh?: SshConfigPublico
 }
 
 export interface SessaoInfo {
@@ -30,6 +67,8 @@ export interface SessaoInfo {
   bancoAtual: string | null
   threadId: number
   caracteres: string
+  /** Porta local exposta pelo túnel SSH, quando ativa. */
+  encaminhamentoLocal?: { host: string; porta: number }
 }
 
 export interface ColunaResultado {
@@ -415,6 +454,11 @@ export interface WorkspaceCarregado {
 }
 
 /** Canal exposto pelo preload em `window.ohMySql`. */
+export interface PedidoEncaminhamento {
+  host: string
+  porta: number
+}
+
 export interface ApiOhMySql {
   perfis: {
     listar: () => Promise<Resposta<PerfilPublico[]>>
@@ -461,6 +505,17 @@ export interface ApiOhMySql {
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>
     cancelar: (perfilId: string) => Promise<Resposta<ResultadoCancelamento>>
+  }
+  ssh: {
+    escolherChave: () => Promise<Resposta<{ caminho: string; nome: string } | null>>
+    iniciarEncaminhamento: (
+      conexaoId: string,
+      pedido: PedidoEncaminhamento
+    ) => Promise<Resposta<{ host: string; porta: number }>>
+    pararEncaminhamento: (conexaoId: string) => Promise<Resposta<void>>
+    estadoEncaminhamento: (
+      conexaoId: string
+    ) => Promise<Resposta<{ host: string; porta: number } | null>>
   }
   atualizacoes: {
     estado: () => Promise<Resposta<EstadoAtualizacao>>

@@ -55,7 +55,10 @@ src/renderer/    React + Tailwind
   Aplicação em `src/renderer/src/temas.ts`; sintaxe do editor em
   `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
 - **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem,
-  frases), para não recriar o documento nem perder cursor/histórico. O painel
+  frases), para não recriar o documento nem perder cursor/histórico. Ao digitar
+  um delimitador, `inputHandler`/`updateListener` usam `maiusculaPalavraSql`
+  (`formatador-sql.ts`) para colocar a palavra-chave anterior em maiúsculas;
+  `syntaxTree` evita strings, comentários e identificadores entre crases. O painel
   de busca do CodeMirror é traduzido via `EditorState.phrases` (`frasesEditor`,
   chaves `editor.search.*`); `Ctrl+H` abre a busca focando o campo de
   substituição. O visual do painel (`.cm-panel.cm-search`) é estilizado em
@@ -292,6 +295,16 @@ src/renderer/    React + Tailwind
   marcadores `<!-- INICIO: prints -->`/`<!-- FIM: prints -->`; ao atualizar,
   mantenha os nomes dos arquivos. O roteiro de captura está em
   `docs/prints/README.md`.
+- **SSH**: o perfil guarda `ssh` (host/porta/usuário/auth, `jump` opcional e
+  `jumpAtivo`); `perfis.ts` cifra chave/senha/passphrase com prefixos `s1:`/
+  `b64:`, expõe só `SshConfigPublico` (`temChave`, `chaveNome`, `temSenha`,
+  `temPassphrase`) e `completarSegredos` resolve o que veio do formulário com o
+  cofre. `db/ssh.ts` faz `-J` (jump → SSH server → destino), cria um servidor
+  privado em `127.0.0.1:0` para o mysql2 e permite `iniciarExposicao`/`parar`
+  (porta local para o ERP). `sessoes.abrir` usa esse endpoint; `cancelar` também.
+  A UI expõe o túnel pelo ícone de cabo na `PainelConexao`/`DialogoTunel`, com
+  host/porta em `localStorage` (`oh-my-sql:tunel:<perfilId>`). Fingerprint do
+  host SSH ainda não é verificado e só há um jump.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados).
 

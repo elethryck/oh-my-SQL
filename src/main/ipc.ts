@@ -16,7 +16,7 @@ import * as atualizacoes from './atualizacoes'
 import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from './config'
 import { carregarWorkspace, limparWorkspace, salvarWorkspace } from './workspace'
 import { montarMenu } from './menu'
-import type { Idioma } from '../shared/i18n'
+import { traduzir, type Idioma } from '../shared/i18n'
 import { stat } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
@@ -48,8 +48,9 @@ async function responder<T>(acao: () => Promise<T> | T): Promise<Resposta<T>> {
 }
 
 function exigirSenha(perfil: Perfil): Perfil {
-  // Perfis recém-editados chegam com senha; perfis salvos são relidos do cofre.
-  return perfil.senha === undefined ? perfis.obterComSenha(perfil.id) ?? perfil : perfil
+  // Perfis recém-editados chegam com senha/chave; perfis salvos são relidos do
+  // cofre. O formulário pode desligar o SSH com sshAtivo: false.
+  return perfis.completarSegredos(perfil)
 }
 
 export function registrarIpc(): void {
@@ -266,6 +267,37 @@ export function registrarIpc(): void {
 
   ipcMain.handle('config:definir', (_evento, parcial: Partial<Preferencias>) =>
     responder(() => definirPreferencias(parcial))
+  )
+
+  ipcMain.handle('ssh:escolherChave', () =>
+    responder(async () => {
+      const resultado = await dialog.showOpenDialog({
+        title: traduzir(idiomaAtual(), 'form.sshKeyDialog'),
+        properties: ['openFile'],
+        filters: [
+          { name: 'SSH keys', extensions: ['*'] }
+        ]
+      })
+
+      const caminho = resultado.canceled ? undefined : resultado.filePaths[0]
+      return caminho ? { caminho, nome: basename(caminho) } : null
+    })
+  )
+
+  ipcMain.handle(
+    'ssh:iniciarEncaminhamento',
+    (_evento, conexaoId: string, pedido: { host: string; porta: number }) =>
+      responder(() =>
+        sessoes.iniciarEncaminhamento(conexaoId, pedido.host, pedido.porta)
+      )
+  )
+
+  ipcMain.handle('ssh:pararEncaminhamento', (_evento, conexaoId: string) =>
+    responder(() => sessoes.pararEncaminhamento(conexaoId))
+  )
+
+  ipcMain.handle('ssh:estadoEncaminhamento', (_evento, conexaoId: string) =>
+    responder(() => sessoes.estadoEncaminhamento(conexaoId))
   )
 
   ipcMain.handle('atualizacoes:estado', () => responder(() => atualizacoes.estadoAtualizacoes()))

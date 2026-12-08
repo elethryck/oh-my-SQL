@@ -1,0 +1,228 @@
+import { useEffect, useState, type JSX } from 'react'
+import { Cable, Check, Copy, Loader2, X } from 'lucide-react'
+import { desembrulhar, mensagemDe } from '../lib/api'
+import { useI18n } from '../i18n'
+
+interface Props {
+  conexaoId: string
+  perfilId: string
+  aoFechar: () => void
+  aoMudar: (endpoint: { host: string; porta: number } | null) => void
+}
+
+interface Endpoint {
+  host: string
+  porta: number
+}
+
+export default function DialogoTunel({
+  conexaoId,
+  perfilId,
+  aoFechar,
+  aoMudar
+}: Props): JSX.Element {
+  const { t } = useI18n()
+  const chave = `oh-my-sql:tunel:${perfilId}`
+  const salvo = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(chave) ?? 'null') as Endpoint | null
+    } catch {
+      return null
+    }
+  })()
+
+  const [host, setHost] = useState(salvo?.host ?? '127.0.0.1')
+  const [porta, setPorta] = useState(String(salvo?.porta ?? 13306))
+  const [ativo, setAtivo] = useState<Endpoint | null>(null)
+  const [carregando, setCarregando] = useState(true)
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState(false)
+
+  useEffect(() => {
+    let vigente = true
+
+    void window.ohMySql.ssh
+      .estadoEncaminhamento(conexaoId)
+      .then((resposta) => {
+        if (!vigente || !resposta.ok) return
+        setAtivo(resposta.dados)
+        if (resposta.dados) {
+          setHost(resposta.dados.host)
+          setPorta(String(resposta.dados.porta))
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (vigente) setCarregando(false)
+      })
+
+    return () => {
+      vigente = false
+    }
+  }, [conexaoId])
+
+  async function ativar(): Promise<void> {
+    const numero = Number(porta)
+    if (!host.trim() || !Number.isInteger(numero) || numero < 1 || numero > 65535) {
+      setErro(t('ssh.invalidPort'))
+      return
+    }
+
+    setOcupado(true)
+    setErro(null)
+
+    try {
+      const endpoint = await desembrulhar(
+        window.ohMySql.ssh.iniciarEncaminhamento(conexaoId, {
+          host: host.trim(),
+          porta: numero
+        })
+      )
+      setAtivo(endpoint)
+      localStorage.setItem(chave, JSON.stringify({ host: host.trim(), porta: numero }))
+      aoMudar(endpoint)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function desativar(): Promise<void> {
+    setOcupado(true)
+    setErro(null)
+
+    try {
+      await desembrulhar(window.ohMySql.ssh.pararEncaminhamento(conexaoId))
+      setAtivo(null)
+      aoMudar(null)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function copiar(): Promise<void> {
+    if (!ativo) return
+    await navigator.clipboard.writeText(`${ativo.host}:${ativo.porta}`).catch(() => undefined)
+    setCopiado(true)
+    window.setTimeout(() => setCopiado(false), 1500)
+  }
+
+  const campo =
+    'w-full rounded-md border border-borda bg-fundo px-2.5 py-1.5 text-sm text-texto outline-none transition focus:border-marca'
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-6">
+      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+        <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
+          <Cable size={16} className="text-marca" />
+          <h3 className="text-sm font-semibold">{t('ssh.title')}</h3>
+          <button
+            onClick={aoFechar}
+            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            aria-label={t('ssh.close')}
+          >
+            <X size={15} />
+          </button>
+        </header>
+
+        <div className="space-y-3 px-4 py-3 text-[11px] leading-relaxed text-suave">
+          <p>{t('ssh.description')}</p>
+
+          {carregando ? (
+            <p className="flex items-center gap-2">
+              <Loader2 size={13} className="animate-spin text-marca" />
+              {t('ssh.checking')}
+            </p>
+          ) : ativo ? (
+            <div className="rounded-md border border-ok/40 bg-ok/10 p-2.5 text-ok">
+              <p className="mb-1 font-semibold">{t('ssh.active')}</p>
+              <div className="flex items-center gap-2">
+                <code className="rounded bg-fundo/60 px-2 py-1 font-mono text-xs text-texto">
+                  {ativo.host}:{ativo.porta}
+                </code>
+                <button
+                  onClick={() => void copiar()}
+                  className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto"
+                  title={t('ssh.copy')}
+                >
+                  {copiado ? <Check size={11} /> : <Copy size={11} />}
+                  {copiado ? t('ssh.copied') : t('ssh.copy')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-[1fr_120px] gap-2">
+                <div>
+                  <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
+                    {t('ssh.bindHost')}
+                  </label>
+                  <input
+                    className={campo}
+                    value={host}
+                    onChange={(evento) => setHost(evento.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
+                    {t('ssh.bindPort')}
+                  </label>
+                  <input
+                    className={campo}
+                    value={porta}
+                    inputMode="numeric"
+                    onChange={(evento) => setPorta(evento.target.value)}
+                  />
+                </div>
+              </div>
+              <p className="text-[10px] text-suave/80">{t('ssh.portHint')}</p>
+              {host.trim() !== '127.0.0.1' && host.trim() !== 'localhost' && (
+                <p className="rounded-md border border-alerta/40 bg-alerta/10 p-2 text-[10px] text-alerta">
+                  {t('ssh.warning')}
+                </p>
+              )}
+            </>
+          )}
+
+          {erro && (
+            <p className="rounded-md border border-erro/40 bg-erro/10 p-2 text-erro">
+              {erro}
+            </p>
+          )}
+        </div>
+
+        <footer className="flex justify-end gap-2 border-t border-borda px-4 py-2.5">
+          <button
+            onClick={aoFechar}
+            className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
+          >
+            {t('ssh.close')}
+          </button>
+          {ativo ? (
+            <button
+              onClick={() => void desativar()}
+              disabled={ocupado}
+              className="flex items-center gap-1.5 rounded-md border border-erro/50 px-3 py-1.5 text-xs text-erro transition hover:bg-erro/10 disabled:opacity-60"
+            >
+              {ocupado && <Loader2 size={12} className="animate-spin" />}
+              {t('ssh.disable')}
+            </button>
+          ) : (
+            <button
+              onClick={() => void ativar()}
+              disabled={carregando || ocupado}
+              className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+            >
+              {ocupado && <Loader2 size={12} className="animate-spin" />}
+              {t('ssh.enable')}
+            </button>
+          )}
+        </footer>
+      </div>
+    </div>
+  )
+}

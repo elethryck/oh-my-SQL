@@ -113,16 +113,27 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
 - Importação `.sql` em streaming, com `DELIMITER`, progresso e opção de parar no
   primeiro erro.
 
-### Temas, idioma e atualizações
+### SSH com jump host e porta local
 
-- Temas nativos e importação de temas do VS Code/VSCodium (interface e sintaxe).
-- Interface em inglês ou português, incluindo menus e o painel de busca.
-- Atualizações pelo GitHub Releases com aviso, notas, download/instalação e
-  opção de pular a versão.
+- Conexão MySQL por túnel SSH, com **jump host (ProxyJump / `ssh -J`)** opcional.
+- Chave privada e passphrase ficam no **cofre do sistema** (`safeStorage`); a
+  interface só recebe o nome da chave e os indicadores de segredo guardado.
+- Na aba da conexão, o ícone de cabo abre o **túnel local**: escolha endereço e
+  porta e exponha a mesma conexão SSH para o ERP, scripts ou outras ferramentas
+  usarem as credenciais MySQL.
+- Aviso ao escutar fora de `127.0.0.1`; use Tailscale/VPN em vez de expor à
+  rede.
+
+### Palavras-chave automáticas no editor
+
+Ao digitar um delimitador (espaço, `(`, `,`, operador ou `Enter`) depois de uma
+palavra-chave ou função MySQL, o editor converte a palavra para maiúsculas
+(`select` → `SELECT`, `count(` → `COUNT(`). Strings, comentários e
+identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.68.0** — atualizado em 07/12/2026 e validado contra um MariaDB
+**Versão 0.69.0** — atualizado em 08/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -137,8 +148,11 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
 - Designer de tabelas com abas (Colunas/Índices/FKs/Opções/SQL), busca de
   colunas, validação e geração de `CREATE`/`ALTER`.
 - Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema, execução
-  por seleção/instrução/script, formatação Oracle e busca/substituição
-  localizada (`Ctrl+F`/`Ctrl+H`), inclusive em tela cheia.
+  por seleção/instrução/script, formatação Oracle, palavras-chave em maiúsculas
+  ao digitar e busca/substituição localizada (`Ctrl+F`/`Ctrl+H`), inclusive em
+  tela cheia.
+- Conexão por **SSH com jump host**, chave/passphrase no cofre e porta local
+  opcional para o ERP usar o mesmo túnel.
 - Grade virtualizada com cópia de célula, navegação por teclado, edição inline
   por chave primária, inserção/duplicação/exclusão de linhas, prévia com
   `EXPLAIN` para lotes e **comparação de linhas**.
@@ -167,6 +181,7 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
    anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
 5. **Release e assinatura** — workflow de build/publicação já preparado; definir
    SignPath.io ou outro certificado para o Windows.
+6. **SSH mais seguro** — fingerprint/known_hosts e suporte a mais de um jump.
 
 ## Navegação
 
@@ -188,6 +203,10 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
   `KILL QUERY` e mantém a conexão aberta. Se a rede caiu e o KILL não puder ser
   enviado, o app encerra a sessão local em poucos segundos e mostra
   **Reconnect**, em vez de ficar carregando indefinidamente.
+- Em uma conexão com SSH, o ícone de **cabo** na barra de sub-abas abre o
+  diálogo do túnel local. Escolha o endereço/porta, ative e use o endpoint
+  exibido no ERP (mesmas credenciais MySQL). Use `127.0.0.1` para o mesmo
+  computador ou o IP da Tailscale/VPN quando o cliente estiver em outra máquina.
 - Na grade de resultados, as setas navegam pelas células; `Home`/`End` vão ao
   início/fim da linha, `Ctrl+Home`/`Ctrl+End` ao início/fim do resultado,
   `PageUp`/`PageDown` rolam uma tela, `Tab`/`Shift+Tab` percorrem as células e
@@ -578,6 +597,46 @@ local (`127.0.0.1` + porta local); o app não abre túneis por conta própria.
 
 Perfis antigos (sem a opção) continuam com a senha salva normalmente.
 
+## Conexões SSH
+
+No formulário de conexão, marque **Use SSH tunnel** para conectar ao MySQL por
+SSH. Os campos são:
+
+- **SSH server (target)** — o servidor SSH que fará o encaminhamento até o banco.
+- **Jump host (ProxyJump)** — opcional; é o primeiro salto, equivalente ao `-J`
+  do OpenSSH. O app conecta no jump, dele abre o SSH server e deste encaminha
+  para o banco.
+- **SSH host/port/user** — dados do salto correspondente.
+- **Private key / Password** — a chave privada é escolhida por um seletor de
+  arquivo; o conteúdo é lido no processo principal e guardado cifrado pelo cofre
+  do sistema. A passphrase também fica no cofre. A interface nunca recebe a
+  chave de volta, só o nome e os indicadores **Key stored in vault**.
+- **Database host/port** (campos principais) — o destino **visto a partir do
+  último servidor SSH**. Ex.: `127.0.0.1:3306` se o banco estiver na própria
+  máquina do SSH server, ou o IP interno do servidor do cliente.
+
+Mapeando o fluxo `VM → host → jump host → servidor do cliente`:
+
+- Se o app roda na VM e alcança o **host** por SSH: use **Jump host = host**,
+  **SSH server = jump host** e **Database = servidor do cliente**.
+- Se a VM alcança o jump host diretamente (Tailscale), deixe o jump vazio e use
+  **SSH server = jump host**.
+- Se o host só possui um encaminhamento de porta local (sem SSH server), o app
+  não consegue atravessá-lo; mantenha o túnel externo ou habilite SSH nele.
+
+### Porta local para o ERP
+
+Na aba da conexão, o botão de **cabo** (ao lado do favorito) abre o túnel local.
+Ative e configure:
+
+- **Bind address** — `127.0.0.1` para o mesmo computador; o IP da Tailscale/VPN
+  (ou `0.0.0.0`, com aviso) para outras máquinas.
+- **Port** — porta local, por exemplo `13306`.
+
+O endpoint (`host:porta`) aparece no diálogo e no botão. O ERP conecta nele com
+as mesmas credenciais MySQL; o tráfego segue pelo túnel SSH já aberto. A porta é
+por conexão e fecha quando a sessão é encerrada.
+
 ## Proteção contra fechamento abrupto
 
 Cada vez que uma instrução é executada, o conteúdo da aba ativa é gravado em
@@ -745,6 +804,11 @@ instaladores (Windows Authenticode / repositório APT assinado).
   tabelas com milhares de colunas ainda podem pedir virtualização interna.
 - Sem assinatura de código no Windows; o instalador e as atualizações podem
   mostrar avisos do SmartScreen até o certificado ser configurado.
+- O túnel SSH aceita **um jump host** (`-J`) e ainda não valida a impressão
+  digital (fingerprint) da chave do servidor; use redes/hosts confiáveis.
+- A porta local exposta é uma facilidade para o ERP: escutar em `0.0.0.0` ou em
+  um IP de rede expõe o banco a quem alcançar essa porta. Prefira
+  `127.0.0.1`/Tailscale e desative quando não estiver usando.
 - O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
   índices por expressão ainda não têm editor dedicado.
 - A importação executa um comando por vez; arquivos que abusem de um único INSERT

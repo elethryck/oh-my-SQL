@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type JSX } from 'react'
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
-import { indentUnit } from '@codemirror/language'
+import { indentUnit, syntaxTree } from '@codemirror/language'
 import { EditorView, keymap } from '@codemirror/view'
 import { Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
 import { MySQL, sql } from '@codemirror/lang-sql'
@@ -10,7 +10,7 @@ import type { ChaveI18n } from '@shared/i18n'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import { declaracaoNaPosicao, intervaloDaDeclaracao } from '@shared/sql'
-import { formatarSql } from '@shared/formatador-sql'
+import { formatarSql, maiusculaPalavraSql } from '@shared/formatador-sql'
 import type { ContextoEditor } from '../tipos-ui'
 import { extensaoTemaEditor } from '../editor-tema'
 import { useI18n } from '../i18n'
@@ -73,6 +73,61 @@ function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extensi
     schema: { [banco]: esquema },
     defaultSchema: banco
   })
+}
+
+/** Evita mexer em palavras dentro de strings, comentários e identificadores. */
+function emTextoOuComentario(estado: EditorState, posicao: number): boolean {
+  let no: import('@lezer/common').SyntaxNode | null = syntaxTree(estado).resolveInner(
+    posicao,
+    1
+  )
+  while (no) {
+    if (/String|Comment|QuotedIdentifier/.test(no.name)) return true
+    no = no.parent
+  }
+  return false
+}
+
+/** Palavra imediatamente antes de `fim`, se for uma palavra-chave SQL. */
+function palavraAntes(
+  estado: EditorState,
+  fim: number
+): { inicio: number; maiuscula: string } | null {
+  let inicio = fim
+  while (inicio > 0 && /[A-Za-z0-9_$]/.test(estado.sliceDoc(inicio - 1, inicio))) inicio--
+  if (inicio === fim) return null
+
+  const palavra = estado.sliceDoc(inicio, fim)
+  const maiuscula = maiusculaPalavraSql(palavra)
+  if (!maiuscula || maiuscula === palavra) return null
+  if (emTextoOuComentario(estado, inicio)) return null
+
+  return { inicio, maiuscula }
+}
+
+/** Ao digitar um delimitador, coloca a palavra-chave anterior em maiúsculas. */
+function maiusculizarDelimitador(
+  view: EditorView,
+  from: number,
+  to: number,
+  texto: string
+): boolean {
+  if (from !== to || texto.length !== 1) return false
+  if (!/[\s(),;.*+=<>!|&/%\-]/.test(texto)) return false
+
+  const alvo = palavraAntes(view.state, from)
+  if (!alvo) return false
+
+  view.dispatch({
+    changes: {
+      from: alvo.inicio,
+      to: from,
+      insert: alvo.maiuscula + texto
+    },
+    selection: { anchor: alvo.inicio + alvo.maiuscula.length + texto.length },
+    userEvent: 'input.type'
+  })
+  return true
 }
 
 const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
@@ -172,6 +227,32 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         compartimentoTema.current.of(extensaoTemaEditor(tema)),
         compartimentoLinguagem.current.of(linguagem(banco, esquema)),
         EditorView.lineWrapping,
+        EditorView.inputHandler.of((view, from, to, texto) =>
+          maiusculizarDelimitador(view, from, to, texto)
+        ),
+        EditorView.updateListener.of((atualizacao) => {
+          if (!atualizacao.docChanged) return
+
+          const head = atualizacao.state.selection.main.head
+          if (atualizacao.state.selection.main.from !== head) return
+
+          const antes = atualizacao.state.sliceDoc(Math.max(0, head - 32), head)
+          const quebra = /(?:\n|\t)[ \t]*$/.exec(antes)
+          if (!quebra) return
+
+          const fim = head - quebra[0].length
+          const alvo = palavraAntes(atualizacao.state, fim)
+          if (!alvo) return
+
+          atualizacao.view.dispatch({
+            changes: {
+              from: alvo.inicio,
+              to: fim,
+              insert: alvo.maiuscula
+            },
+            userEvent: 'input.type'
+          })
+        }),
         Prec.highest(
           keymap.of([
             indentWithTab,

@@ -56,6 +56,15 @@ const api: ApiOhMySql = {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),
     cancelar: (perfilId: string) => ipcRenderer.invoke('consulta:cancelar', perfilId)
   },
+  ssh: {
+    escolherChave: () => ipcRenderer.invoke('ssh:escolherChave'),
+    iniciarEncaminhamento: (conexaoId: string, pedido: { host: string; porta: number }) =>
+      ipcRenderer.invoke('ssh:iniciarEncaminhamento', conexaoId, pedido),
+    pararEncaminhamento: (conexaoId: string) =>
+      ipcRenderer.invoke('ssh:pararEncaminhamento', conexaoId),
+    estadoEncaminhamento: (conexaoId: string) =>
+      ipcRenderer.invoke('ssh:estadoEncaminhamento', conexaoId)
+  },
   atualizacoes: {
     estado: () => ipcRenderer.invoke('atualizacoes:estado'),
     verificar: () => ipcRenderer.invoke('atualizacoes:verificar'),
