@@ -164,6 +164,23 @@ export function mover(favoritoId: string, pastaId: string | null): Favorito | nu
   return atualizado
 }
 
+/** Substitui favoritos e pastas (usado na importação de backup). */
+export function substituir(
+  favoritos: Favorito[],
+  pastas: PastaFavorito[]
+): void {
+  const ids = new Set(pastas.map((pasta) => pasta.id))
+  cache = {
+    favoritos: (Array.isArray(favoritos) ? favoritos : []).map((favorito) =>
+      favorito.pastaId && !ids.has(favorito.pastaId)
+        ? { ...favorito, pastaId: undefined }
+        : favorito
+    ),
+    pastas: Array.isArray(pastas) ? pastas : []
+  }
+  gravar()
+}
+
 export function remover(id: string): void {
   const atual = dados()
   atual.favoritos = atual.favoritos.filter((item) => item.id !== id)

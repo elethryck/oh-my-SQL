@@ -1,4 +1,4 @@
-import { dialog, ipcMain } from 'electron'
+import { app, dialog, ipcMain } from 'electron'
 import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
@@ -10,6 +10,7 @@ import { cancelarImportacao, importarSql } from './importar/sql'
 import { exportarInserts } from './exportar/insercoes'
 import * as consulta from './db/consulta'
 import * as arquivo from './arquivo'
+import * as backup from './backup'
 import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
@@ -199,6 +200,21 @@ export function registrarIpc(): void {
   ipcMain.handle('consulta:fecharAba', (_evento, conexaoId: string, abaId: string) =>
     responder(() => sessoes.fecharConexaoAba(conexaoId, abaId))
   )
+
+  ipcMain.handle('backup:exportar', (_evento, senha: string) =>
+    responder(() => backup.exportar(senha))
+  )
+
+  ipcMain.handle('backup:importar', (_evento, senha: string) =>
+    responder(() => backup.importar(senha))
+  )
+
+  ipcMain.on('app:reiniciar', () => {
+    setImmediate(() => {
+      app.relaunch()
+      app.exit(0)
+    })
+  })
 
   ipcMain.handle('arquivo:abrir', () => responder(() => arquivo.abrirArquivo()))
 

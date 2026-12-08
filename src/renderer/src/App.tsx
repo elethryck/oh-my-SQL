@@ -52,6 +52,7 @@ import DialogoDesignerTabela from './componentes/DialogoDesignerTabela'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
+import DialogoBackup from './componentes/DialogoBackup'
 import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
@@ -177,6 +178,7 @@ export default function App(): JSX.Element {
   const [revisaoArvore, setRevisaoArvore] = useState<RevisaoArvore | null>(null)
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
+  const [backupModo, setBackupModo] = useState<'exportar' | 'importar' | null>(null)
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
@@ -2255,7 +2257,16 @@ export default function App(): JSX.Element {
           preferencias={preferencias}
           aoMudarPreferencias={setPreferencias}
           aoLimparWorkspace={() => void limparWorkspaceSalvo()}
+          aoExportarBackup={() => setBackupModo('exportar')}
+          aoImportarBackup={() => setBackupModo('importar')}
           aoFechar={() => setTelaConfiguracoes(false)}
+        />
+      )}
+
+      {backupModo && (
+        <DialogoBackup
+          modo={backupModo}
+          aoFechar={() => setBackupModo(null)}
         />
       )}
 

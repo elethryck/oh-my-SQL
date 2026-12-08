@@ -476,6 +476,13 @@ export interface ArquivoSalvo {
   nome: string
 }
 
+export interface ResumoBackup {
+  perfis: number
+  favoritos: number
+  pastas: number
+  workspace: boolean
+}
+
 export interface PedidoSalvarArquivo {
   conteudo: string
   caminho?: string
@@ -630,6 +637,12 @@ export interface ApiOhMySql {
     pronto: () => void
     /** Escala a interface (o editor compensa para manter o tamanho próprio). */
     zoom: (tamanhoInterface: number) => void
+    /** Reinicia o app (após importar um backup). */
+    reiniciar: () => void
+  }
+  backup: {
+    exportar: (senha: string) => Promise<Resposta<{ caminho: string } | null>>
+    importar: (senha: string) => Promise<Resposta<ResumoBackup | null>>
   }
   arquivo: {
     abrir: () => Promise<Resposta<ArquivoSql | null>>

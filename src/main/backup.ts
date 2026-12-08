@@ -1,0 +1,244 @@
+import { app, dialog } from 'electron'
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, extname, join } from 'node:path'
+import { gunzipSync, gzipSync } from 'node:zlib'
+import type {
+  Favorito,
+  PastaFavorito,
+  Perfil,
+  ResumoBackup,
+  WorkspaceSalvo
+} from '../shared/tipos'
+import type { ChaveI18n } from '../shared/i18n'
+import { traduzir } from '../shared/i18n'
+import { idiomaAtual } from './config'
+import * as favoritos from './favoritos'
+import * as perfis from './perfis'
+
+const FORMATO_BACKUP = 'oh-my-sql-backup'
+const FORMATO_DADOS = 'oh-my-sql-dados'
+const VERSAO = 1
+const SENHA_MINIMA = 8
+
+interface DadosBackup {
+  formato: string
+  versao: number
+  criadoEm: string
+  versaoApp: string
+  perfis: Perfil[]
+  favoritos: Favorito[]
+  pastas: PastaFavorito[]
+  workspace: WorkspaceSalvo | null
+  config: unknown
+  temas: unknown
+}
+
+interface EnvelopeBackup {
+  formato: string
+  versao: number
+  kdf: 'scrypt'
+  salt: string
+  iv: string
+  tag: string
+  dados: string
+  criadoEm: string
+  versaoApp: string
+}
+
+function t(chave: ChaveI18n): string {
+  return traduzir(idiomaAtual(), chave)
+}
+
+function caminho(nome: string): string {
+  return join(app.getPath('userData'), nome)
+}
+
+function lerJson<T>(nome: string): T | null {
+  try {
+    const alvo = caminho(nome)
+    if (!existsSync(alvo)) return null
+    return JSON.parse(readFileSync(alvo, 'utf8')) as T
+  } catch {
+    return null
+  }
+}
+
+function gravarJson(nome: string, valor: unknown): void {
+  const alvo = caminho(nome)
+  mkdirSync(dirname(alvo), { recursive: true })
+  writeFileSync(alvo, JSON.stringify(valor, null, 2), 'utf8')
+}
+
+function remover(nome: string): void {
+  rmSync(caminho(nome), { force: true })
+}
+
+function derivar(senha: string, salt: Buffer): Buffer {
+  return scryptSync(senha.normalize('NFKC'), salt, 32, {
+    N: 32768,
+    r: 8,
+    p: 1,
+    maxmem: 64 * 1024 * 1024
+  })
+}
+
+function sanearWorkspace(workspace: WorkspaceSalvo | null): WorkspaceSalvo | null {
+  if (!workspace || workspace.versao !== 1 || !Array.isArray(workspace.conexoes)) {
+    return null
+  }
+
+  // Um backup de outro computador pode citar arquivos .sql que não existem.
+  return {
+    ...workspace,
+    conexoes: workspace.conexoes.map((conexao) => ({
+      ...conexao,
+      abas: Array.isArray(conexao.abas)
+        ? conexao.abas.map((aba) =>
+            aba.arquivo && !existsSync(aba.arquivo)
+              ? { ...aba, arquivo: undefined }
+              : aba
+          )
+        : []
+    }))
+  }
+}
+
+function coletarDados(): DadosBackup {
+  const listaPerfis = perfis
+    .listarPublicos()
+    .map((perfil) => perfis.obterComSenha(perfil.id))
+    .filter((perfil): perfil is Perfil => Boolean(perfil))
+
+  return {
+    formato: FORMATO_DADOS,
+    versao: VERSAO,
+    criadoEm: new Date().toISOString(),
+    versaoApp: app.getVersion(),
+    perfis: listaPerfis,
+    favoritos: favoritos.listar(),
+    pastas: favoritos.listarPastas(),
+    workspace: lerJson<WorkspaceSalvo>('workspace.json'),
+    config: lerJson<Record<string, unknown>>('config.json'),
+    temas: lerJson<Record<string, unknown>>('temas.json')
+  }
+}
+
+export async function exportar(
+  senha: string
+): Promise<{ caminho: string } | null> {
+  if (!senha || senha.trim().length < SENHA_MINIMA) {
+    throw new Error(t('backup.weakPassword'))
+  }
+
+  const data = new Date().toISOString().slice(0, 10)
+  const resultado = await dialog.showSaveDialog({
+    title: t('backup.saveTitle'),
+    defaultPath: `oh-my-sql-backup-${data}.ohmysql`,
+    filters: [{ name: t('backup.filter'), extensions: ['ohmysql'] }]
+  })
+
+  if (resultado.canceled || !resultado.filePath) return null
+
+  let destino = resultado.filePath
+  if (!extname(destino)) destino += '.ohmysql'
+
+  const dados = gzipSync(Buffer.from(JSON.stringify(coletarDados()), 'utf8'))
+  const salt = randomBytes(16)
+  const iv = randomBytes(12)
+  const chave = derivar(senha, salt)
+  const cipher = createCipheriv('aes-256-gcm', chave, iv)
+  const cifrado = Buffer.concat([cipher.update(dados), cipher.final()])
+
+  const envelope: EnvelopeBackup = {
+    formato: FORMATO_BACKUP,
+    versao: VERSAO,
+    kdf: 'scrypt',
+    salt: salt.toString('base64'),
+    iv: iv.toString('base64'),
+    tag: cipher.getAuthTag().toString('base64'),
+    dados: cifrado.toString('base64'),
+    criadoEm: new Date().toISOString(),
+    versaoApp: app.getVersion()
+  }
+
+  writeFileSync(destino, JSON.stringify(envelope, null, 2), 'utf8')
+  return { caminho: destino }
+}
+
+export async function importar(senha: string): Promise<ResumoBackup | null> {
+  const resultado = await dialog.showOpenDialog({
+    title: t('backup.openTitle'),
+    properties: ['openFile'],
+    filters: [{ name: t('backup.filter'), extensions: ['ohmysql'] }]
+  })
+
+  const origem = resultado.canceled ? undefined : resultado.filePaths[0]
+  if (!origem) return null
+
+  let dados: DadosBackup
+
+  try {
+    const envelope = JSON.parse(readFileSync(origem, 'utf8')) as EnvelopeBackup
+    if (
+      envelope?.formato !== FORMATO_BACKUP ||
+      envelope.versao !== VERSAO ||
+      envelope.kdf !== 'scrypt'
+    ) {
+      throw new Error('formato inválido')
+    }
+
+    const salt = Buffer.from(envelope.salt, 'base64')
+    const iv = Buffer.from(envelope.iv, 'base64')
+    const tag = Buffer.from(envelope.tag, 'base64')
+    const chave = derivar(senha, salt)
+    const decipher = createDecipheriv('aes-256-gcm', chave, iv)
+    decipher.setAuthTag(tag)
+    const texto = Buffer.concat([
+      decipher.update(Buffer.from(envelope.dados, 'base64')),
+      decipher.final()
+    ])
+    dados = JSON.parse(gunzipSync(texto).toString('utf8')) as DadosBackup
+  } catch {
+    throw new Error(t('backup.invalid'))
+  }
+
+  if (dados?.formato !== FORMATO_DADOS || dados.versao !== VERSAO) {
+    throw new Error(t('backup.invalid'))
+  }
+
+  perfis.substituir(Array.isArray(dados.perfis) ? dados.perfis : [])
+  favoritos.substituir(
+    Array.isArray(dados.favoritos) ? dados.favoritos : [],
+    Array.isArray(dados.pastas) ? dados.pastas : []
+  )
+
+  if (dados.config && typeof dados.config === 'object') {
+    gravarJson('config.json', dados.config)
+  } else {
+    remover('config.json')
+  }
+
+  if (dados.temas && typeof dados.temas === 'object') {
+    gravarJson('temas.json', dados.temas)
+  } else {
+    remover('temas.json')
+  }
+
+  const workspace = sanearWorkspace(dados.workspace)
+  if (workspace) {
+    gravarJson('workspace.json', workspace)
+  } else {
+    remover('workspace.json')
+  }
+
+  // A importação substitui a sessão; não deixa o marcador de queda abrupta.
+  remover('sessao-ativa')
+
+  return {
+    perfis: Array.isArray(dados.perfis) ? dados.perfis.length : 0,
+    favoritos: Array.isArray(dados.favoritos) ? dados.favoritos.length : 0,
+    pastas: Array.isArray(dados.pastas) ? dados.pastas.length : 0,
+    workspace: Boolean(workspace)
+  }
+}

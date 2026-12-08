@@ -732,6 +732,31 @@ origem sem mudar a pasta.
 
 Abas também podem ser renomeadas com **duplo clique no título**.
 
+## Backup e restauração
+
+Em **Configurações → Backup** há **Export backup** e **Import backup**:
+
+- o backup é um único arquivo `.ohmysql`;
+- inclui conexões (hosts, usuários, senhas e chaves SSH), favoritos e pastas,
+  workspace, configurações e temas importados;
+- o conteúdo é comprimido e cifrado com **AES-256-GCM**, usando uma chave
+  derivada da sua **passphrase** (`scrypt`); sem a passphrase o arquivo não pode
+  ser aberto;
+- na importação, os dados substituem os atuais e cada segredo é re-cifrado com o
+  `safeStorage` da máquina de destino; o app pede reinício para aplicar.
+
+Um backup feito no **Linux pode ser importado no Windows** (e vice-versa), pois
+a cifra do arquivo não depende do sistema. Cuidados:
+
+- escolha uma passphrase forte; ela não pode ser recuperada;
+- conexões com **Salvar a senha** desmarcado continuam sem persistir a senha
+  depois do reinício (o backup a leva, mas o app respeita a preferência);
+- VPN/Tailscale não vai no backup; o host do banco sim, a rede não;
+- caminhos de arquivos `.sql` no workspace são mantidos só se existirem na
+  máquina de destino; o conteúdo dos scripts continua nas abas;
+- o tema selecionado e a largura da barra lateral ficam no `localStorage` e
+  podem precisar ser reajustados; os temas importados vão no backup.
+
 ## Menus de contexto
 
 Clique com o botão direito em qualquer nó da árvore:

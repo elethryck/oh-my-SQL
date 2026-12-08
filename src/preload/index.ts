@@ -144,7 +144,12 @@ const api: ApiOhMySql = {
   },
   app: {
     pronto: () => ipcRenderer.send('app:pronto'),
-    zoom: (tamanhoInterface: number) => ipcRenderer.send('ui:zoom', tamanhoInterface)
+    zoom: (tamanhoInterface: number) => ipcRenderer.send('ui:zoom', tamanhoInterface),
+    reiniciar: () => ipcRenderer.send('app:reiniciar')
+  },
+  backup: {
+    exportar: (senha: string) => ipcRenderer.invoke('backup:exportar', senha),
+    importar: (senha: string) => ipcRenderer.invoke('backup:importar', senha)
   },
   arquivo: {
     abrir: () => ipcRenderer.invoke('arquivo:abrir'),

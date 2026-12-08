@@ -367,6 +367,16 @@ export function salvar(entrada: Perfil): PerfilPublico {
   return listarPublicos().find((p) => p.id === id) as PerfilPublico
 }
 
+/** Substitui todo o arquivo de perfis (usado na importação de backup). */
+export function substituir(entradas: Perfil[]): void {
+  cache = []
+  gravar()
+
+  for (const entrada of entradas) {
+    salvar({ ...entrada, id: entrada.id || randomUUID() })
+  }
+}
+
 export function remover(id: string): void {
   senhasSessao.delete(id)
   cache = carregar().filter((p) => p.id !== id)

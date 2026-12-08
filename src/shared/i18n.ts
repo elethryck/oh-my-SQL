@@ -202,6 +202,11 @@ const en = {
   'settings.updatesHint':
     'Checks GitHub for a new release. Beta builds also see pre-releases.',
   'settings.checkUpdates': 'Check for updates',
+  'settings.backup': 'Backup',
+  'settings.backupHint':
+    'Includes connections (with passwords and SSH keys), favorites, workspace, settings and themes. The file is protected by a password.',
+  'settings.exportBackup': 'Export backup',
+  'settings.importBackup': 'Import backup',
   'settings.close': 'Close',
 
   'sidebar.objects': 'Objects',
@@ -283,6 +288,30 @@ const en = {
   'ctx.viewDefinition': 'View definition',
   'ctx.edit': 'Edit',
   'ctx.copyName': 'Copy name',
+
+  'backup.exportTitle': 'Export backup',
+  'backup.importTitle': 'Import backup',
+  'backup.password': 'Backup password',
+  'backup.confirmPassword': 'Confirm password',
+  'backup.passwordHint':
+    'Use at least 8 characters. Without this password the backup cannot be restored.',
+  'backup.secretsWarning':
+    'The file includes connection passwords and SSH keys, protected by this password.',
+  'backup.exportAction': 'Export',
+  'backup.importAction': 'Import',
+  'backup.confirmImport': 'Replace all current data with this backup?',
+  'backup.weakPassword': 'Use a password with at least 8 characters.',
+  'backup.passwordMismatch': 'The passwords do not match.',
+  'backup.needPassword': 'Enter the backup password.',
+  'backup.invalid': 'Could not open the backup. Check the password and the file.',
+  'backup.exported': 'Backup saved to {path}.',
+  'backup.restored':
+    'Backup restored: {perfis} connection(s), {favoritos} favorite(s), {pastas} folder(s).',
+  'backup.restartHint': 'Restart the app to apply the restored data.',
+  'backup.restart': 'Restart now',
+  'backup.saveTitle': 'Save backup',
+  'backup.openTitle': 'Open backup',
+  'backup.filter': 'oh-my-SQL backup',
 
   'file.open': 'Open SQL file…',
   'file.save': 'Save (Ctrl+S)',
@@ -890,6 +919,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.updatesHint':
     'Consulta o GitHub por uma nova versão. Builds beta também veem pré-releases.',
   'settings.checkUpdates': 'Verificar atualizações',
+  'settings.backup': 'Backup',
+  'settings.backupHint':
+    'Inclui conexões (com senhas e chaves SSH), favoritos, workspace, configurações e temas. O arquivo é protegido por uma senha.',
+  'settings.exportBackup': 'Exportar backup',
+  'settings.importBackup': 'Importar backup',
   'settings.close': 'Fechar',
 
   'sidebar.objects': 'Objetos',
@@ -972,6 +1006,30 @@ const ptBR: Record<ChaveI18n, string> = {
   'ctx.viewDefinition': 'Ver definição',
   'ctx.edit': 'Editar',
   'ctx.copyName': 'Copiar nome',
+
+  'backup.exportTitle': 'Exportar backup',
+  'backup.importTitle': 'Importar backup',
+  'backup.password': 'Senha do backup',
+  'backup.confirmPassword': 'Confirmar senha',
+  'backup.passwordHint':
+    'Use pelo menos 8 caracteres. Sem essa senha o backup não pode ser restaurado.',
+  'backup.secretsWarning':
+    'O arquivo inclui senhas de conexão e chaves SSH, protegidas por essa senha.',
+  'backup.exportAction': 'Exportar',
+  'backup.importAction': 'Importar',
+  'backup.confirmImport': 'Substituir todos os dados atuais por este backup?',
+  'backup.weakPassword': 'Use uma senha com pelo menos 8 caracteres.',
+  'backup.passwordMismatch': 'As senhas não coincidem.',
+  'backup.needPassword': 'Informe a senha do backup.',
+  'backup.invalid': 'Não foi possível abrir o backup. Verifique a senha e o arquivo.',
+  'backup.exported': 'Backup salvo em {path}.',
+  'backup.restored':
+    'Backup restaurado: {perfis} conexão(ões), {favoritos} favorito(s), {pastas} pasta(s).',
+  'backup.restartHint': 'Reinicie o app para aplicar os dados restaurados.',
+  'backup.restart': 'Reiniciar agora',
+  'backup.saveTitle': 'Salvar backup',
+  'backup.openTitle': 'Abrir backup',
+  'backup.filter': 'Backup do oh-my-SQL',
 
   'file.open': 'Abrir arquivo SQL…',
   'file.save': 'Salvar (Ctrl+S)',

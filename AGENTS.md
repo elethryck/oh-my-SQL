@@ -142,6 +142,14 @@ src/renderer/    React + Tailwind
   Cada linha tem um `select` de pasta e o diálogo de salvar também escolhe a
   pasta. `Ctrl+S` atualiza o favorito preservando a pasta. A tela carrega na aba
   atual ou cria nova aba; abas são renomeadas com duplo clique.
+- **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
+  perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
+  o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação
+  valida o envelope, substitui os arquivos (`perfis.substituir`,
+  `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
+  pede reinício via `app:reiniciar`. Caminhos `arquivo` do workspace que não
+  existem no destino são limpos. IPC `backup:exportar/importar`; UI em
+  Configurações → Backup (`DialogoBackup`).
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
   com debounce de 700 ms e no `beforeunload` (que usa

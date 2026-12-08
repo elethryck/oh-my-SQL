@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Check, RefreshCw, Settings, Trash2, X } from 'lucide-react'
+import { Check, Download, RefreshCw, Settings, Trash2, Upload, X } from 'lucide-react'
 import { IDIOMAS } from '@shared/i18n'
 import type { Preferencias } from '@shared/tipos'
 import {
@@ -15,6 +15,8 @@ interface Props {
   preferencias: Preferencias
   aoMudarPreferencias: (preferencias: Preferencias) => void
   aoLimparWorkspace: () => void
+  aoExportarBackup: () => void
+  aoImportarBackup: () => void
   aoFechar: () => void
 }
 
@@ -22,6 +24,8 @@ export default function TelaConfiguracoes({
   preferencias,
   aoMudarPreferencias,
   aoLimparWorkspace,
+  aoExportarBackup,
+  aoImportarBackup,
   aoFechar
 }: Props): JSX.Element {
   const { idioma, definirIdioma, t } = useI18n()
@@ -222,6 +226,26 @@ export default function TelaConfiguracoes({
                 className="flex shrink-0 items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-erro hover:text-erro"
               >
                 <Trash2 size={12} /> {t('settings.clearWorkspaceAction')}
+              </button>
+            </div>
+          </div>
+
+          <p className={secao}>{t('settings.backup')}</p>
+
+          <div className="mb-4 rounded-md border border-borda p-3">
+            <p className={detalhe}>{t('settings.backupHint')}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                onClick={aoExportarBackup}
+                className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+              >
+                <Download size={12} /> {t('settings.exportBackup')}
+              </button>
+              <button
+                onClick={aoImportarBackup}
+                className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+              >
+                <Upload size={12} /> {t('settings.importBackup')}
               </button>
             </div>
           </div>

@@ -4,6 +4,10 @@
 
 ### Interface
 
+- **Backup completo portátil** em Configurações: exporta/importa um `.ohmysql`
+  com conexões (senhas e chaves SSH), favoritos/pastas, workspace, configurações
+  e temas, cifrado com passphrase (AES-256-GCM + scrypt). Funciona entre Linux e
+  Windows; a importação re-cifra os segredos com o `safeStorage` local.
 - **Favoritos em pastas**: lista lateral com Todas/Sem pasta e pastas, contagem,
   criação, renomeação e exclusão; seletor de pasta em cada favorito e no diálogo
   de salvar. Excluir uma pasta move os favoritos para Sem pasta.
