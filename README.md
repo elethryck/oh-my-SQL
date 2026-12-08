@@ -144,7 +144,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.70.0-beta.3** — atualizado em 08/12/2026 e validado contra um MariaDB
+**Versão 0.70.0** — atualizado em 08/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -904,8 +904,9 @@ continuam apenas no canal stable.
    uma cópia do instalador.
 2. Publique a versão seguinte (0.68.1) com a tag `v0.68.1`; aguarde o workflow
    terminar e confirme a release publicada.
-3. Abra a versão antiga empacotada (não `npm run dev`), aguarde a checagem
-   automática ou use **Help → Check for updates…**.
+3. Abra a versão antiga empacotada (não `npm run dev`) e aguarde a checagem
+   automática; para forçar, use **Settings → Updates → Check for updates** ou
+   `Alt → Help → Check for updates…`.
 4. Confira versão, notas e os botões; clique em **Download and install**,
    aguarde o progresso e reinicie. O título deve mostrar a nova versão.
 5. Teste **Skip this version**: instale de novo a versão antiga, pule a nova,

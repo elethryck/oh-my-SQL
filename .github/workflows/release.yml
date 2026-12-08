@@ -104,7 +104,7 @@ jobs:
           versao = tag[1:] if tag.startswith('v') else tag
           texto = open('CHANGELOG.md', encoding='utf-8').read()
           padrao = re.compile(
-              r'^## ' + re.escape(versao) + r'\b.*?(?=^## |\Z)',
+              r'^## ' + re.escape(versao) + r'(?:\s|$).*?(?=^## |\Z)',
               re.M | re.S
           )
           achado = padrao.search(texto)

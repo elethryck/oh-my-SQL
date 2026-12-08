@@ -1,6 +1,8 @@
 # Changelog
 
-## Não lançado
+## 0.70.0 — 2026-12-08
+
+Primeira versão estável da linha 0.70.0, consolidando as betas 1–3.
 
 ### Correções
 
