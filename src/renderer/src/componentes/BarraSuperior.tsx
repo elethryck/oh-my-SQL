@@ -111,7 +111,7 @@ export default function BarraSuperior({
 
       <button
         onClick={aoBackup}
-        disabled={!temBanco}
+        disabled={!podeGerenciar || !temBanco}
         className={botao}
         title={t('app.backupDatabase')}
       >
@@ -129,7 +129,7 @@ export default function BarraSuperior({
 
       <button
         onClick={aoCopiarBanco}
-        disabled={!temBanco}
+        disabled={!podeGerenciar || !temBanco}
         className={botao}
         title={t('app.copyDatabase')}
       >

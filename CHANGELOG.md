@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+### Correções
+
+- **Backup do banco** e **copiar banco** ficam desabilitados quando a conexão
+  ativa cai ou está fechada; antes o banco selecionado continuava no estado e os
+  botões permaneciam clicáveis.
+
 ### SSH
 
 - Nova autenticação **SSH agent** para o servidor SSH e para o jump host, usando

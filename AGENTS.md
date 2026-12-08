@@ -277,7 +277,9 @@ src/renderer/    React + Tailwind
   parar no primeiro erro; `importar:cancelar` usa `sessoes.cancelar`. O diálogo
   `DialogoImportarSql` escolhe arquivo/conexão/banco inicial.
 - **Barra superior**: além de conexões/favoritos/executar, tem **criar banco**,
-  **backup**, **importar** e **copiar**, atuando na conexão/banco ativo.
+  **backup**, **importar** e **copiar**, atuando na conexão/banco ativo. Backup
+  e cópia exigem sessão aberta (`podeGerenciar`) e banco selecionado
+  (`temBanco`), então ficam desabilitados quando a conexão cai.
 - **Dump/backup**: `src/main/dump/banco.ts` gera `.sql` do banco com streaming
   (`conexao.connection.query().stream()`), escolha por objeto, modo
   estrutura/dados/ambos, DROP, INSERT linha/bulk, FK checks, `DEFINER`, BLOB
