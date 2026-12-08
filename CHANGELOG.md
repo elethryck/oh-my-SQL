@@ -4,6 +4,11 @@
 
 ### Interface
 
+- `Ctrl+F` na árvore foca a busca do contexto do nó: filtro do grupo para
+  objetos e cabeçalhos (Views, Procedures, Functions, Triggers, Events, Tables),
+  busca de Columns para coluna ou tabela/view aberta e filtro de bancos no nó do
+  banco. Grupos fechados são abertos para receber o foco; índices/triggers de
+  tabela usam o filtro do grupo Tables.
 - A estrela de favoritos foi para o **início da faixa de abas** (fixa ao rolar):
   preenchida quando a aba ativa veio de um favorito, âmbar com um ponto quando o
   SQL foi alterado e vazada nas abas comuns. `Ctrl+S`/o botão Salvar atualizam

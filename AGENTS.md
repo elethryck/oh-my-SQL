@@ -198,9 +198,12 @@ src/renderer/    React + Tailwind
   Índices (ou Colunas, se PRIMARY), e rotina/trigger/evento abre a aba de edição
   com DROP/CREATE. A resolução usa `data-arvore` do nó focado, sem depender do
   estado assíncrono do `onFocus`. `Ctrl+F`
-  na árvore chama `focarFiltroColunas`: abre Columns da tabela em contexto
-  (`detalheSelecionado` ou tabela expandida) e foca o input marcado com
-  `data-filtro-colunas`; sem tabela, foca o filtro principal.
+  foca a busca do nó focado por `focarBuscaDoNo` (lê o `data-arvore`):
+  `focarFiltroColunasDe` para coluna ou tabela/view aberta (abre Columns),
+  `focarFiltroGrupo` para os demais objetos/grupos (abre o grupo e foca o input
+  `data-filtro-grupo`) e `focarFiltroPrincipal` no nó do banco ou fora da
+  árvore. Índices/triggers de tabela caem no filtro do grupo Tables. Se o foco
+  já está num input de busca, só seleciona o texto.
 - **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
   `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
   do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao

@@ -577,36 +577,129 @@ export default function ArvoreObjetos({
     setFiltrosGrupos((atual) => ({ ...atual, [chave]: valor }))
   }
 
-  function focarFiltroColunas(): void {
-    const tabelaSelecionada =
-      objetoSelecionado &&
-      (objetoSelecionado.tipo === 'tabela' || objetoSelecionado.tipo === 'view')
-        ? objetoSelecionado
-        : null
-    const banco = detalheSelecionado?.banco ?? tabelaSelecionada?.banco ?? null
-    const tabela = detalheSelecionado?.tabela ?? tabelaSelecionada?.nome ?? null
+  function focarFiltroPrincipal(): void {
+    filtroRef.current?.focus()
+    filtroRef.current?.select()
+  }
 
-    if (!banco || !tabela || !tabelasAbertas.has(`${banco}:${tabela}`)) {
-      filtroRef.current?.focus()
-      filtroRef.current?.select()
+  function selecionarCampoBusca(campo: HTMLInputElement): void {
+    campo.focus()
+    campo.select()
+  }
+
+  /** Abre o grupo (se preciso) e foca o filtro por nome daquele grupo. */
+  function focarFiltroGrupo(banco: string, tipo: TipoObjeto): void {
+    const chave = `${banco}:${tipo}`
+
+    const tentar = (): boolean => {
+      const input = raizRef.current?.querySelector<HTMLInputElement>(
+        `[data-filtro-grupo="${chave}"]`
+      )
+      if (!input) return false
+
+      selecionarCampoBusca(input)
+      return true
+    }
+
+    if (tentar()) return
+
+    if (!gruposAbertos.has(chave)) {
+      setGruposAbertos((atual) => {
+        if (atual.has(chave)) return atual
+        const proximo = new Set(atual)
+        proximo.add(chave)
+        return proximo
+      })
+      window.setTimeout(tentar, 30)
       return
     }
 
-    const focar = (): void => {
+    // Grupo aberto mas sem objetos (não tem input): usa o filtro principal.
+    focarFiltroPrincipal()
+  }
+
+  /** Foca a busca de Columns da tabela/view, abrindo a seção se necessário. */
+  function focarFiltroColunasDe(banco: string, tabela: string): void {
+    const tentar = (): boolean => {
       const input = raizRef.current?.querySelector<HTMLInputElement>(
         `[data-filtro-colunas="${banco}:${tabela}"]`
       )
-      input?.focus()
-      input?.select()
+      if (!input) return false
+
+      selecionarCampoBusca(input)
+      return true
     }
+
+    if (tentar()) return
 
     if (!secaoAberta(banco, tabela, 'colunas')) {
       alternarSecao(banco, tabela, 'colunas')
-      window.setTimeout(focar, 30)
+      window.setTimeout(tentar, 30)
       return
     }
 
-    focar()
+    // Detalhes ainda não chegaram; fica no filtro do grupo do objeto.
+    const tipo = objetos[banco]?.find((objeto) => objeto.nome === tabela)?.tipo
+    if (tipo) focarFiltroGrupo(banco, tipo)
+    else focarFiltroPrincipal()
+  }
+
+  /**
+   * Ctrl+F: foca a busca mais específica do nó focado — Columns para
+   * tabela/view aberta (ou uma coluna), o filtro do grupo para os demais
+   * objetos e o filtro de bancos no nó do banco/fora da árvore.
+   */
+  function focarBuscaDoNo(alvo: HTMLElement): void {
+    const no = alvo.closest<HTMLElement>('[data-arvore]')
+    const id = no?.dataset.arvore
+    if (!id) {
+      focarFiltroPrincipal()
+      return
+    }
+
+    const partes = id.split(':')
+    const tipo = partes[0]
+    const banco = partes[1]
+
+    if (!banco || tipo === 'banco') {
+      focarFiltroPrincipal()
+      return
+    }
+
+    if (tipo === 'grupo' && partes[2]) {
+      focarFiltroGrupo(banco, partes[2] as TipoObjeto)
+      return
+    }
+
+    if (tipo === 'coluna' && partes[2]) {
+      focarFiltroColunasDe(banco, partes[2])
+      return
+    }
+
+    // Índices e triggers de tabela não têm busca própria; usa a do grupo.
+    if ((tipo === 'indice' || tipo === 'trigger') && partes[2]) {
+      focarFiltroGrupo(banco, 'tabela')
+      return
+    }
+
+    if (tipo === 'objeto' && partes[2]) {
+      const tipoObjeto = partes[2] as TipoObjeto
+      const nome = partes.slice(3).join(':')
+
+      if (tipoObjeto === 'tabela' || tipoObjeto === 'view') {
+        if (tabelasAbertas.has(`${banco}:${nome}`)) {
+          focarFiltroColunasDe(banco, nome)
+          return
+        }
+        focarFiltroGrupo(banco, tipoObjeto)
+        return
+      }
+
+      focarFiltroGrupo(banco, tipoObjeto)
+      return
+    }
+
+    focarFiltroPrincipal()
   }
 
   function abrirDesignerIndice(banco: string, tabela: string, nome: string): void {
@@ -677,11 +770,24 @@ export default function ArvoreObjetos({
     if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'f') {
       evento.preventDefault()
       evento.stopPropagation()
-      if (evento.target === filtroRef.current) {
-        filtroRef.current.select()
+
+      const alvo = evento.target as HTMLElement
+      const campo =
+        alvo instanceof HTMLInputElement &&
+        (alvo.dataset.filtroGrupo !== undefined ||
+          alvo.dataset.filtroColunas !== undefined)
+          ? alvo
+          : alvo === filtroRef.current
+            ? filtroRef.current
+            : null
+
+      // Já está num campo de busca: só seleciona o texto.
+      if (campo) {
+        campo.select()
         return
       }
-      focarFiltroColunas()
+
+      focarBuscaDoNo(alvo)
       return
     }
 

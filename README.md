@@ -106,8 +106,10 @@ aba é encerrada e recriada na próxima execução.
 
 ### Busca e navegação em todo o app
 
-- Digitar com o foco na árvore leva o texto ao filtro; `Ctrl+F` na árvore foca o
-  filtro de colunas da tabela em contexto (abrindo Columns se necessário).
+- Digitar com o foco na árvore leva o texto ao filtro; `Ctrl+F` foca a busca do
+  contexto do nó: o filtro do grupo (Tables, Views, Procedures…) ou a busca de
+  Columns quando o nó é uma coluna ou uma tabela/view aberta; no nó do banco,
+  foca o filtro de bancos.
 - Columns tem busca por nome/tipo; Indexes e Triggers são selecionáveis e
   navegáveis por setas.
 - No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
@@ -348,7 +350,7 @@ a janela), então não atrapalha a digitação.
 | `Ctrl+S` / `Cmd+S` no editor | Salva a aba ativa no arquivo ou no favorito de origem |
 | `F6` na árvore | Edita a tabela (designer), o índice, a rotina ou o trigger selecionado |
 | `F12` | Formata a seleção ou a instrução do cursor |
-| `Ctrl+F` na árvore | Foca o filtro de colunas da tabela em contexto (ou o filtro principal) |
+| `Ctrl+F` na árvore | Foca o filtro do grupo do nó (Columns em tabela/view aberta ou coluna; filtro de bancos no nó do banco) |
 | Digitar na árvore | Leva o texto ao filtro |
 | `Ctrl+F` / `Ctrl+H` no editor | Busca / busca com substituição |
 | `Ctrl+C` na grade | Copia o valor da célula ativa |
