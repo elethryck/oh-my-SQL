@@ -4,6 +4,12 @@
 
 ### Interface
 
+- A estrela de favoritos foi para o **início da faixa de abas** (fixa ao rolar):
+  preenchida quando a aba ativa veio de um favorito, âmbar com um ponto quando o
+  SQL foi alterado e vazada nas abas comuns. `Ctrl+S`/o botão Salvar atualizam
+  o favorito e limpam o aviso.
+- Carregar um favorito na aba atual agora sincroniza o documento do editor
+  imediatamente (antes o texto antigo continuava na tela).
 - **Backup completo portátil** em Configurações: exporta/importa um `.ohmysql`
   com conexões (senhas e chaves SSH), favoritos/pastas, workspace, configurações
   e temas, cifrado com passphrase (AES-256-GCM + scrypt). Funciona entre Linux e
@@ -34,6 +40,17 @@
 - Novo alvo **`.rpm`** (Fedora/openSUSE) no build e no workflow de release;
   `.rpm` e `.deb` agora se atualizam pelo próprio app com `dnf`/`apt` via
   `pkexec`/`sudo`, em vez de abrir a página da release.
+
+### Correções
+
+- **Hover dos temas claros**: a paleta aplicava o `painel2` como `--painel2`,
+  mas o CSS lia `--painel-2`, então o fundo de hover ficava sempre com o cinza
+  escuro padrão (`#2f343d`) em qualquer tema (quase preto no One Light e nos
+  temas claros do VS Code). A variável agora casa com o utilitário
+  `bg-painel2`.
+- Temas do VS Code sem `type` no JSON (Light+, Visual Studio Light, Solarized
+  Light…) eram importados como escuros e agora usam a luminância do fundo para
+  decidir o tipo; os temas já salvos são corrigidos na leitura.
 
 ## 0.72.0 — 2026-12-08
 

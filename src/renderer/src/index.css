@@ -6,7 +6,7 @@
 
   --fundo: #282c34;
   --painel: #21252b;
-  --painel-2: #2f343d;
+  --painel2: #2f343d;
   --borda: #3b4048;
   --texto: #abb2bf;
   --suave: #828b99;
@@ -31,7 +31,7 @@
 @theme inline {
   --color-fundo: var(--fundo);
   --color-painel: var(--painel);
-  --color-painel2: var(--painel-2);
+  --color-painel2: var(--painel2);
   --color-borda: var(--borda);
   --color-texto: var(--texto);
   --color-suave: var(--suave);

@@ -2147,6 +2147,7 @@ export default function App(): JSX.Element {
               tema={tema}
               esquema={esquema}
               bancoPadrao={bancoPadrao}
+              favoritos={favoritos}
               aoSelecionarAba={(abaId) =>
                 atualizarConexao(conexaoAtiva.id, (conexao) => ({
                   ...conexao,

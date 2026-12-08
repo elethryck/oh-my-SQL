@@ -5,6 +5,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import type { Tema, TemaEncontrado, TemasDisponiveis } from '../../shared/temas'
 import { converterTemaVSCode, mesclarTemas, type TemaVSCodeBruto } from './conversor'
+import { luminancia } from './cores'
 import { parseJsonc } from './jsonc'
 
 interface PacoteExtensao {
@@ -49,13 +50,28 @@ function arquivo(): string {
 
 let cache: Tema[] | null = null
 
+/**
+ * Temas claros do VS Code sem `type` (Light+, Visual Studio Light, Solarized
+ * Light…) foram importados como escuros por versões anteriores. O fundo é a
+ * fonte da verdade, então corrigimos o tipo na leitura.
+ */
+function corrigirTipo(tema: Tema): Tema {
+  const fundo = tema.paleta?.fundo
+  if (!fundo) return tema
+
+  const tipo: Tema['tipo'] = luminancia(fundo) > 0.45 ? 'claro' : 'escuro'
+  return tema.tipo === tipo ? tema : { ...tema, tipo }
+}
+
 export function listarImportados(): Tema[] {
   if (cache) return cache
 
   try {
     if (existsSync(arquivo())) {
       const bruto = JSON.parse(readFileSync(arquivo(), 'utf8'))
-      cache = Array.isArray(bruto?.temas) ? (bruto.temas as Tema[]) : []
+      const temas = Array.isArray(bruto?.temas) ? (bruto.temas as Tema[]) : []
+      cache = temas.map(corrigirTipo)
+      if (cache.some((tema, indice) => tema !== temas[indice])) gravar()
     } else {
       cache = []
     }

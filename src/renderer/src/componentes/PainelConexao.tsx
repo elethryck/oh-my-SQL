@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type {
   EsquemaCompletacao,
+  Favorito,
   FormatoExportacao,
   PedidoEdicao,
   ResultadoEdicao,
@@ -33,6 +34,7 @@ interface Props {
   tema: Tema
   esquema: EsquemaCompletacao | null
   bancoPadrao?: string
+  favoritos: Favorito[]
   aoSelecionarAba: (abaId: string) => void
   aoFecharAba: (abaId: string) => void
   aoNovaConsulta: () => void
@@ -72,11 +74,17 @@ const ALTURA_INICIAL = 300
 const botaoCancelar =
   'flex items-center gap-1.5 rounded-md border border-erro/50 px-2.5 py-1 text-[11px] text-erro transition hover:bg-erro/10'
 
+/** Compara o SQL do editor com o do favorito sem depender do fim de linha. */
+function mesmoSql(a: string, b: string): boolean {
+  return a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n')
+}
+
 export default function PainelConexao({
   conexao,
   tema,
   esquema,
   bancoPadrao,
+  favoritos,
   aoSelecionarAba,
   aoFecharAba,
   aoNovaConsulta,
@@ -138,6 +146,18 @@ export default function PainelConexao({
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
 
+  // Estado da estrela da aba ativa: ligada quando o script veio de um
+  // favorito e âmbar quando o texto atual difere do SQL salvo no favorito.
+  const favorito = aba?.favoritoId
+    ? favoritos.find((item) => item.id === aba.favoritoId)
+    : undefined
+  const favoritoModificado = Boolean(aba && favorito && !mesmoSql(aba.sql, favorito.sql))
+  const rotuloEstrela = favorito
+    ? favoritoModificado
+      ? t('favorites.modified')
+      : t('favorites.linked', { name: favorito.titulo })
+    : t('favorites.save')
+
   // O seletor de edição só oferece as tabelas citadas no SQL que gerou o
   // resultado. O editor pode estar com outro texto enquanto a grade mostra a
   // consulta antiga, por isso usamos o SQL e o banco guardados na execução.
@@ -186,6 +206,27 @@ export default function PainelConexao({
           if (evento.target === evento.currentTarget) aoNovaConsulta()
         }}
       >
+        <button
+          onClick={aoFavoritar}
+          disabled={!aba || !aba.sql.trim()}
+          className={`sticky left-0 z-10 flex shrink-0 items-center border-r border-borda bg-painel px-2.5 transition hover:bg-painel2 disabled:opacity-30 ${
+            favorito
+              ? favoritoModificado
+                ? 'text-alerta'
+                : 'text-marca'
+              : 'text-suave hover:text-marca'
+          }`}
+          title={rotuloEstrela}
+          aria-label={rotuloEstrela}
+          aria-pressed={Boolean(favorito)}
+          data-estrela={favorito ? (favoritoModificado ? 'modificado' : 'salvo') : 'vazia'}
+        >
+          <Star size={12} fill={favorito ? 'currentColor' : 'none'} />
+          {favoritoModificado && (
+            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-alerta" />
+          )}
+        </button>
+
         {conexao.abas.map((item) => {
           const ativa = aba?.id === item.id
 
@@ -275,15 +316,6 @@ export default function PainelConexao({
           title={t('file.insert')}
         >
           <FileInput size={12} />
-        </button>
-
-        <button
-          onClick={aoFavoritar}
-          disabled={!aba || !aba.sql.trim()}
-          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-marca disabled:opacity-30"
-          title={t('favorites.save')}
-        >
-          <Star size={12} />
         </button>
 
         <button

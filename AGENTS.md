@@ -141,7 +141,14 @@ src/renderer/    React + Tailwind
   renomeação e exclusão; excluir uma pasta move os favoritos para sem pasta.
   Cada linha tem um `select` de pasta e o diálogo de salvar também escolhe a
   pasta. `Ctrl+S` atualiza o favorito preservando a pasta. A tela carrega na aba
-  atual ou cria nova aba; abas são renomeadas com duplo clique.
+  atual ou cria nova aba; abas são renomeadas com duplo clique. A **estrela
+  fixa no início da faixa de sub-abas** (`sticky left-0`) indica o estado da aba
+  ativa: preenchida na cor da marca quando o script veio de um favorito,
+  âmbar com um ponto quando o `sql` da aba difere do favorito (`favoritos` é
+  passado ao `PainelConexao` para comparar) e vazada quando não é favorito.
+  `Ctrl+S`/o disquete atualizam o favorito e apagam o aviso. O `EditorSQL` tem
+  um efeito que troca o documento quando `valor` muda sem remontar a aba
+  (carregar favorito na aba atual).
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação

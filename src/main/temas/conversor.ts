@@ -1,5 +1,5 @@
 import type { Paleta, PaletaEditor, Tema } from '../../shared/temas'
-import { clarear, escurecer, lerCor, misturar, sobrepor, textoContraste } from './cores'
+import { clarear, escurecer, lerCor, luminancia, misturar, paraHex, sobrepor, textoContraste } from './cores'
 
 export interface TemaVSCodeBruto {
   name?: string
@@ -79,14 +79,29 @@ export function converterTemaVSCode(
   meta: MetaTema
 ): Tema {
   const cores = json.colors ?? {}
-  const tipo: Tema['tipo'] = json.type === 'light' || json.type === 'hcLight' ? 'claro' : 'escuro'
+  const fundoBruto = cores['editor.background']
+  const corFundo = lerCor(fundoBruto ?? null)
+
+  /*
+   * Vários temas do VS Code (inclusive o Light+ e o Visual Studio Light) não
+   * declaram `type` no JSON — o VS Code usa o `uiTheme` do package.json. Sem
+   * essa informação, o fundo decide: fundo claro = tema claro.
+   */
+  const tipoDeclarado = json.type
+  const tipo: Tema['tipo'] =
+    tipoDeclarado === 'light' || tipoDeclarado === 'hcLight'
+      ? 'claro'
+      : tipoDeclarado === 'dark' || tipoDeclarado === 'hcDark'
+        ? 'escuro'
+        : corFundo && luminancia(paraHex(corFundo)) > 0.45
+          ? 'claro'
+          : 'escuro'
   const claro = tipo === 'claro'
 
   // O fundo é resolvido antes de qualquer composição de alfa, porque as demais
   // cores (inclusive as com transparência) são achatadas sobre ele.
-  const fundoBruto = cores['editor.background']
   const fundo =
-    (fundoBruto && lerCor(fundoBruto) ? sobrepor(fundoBruto, claro ? '#ffffff' : '#000000') : null) ??
+    (corFundo ? sobrepor(fundoBruto, claro ? '#ffffff' : '#000000') : null) ??
     (claro ? '#ffffff' : '#1e1e1e')
 
   const ler = (...chaves: string[]): string | null => {

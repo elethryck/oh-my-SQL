@@ -723,6 +723,13 @@ Na lista, é possível carregar o script na **aba atual** (duplo clique ou
 **Load**) ou abrir em uma **nova aba**, além de excluir. Os favoritos ficam em
 `favoritos.json` na pasta de dados do usuário.
 
+A **estrela no início da faixa de abas** mostra o estado da aba ativa: acesa
+quando o script veio de um favorito, apagada nas demais e **âmbar com um ponto**
+quando o texto foi alterado em relação ao favorito salvo. Nesse caso, `Ctrl+S`
+ou o botão **Salvar** gravam a alteração no próprio favorito e a estrela volta à
+cor normal. Carregar um favorito na aba atual também atualiza o conteúdo do
+editor na hora.
+
 Os favoritos podem ser organizados em **pastas**: a lista lateral mostra
 **Todas**, **Sem pasta** e as pastas com contagem; **Nova pasta**, renomear e
 excluir ficam ali. Cada favorito tem um seletor de pasta na própria linha, e o

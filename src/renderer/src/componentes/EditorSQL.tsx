@@ -415,6 +415,21 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Carregar um favorito na aba atual troca o `valor` sem remontar o editor
+  // (o `key` do PainelConexao é o id da aba). Sincroniza o documento.
+  useEffect(() => {
+    const vm = visao.current
+    if (!vm) return
+
+    const atual = vm.state.doc.toString()
+    if (atual === valor) return
+
+    vm.dispatch({
+      changes: { from: 0, to: atual.length, insert: valor },
+      selection: { anchor: 0 }
+    })
+  }, [valor])
+
   // Traduções do painel de busca acompanham o idioma da interface.
   useEffect(() => {
     const vm = visao.current
