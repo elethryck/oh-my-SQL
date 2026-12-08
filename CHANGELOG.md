@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.70.0-beta.2 — 2026-12-08
+
+### Atualização
+
+- Release de teste do fluxo de atualização da beta.1: mesma base da beta.1,
+  com a versão incrementada para validar aviso, notas, download e reinício.
+
 ## 0.70.0-beta.1 — 2026-12-08
 
 ### Primeira beta
