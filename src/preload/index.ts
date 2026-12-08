@@ -131,6 +131,8 @@ const api: ApiOhMySql = {
   favoritos: {
     listar: () => ipcRenderer.invoke('favoritos:listar'),
     salvar: (entrada: EntradaFavorito) => ipcRenderer.invoke('favoritos:salvar', entrada),
+    atualizarSql: (id: string, sql: string) =>
+      ipcRenderer.invoke('favoritos:atualizarSql', id, sql),
     remover: (id: string) => ipcRenderer.invoke('favoritos:remover', id)
   },
   app: {

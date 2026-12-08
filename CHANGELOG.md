@@ -4,6 +4,9 @@
 
 ### Interface
 
+- `Ctrl+S`/`Cmd+S` no editor salva a aba ativa: no arquivo associado ou, se o
+  script veio de um favorito, atualiza o SQL desse favorito preservando título e
+  observações.
 - **Abrir arquivo SQL** cria uma aba com o nome do arquivo (truncado com `...`
   quando necessário); **Salvar** grava no mesmo caminho (ou pede o destino na
   primeira vez); **Inserir script do arquivo** insere o conteúdo na

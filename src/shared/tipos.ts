@@ -438,6 +438,8 @@ export interface AbaSalva {
   tabela?: string
   /** Arquivo .sql associado (caminho absoluto), quando aberto/salvo no disco. */
   arquivo?: string
+  /** Favorito de origem, para o Ctrl+S salvar de volta nele. */
+  favoritoId?: string
 }
 
 export interface ConexaoSalva {
@@ -600,6 +602,7 @@ export interface ApiOhMySql {
   favoritos: {
     listar: () => Promise<Resposta<Favorito[]>>
     salvar: (entrada: EntradaFavorito) => Promise<Resposta<Favorito>>
+    atualizarSql: (id: string, sql: string) => Promise<Resposta<Favorito | null>>
     remover: (id: string) => Promise<Resposta<void>>
   }
   app: {

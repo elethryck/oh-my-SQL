@@ -98,7 +98,8 @@ aba é encerrada e recriada na próxima execução.
 - Na barra de sub-abas, os botões de arquivo abrem um `.sql` do disco em uma
   nova aba (título = nome do arquivo, truncado com `...`), salvam a aba ativa no
   mesmo arquivo (ou pedem o caminho na primeira vez) e inserem o conteúdo de um
-  arquivo na posição do cursor.
+  arquivo na posição do cursor. `Ctrl+S`/`Cmd+S` no editor salvam a aba ativa;
+  se ela veio de um favorito, a gravação vai para o favorito.
 - **Ctrl + roda do mouse** ajusta a fonte: sobre o editor, o tamanho do SQL;
   sobre a árvore de objetos, o tamanho da interface. O valor fica gravado nas
   configurações; sem o modificador, a roda rola o conteúdo normalmente.
@@ -344,6 +345,7 @@ a janela), então não atrapalha a digitação.
 | `Ctrl+Shift+F9` / `Shift+F9` | Executa o script inteiro |
 | `F8` | Executa como o `F9` e entra em modo de edição (primeira tabela da consulta) |
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
+| `Ctrl+S` / `Cmd+S` no editor | Salva a aba ativa no arquivo ou no favorito de origem |
 | `F6` na árvore | Edita a tabela (designer), o índice, a rotina ou o trigger selecionado |
 | `F12` | Formata a seleção ou a instrução do cursor |
 | `Ctrl+F` na árvore | Foca o filtro de colunas da tabela em contexto (ou o filtro principal) |

@@ -74,7 +74,11 @@ src/renderer/    React + Tailwind
   e atualiza `arquivo`/título; `AbaConsulta.arquivo` e `AbaSalva.arquivo` são
   persistidos no workspace. Inserir abre o arquivo e chama
   `EditorSQLHandle.inserir` na seleção/cursor, sem criar aba. Os botões ficam na
-  barra de sub-abas (`PainelConexao`).
+  barra de sub-abas (`PainelConexao`); o keymap `Mod-s` do CodeMirror chama
+  `salvarAba`, que prioriza `arquivo`, depois `favoritoId` (via
+  `favoritos:atualizarSql`, preservando título/observações) e, sem nenhum,
+  abre o save dialog. `favoritoId` é preenchido ao carregar um favorito e ao
+  salvar a aba como favorito; carregar um favorito limpa `arquivo`.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita

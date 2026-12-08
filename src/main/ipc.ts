@@ -294,6 +294,10 @@ export function registrarIpc(): void {
     responder(() => favoritos.salvar(entrada))
   )
 
+  ipcMain.handle('favoritos:atualizarSql', (_evento, id: string, sql: string) =>
+    responder(() => favoritos.atualizarSql(id, sql))
+  )
+
   ipcMain.handle('favoritos:remover', (_evento, id: string) =>
     responder(() => favoritos.remover(id))
   )

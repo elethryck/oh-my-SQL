@@ -9,6 +9,8 @@ export interface AbaConsulta {
   tabela?: string
   /** Arquivo .sql associado (caminho absoluto). */
   arquivo?: string
+  /** Favorito de origem, para o Ctrl+S salvar de volta nele. */
+  favoritoId?: string
   resultado?: ResultadoConsulta
   /** SQL que gerou o resultado exibido (pode ser só a seleção). */
   sqlResultado?: string

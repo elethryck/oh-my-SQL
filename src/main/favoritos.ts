@@ -56,6 +56,23 @@ export function salvar(entrada: EntradaFavorito): Favorito {
   return favorito
 }
 
+/** Atualiza só o SQL de um favorito, preservando título/observações. */
+export function atualizarSql(id: string, sql: string): Favorito | null {
+  const lista = listar()
+  const existente = lista.find((item) => item.id === id)
+  if (!existente) return null
+
+  const atualizado: Favorito = {
+    ...existente,
+    sql: String(sql ?? ''),
+    atualizadoEm: new Date().toISOString()
+  }
+
+  cache = lista.map((item) => (item.id === id ? atualizado : item))
+  gravar()
+  return atualizado
+}
+
 export function remover(id: string): void {
   cache = listar().filter((item) => item.id !== id)
   gravar()

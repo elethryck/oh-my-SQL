@@ -178,7 +178,13 @@ export default function App(): JSX.Element {
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
-  const [dialogoFavorito, setDialogoFavorito] = useState({ aberto: false, titulo: '', sql: '' })
+  const [dialogoFavorito, setDialogoFavorito] = useState<{
+    aberto: boolean
+    titulo: string
+    sql: string
+    conexaoId?: string
+    abaId?: string
+  }>({ aberto: false, titulo: '', sql: '' })
   const [senhaPendente, setSenhaPendente] = useState<{
     perfil: PerfilPublico
     conexaoIds?: string[]
@@ -430,6 +436,7 @@ export default function App(): JSX.Element {
             banco: aba.banco,
             tabela: aba.tabela,
             arquivo: aba.arquivo,
+            favoritoId: aba.favoritoId,
             executando: false
           }))
 
@@ -787,6 +794,36 @@ export default function App(): JSX.Element {
     [atualizarAba, avisar, t]
   )
 
+  const salvarAba = useCallback(
+    async (conexaoId: string, abaId: string): Promise<void> => {
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
+      if (!conexao || !aba) return
+
+      if (!aba.arquivo && aba.favoritoId) {
+        try {
+          const favorito = await desembrulhar(
+            window.ohMySql.favoritos.atualizarSql(aba.favoritoId, aba.sql)
+          )
+
+          if (favorito) {
+            await recarregarFavoritos()
+            avisar('info', t('favorites.saved'))
+            return
+          }
+
+          atualizarAba(conexaoId, abaId, { favoritoId: undefined })
+        } catch (falha) {
+          avisar('erro', mensagemDe(falha))
+          return
+        }
+      }
+
+      await salvarArquivoAba(conexaoId, abaId)
+    },
+    [atualizarAba, avisar, recarregarFavoritos, salvarArquivoAba, t]
+  )
+
   const montarWorkspace = useCallback((): WorkspaceSalvo => {
     const indiceAtivo = conexoes.findIndex((conexao) => conexao.id === conexaoAtivaId)
 
@@ -803,7 +840,8 @@ export default function App(): JSX.Element {
           sql: aba.sql,
           banco: aba.banco,
           tabela: aba.tabela,
-          arquivo: aba.arquivo
+          arquivo: aba.arquivo,
+          favoritoId: aba.favoritoId
         }))
       }))
     }
@@ -1614,14 +1652,20 @@ export default function App(): JSX.Element {
   const abrirDialogoFavorito = useCallback(() => {
     const conexao = conexoesRef.current.find((item) => item.id === conexaoAtivaRef.current)
     const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
-    if (!aba || !aba.sql.trim()) return
+    if (!conexao || !aba || !aba.sql.trim()) return
 
-    setDialogoFavorito({ aberto: true, titulo: aba.titulo, sql: aba.sql })
+    setDialogoFavorito({
+      aberto: true,
+      titulo: aba.titulo,
+      sql: aba.sql,
+      conexaoId: conexao.id,
+      abaId: aba.id
+    })
   }, [])
 
   const salvarFavorito = useCallback(
     async (titulo: string, observacoes: string) => {
-      await desembrulhar(
+      const salvo = await desembrulhar(
         window.ohMySql.favoritos.salvar({
           titulo,
           observacoes,
@@ -1629,11 +1673,25 @@ export default function App(): JSX.Element {
         })
       )
 
+      if (dialogoFavorito.conexaoId && dialogoFavorito.abaId) {
+        atualizarAba(dialogoFavorito.conexaoId, dialogoFavorito.abaId, {
+          favoritoId: salvo.id
+        })
+      }
+
       setDialogoFavorito({ aberto: false, titulo: '', sql: '' })
       await recarregarFavoritos()
       avisar('info', t('favorites.saved'))
     },
-    [avisar, dialogoFavorito.sql, recarregarFavoritos, t]
+    [
+      atualizarAba,
+      avisar,
+      dialogoFavorito.abaId,
+      dialogoFavorito.conexaoId,
+      dialogoFavorito.sql,
+      recarregarFavoritos,
+      t
+    ]
   )
 
   const removerFavorito = useCallback(
@@ -1666,7 +1724,12 @@ export default function App(): JSX.Element {
       if (!emNovaAba && aba) {
         if (aba.sql.trim() && !window.confirm(t('favorites.confirmReplace'))) return
 
-        atualizarAba(conexao.id, aba.id, { sql: favorito.sql })
+        atualizarAba(conexao.id, aba.id, {
+          sql: favorito.sql,
+          titulo: favorito.titulo,
+          favoritoId: favorito.id,
+          arquivo: undefined
+        })
         setTelaFavoritos(false)
         return
       }
@@ -1676,6 +1739,7 @@ export default function App(): JSX.Element {
         tipo: 'consulta',
         titulo: favorito.titulo,
         sql: favorito.sql,
+        favoritoId: favorito.id,
         executando: false
       }
 
@@ -2059,7 +2123,7 @@ export default function App(): JSX.Element {
               aoNovaConsulta={() => novaConsulta(conexaoAtiva.id)}
               aoAbrirArquivo={() => void abrirArquivoSql()}
               aoSalvarArquivo={(abaId) =>
-                void salvarArquivoAba(conexaoAtiva.id, abaId)
+                void salvarAba(conexaoAtiva.id, abaId)
               }
               aoAvisar={avisar}
               aoMudarSql={(abaId, texto) =>

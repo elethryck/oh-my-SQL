@@ -39,6 +39,8 @@ interface Props {
   aoMudarContexto?: (contexto: ContextoEditor) => void
   /** Ctrl/Cmd + roda do mouse: +1 aumenta, -1 diminui o tamanho da fonte. */
   aoAjustarZoom?: (delta: number) => void
+  /** Ctrl/Cmd+S: salva a aba ativa (arquivo ou favorito). */
+  aoSalvar?: () => void
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -138,7 +140,7 @@ function maiusculizarDelimitador(
 }
 
 const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
-  { valor, tema, banco, esquema, aoMudar, aoExecutar, aoMudarContexto, aoAjustarZoom },
+  { valor, tema, banco, esquema, aoMudar, aoExecutar, aoMudarContexto, aoAjustarZoom, aoSalvar },
   ref
 ): JSX.Element {
   const { t } = useI18n()
@@ -146,6 +148,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   const visao = useRef<EditorView | null>(null)
   const executarRef = useRef(aoExecutar)
   const mudarRef = useRef(aoMudar)
+  const salvarRef = useRef(aoSalvar)
   const contextoRef = useRef(aoMudarContexto)
   const ultimoContexto = useRef<ContextoEditor>({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
   const compartimentoLinguagem = useRef(new Compartment())
@@ -154,6 +157,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
 
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
+  salvarRef.current = aoSalvar
   contextoRef.current = aoMudarContexto
 
   useEffect(() => {
@@ -317,6 +321,13 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
               key: 'Mod-Enter',
               run: (vm) => {
                 executarDoEditor(vm)
+                return true
+              }
+            },
+            {
+              key: 'Mod-s',
+              run: () => {
+                salvarRef.current?.()
                 return true
               }
             },

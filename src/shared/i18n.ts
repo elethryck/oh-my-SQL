@@ -285,7 +285,7 @@ const en = {
   'ctx.copyName': 'Copy name',
 
   'file.open': 'Open SQL file…',
-  'file.save': 'Save SQL file',
+  'file.save': 'Save (Ctrl+S)',
   'file.insert': 'Insert script from file…',
   'file.saved': 'Saved {name}.',
   'file.needConnection': 'Open a connection before opening SQL files.',
@@ -962,7 +962,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'ctx.copyName': 'Copiar nome',
 
   'file.open': 'Abrir arquivo SQL…',
-  'file.save': 'Salvar arquivo SQL',
+  'file.save': 'Salvar (Ctrl+S)',
   'file.insert': 'Inserir script do arquivo…',
   'file.saved': 'Arquivo {name} salvo.',
   'file.needConnection': 'Abra uma conexão antes de carregar arquivos SQL.',

@@ -361,6 +361,7 @@ export default function PainelConexao({
               }
               aoMudarContexto={aoMudarContexto}
               aoAjustarZoom={aoAjustarZoom}
+              aoSalvar={() => aoSalvarArquivo(aba.id)}
             />
           </div>
 
