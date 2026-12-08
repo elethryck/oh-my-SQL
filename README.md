@@ -564,6 +564,9 @@ O objeto clicado fica destacado e define o **escopo do filtro**:
 
 - grupo **Tables** clicado → o campo já filtra as tabelas daquele banco, sem
   precisar selecionar uma tabela antes;
+- dentro de **Views**, **Procedures**, **Functions**, **Triggers** e **Events**
+  há um campo de busca próprio para filtrar os objetos do grupo, com contador
+  `visíveis/total` e limpeza pelo X ou `Esc`;
 - tabela selecionada → o filtro continua nas tabelas do banco dela
   (o hint mostra “Filter tables in *banco*”);
 - banco selecionado ou nenhum objeto → o campo filtra os nomes dos bancos.

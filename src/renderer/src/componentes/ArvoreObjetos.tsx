@@ -237,6 +237,7 @@ export default function ArvoreObjetos({
   const [secoesAbertas, setSecoesAbertas] = useState<Set<string>>(new Set())
   const [detalheSelecionado, setDetalheSelecionado] = useState<DetalheSelecionado | null>(null)
   const [filtrosColunas, setFiltrosColunas] = useState<Record<string, string>>({})
+  const [filtrosGrupos, setFiltrosGrupos] = useState<Record<string, string>>({})
 
   const carregarComplementos = useCallback(
     async (banco: string, forcar = false): Promise<void> => {
@@ -597,6 +598,10 @@ export default function ArvoreObjetos({
       else proximo.add(chave)
       return proximo
     })
+  }
+
+  function mudarFiltroGrupo(chave: string, valor: string): void {
+    setFiltrosGrupos((atual) => ({ ...atual, [chave]: valor }))
   }
 
   function focarFiltroColunas(): void {
@@ -1119,6 +1124,14 @@ export default function ArvoreObjetos({
 
                     const chaveGrupo = `${banco}:${tipo}`
                     const grupoAberto = filtrarTabela || gruposAbertos.has(chaveGrupo)
+                    const filtroGrupo = filtrosGrupos[chaveGrupo] ?? ''
+                    const termoGrupo = filtroGrupo.trim().toLowerCase()
+                    const itensVisiveis =
+                      tipo === 'tabela' || !termoGrupo
+                        ? itens
+                        : itens.filter((objeto) =>
+                            objeto.nome.toLowerCase().includes(termoGrupo)
+                          )
                     const vazio = doTipo.length === 0
                     const selecionadoGrupo =
                       grupoSelecionado?.banco === banco &&
@@ -1158,7 +1171,59 @@ export default function ArvoreObjetos({
 
                         {grupoAberto && (
                           <div className="ml-[18px] border-l border-borda/70 pl-1">
-                            {itens.map((objeto) => {
+                            {tipo !== 'tabela' && doTipo.length > 0 && (
+                              <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
+                                <div className="relative min-w-0 flex-1">
+                                  <Search
+                                    size={10}
+                                    className="absolute left-1.5 top-1/2 -translate-y-1/2 text-suave/60"
+                                  />
+                                  <input
+                                    value={filtroGrupo}
+                                    onChange={(evento) =>
+                                      mudarFiltroGrupo(chaveGrupo, evento.target.value)
+                                    }
+                                    onKeyDown={(evento) => {
+                                      if (evento.key !== 'Escape') return
+                                      evento.preventDefault()
+                                      evento.stopPropagation()
+                                      mudarFiltroGrupo(chaveGrupo, '')
+                                    }}
+                                    placeholder={t('tree.filterGroup', { group: t(chave) })}
+                                    data-filtro-grupo={chaveGrupo}
+                                    className="w-full rounded border border-borda bg-fundo py-0.5 pl-6 pr-6 text-[10.5px] outline-none transition focus:border-marca"
+                                  />
+                                  {filtroGrupo && (
+                                    <button
+                                      onClick={(evento) => {
+                                        mudarFiltroGrupo(chaveGrupo, '')
+                                        evento.currentTarget.parentElement
+                                          ?.querySelector('input')
+                                          ?.focus()
+                                      }}
+                                      className="absolute right-1 top-1/2 grid size-3.5 -translate-y-1/2 place-items-center rounded text-suave/70 transition hover:bg-painel2 hover:text-texto"
+                                      title={t('tree.clearFilter')}
+                                      aria-label={t('tree.clearFilter')}
+                                    >
+                                      <X size={9} />
+                                    </button>
+                                  )}
+                                </div>
+                                {termoGrupo && (
+                                  <span className="shrink-0 text-[9px] text-suave/60">
+                                    {itensVisiveis.length}/{itens.length}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {termoGrupo && itensVisiveis.length === 0 && (
+                              <p className="px-2 py-1 text-[10px] text-suave/60">
+                                {t('tree.noObjects')}
+                              </p>
+                            )}
+
+                            {itensVisiveis.map((objeto) => {
                               const abreDados =
                                 objeto.tipo === 'tabela' || objeto.tipo === 'view'
                               const chaveTabela = `${banco}:${objeto.nome}`

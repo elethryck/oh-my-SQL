@@ -8,6 +8,9 @@ eventos/atalhos.
 
 ### Interface
 
+- Cada grupo de objetos da árvore (**Views**, **Procedures**, **Functions**,
+  **Triggers** e **Events**) ganhou um filtro próprio por nome, com contador
+  `visíveis/total`, limpeza pelo X/`Esc` e mensagem de nenhum resultado.
 - `F6` na árvore edita o item selecionado: tabela abre o designer, índice abre
   o designer na aba de índices (ou colunas, se PRIMARY), e rotinas, funções,
   triggers e eventos abrem a aba de edição com DROP/CREATE.
