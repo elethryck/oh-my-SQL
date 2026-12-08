@@ -626,7 +626,8 @@ Mapeando o fluxo `VM → host → jump host → servidor do cliente`:
 
 ### Porta local para o ERP
 
-Na aba da conexão, o botão de **cabo** (ao lado do favorito) abre o túnel local.
+Na barra das abas de conexão, o botão de **cabo** (à direita das abas) abre o
+túnel local da conexão ativa.
 Ative e configure:
 
 - **Bind address** — `127.0.0.1` para o mesmo computador; o IP da Tailscale/VPN

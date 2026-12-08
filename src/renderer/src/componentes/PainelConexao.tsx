@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Cable, Loader2, Maximize2, Minimize2, Plus, Square, Star, Unlink, X } from 'lucide-react'
+import { Loader2, Maximize2, Minimize2, Plus, Square, Star, Unlink, X } from 'lucide-react'
 import type {
   EsquemaCompletacao,
   FormatoExportacao,
@@ -14,7 +14,6 @@ import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 import EditorSQL, { type EditorSQLHandle } from './EditorSQL'
 import GradeResultado from './GradeResultado'
-import DialogoTunel from './DialogoTunel'
 
 interface Props {
   conexao: ConexaoAberta
@@ -84,29 +83,7 @@ export default function PainelConexao({
   const [editorExpandido, setEditorExpandido] = useState(false)
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [tituloEdicao, setTituloEdicao] = useState('')
-  const [dialogoTunel, setDialogoTunel] = useState(false)
-  const [tunelLocal, setTunelLocal] = useState<{ host: string; porta: number } | null>(null)
   const inicio = useRef<{ y: number; altura: number } | null>(null)
-
-  useEffect(() => {
-    let vigente = true
-
-    if (!conexao.perfil.ssh || !conexao.sessao) {
-      setTunelLocal(null)
-      return
-    }
-
-    void window.ohMySql.ssh
-      .estadoEncaminhamento(conexao.id)
-      .then((resposta) => {
-        if (vigente && resposta.ok) setTunelLocal(resposta.dados)
-      })
-      .catch(() => undefined)
-
-    return () => {
-      vigente = false
-    }
-  }, [conexao.id, conexao.sessao, conexao.perfil.ssh])
 
   useEffect(() => {
     function mover(evento: MouseEvent): void {
@@ -251,23 +228,6 @@ export default function PainelConexao({
         >
           <Star size={12} />
         </button>
-
-        {conexao.sessao && conexao.perfil.ssh && (
-          <button
-            onClick={() => setDialogoTunel(true)}
-            className="flex shrink-0 items-center gap-1 px-2 text-suave transition hover:bg-painel2 hover:text-marca"
-            title={
-              tunelLocal
-                ? t('ssh.activeAt', { host: tunelLocal.host, porta: tunelLocal.porta })
-                : t('ssh.title')
-            }
-          >
-            <Cable size={12} className={tunelLocal ? 'text-ok' : ''} />
-            {tunelLocal && (
-              <span className="text-[9px] text-ok">{tunelLocal.porta}</span>
-            )}
-          </button>
-        )}
 
         <button
           onClick={() => {
@@ -419,15 +379,6 @@ export default function PainelConexao({
             </div>
           )}
         </>
-      )}
-
-      {dialogoTunel && (
-        <DialogoTunel
-          conexaoId={conexao.id}
-          perfilId={conexao.perfil.id}
-          aoFechar={() => setDialogoTunel(false)}
-          aoMudar={setTunelLocal}
-        />
       )}
     </section>
   )
