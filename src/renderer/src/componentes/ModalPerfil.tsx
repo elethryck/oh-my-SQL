@@ -493,7 +493,7 @@ export default function ModalPerfil({
 
       {confirmarSalvar && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-6">
-          <div className="w-full max-w-sm overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+          <div className="w-full max-w-lg overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
             <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
               <Database size={16} className="text-marca" />
               <h3 className="text-sm font-semibold">{t('form.saveBeforeConnect')}</h3>
@@ -501,25 +501,25 @@ export default function ModalPerfil({
             <p className="px-4 py-3 text-[11px] leading-relaxed text-suave">
               {t('form.saveBeforeConnectHint')}
             </p>
-            <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-borda px-4 py-2.5">
+            <footer className="grid grid-cols-3 gap-2 border-t border-borda px-4 py-2.5">
               <button
                 onClick={() => setConfirmarSalvar(false)}
                 disabled={salvando}
-                className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto disabled:opacity-50"
+                className="flex h-8 items-center justify-center whitespace-nowrap rounded-md px-2 text-xs text-suave transition hover:text-texto disabled:opacity-50"
               >
                 {t('form.cancel')}
               </button>
               <button
                 onClick={() => void executarConexao(false)}
                 disabled={salvando}
-                className="rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
+                className="flex h-8 items-center justify-center whitespace-nowrap rounded-md border border-borda px-2 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
               >
                 {t('form.connectWithoutSave')}
               </button>
               <button
                 onClick={() => void executarConexao(true)}
                 disabled={salvando}
-                className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+                className="flex h-8 items-center justify-center whitespace-nowrap rounded-md bg-marca px-2 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
               >
                 {salvando ? t('form.connecting') : t('form.saveAndConnect')}
               </button>

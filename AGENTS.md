@@ -239,8 +239,9 @@ src/renderer/    React + Tailwind
   do formulário chama `conexoes:bancos`, que abre uma conexão temporária, lista
   os bancos acessíveis e fecha; duplo clique adiciona ao campo.
 - **Conectar pelo formulário**: o botão principal do `ModalPerfil` é
-  **Connect**. Se `perfil` é novo ou `perfilMudou()`, abre a confirmação
-  (`Salvar e conectar` / `Conectar sem salvar` / cancelar); sem mudanças chama
+  **Connect**. Se `perfil` é novo ou `perfilMudou()`, abre a confirmação em
+  `grid-cols-3` com `Cancelar`, `Conectar sem salvar` e `Salvar e conectar`
+  (mesma largura/altura, uma linha); sem mudanças chama
   `conectarDoFormulario`, que abre uma nova sessão sem gravar. `salvarPerfil`
   continua salvando, abrindo ou reconectando.
 - **Conexões múltiplas**: `ConexaoAberta.id` é a identidade da aba/sessão e

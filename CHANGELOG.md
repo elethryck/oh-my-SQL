@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.59.0 — 2026-12-07
+
+### Alterado
+
+- **Confirmação de conexão**: os botões **Cancelar**, **Conectar sem salvar** e
+  **Salvar e conectar** agora ocupam a mesma largura/altura e ficam em uma única
+  linha, nessa ordem. O diálogo ficou um pouco mais largo para acomodar os
+  rótulos em PT-BR e EN.
+
 ## 0.58.0 — 2026-12-07
 
 ### Adicionado
