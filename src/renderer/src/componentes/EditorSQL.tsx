@@ -5,12 +5,15 @@ import { indentUnit } from '@codemirror/language'
 import { EditorView, keymap } from '@codemirror/view'
 import { Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
 import { MySQL, sql } from '@codemirror/lang-sql'
+import { openSearchPanel } from '@codemirror/search'
+import type { ChaveI18n } from '@shared/i18n'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import { declaracaoNaPosicao, intervaloDaDeclaracao } from '@shared/sql'
 import { formatarSql } from '@shared/formatador-sql'
 import type { ContextoEditor } from '../tipos-ui'
 import { extensaoTemaEditor } from '../editor-tema'
+import { useI18n } from '../i18n'
 
 export interface EditorSQLHandle {
   /** Seleciona e centraliza um intervalo no documento. */
@@ -34,6 +37,29 @@ interface Props {
   aoMudarContexto?: (contexto: ContextoEditor) => void
 }
 
+/** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
+function frasesEditor(t: (chave: ChaveI18n) => string): Extension {
+  return EditorState.phrases.of({
+    Find: t('editor.search.find'),
+    Replace: t('editor.search.replace'),
+    next: t('editor.search.next'),
+    previous: t('editor.search.previous'),
+    all: t('editor.search.all'),
+    'match case': t('editor.search.matchCase'),
+    regexp: t('editor.search.regexp'),
+    'by word': t('editor.search.byWord'),
+    replace: t('editor.search.replaceOne'),
+    'replace all': t('editor.search.replaceAll'),
+    close: t('editor.search.close'),
+    'current match': t('editor.search.currentMatch'),
+    'on line': t('editor.search.onLine'),
+    'Go to line': t('editor.search.gotoLine'),
+    go: t('editor.search.go'),
+    'replaced $ matches': t('editor.search.replacedMatches'),
+    'replaced match on line $': t('editor.search.replacedLine')
+  })
+}
+
 function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extension {
   const base = { dialect: MySQL, upperCaseKeywords: true }
 
@@ -53,6 +79,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   { valor, tema, banco, esquema, aoMudar, aoExecutar, aoMudarContexto },
   ref
 ): JSX.Element {
+  const { t } = useI18n()
   const recipiente = useRef<HTMLDivElement>(null)
   const visao = useRef<EditorView | null>(null)
   const executarRef = useRef(aoExecutar)
@@ -61,6 +88,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   const ultimoContexto = useRef<ContextoEditor>({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
   const compartimentoLinguagem = useRef(new Compartment())
   const compartimentoTema = useRef(new Compartment())
+  const compartimentoFrases = useRef(new Compartment())
 
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
@@ -138,6 +166,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       doc: valor,
       extensions: [
         basicSetup,
+        compartimentoFrases.current.of(frasesEditor(t)),
         EditorState.tabSize.of(4),
         indentUnit.of('    '),
         compartimentoTema.current.of(extensaoTemaEditor(tema)),
@@ -150,6 +179,19 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
               key: 'Mod-Enter',
               run: (vm) => {
                 executarDoEditor(vm)
+                return true
+              }
+            },
+            {
+              // Abre a busca já no campo de substituição.
+              key: 'Mod-h',
+              run: (vm) => {
+                openSearchPanel(vm)
+                const campo = vm.dom.querySelector<HTMLInputElement>(
+                  'input[name="replace"]'
+                )
+                campo?.focus()
+                campo?.select()
                 return true
               }
             }
@@ -223,6 +265,16 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     // `valor` é intencionalmente omitido: a troca de aba remonta o editor via key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Traduções do painel de busca acompanham o idioma da interface.
+  useEffect(() => {
+    const vm = visao.current
+    if (!vm) return
+
+    vm.dispatch({
+      effects: compartimentoFrases.current.reconfigure(frasesEditor(t))
+    })
+  }, [t])
 
   // Troca de tema sem recriar o documento (mantém texto, cursor e histórico).
   useEffect(() => {

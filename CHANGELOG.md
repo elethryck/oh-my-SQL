@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.56.0 — 2026-12-07
+
+### Adicionado
+
+- **Busca do editor localizada**: o painel de localizar/substituir do editor
+  agora usa os rótulos do idioma da interface (`editor.search.*`).
+- **`Ctrl+H`** abre a busca já com o foco no campo de substituição.
+
 ## 0.55.0 — 2026-12-07
 
 ### Adicionado

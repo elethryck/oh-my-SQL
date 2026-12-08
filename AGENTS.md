@@ -54,8 +54,11 @@ src/renderer/    React + Tailwind
 - **Temas**: paletas da interface e da sintaxe vivem em `src/shared/temas.ts`.
   Aplicação em `src/renderer/src/temas.ts`; sintaxe do editor em
   `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
-- **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem), para
-  não recriar o documento nem perder cursor/histórico.
+- **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem,
+  frases), para não recriar o documento nem perder cursor/histórico. O painel
+  de busca do CodeMirror é traduzido via `EditorState.phrases` (`frasesEditor`,
+  chaves `editor.search.*`); `Ctrl+H` abre a busca focando o campo de
+  substituição.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
