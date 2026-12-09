@@ -65,6 +65,8 @@ function corrigirTipo(tema: Tema): Tema {
   return tema.tipo === tipo ? tema : { ...tema, tipo }
 }
 
+const NOME_MONOKAI_PRO = /monokai[\s_-]*pro/i
+
 export function listarImportados(): Tema[] {
   if (cache) return cache
 
@@ -72,8 +74,19 @@ export function listarImportados(): Tema[] {
     if (existsSync(arquivo())) {
       const bruto = JSON.parse(readFileSync(arquivo(), 'utf8'))
       const temas = Array.isArray(bruto?.temas) ? (bruto.temas as Tema[]) : []
-      cache = temas.map(corrigirTipo)
-      if (cache.some((tema, indice) => tema !== temas[indice])) gravar()
+      const mantidos = temas.filter(
+        (tema) => !NOME_MONOKAI_PRO.test(String(tema.nome ?? ''))
+      )
+      let mudou = mantidos.length !== temas.length
+
+      cache = mantidos.map((tema) => {
+        const corrigido = corrigirTipo(tema)
+        if (corrigido !== tema) mudou = true
+        return corrigido
+      })
+
+      // Remove do arquivo os temas com nome bloqueado e persiste correções de tipo.
+      if (mudou) gravar()
     } else {
       cache = []
     }
@@ -359,7 +372,9 @@ export function listarDisponiveis(): TemasDisponiveis {
   return {
     importados,
     encontrados: encontrados.filter(
-      (tema) => !importados.some((importado) => importado.origemArquivo === tema.caminho)
+      (tema) =>
+        !NOME_MONOKAI_PRO.test(tema.nome) &&
+        !importados.some((importado) => importado.origemArquivo === tema.caminho)
     ),
     pastas
   }
