@@ -1062,6 +1062,25 @@ export default function ArvoreObjetos({
             ref={filtroRef}
             value={filtro}
             onChange={(evento) => setFiltro(evento.target.value)}
+            onKeyDown={(evento) => {
+              if (evento.key !== 'ArrowDown') return
+              const campo = evento.currentTarget
+              if (
+                campo.selectionStart !== campo.selectionEnd ||
+                campo.selectionStart !== campo.value.length
+              ) {
+                return
+              }
+
+              const primeiro = raizRef.current?.querySelector<HTMLElement>(
+                '[data-arvore^="banco:"]'
+              )
+              if (!primeiro) return
+
+              evento.preventDefault()
+              evento.stopPropagation()
+              primeiro.focus()
+            }}
             placeholder={placeholderFiltro}
             className="w-full rounded-md border border-borda bg-fundo py-1 pl-7 pr-7 text-[11px] outline-none transition focus:border-marca"
           />
@@ -1186,7 +1205,7 @@ export default function ArvoreObjetos({
                       grupoSelecionado.tipo === tipo
 
                     return (
-                      <div key={tipo}>
+                      <div key={tipo} data-grupo={chaveGrupo}>
                         <button
                           onClick={() => alternarGrupo(banco, tipo)}
                           onFocus={() => selecionarGrupo(banco, tipo)}
@@ -1232,10 +1251,54 @@ export default function ArvoreObjetos({
                                       mudarFiltroGrupo(chaveGrupo, evento.target.value)
                                     }
                                     onKeyDown={(evento) => {
-                                      if (evento.key !== 'Escape') return
+                                      if (evento.key === 'Escape') {
+                                        evento.preventDefault()
+                                        evento.stopPropagation()
+                                        mudarFiltroGrupo(chaveGrupo, '')
+                                        return
+                                      }
+
+                                      if (
+                                        evento.key !== 'ArrowDown' &&
+                                        evento.key !== 'ArrowUp'
+                                      ) {
+                                        return
+                                      }
+
+                                      const campo = evento.currentTarget
+                                      const semSelecao =
+                                        campo.selectionStart === campo.selectionEnd
+                                      const noInicio =
+                                        semSelecao && campo.selectionStart === 0
+                                      const noFim =
+                                        semSelecao &&
+                                        campo.selectionStart === campo.value.length
+
+                                      if (
+                                        (evento.key === 'ArrowUp' && !noInicio) ||
+                                        (evento.key === 'ArrowDown' && !noFim)
+                                      ) {
+                                        return
+                                      }
+
+                                      const grupo =
+                                        campo.closest<HTMLElement>('[data-grupo]')
+                                      if (!grupo) return
+
+                                      const alvo =
+                                        evento.key === 'ArrowUp'
+                                          ? grupo.querySelector<HTMLElement>(
+                                              `[data-arvore="grupo:${chaveGrupo}"]`
+                                            )
+                                          : grupo.querySelector<HTMLElement>(
+                                              '[data-arvore^="objeto:"]'
+                                            )
+
+                                      if (!alvo) return
+
                                       evento.preventDefault()
                                       evento.stopPropagation()
-                                      mudarFiltroGrupo(chaveGrupo, '')
+                                      alvo.focus()
                                     }}
                                     placeholder={t('tree.filterGroup', { group: t(chave) })}
                                     data-filtro-grupo={chaveGrupo}
@@ -1436,6 +1499,27 @@ export default function ArvoreObjetos({
                                                   if (
                                                     evento.key !== 'ArrowDown' &&
                                                     evento.key !== 'ArrowUp'
+                                                  ) {
+                                                    return
+                                                  }
+
+                                                  const campo = evento.currentTarget
+                                                  const semSelecao =
+                                                    campo.selectionStart ===
+                                                    campo.selectionEnd
+                                                  const noInicio =
+                                                    semSelecao &&
+                                                    campo.selectionStart === 0
+                                                  const noFim =
+                                                    semSelecao &&
+                                                    campo.selectionStart ===
+                                                      campo.value.length
+
+                                                  if (
+                                                    (evento.key === 'ArrowUp' &&
+                                                      !noInicio) ||
+                                                    (evento.key === 'ArrowDown' &&
+                                                      !noFim)
                                                   ) {
                                                     return
                                                   }

@@ -19,6 +19,7 @@ import type {
   Preferencias,
   WorkspaceSalvo
 } from '../shared/tipos'
+import type { Tema } from '../shared/temas'
 
 const api: ApiOhMySql = {
   perfis: {
@@ -181,6 +182,7 @@ const api: ApiOhMySql = {
     listar: () => ipcRenderer.invoke('temas:listar'),
     carregar: (caminho: string, nome?: string) => ipcRenderer.invoke('temas:carregar', caminho, nome),
     importarArquivo: () => ipcRenderer.invoke('temas:importarArquivo'),
+    salvar: (tema: Tema) => ipcRenderer.invoke('temas:salvar', tema),
     remover: (id: string) => ipcRenderer.invoke('temas:remover', id)
   }
 }

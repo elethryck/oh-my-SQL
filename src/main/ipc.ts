@@ -24,6 +24,7 @@ import {
 } from './workspace'
 import { montarMenu } from './menu'
 import { traduzir, type Idioma } from '../shared/i18n'
+import type { Tema } from '../shared/temas'
 import { stat } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
@@ -303,6 +304,10 @@ export function registrarIpc(): void {
 
   ipcMain.handle('temas:remover', (_evento, id: string) =>
     responder(() => temas.removerImportado(id))
+  )
+
+  ipcMain.handle('temas:salvar', (_evento, tema: Tema) =>
+    responder(() => temas.salvarPersonalizado(tema))
   )
 
   ipcMain.handle('favoritos:listar', () => responder(() => favoritos.listar()))

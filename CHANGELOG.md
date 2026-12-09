@@ -27,6 +27,13 @@
 
 ### Interface
 
+- **Editor de tema** em Configurações → Aparência: duplica o tema atual, expõe
+  os 13 tokens da interface e os 13 da sintaxe, aplica prévia ao vivo e salva
+  como tema **personalizado** (seção Custom no seletor, removível e incluído no
+  backup).
+- Nos filtros da árvore, `↓` no fim do texto foca o primeiro resultado
+  (objeto/coluna/banco) e `↑` no início volta ao cabeçalho do grupo/seção; no
+  meio da palavra as setas movem o cursor.
 - `Ctrl+F` na árvore foca a busca do contexto do nó: filtro do grupo para
   objetos e cabeçalhos (Views, Procedures, Functions, Triggers, Events, Tables),
   busca de Columns para coluna ou tabela/view aberta e filtro de bancos no nó do

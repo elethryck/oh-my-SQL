@@ -110,6 +110,10 @@ aba é encerrada e recriada na próxima execução.
   contexto do nó: o filtro do grupo (Tables, Views, Procedures…) ou a busca de
   Columns quando o nó é uma coluna ou uma tabela/view aberta; no nó do banco,
   foca o filtro de bancos.
+- Nos filtros da árvore, `↓` com o cursor no **fim** do texto sai do campo e
+  seleciona o primeiro resultado (objeto do grupo, coluna ou banco); `↑` no
+  **início** volta para o cabeçalho do grupo/da seção. No meio da palavra as
+  setas movem o cursor normalmente.
 - Columns tem busca por nome/tipo; Indexes e Triggers são selecionáveis e
   navegáveis por setas.
 - No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
@@ -857,6 +861,24 @@ Além dos nativos, o seletor de temas (canto superior da barra lateral):
   editor: `colors` do workbench (barra lateral, bordas, botões, seleção) e
   `tokenColors` (palavras-chave, strings, números, comentários, funções).
 - Os temas importados ficam em `temas.json` na pasta de dados do usuário.
+
+### Editor de tema
+
+Em **Configurações → Aparência → Criar tema** é possível duplicar o tema atual
+e ajustar as cores com **prévia ao vivo**:
+
+- escolha o tema **base** (nativo, importado ou personalizado);
+- edite os 13 tokens da **interface** (fundo, painéis, borda, textos, marca,
+  estados, seleção) e os 13 da **sintaxe** (fundo do editor, texto, comentário,
+  palavra-chave, string, número, função, tipo, gutter…);
+- use o seletor de cor ou digite o hex (`#rgb`, `#rrggbb` ou `#rrggbbaa`);
+- **Restaurar a base** volta todas as cores; **Cancelar** desfaz a prévia;
+- **Salvar tema** cria um tema `personalizado` em `temas.json`, seleciona-o e o
+  coloca em **Custom** no seletor de temas. Ele pode ser removido pelo ícone de
+  lixeira do seletor e vai junto no backup.
+
+O `tipo` (claro/escuro) é deduzido da cor de fundo, então temas claros também
+funcionam com botões e textos corretos.
 
 ## Requisitos
 

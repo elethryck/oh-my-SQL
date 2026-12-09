@@ -32,7 +32,7 @@ import type {
 } from './tipos-ui'
 import { adicionarLimite, bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
-import { aplicarTema, normalizarIdTema, TEMA_PADRAO, temaPorId } from './temas'
+import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import type { ChaveI18n } from '@shared/i18n'
 import { useI18n } from './i18n'
@@ -53,6 +53,7 @@ import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
 import DialogoBackup from './componentes/DialogoBackup'
+import DialogoEditorTema from './componentes/DialogoEditorTema'
 import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
@@ -178,6 +179,8 @@ export default function App(): JSX.Element {
   const [revisaoArvore, setRevisaoArvore] = useState<RevisaoArvore | null>(null)
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
+  const [editorTemaAberto, setEditorTemaAberto] = useState(false)
+  const [temaPrevia, setTemaPrevia] = useState<Tema | null>(null)
   const [backupModo, setBackupModo] = useState<'exportar' | 'importar' | null>(null)
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
@@ -304,12 +307,13 @@ export default function App(): JSX.Element {
     })
   }, [avisar, t])
 
-  const tema = temaPorId(idTema, temasImportados)
+  const tema = temaPrevia ?? temaPorId(idTema, temasImportados)
 
   useEffect(() => {
     aplicarTema(tema)
-    localStorage.setItem('oh-my-sql:tema', tema.id)
-  }, [tema])
+    // Durante a prévia do editor não grava o id provisório.
+    if (!temaPrevia) localStorage.setItem('oh-my-sql:tema', tema.id)
+  }, [tema, temaPrevia])
 
   /*
    * O tamanho da interface é aplicado como escala do webContents: quase todo o
@@ -1495,6 +1499,23 @@ export default function App(): JSX.Element {
     [avisar, idTema, recarregarTemas]
   )
 
+  const abrirEditorTema = useCallback(() => {
+    setTemaPrevia(tema)
+    setEditorTemaAberto(true)
+  }, [tema])
+
+  const salvarTemaPersonalizado = useCallback(
+    async (entrada: Tema) => {
+      const salvo = await desembrulhar(window.ohMySql.temas.salvar(entrada))
+      await recarregarTemas()
+      setTemaPrevia(null)
+      setIdTema(salvo.id)
+      setEditorTemaAberto(false)
+      avisar('info', t('theme.saved', { name: salvo.nome }))
+    },
+    [avisar, recarregarTemas, t]
+  )
+
   /* -------------------------------- derivados -------------------------------- */
 
   // Estado exibido na lista de conexões: um perfil pode ter mais de uma aba.
@@ -2314,6 +2335,7 @@ export default function App(): JSX.Element {
           aoLimparWorkspace={() => void limparWorkspaceSalvo()}
           aoExportarBackup={() => setBackupModo('exportar')}
           aoImportarBackup={() => setBackupModo('importar')}
+          aoEditarTema={abrirEditorTema}
           aoFechar={() => setTelaConfiguracoes(false)}
         />
       )}
@@ -2322,6 +2344,19 @@ export default function App(): JSX.Element {
         <DialogoBackup
           modo={backupModo}
           aoFechar={() => setBackupModo(null)}
+        />
+      )}
+
+      {editorTemaAberto && (
+        <DialogoEditorTema
+          temaInicial={temaPrevia ?? tema}
+          temas={[...TEMAS_NATIVOS, ...temasImportados]}
+          aoMudarPrevia={setTemaPrevia}
+          aoSalvar={salvarTemaPersonalizado}
+          aoFechar={() => {
+            setEditorTemaAberto(false)
+            setTemaPrevia(null)
+          }}
         />
       )}
 

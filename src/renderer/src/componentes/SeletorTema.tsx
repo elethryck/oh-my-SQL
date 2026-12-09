@@ -65,6 +65,41 @@ export default function SeletorTema({
   const tituloSecao =
     'px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-suave/80'
 
+  const personalizados = importados.filter((opcao) => opcao.personalizado)
+  const importadosReais = importados.filter((opcao) => !opcao.personalizado)
+
+  function linhaTema(opcao: Tema): JSX.Element {
+    return (
+      <div
+        key={opcao.id}
+        className="group flex items-center gap-2 rounded px-2 py-1.5 transition hover:bg-painel2"
+      >
+        <button
+          onClick={() => {
+            aoEscolher(opcao.id)
+            setAberto(false)
+          }}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left text-[11.5px]"
+        >
+          <Amostra tema={opcao} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate">{opcao.nome}</span>
+            <span className="block truncate text-[10px] text-suave/80">{opcao.origem}</span>
+          </span>
+          {tema.id === opcao.id && <Check size={12} className="shrink-0 text-marca" />}
+        </button>
+
+        <button
+          onClick={() => aoRemover(opcao.id)}
+          className="rounded p-1 text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100"
+          title={opcao.personalizado ? t('theme.removeCustom') : t('theme.remove')}
+        >
+          <Trash2 size={11} />
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div className="relative ml-auto" ref={caixa}>
       <button
@@ -97,39 +132,17 @@ export default function SeletorTema({
             </button>
           ))}
 
-          {importados.length > 0 && (
+          {personalizados.length > 0 && (
+            <>
+              <p className={tituloSecao}>{t('theme.custom')}</p>
+              {personalizados.map(linhaTema)}
+            </>
+          )}
+
+          {importadosReais.length > 0 && (
             <>
               <p className={tituloSecao}>{t('theme.imported')}</p>
-
-              {importados.map((opcao) => (
-                <div
-                  key={opcao.id}
-                  className="group flex items-center gap-2 rounded px-2 py-1.5 transition hover:bg-painel2"
-                >
-                  <button
-                    onClick={() => {
-                      aoEscolher(opcao.id)
-                      setAberto(false)
-                    }}
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-[11.5px]"
-                  >
-                    <Amostra tema={opcao} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{opcao.nome}</span>
-                      <span className="block truncate text-[10px] text-suave/80">{opcao.origem}</span>
-                    </span>
-                    {tema.id === opcao.id && <Check size={12} className="shrink-0 text-marca" />}
-                  </button>
-
-                  <button
-                    onClick={() => aoRemover(opcao.id)}
-                    className="rounded p-1 text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100"
-                    title={t('theme.remove')}
-                  >
-                    <Trash2 size={11} />
-                  </button>
-                </div>
-              ))}
+              {importadosReais.map(linhaTema)}
             </>
           )}
 

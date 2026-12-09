@@ -54,6 +54,12 @@ src/renderer/    React + Tailwind
 - **Temas**: paletas da interface e da sintaxe vivem em `src/shared/temas.ts`.
   Aplicação em `src/renderer/src/temas.ts`; sintaxe do editor em
   `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
+  O **editor interno** (`DialogoEditorTema`) duplica um tema nativo/importado,
+  expõe os 13 tokens da interface e os 13 da sintaxe, aplica prévia ao vivo via
+  `temaPrevia` no `App` (sem gravar o id provisório) e salva em `temas.json`
+  como `personalizado:<slug>` (`personalizado: true`, `base` = id do tema
+  usado). O `SeletorTema` separa **Custom** de **Imported**; o backup leva os
+  temas personalizados.
 - **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem,
   frases), para não recriar o documento nem perder cursor/histórico. Ao digitar
   um delimitador, `inputHandler`/`updateListener` usam `maiusculaPalavraSql`
@@ -192,7 +198,11 @@ src/renderer/    React + Tailwind
   índices e triggers também são nós selecionáveis (estado separado
   `detalheSelecionado`), então as setas entram nas seções; a busca de Columns
   filtra por nome/tipo e `↑`/`↓` no campo levam ao cabeçalho ou à primeira
-  coluna. Digitar um caractere com o foco na árvore joga o texto e o foco no
+  coluna **quando o cursor está no início/fim** do texto; no meio da palavra as
+  setas movem o cursor. Os filtros de cada grupo seguem a mesma regra: `↓` no
+  fim seleciona o primeiro objeto visível do grupo e `↑` no início volta ao
+  cabeçalho do grupo. No filtro de bancos, `↓` no fim foca o primeiro banco.
+  Digitar um caractere com o foco na árvore joga o texto e o foco no
   campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis). `F6`
   edita o nó focado: tabela abre o designer, índice abre o designer na aba
   Índices (ou Colunas, se PRIMARY), e rotina/trigger/evento abre a aba de edição

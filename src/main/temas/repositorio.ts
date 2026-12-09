@@ -3,10 +3,12 @@ import AdmZip from 'adm-zip'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import type { Tema, TemaEncontrado, TemasDisponiveis } from '../../shared/temas'
+import type { Paleta, PaletaEditor, Tema, TemaEncontrado, TemasDisponiveis } from '../../shared/temas'
 import { converterTemaVSCode, mesclarTemas, type TemaVSCodeBruto } from './conversor'
 import { luminancia } from './cores'
 import { parseJsonc } from './jsonc'
+import { idiomaAtual } from '../config'
+import { traduzir } from '../../shared/i18n'
 
 interface PacoteExtensao {
   name?: string
@@ -92,6 +94,60 @@ function gravar(): void {
 export function removerImportado(id: string): void {
   cache = listarImportados().filter((tema) => tema.id !== id)
   gravar()
+}
+
+const COR_VALIDA = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
+
+function validarCores(cores: Record<string, string>): void {
+  for (const cor of Object.values(cores)) {
+    if (!COR_VALIDA.test(String(cor ?? ''))) {
+      throw new Error(traduzir(idiomaAtual(), 'theme.invalidColor', { color: String(cor) }))
+    }
+  }
+}
+
+function idUnicoPersonalizado(nome: string): string {
+  const base = `personalizado:${slug(nome) || 'tema'}`
+  const usados = new Set(listarImportados().map((tema) => tema.id))
+
+  if (!usados.has(base)) return base
+
+  let contador = 2
+  while (usados.has(`${base}-${contador}`)) contador++
+  return `${base}-${contador}`
+}
+
+/** Salva um tema criado no editor interno (também serve para sobrescrever um personalizado). */
+export function salvarPersonalizado(entrada: Tema): Tema {
+  const nome = String(entrada.nome ?? '').trim().slice(0, 80)
+  if (!nome) throw new Error(traduzir(idiomaAtual(), 'theme.invalidName'))
+
+  const paleta = { ...(entrada.paleta ?? {}) } as Paleta
+  const editor = { ...(entrada.editor ?? {}) } as PaletaEditor
+  validarCores(paleta as unknown as Record<string, string>)
+  validarCores(editor as unknown as Record<string, string>)
+
+  const existente = entrada.id
+    ? listarImportados().find(
+        (tema) => tema.id === entrada.id && tema.personalizado
+      )
+    : undefined
+  const id = existente?.id ?? idUnicoPersonalizado(nome)
+
+  const tema: Tema = {
+    id,
+    nome,
+    origem: traduzir(idiomaAtual(), 'theme.customOrigin'),
+    tipo: luminancia(paleta.fundo) > 0.45 ? 'claro' : 'escuro',
+    paleta,
+    editor,
+    personalizado: true,
+    base: entrada.base
+  }
+
+  cache = [...listarImportados().filter((item) => item.id !== id), tema]
+  gravar()
+  return tema
 }
 
 function slug(texto: string): string {

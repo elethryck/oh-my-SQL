@@ -17,6 +17,7 @@ interface Props {
   aoLimparWorkspace: () => void
   aoExportarBackup: () => void
   aoImportarBackup: () => void
+  aoEditarTema: () => void
   aoFechar: () => void
 }
 
@@ -26,6 +27,7 @@ export default function TelaConfiguracoes({
   aoLimparWorkspace,
   aoExportarBackup,
   aoImportarBackup,
+  aoEditarTema,
   aoFechar
 }: Props): JSX.Element {
   const { idioma, definirIdioma, t } = useI18n()
@@ -164,6 +166,21 @@ export default function TelaConfiguracoes({
               >
                 {t('settings.editorSample')}
               </p>
+            </div>
+
+            <div className="border-t border-borda/60 pt-3">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className={titulo}>{t('settings.themeEditor')}</p>
+                  <p className={detalhe}>{t('settings.themeEditorHint')}</p>
+                </div>
+                <button
+                  onClick={aoEditarTema}
+                  className="shrink-0 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+                >
+                  {t('settings.themeEditorOpen')}
+                </button>
+              </div>
             </div>
           </div>
 

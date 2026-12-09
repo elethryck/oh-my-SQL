@@ -676,6 +676,8 @@ export interface ApiOhMySql {
     /** Importa (e persiste) o tema de um arquivo .json/.vsix ou de uma extensão instalada. */
     carregar: (caminho: string, nome?: string) => Promise<Resposta<Tema>>
     importarArquivo: () => Promise<Resposta<Tema | null>>
+    /** Salva um tema criado no editor interno. */
+    salvar: (tema: Tema) => Promise<Resposta<Tema>>
     remover: (id: string) => Promise<Resposta<void>>
   }
 }

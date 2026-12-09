@@ -48,6 +48,10 @@ export interface Tema {
   paleta: Paleta
   editor: PaletaEditor
   importado?: boolean
+  /** Tema criado pelo editor interno (não veio de uma extensão). */
+  personalizado?: boolean
+  /** Id do tema usado como base no editor interno. */
+  base?: string
 }
 
 /** Tema encontrado numa instalação do VSCodium/VS Code, ainda não importado. */
