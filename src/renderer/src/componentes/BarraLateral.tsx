@@ -40,6 +40,7 @@ interface Props {
   ) => void
   aoReconectar: () => void
   revisaoMetadados: Record<string, number>
+  revisaoEventScheduler: Record<string, number>
   aoLimparEsquema: (perfilId: string) => void
   aoAjustarZoom: (delta: number) => void
   revisaoArvore: RevisaoArvore | null
@@ -62,6 +63,7 @@ export default function BarraLateral({
   aoDroparIndice,
   aoReconectar,
   revisaoMetadados,
+  revisaoEventScheduler,
   aoLimparEsquema,
   aoAjustarZoom,
   revisaoArvore
@@ -187,6 +189,7 @@ export default function BarraLateral({
           aoEditarTabela={aoEditarTabela}
           aoDroparIndice={aoDroparIndice}
           revisaoMetadados={revisaoMetadados}
+          revisaoEventScheduler={revisaoEventScheduler}
           aoLimparEsquema={aoLimparEsquema}
           aoAjustarZoom={aoAjustarZoom}
           revisaoArvore={revisaoArvore}

@@ -56,6 +56,7 @@ interface Props {
   aoRecarregarBancos: () => void
   /** Versão da recarga de metadados por conexão. */
   revisaoMetadados: Record<string, number>
+  revisaoEventScheduler: Record<string, number>
   aoLimparEsquema: (perfilId: string) => void
   aoCriar: (banco: string, tipo: TipoObjeto, tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
@@ -183,6 +184,7 @@ export default function ArvoreObjetos({
   aoEditarObjeto,
   aoRecarregarBancos,
   revisaoMetadados,
+  revisaoEventScheduler,
   aoLimparEsquema,
   aoCriar,
   aoNovaConsultaEm,
@@ -470,11 +472,13 @@ export default function ArvoreObjetos({
     void recarregarMetadadosRef.current()
   }, [revisaoMetadados, perfilId])
 
-  const revisaoEventScheduler = revisaoMetadados[perfilId] ?? 0
+  const revisaoDoScheduler = `${revisaoMetadados[perfilId] ?? 0}:${
+    revisaoEventScheduler[perfilId] ?? 0
+  }`
 
   useEffect(() => {
     void carregarEventScheduler()
-  }, [carregarEventScheduler, revisaoEventScheduler])
+  }, [carregarEventScheduler, revisaoDoScheduler])
 
   async function alternarBanco(banco: string): Promise<void> {
     const proximo = new Set(bancosAbertos)

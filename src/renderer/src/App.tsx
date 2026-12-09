@@ -30,7 +30,13 @@ import type {
   RevisaoArvore,
   EstadoConexao
 } from './tipos-ui'
-import { adicionarLimite, bancoDoDdl, contemDdl, tipoDoDdl } from '@shared/sql'
+import {
+  adicionarLimite,
+  alteraEventScheduler,
+  bancoDoDdl,
+  contemDdl,
+  tipoDoDdl
+} from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
@@ -177,6 +183,10 @@ export default function App(): JSX.Element {
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
   /** Versão da recarga de metadados por conexão (reconexão/recarga manual). */
   const [revisaoMetadados, setRevisaoMetadados] = useState<Record<string, number>>({})
+  /** Versão só do `event_scheduler` (SET GLOBAL pelo editor). */
+  const [revisaoEventScheduler, setRevisaoEventScheduler] = useState<
+    Record<string, number>
+  >({})
   const [revisaoArvore, setRevisaoArvore] = useState<RevisaoArvore | null>(null)
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
@@ -960,6 +970,7 @@ export default function App(): JSX.Element {
       const bancosDaConexao = conexao.bancoSelecionado
       const banco = aba?.banco ?? bancosDaConexao ?? undefined
       const ddl = contemDdl(sql)
+      const mexeScheduler = alteraEventScheduler(sql)
 
       try {
         const resultado = await desembrulhar(
@@ -983,6 +994,13 @@ export default function App(): JSX.Element {
           edicaoAutomatica: edicao,
           bancoResultado: banco
         })
+
+        if (mexeScheduler) {
+          setRevisaoEventScheduler((atual) => ({
+            ...atual,
+            [perfilId]: (atual[perfilId] ?? 0) + 1
+          }))
+        }
       } catch (falha) {
         if (execucaoAtual(perfilId, abaId, token)) {
           const cancelada = canceladas.current.delete(`${perfilId}:${abaId}`)
@@ -1724,6 +1742,7 @@ export default function App(): JSX.Element {
       setConexaoAtivaId(null)
       setEsquemas({})
       setRevisaoMetadados({})
+      setRevisaoEventScheduler({})
       setRevisaoArvore(null)
       setTuneisAtivos({})
       setContexto({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
@@ -2222,6 +2241,7 @@ export default function App(): JSX.Element {
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoRecarregarBancos={() => void recarregarBancos()}
           revisaoMetadados={revisaoMetadados}
+          revisaoEventScheduler={revisaoEventScheduler}
           aoLimparEsquema={limparEsquema}
           aoAjustarZoom={ajustarZoomInterface}
           aoAbrirConexoes={() => setTelaConexoes(true)}

@@ -555,6 +555,20 @@ export function contemDdl(texto: string): boolean {
   })
 }
 
+/**
+ * Verdadeiro quando o script altera o `event_scheduler` global. O `SET GLOBAL`
+ * não é DDL, mas muda o comportamento dos eventos; a árvore usa isso para
+ * atualizar o badge do grupo Events sem recarregar todos os metadados.
+ */
+export function alteraEventScheduler(texto: string): boolean {
+  return dividirDeclaracoes(texto).some(({ inicio, fim }) => {
+    const trecho = mascararSql(texto.slice(inicio, fim)).trim()
+    return /^set\s+(?:(?:global|persist|persist_only)\s+|@@(?:global\.)?)(?=[^;]*\bevent_scheduler\b)/i.test(
+      trecho
+    )
+  })
+}
+
 /** Tipo de objeto citado no DDL, para abrir o grupo certo na árvore. */
 export function tipoDoDdl(texto: string): TipoObjeto | null {
   const encontrado = /\b(table|view|procedure|function|trigger|event)\b/i.exec(mascararSql(texto))

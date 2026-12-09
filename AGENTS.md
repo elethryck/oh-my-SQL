@@ -250,8 +250,11 @@ src/renderer/    React + Tailwind
   (`@@global.event_scheduler`: ON/OFF/DISABLED) em um badge com tooltip; ao
   expandir, a linha `event_scheduler: <estado>`. A leitura usa
   `schema:eventScheduler` → `metadados.estadoEventScheduler` (pool de metadados)
-  e é refeita ao abrir o grupo e na revisão de metadados. O STATUS por evento é
-  independente do scheduler global.
+  e é refeita ao abrir o grupo, na revisão de metadados e quando
+  `shared/sql.ts:alteraEventScheduler` detecta um `SET GLOBAL|PERSIST
+  event_scheduler` executado com sucesso (`revisaoEventScheduler` no `App`).
+  O STATUS por evento é independente do scheduler global; o estado da thread no
+  `SHOW PROCESSLIST` (“Waiting for next activation”) não é exibido.
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
   vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.
