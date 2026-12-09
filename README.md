@@ -169,7 +169,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.73.1** — atualizado em 09/12/2026 e validado contra um MariaDB
+**Versão 0.73.2** — atualizado em 09/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -936,7 +936,8 @@ funcionam com botões e textos corretos.
 
 **Para usar o app**
 
-- **Windows 10 ou 11** (x64).
+- **Windows 10 ou 11** (x64) — instalador NSIS ou executável **portable** (sem
+  instalação).
 - **Linux x64** — AppImage, `.rpm` (Fedora/openSUSE) ou `.deb` (Debian/Ubuntu).
   O `.deb` no Fedora exige `libxcrypt-compat`; `.rpm` e AppImage não. O pacote
   nativo integra entrada no menu e se atualiza pelo próprio app (com a senha do
@@ -964,8 +965,14 @@ instalação, rode `node node_modules/electron/install.js` uma vez.
 ```bash
 npm run dist:linux   # AppImage + .deb  → dist/
 npm run dist:rpm     # .rpm (Fedora/openSUSE) → dist/
-npm run dist:win     # instalador NSIS  → dist/
+npm run dist:win     # instalador NSIS + portable → dist/
 ```
+
+O Windows gera dois artefatos:
+
+- `oh-my-SQL-<versão>-setup-x64.exe` — instalador one-click;
+- `oh-my-SQL-<versão>-portable-x64.exe` — executável único, sem instalação,
+  útil para testes ou máquinas sem permissão de instalar.
 
 Em distribuições com glibc recente (Fedora 41+), a geração do `.deb` pelo
 electron-builder precisa de `libxcrypt-compat`, porque o `fpm` embutido depende

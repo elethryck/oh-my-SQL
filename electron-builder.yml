@@ -15,8 +15,9 @@ win:
   target:
     - target: nsis
       arch: [x64]
+    - target: portable
+      arch: [x64]
   icon: build/icon.ico
-  artifactName: ${productName}-${version}-setup-${arch}.${ext}
 
 nsis:
   # oneClick gera um instalador sem páginas (só progresso) e permite que a
@@ -27,6 +28,12 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: oh-my-SQL
   language: "1046"
+  artifactName: ${productName}-${version}-setup-${arch}.${ext}
+
+portable:
+  # Executável único, sem instalação; extrai para a pasta temporária ao abrir.
+  requestExecutionLevel: user
+  artifactName: ${productName}-${version}-portable-${arch}.${ext}
 
 linux:
   syncDesktopName: true

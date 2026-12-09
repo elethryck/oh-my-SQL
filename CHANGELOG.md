@@ -1,6 +1,14 @@
 # Changelog
 
-## Não lançado
+## 0.73.2 — 2026-12-09
+
+`Windows portable, diagnóstico de falha no forward SSH e conexão mais clara.`
+
+### Atualizações
+
+- Novo artefato **Windows portable** (`oh-my-SQL-<versão>-portable-x64.exe`):
+  executa sem instalar, extraindo para a pasta temporária. Indicado para testes
+  e máquinas sem permissão de instalação.
 
 ### Correções
 

@@ -421,7 +421,7 @@ src/renderer/    React + Tailwind
   `.github/workflows/release.yml` roda em `windows-latest` e `ubuntu-latest` ao
   enviar uma tag `v*`, marca tags com `-` como prerelease, confere a versão do `package.json`, empacota com
   `--publish never` e publica os assets numa release via
-  `softprops/action-gh-release` (NSIS, AppImage, `.deb`, `.rpm`, `latest.yml`,
+  `softprops/action-gh-release` (NSIS, portable `.exe`, AppImage, `.deb`, `.rpm`, `latest.yml`,
   `latest-linux.yml`). O NSIS usa `oneClick: true` (per-user) para o instalador
   não ter páginas e a atualização poder rodar silenciosa. A assinatura Windows
   continua pendente.
@@ -470,7 +470,7 @@ npm run typecheck    # tsc nos dois projetos (node e web)
 npm run build        # bundle em out/
 npm run dist:linux   # AppImage + .deb em dist/
 npm run dist:rpm     # .rpm (Fedora/openSUSE) em dist/; precisa de rpmbuild
-npm run dist:win     # NSIS (precisa de Windows ou CI)
+npm run dist:win     # NSIS + portable (precisa de Windows ou CI)
 ```
 
 Ao concluir alterações, subir `npm run dev` e deixar o app aberto para o teste
