@@ -403,6 +403,27 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
          * consulta rodaria duas vezes.
          */
         EditorView.domEventHandlers({
+          mousemove: (evento, vm) => {
+            if (!rotinaRef.current || (!evento.ctrlKey && !evento.metaKey)) {
+              vm.contentDOM.style.cursor = ''
+              return false
+            }
+
+            const posicao = vm.posAtCoords({ x: evento.clientX, y: evento.clientY })
+            const alvo = posicao === null ? null : palavraChamada(vm.state, posicao)
+            vm.contentDOM.style.cursor = alvo ? 'pointer' : ''
+            return false
+          },
+          mouseleave: (_evento, vm) => {
+            vm.contentDOM.style.cursor = ''
+            return false
+          },
+          keyup: (evento, vm) => {
+            if (evento.key === 'Control' || evento.key === 'Meta') {
+              vm.contentDOM.style.cursor = ''
+            }
+            return false
+          },
           mousedown: (evento, vm) => {
             if (
               !rotinaRef.current ||

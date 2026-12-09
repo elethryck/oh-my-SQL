@@ -9,11 +9,10 @@ Interface em inglês (padrão) ou português, temas próprios **oh-my-SQL (Dark)
 
 <!-- INICIO: prints -->
 <p align="center">
-  <a href="docs/prints/tela-principal-default.png"><img src="docs/prints/tela-principal-default.png" width="32%" alt="Tela principal no tema padrão"></a>
-  <a href="docs/prints/tela-principal-one-monokai.png"><img src="docs/prints/tela-principal-one-monokai.png" width="32%" alt="Tela principal no tema One Monokai"></a>
-  <a href="docs/prints/tela-principal-one-light.png"><img src="docs/prints/tela-principal-one-light.png" width="32%" alt="Tela principal no tema One Light"></a>
+  <a href="docs/prints/tela-principal-default.png"><img src="docs/prints/tela-principal-default.png" width="49%" alt="Tela principal no tema oh-my-SQL (Dark)"></a>
+  <a href="docs/prints/tela-principal-one-light.png"><img src="docs/prints/tela-principal-one-light.png" width="49%" alt="Tela principal no tema oh-my-SQL (Light)"></a>
 </p>
-<p align="center"><sub>Da esquerda para a direita: tema padrão, One Monokai e One Light. A mesma tela mostra a árvore com Columns expandido, o editor e o resultado com três linhas selecionadas. As capturas usam a conexão <b>Local</b> e o banco fictício <code>ohmy_demo</code>; nenhuma conexão por túnel ou base real aparece.</sub></p>
+<p align="center"><sub>Da esquerda para a direita: <b>oh-my-SQL (Dark)</b> e <b>oh-my-SQL (Light)</b>. A mesma tela mostra a árvore com Columns expandido, o editor, o rodapé de ações e o resultado com três linhas selecionadas. As capturas usam a conexão <b>Local</b> e o banco fictício <code>ohmy_demo</code>; nenhuma conexão por túnel ou base real aparece.</sub></p>
 
 <p align="center">
   <a href="docs/prints/comparacao-linhas.png"><img src="docs/prints/comparacao-linhas.png" width="64%" alt="Diálogo de comparação de linhas"></a>
@@ -25,6 +24,25 @@ As imagens ficam em `docs/prints/` com nomes fixos; para atualizá-las, substitu
 arquivos mantendo os nomes. O bloco acima está marcado com
 `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`; veja `docs/prints/README.md`
 para o roteiro de captura.
+
+## Novidades na 0.74.0
+
+- **Enter na árvore** abre a tabela/view selecionada como o duplo clique; em
+  rotinas, triggers e eventos abre a definição.
+- **Ctrl+clique em `rotina(`** no editor abre a função/procedure para edição
+  (com cursor de mão), após confirmar existência e privilégios no servidor.
+- **Favoritos**: clicar na estrela de uma aba já vinculada abre o favorito em
+  modo de edição, com **Excluir favorito** no próprio diálogo.
+- **Rodapé do editor**: favorito, abrir, salvar, inserir e expandir saíram da
+  barra de abas e ficam sempre acessíveis, mesmo com muitas abas.
+- **Reload na grade** reexecuta a instrução que gerou o resultado mantendo a
+  linha/origem e o modo de edição.
+- **Spinners por grupo** na árvore mostram quando tabelas, rotinas, triggers e
+  eventos ainda estão carregando em segundo plano.
+- **Events** exibe o estado global do `event_scheduler` (`ON`/`OFF`/`DISABLED`)
+  e atualiza após `SET GLOBAL` ou ao voltar o foco da janela.
+- A instalação ficou menor: os locales do Chromium não usados foram removidos
+  (cerca de **49 MB** no Windows e **7,6 MB** no Linux).
 
 ## Recursos e diferenciais
 
@@ -171,7 +189,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.73.2** — atualizado em 09/12/2026 e validado contra um MariaDB
+**Versão 0.74.0** — atualizado em 09/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),

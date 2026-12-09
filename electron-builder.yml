@@ -11,6 +11,11 @@ files:
   - build/icon.png
   - package.json
 
+# Chromium traz ~50 MB de traduções; o app só oferece inglês e português.
+electronLanguages:
+  - en-US
+  - pt-BR
+
 win:
   target:
     - target: nsis

@@ -3,8 +3,8 @@
 ## Visão geral
 
 Cliente SQL desktop para **MySQL e MariaDB**, com versões para **Windows** e
-**Linux**. Interface em PT-BR. Tema padrão One Monokai, com importação de temas
-do VS Code/VSCodium.
+**Linux**. Interface em inglês (padrão) ou português. Tema padrão oh-my-SQL
+(Dark), com importação de temas do VS Code/VSCodium.
 
 ## Stack
 
@@ -457,8 +457,8 @@ src/renderer/    React + Tailwind
   não ter páginas e a atualização poder rodar silenciosa. A assinatura Windows
   continua pendente.
 - **Prints do README**: as imagens ficam em `docs/prints/`
-  (`tela-principal-default.png`, `tela-principal-one-monokai.png`,
-  `tela-principal-one-light.png`, `comparacao-linhas.png`,
+  (`tela-principal-default.png`, `tela-principal-one-light.png`,
+  `comparacao-linhas.png`,
   `tela-ssh-tunel.png`, `tela-ssh-perfil.png`,
   `tela-editor-maiusculas.png`, `tela-atualizacao.png`). O README usa os
   marcadores `<!-- INICIO: prints -->`/`<!-- FIM: prints -->`; ao atualizar,
@@ -503,6 +503,10 @@ npm run dist:linux   # AppImage + .deb em dist/
 npm run dist:rpm     # .rpm (Fedora/openSUSE) em dist/; precisa de rpmbuild
 npm run dist:win     # NSIS + portable (precisa de Windows ou CI)
 ```
+
+O `electron-builder.yml` define `electronLanguages: [en-US, pt-BR]`; sem isso o
+Chromium empacota ~50 MB de traduções não usadas (Windows) e ~7,6 MB no Linux.
+Mantenha `en-US` (fallback do Chromium) e `pt-BR`.
 
 Ao concluir alterações, subir `npm run dev` e deixar o app aberto para o teste
 manual do usuário.
