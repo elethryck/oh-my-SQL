@@ -133,7 +133,8 @@ src/renderer/    React + Tailwind
   (que envia `ResultadoEdicao.comandos`, o SQL real já interpolado pela
   `conexao.format`, e `avisos`). A lista usa linhas compactas de console, sem
   cartões. **Clear history**
-  (`limparHistorico`) pede confirmação e zera a lista. O histórico é de sessão:
+  (`limparHistorico`) zera a lista imediatamente, sem confirmação. O histórico é
+  de sessão:
   `montarWorkspace` filtra abas `historico` e `fecharConexao`/`limparWorkspace`
   descartam o mapa correspondente.
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)

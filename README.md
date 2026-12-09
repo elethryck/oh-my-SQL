@@ -633,7 +633,7 @@ comando em fonte monoespaçada e sem cartões grandes.
 
 A aba pode ser fechada normalmente e reaberta pelo mesmo botão; o histórico
 continua na memória da conexão durante a sessão. **Clear history** limpa os
-registros após confirmação. O histórico é de sessão: não é gravado no workspace
+registros imediatamente. O histórico é de sessão: não é gravado no workspace
 nem restaurado ao reabrir o app.
 
 ## SQL que gerou o resultado

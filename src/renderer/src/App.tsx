@@ -771,7 +771,6 @@ export default function App(): JSX.Element {
 
   const limparHistorico = useCallback(
     (perfilId: string) => {
-      if (!window.confirm(t('history.confirmClear'))) return
       setHistoricos((atual) => ({ ...atual, [perfilId]: [] }))
       avisar('info', t('history.cleared'))
     },
