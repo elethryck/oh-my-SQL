@@ -53,6 +53,7 @@ import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
 import DialogoBackup from './componentes/DialogoBackup'
+import DialogoAjuda from './componentes/DialogoAjuda'
 import DialogoEditorTema from './componentes/DialogoEditorTema'
 import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
@@ -179,6 +180,7 @@ export default function App(): JSX.Element {
   const [revisaoArvore, setRevisaoArvore] = useState<RevisaoArvore | null>(null)
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
+  const [telaAjuda, setTelaAjuda] = useState(false)
   const [editorTemaAberto, setEditorTemaAberto] = useState(false)
   const [editorTemaBase, setEditorTemaBase] = useState<Tema | null>(null)
   const [temaPrevia, setTemaPrevia] = useState<Tema | null>(null)
@@ -2107,6 +2109,12 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key === 'F1') {
+        evento.preventDefault()
+        setTelaAjuda((valor) => !valor)
+        return
+      }
+
       if (evento.key === 'F9' || evento.key === 'F8') {
         const alvo = evento.target as HTMLElement | null
         if (alvo?.closest('.cm-editor')) return
@@ -2167,6 +2175,7 @@ export default function App(): JSX.Element {
         aoConexoes={() => setTelaConexoes(true)}
         aoFavoritos={abrirFavoritos}
         aoConfiguracoes={() => setTelaConfiguracoes(true)}
+        aoAjuda={() => setTelaAjuda(true)}
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
         aoCancelar={() => {
@@ -2304,7 +2313,10 @@ export default function App(): JSX.Element {
               }
             />
           ) : (
-            <TelaInicial aoAbrirConexoes={() => setTelaConexoes(true)} />
+            <TelaInicial
+            aoAbrirConexoes={() => setTelaConexoes(true)}
+            aoAjuda={() => setTelaAjuda(true)}
+          />
           )}
           </div>
 
@@ -2398,6 +2410,8 @@ export default function App(): JSX.Element {
           aoFechar={fecharEditorTema}
         />
       )}
+
+      {telaAjuda && <DialogoAjuda aoFechar={() => setTelaAjuda(false)} />}
 
       {designerTabela && (
         <DialogoDesignerTabela

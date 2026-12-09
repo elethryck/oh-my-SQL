@@ -169,7 +169,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.73.1** — atualizado em 08/12/2026 e validado contra um MariaDB
+**Versão 0.73.1** — atualizado em 09/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -356,8 +356,13 @@ a janela), então não atrapalha a digitação.
 
 ## Atalhos
 
+A **tela de ajuda** (botão `?` na barra superior, link na tela inicial ou `F1`)
+lista os atalhos agrupados em Geral, Editor SQL, Árvore de objetos e Grade de
+resultados.
+
 | Atalho | Ação |
 |---|---|
+| `F1` | Abre a tela de ajuda com os atalhos |
 | `Ctrl+K` | Abre a lista de conexões |
 | `Ctrl+T` | Nova consulta na conexão ativa |
 | `Ctrl+W` | Fecha a sub-aba ativa |

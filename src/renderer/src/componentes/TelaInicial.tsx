@@ -1,13 +1,14 @@
 import type { JSX } from 'react'
-import { Keyboard, Plus } from 'lucide-react'
+import { CircleHelp, Keyboard, Plus } from 'lucide-react'
 import logo from '../assets/logo.png'
 import { useI18n } from '../i18n'
 
 interface Props {
   aoAbrirConexoes: () => void
+  aoAjuda: () => void
 }
 
-export default function TelaInicial({ aoAbrirConexoes }: Props): JSX.Element {
+export default function TelaInicial({ aoAbrirConexoes, aoAjuda }: Props): JSX.Element {
   const { t } = useI18n()
 
   return (
@@ -32,6 +33,16 @@ export default function TelaInicial({ aoAbrirConexoes }: Props): JSX.Element {
         <kbd className="rounded border border-borda bg-painel px-1.5 py-0.5 font-mono">K</kbd>
         <span>{t('initial.shortcutHint')}</span>
       </p>
+
+      <button
+        onClick={aoAjuda}
+        className="mt-1 flex items-center gap-1.5 rounded-md border border-borda px-3 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+      >
+        <CircleHelp size={12} /> {t('help.open')}
+        <kbd className="rounded border border-borda bg-painel px-1 py-0.5 font-mono text-[9px]">
+          F1
+        </kbd>
+      </button>
     </section>
   )
 }

@@ -296,7 +296,12 @@ src/renderer/    React + Tailwind
 - **Barra superior**: além de conexões/favoritos/executar, tem **criar banco**,
   **backup**, **importar** e **copiar**, atuando na conexão/banco ativo. Backup
   e cópia exigem sessão aberta (`podeGerenciar`) e banco selecionado
-  (`temBanco`), então ficam desabilitados quando a conexão cai.
+  (`temBanco`), então ficam desabilitados quando a conexão cai. O botão `?`
+  (`CircleHelp`) abre a ajuda.
+- **Ajuda**: `DialogoAjuda` lista os atalhos em Geral/Editor SQL/Árvore/Grade
+  (`SECOES` + chaves `help.*`). Abre pelo botão `?` da `BarraSuperior`, pelo
+  botão da `TelaInicial` e pelo `F1` global (alterna); `Esc`/fundo fecham. A
+  tela fica em `z-[75]` para abrir sobre Configurações/editor de tema.
 - **Dump/backup**: `src/main/dump/banco.ts` gera `.sql` do banco com streaming
   (`conexao.connection.query().stream()`), escolha por objeto, modo
   estrutura/dados/ambos, DROP, INSERT linha/bulk, FK checks, `DEFINER`, BLOB

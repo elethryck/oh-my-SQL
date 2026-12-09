@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.73.1 — 2026-12-08
+## 0.73.1 — 2026-12-09
 
-`Discard workspace fecha conexões/abas e limpa o estado, sem recriar o arquivo salvo.`
+`Discard workspace fecha conexões/abas e limpa o estado; tela de ajuda com atalhos (F1).`
+
+### Interface
+
+- **Tela de ajuda** com os atalhos, aberta pelo botão `?` da barra superior, pelo
+  link da tela inicial ou por **F1**. Agrupa Geral, Editor SQL, Árvore de objetos
+  e Grade de resultados; `Esc` ou o fundo fecham.
 
 ### Correções
 

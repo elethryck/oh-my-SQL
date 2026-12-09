@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Copy, Database, Download, List, Loader2, Play, Server, Settings, Square, Star, Upload } from 'lucide-react'
+import { CircleHelp, Copy, Database, Download, List, Loader2, Play, Server, Settings, Square, Star, Upload } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { useI18n } from '../i18n'
 import SeletorTema from './SeletorTema'
@@ -11,6 +11,7 @@ interface Props {
   aoConexoes: () => void
   aoFavoritos: () => void
   aoConfiguracoes: () => void
+  aoAjuda: () => void
   aoExecutar: () => void
   aoExecutarScript: () => void
   aoCancelar: () => void
@@ -37,6 +38,7 @@ export default function BarraSuperior({
   aoConexoes,
   aoFavoritos,
   aoConfiguracoes,
+  aoAjuda,
   aoExecutar,
   aoExecutarScript,
   aoCancelar,
@@ -149,6 +151,10 @@ export default function BarraSuperior({
           aoRemover={aoRemoverTema}
           aoEditar={aoEditarTema}
         />
+
+        <button onClick={aoAjuda} className={botao} title={t('help.title')}>
+          <CircleHelp size={14} />
+        </button>
 
         <button onClick={aoConfiguracoes} className={botao} title={t('settings.title')}>
           <Settings size={14} />
