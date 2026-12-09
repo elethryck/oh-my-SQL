@@ -333,8 +333,33 @@ export async function abrir(
     traduzir(idiomaAtual(), 'error.connectTimeout', { seconds: limite / 1000 })
   ).catch((erro) => {
     estourou = true
+    const complemento = tunel?.ultimoErroEncaminhamento
     void tunel?.fechar()
-    throw humanizarErro(erro, perfil)
+
+    const bruto = erro instanceof Error ? erro.message : String(erro)
+    const humanizado = humanizarErro(erro, perfil)
+
+    // O mysql2 só enxerga o socket local; a falha real do forwardOut ficaria
+    // escondida. Junta a dica e o erro do canal SSH para o usuário conseguir
+    // diferenciar host/porta do banco, autorização do MySQL e forwarding.
+    if (
+      perfil.ssh &&
+      /connection lost|closed the connection|econnreset|etimedout|econnrefused/i.test(
+        bruto
+      )
+    ) {
+      const dica = traduzir(idiomaAtual(), 'error.sshTunnelHint', {
+        host: perfil.host,
+        porta: String(perfil.porta),
+        sshHost: perfil.ssh.host,
+        sshPorta: String(perfil.ssh.porta)
+      })
+      throw new Error(
+        [humanizado.message, complemento, dica].filter(Boolean).join(' — ')
+      )
+    }
+
+    throw humanizado
   })
 
   // A sessão pode cair a qualquer momento (túnel externo, rede). O ouvinte é

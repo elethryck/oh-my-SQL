@@ -15,6 +15,8 @@ export interface TunelSsh {
   porta: number
   /** Porta local exposta para o ERP/outros clientes, quando ativa. */
   exposto?: { host: string; porta: number }
+  /** Última falha ao encaminhar para o banco (para diagnóstico na UI). */
+  ultimoErroEncaminhamento: string | null
   iniciarExposicao: (host: string, porta: number) => Promise<{ host: string; porta: number }>
   pararExposicao: () => Promise<void>
   fechar: () => Promise<void>
@@ -139,7 +141,14 @@ async function abrirClientes(ssh: SshConfig): Promise<Client[]> {
   }
 }
 
-function encaminhar(final: Client, destino: Destino, socket: net.Socket): void {
+type AvisoFalha = (mensagem: string) => void
+
+function encaminhar(
+  final: Client,
+  destino: Destino,
+  socket: net.Socket,
+  aoFalhar: AvisoFalha
+): void {
   final.forwardOut(
     '127.0.0.1',
     0,
@@ -147,12 +156,17 @@ function encaminhar(final: Client, destino: Destino, socket: net.Socket): void {
     destino.porta,
     (erro, canal) => {
       if (erro) {
+        const mensagem = `falha ao encaminhar para ${destino.host}:${destino.porta}: ${erro.message}`
+        aoFalhar(mensagem)
         socket.destroy()
         return
       }
 
       socket.pipe(canal).pipe(socket)
-      canal.on('error', () => socket.destroy())
+      canal.on('error', (falha: Error) => {
+        aoFalhar(`canal SSH para ${destino.host}:${destino.porta} falhou: ${falha.message}`)
+        socket.destroy()
+      })
       socket.on('error', () => canal.destroy())
       canal.on('close', () => socket.destroy())
     }
@@ -163,10 +177,13 @@ function criarServidor(
   final: Client,
   destino: Destino,
   host: string,
-  porta: number
+  porta: number,
+  aoFalhar: AvisoFalha
 ): Promise<net.Server> {
   return new Promise((resolve, reject) => {
-    const servidor = net.createServer((socket) => encaminhar(final, destino, socket))
+    const servidor = net.createServer((socket) =>
+      encaminhar(final, destino, socket, aoFalhar)
+    )
 
     const falhar = (erro: Error): void => {
       servidor.removeListener('listening', pronto)
@@ -195,9 +212,15 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
   const clientes = await abrirClientes(ssh)
   const final = clientes[clientes.length - 1]
 
+  let ultimoErro: string | null = null
+  const registrarFalha: AvisoFalha = (mensagem) => {
+    ultimoErro = mensagem
+    console.error('[ssh] ' + mensagem)
+  }
+
   let interno: net.Server
   try {
-    interno = await criarServidor(final, destino, '127.0.0.1', 0)
+    interno = await criarServidor(final, destino, '127.0.0.1', 0, registrarFalha)
   } catch (erro) {
     for (const cliente of clientes) cliente.end()
     throw erro
@@ -230,7 +253,13 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
     await pararExposicao()
 
     try {
-      const servidor = await criarServidor(final, destino, enderecoHost, enderecoPorta)
+      const servidor = await criarServidor(
+        final,
+        destino,
+        enderecoHost,
+        enderecoPorta,
+        registrarFalha
+      )
       const local = servidor.address() as net.AddressInfo
       externo = servidor
       exposto = { host: enderecoHost, porta: local.port }
@@ -251,6 +280,9 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
     porta: endereco.port,
     get exposto() {
       return exposto
+    },
+    get ultimoErroEncaminhamento() {
+      return ultimoErro
     },
     iniciarExposicao,
     pararExposicao,

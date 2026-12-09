@@ -1,5 +1,15 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- Falhas de `forwardOut` no túnel SSH agora são registradas e anexadas ao erro
+  da sessão, junto de uma dica com o host/porta do banco e do SSH. Antes o
+  mysql2 mostrava apenas “Connection lost: The server closed the connection.”,
+  escondendo se o destino do banco estava errado, sem forwarding ou se o MySQL
+  encerrou o handshake.
+
 ## 0.73.1 — 2026-12-09
 
 `Discard workspace fecha conexões/abas e limpa o estado; tela de ajuda com atalhos (F1).`

@@ -447,8 +447,10 @@ src/renderer/    React + Tailwind
   `BarraConexoes` (não na barra de scripts). O estado ativo fica em
   `tuneisAtivos` no `App`; a `DockTuneis` à direita lista porta + conexão e
   permanece visível ao trocar de aba. `DialogoTunel` fica no `App` e host/porta
-  em `localStorage` (`oh-my-sql:tunel:<perfilId>`). Fingerprint do host SSH
-  ainda não é verificado e só há um jump.
+  em `localStorage` (`oh-my-sql:tunel:<perfilId>`). Falhas de `forwardOut` são
+  guardadas em `ultimoErroEncaminhamento` e anexadas ao erro de `sessoes.abrir`
+  com a dica `error.sshTunnelHint` (host/porta do banco × SSH). Fingerprint do
+  host SSH ainda não é verificado e só há um jump.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados).
 

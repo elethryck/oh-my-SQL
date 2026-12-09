@@ -739,6 +739,33 @@ Se o bastion só oferecer `keyboard-interactive`, a opção **Password** já res
 o prompt com a senha configurada; se o target usa uma chave que está no
 `ssh-agent`, escolha **SSH agent** e não é preciso selecionar o arquivo da chave.
 
+### “Connection lost” em conexão SSH
+
+Esse erro geralmente não é falha de autenticação SSH: o túnel abriu, mas a
+conexão MySQL foi encerrada no handshake. Confira, nesta ordem:
+
+- **Host/porta do banco** — devem ser o endpoint MySQL **visto do último SSH
+  server** (normalmente `127.0.0.1:3306`). Não use a porta 22 do SSH nem o IP
+  público do target; `localhost` no cliente MySQL pode usar socket, então prefira
+  `127.0.0.1` para forçar TCP.
+- **Forwarding no target** — `AllowTcpForwarding` e `PermitOpen` precisam
+  permitir o destino. No jump, `AllowTcpForwarding` também precisa estar ligado
+  para o `-J`.
+- **MySQL no target** — `bind-address`/`skip-networking`, firewall e grants do
+  usuário (`usuario@localhost` × `usuario@%`). Teste no próprio target:
+  `mysql -h 127.0.0.1 -P 3306 -u usuario -p`.
+- **Equivalente OpenSSH** — se o comando abaixo funcionar, os campos do app
+  devem ser os mesmos:
+  ```bash
+  ssh -J usuariojump@ip_jump usuarioTarget@hostname \
+    -L 13306:127.0.0.1:3306 -N -v
+  mysql -h 127.0.0.1 -P 13306 -u usuario -p
+  ```
+
+O app agora anexa ao erro o motivo real do encaminhamento (`forwardOut`) e uma
+dica com o host/porta do banco e do SSH; o log do processo principal mostra a
+linha `[ssh] falha ao encaminhar...`.
+
 ### Porta local para o ERP
 
 Na barra das abas de conexão, o botão de **cabo** (à direita das abas) abre o
