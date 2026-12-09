@@ -16,6 +16,7 @@ const INTERVALO_CHECAGEM = 24 * 60 * 60 * 1000
 let estado: EstadoAtualizacao = { fase: 'ocioso' }
 let manual = false
 let configurado = false
+let instalarAposBaixar = false
 
 function emitir(): void {
   for (const janela of BrowserWindow.getAllWindows()) {
@@ -208,6 +209,19 @@ function configurar(): void {
   })
 
   autoUpdater.on('update-downloaded', () => {
+    // O usuário já aceitou baixar e instalar: não abre um segundo prompt.
+    if (instalarAposBaixar) {
+      instalarAposBaixar = false
+      setTimeout(() => {
+        try {
+          autoUpdater.quitAndInstall(true, true)
+        } catch (erro) {
+          definir({ fase: 'erro', erro: mensagemErro(erro), manual: true })
+        }
+      }, 250)
+      return
+    }
+
     definir({ fase: 'pronta', info: estado.info, manual })
   })
 
@@ -269,6 +283,7 @@ export async function baixarAtualizacao(): Promise<void> {
   if (estado.fase !== 'disponivel') return
 
   const info = estado.info
+  instalarAposBaixar = true
   definir({
     fase: 'baixando',
     info,
@@ -279,6 +294,7 @@ export async function baixarAtualizacao(): Promise<void> {
   try {
     await autoUpdater.downloadUpdate()
   } catch (erro) {
+    instalarAposBaixar = false
     definir({ fase: 'erro', erro: mensagemErro(erro), manual: true })
   }
 }

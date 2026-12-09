@@ -1,9 +1,17 @@
 # Changelog
 
-## Não lançado
+## 0.74.1 — 2026-12-09
+
+`Tema claro padrão, atualização em uma etapa, histórico com SQL real, avisos na edição inline e F12 de INSERT.`
 
 ### Interface
 
+- O tema claro **oh-my-SQL** passou a usar a paleta do One Light e virou o
+  **padrão**; o tema escuro continua como **oh-my-SQL (Dark)**. O nativo
+  **One Light** foi removido (quem o usava cai no novo oh-my-SQL).
+- Ao aceitar **Download and install**, a atualização é instalada e o app
+  reinicia automaticamente ao concluir o download; o segundo diálogo de
+  reinício não aparece mais.
 - Nova aba **History/Histórico** por conexão, aberta pelo ícone de relógio na
   barra superior: lista SQLs executados e o SQL real das edições inline, com
   horário, duração, linhas, erros e avisos. A exibição é compacta, em estilo log

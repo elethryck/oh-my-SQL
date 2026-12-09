@@ -71,6 +71,42 @@ export interface TemasDisponiveis {
 
 export const TEMAS_NATIVOS: Tema[] = [
   {
+    id: 'builtin:oh-my-sql-light',
+    nome: 'oh-my-SQL',
+    origem: 'Paleta oh-my-SQL',
+    tipo: 'claro',
+    paleta: {
+      fundo: '#fafafa',
+      painel: '#ffffff',
+      painel2: '#f0f0f1',
+      borda: '#e0e0e2',
+      texto: '#383a42',
+      suave: '#696c77',
+      marca: '#4078f2',
+      marcaForte: '#5489f5',
+      textoMarca: '#ffffff',
+      ok: '#50a14f',
+      alerta: '#c18401',
+      erro: '#e45649',
+      selecao: '#e5e5eb'
+    },
+    editor: {
+      fundo: '#fafafa',
+      texto: '#383a42',
+      selecao: '#cfe3ff',
+      linhaAtiva: '#f0f0f1',
+      comentario: '#a0a1a7',
+      palavraChave: '#a626a4',
+      textoString: '#50a14f',
+      numero: '#986801',
+      funcao: '#4078f2',
+      operador: '#0184bc',
+      variavel: '#e45649',
+      tipo: '#c18401',
+      gutter: '#9d9d9f'
+    }
+  },
+  {
     id: 'builtin:oh-my-sql',
     nome: 'oh-my-SQL (Dark)',
     origem: 'Paleta oh-my-SQL',
@@ -104,42 +140,6 @@ export const TEMAS_NATIVOS: Tema[] = [
       variavel: '#eaf2f1',
       tipo: '#9cd1bb',
       gutter: '#696d77'
-    }
-  },
-  {
-    id: 'builtin:oh-my-sql-light',
-    nome: 'oh-my-SQL (Light)',
-    origem: 'Paleta oh-my-SQL',
-    tipo: 'claro',
-    paleta: {
-      fundo: '#ffffff',
-      painel: '#fffcff',
-      painel2: '#dcdce1',
-      borda: '#e0e0e2',
-      texto: '#383a42',
-      suave: '#696c77',
-      marca: '#4078f2',
-      marcaForte: '#50a14f',
-      textoMarca: '#ffffff',
-      ok: '#50a14f',
-      alerta: '#c18401',
-      erro: '#e45649',
-      selecao: '#dadee7'
-    },
-    editor: {
-      fundo: '#fffeff',
-      texto: '#383a42',
-      selecao: '#cfe3ff',
-      linhaAtiva: '#dadee7',
-      comentario: '#a0a1a7',
-      palavraChave: '#a626a4',
-      textoString: '#50a14f',
-      numero: '#986801',
-      funcao: '#4078f2',
-      operador: '#0184bc',
-      variavel: '#e45649',
-      tipo: '#c18401',
-      gutter: '#9d9d9f'
     }
   },
   {
@@ -285,46 +285,10 @@ export const TEMAS_NATIVOS: Tema[] = [
       tipo: '#a9b7c6',
       gutter: '#606366'
     }
-  },
-  {
-    id: 'builtin:one-light',
-    nome: 'One Light',
-    origem: 'Atom One Light',
-    tipo: 'claro',
-    paleta: {
-      fundo: '#fafafa',
-      painel: '#ffffff',
-      painel2: '#f0f0f1',
-      borda: '#e0e0e2',
-      texto: '#383a42',
-      suave: '#696c77',
-      marca: '#4078f2',
-      marcaForte: '#5489f5',
-      textoMarca: '#ffffff',
-      ok: '#50a14f',
-      alerta: '#c18401',
-      erro: '#e45649',
-      selecao: '#e5e5eb'
-    },
-    editor: {
-      fundo: '#fafafa',
-      texto: '#383a42',
-      selecao: '#cfe3ff',
-      linhaAtiva: '#f0f0f1',
-      comentario: '#a0a1a7',
-      palavraChave: '#a626a4',
-      textoString: '#50a14f',
-      numero: '#986801',
-      funcao: '#4078f2',
-      operador: '#0184bc',
-      variavel: '#e45649',
-      tipo: '#c18401',
-      gutter: '#9d9d9f'
-    }
   }
 ]
 
-export const TEMA_PADRAO = 'builtin:oh-my-sql'
+export const TEMA_PADRAO = 'builtin:oh-my-sql-light'
 
 export function temaPorId(id: string | null | undefined, extras: Tema[] = []): Tema {
   const todos = [...TEMAS_NATIVOS, ...extras]
@@ -341,10 +305,11 @@ export function temaPorId(id: string | null | undefined, extras: Tema[] = []): T
  * os identificadores atuais.
  */
 export function normalizarIdTema(valor: string | null): string {
-  if (valor === 'escuro') return TEMA_PADRAO
-  if (valor === 'claro') return 'builtin:one-light'
+  if (valor === 'escuro') return 'builtin:oh-my-sql'
+  if (valor === 'claro') return 'builtin:oh-my-sql-light'
   // O tema claro foi promovido de personalizado para nativo.
   if (valor === 'personalizado:oh-my-sql-light') return 'builtin:oh-my-sql-light'
+  if (valor === 'builtin:one-light') return 'builtin:oh-my-sql-light'
   if (
     valor &&
     (valor.startsWith('builtin:') ||

@@ -2,17 +2,18 @@
 
 Cliente SQL desktop para MySQL e MariaDB, com versões para **Windows** e **Linux**.
 
-Interface em inglês (padrão) ou português, temas próprios **oh-my-SQL (Dark)** e
-**oh-my-SQL (Light)**, editor de temas e importação do VS Code/VSCodium.
+Interface em inglês (padrão) ou português, temas próprios **oh-my-SQL**
+(padrão, claro) e **oh-my-SQL (Dark)**, editor de temas e importação do VS
+Code/VSCodium.
 
 ## Telas
 
 <!-- INICIO: prints -->
 <p align="center">
-  <a href="docs/prints/tela-principal-default.png"><img src="docs/prints/tela-principal-default.png" width="49%" alt="Tela principal no tema oh-my-SQL (Dark)"></a>
-  <a href="docs/prints/tela-principal-one-light.png"><img src="docs/prints/tela-principal-one-light.png" width="49%" alt="Tela principal no tema oh-my-SQL (Light)"></a>
+  <a href="docs/prints/tela-principal-default.png"><img src="docs/prints/tela-principal-default.png" width="49%" alt="Tela principal no tema oh-my-SQL (padrão, claro)"></a>
+  <a href="docs/prints/tela-principal-dark.png"><img src="docs/prints/tela-principal-dark.png" width="49%" alt="Tela principal no tema oh-my-SQL (Dark)"></a>
 </p>
-<p align="center"><sub>Da esquerda para a direita: <b>oh-my-SQL (Dark)</b> e <b>oh-my-SQL (Light)</b>. A mesma tela mostra a árvore com Columns expandido, o editor, o rodapé de ações e o resultado com três linhas selecionadas. As capturas usam a conexão <b>Local</b> e o banco fictício <code>ohmy_demo</code>; nenhuma conexão por túnel ou base real aparece.</sub></p>
+<p align="center"><sub>Da esquerda para a direita: <b>oh-my-SQL</b> (padrão, claro) e <b>oh-my-SQL (Dark)</b>. A mesma tela mostra a árvore com Columns expandido, o editor, o rodapé de ações e o resultado com três linhas selecionadas. As capturas usam a conexão <b>Local</b> e o banco fictício <code>ohmy_demo</code>; nenhuma conexão por túnel ou base real aparece.</sub></p>
 
 <p align="center">
   <a href="docs/prints/comparacao-linhas.png"><img src="docs/prints/comparacao-linhas.png" width="64%" alt="Diálogo de comparação de linhas"></a>
@@ -189,7 +190,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.74.0** — atualizado em 09/12/2026 e validado contra um MariaDB
+**Versão 0.74.1** — atualizado em 09/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -969,13 +970,12 @@ Nativos:
 
 | Tema | Origem |
 |---|---|
-| **oh-my-SQL (Dark)** (padrão) | Paleta oh-my-SQL |
-| **oh-my-SQL (Light)** | Paleta oh-my-SQL |
+| **oh-my-SQL** (padrão) | Paleta oh-my-SQL |
+| **oh-my-SQL (Dark)** | Paleta oh-my-SQL |
 | One Monokai | One Dark + cores do Monokai |
 | Dracula | Zeno Rocha |
 | Monokai | Wimer Hazenberg |
 | Darcula | JetBrains |
-| One Light | Atom One Light |
 
 Além dos nativos, o seletor de temas (canto superior da barra lateral):
 
@@ -1208,10 +1208,11 @@ com `-`, como `0.70.0-beta.1`) consideram releases prerelease; builds estáveis
 continuam apenas no canal stable.
 
 - Se houver versão nova, aparece um diálogo com a versão e as notas da release.
-- **Download and install** baixa em segundo plano e depois oferece reiniciar.
+- **Download and install** baixa em segundo plano e, ao concluir, instala e
+  reinicia automaticamente — não há um segundo pedido de confirmação.
 - **Skip this version** grava a versão em `config.json` e não avisa novamente
   sobre ela (uma verificação manual ainda mostra).
-- Ao reiniciar e instalar, o comportamento depende do pacote:
+- Ao instalar, o comportamento depende do pacote:
   - **Windows (NSIS)**: o instalador roda em modo silencioso (`/S`) e reabre o
     app na versão nova, sem páginas de Next/Next;
   - **AppImage**: o arquivo é substituído no mesmo caminho e o app reabre;

@@ -8,8 +8,8 @@ referencia estes caminhos e o bloco está entre os marcadores
 
 | Arquivo | Conteúdo |
 |---|---|
-| `tela-principal-default.png` | Tela completa no tema **oh-my-SQL (Dark)** |
-| `tela-principal-one-light.png` | A mesma tela no tema **oh-my-SQL (Light)** |
+| `tela-principal-default.png` | Tela completa no tema padrão **oh-my-SQL** (claro) |
+| `tela-principal-dark.png` | A mesma tela no tema **oh-my-SQL (Dark)** |
 | `comparacao-linhas.png` | Diálogo **Compare selected rows**, com 3 linhas e os campos diferentes destacados |
 | `tela-ssh-tunel.png` | Conexão SSH com jump, aba Local Demo e dock **Active tunnels** (porta 13310) |
 | `tela-ssh-perfil.png` | Formulário de conexão com SSH server, chave no cofre e jump host |
@@ -40,8 +40,8 @@ referencia estes caminhos e o bloco está entre os marcadores
    ```
 5. Marque **3 linhas**, clique em uma célula para mostrar o foco e mantenha o
    limite em `500`.
-6. Capture a tela nos temas **oh-my-SQL (Dark)** e **oh-my-SQL (Light)**
-   (seletor de tema na barra superior).
+6. Capture a tela nos temas **oh-my-SQL** (claro, padrão) e **oh-my-SQL
+   (Dark)** (seletor de tema na barra superior).
 7. No tema **oh-my-SQL (Dark)**, clique em **Compare** no rodapé e capture o
    diálogo como `comparacao-linhas.png`.
 8. Substitua os arquivos em `docs/prints/`, mantendo os nomes. Não é necessário

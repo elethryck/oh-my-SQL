@@ -4,7 +4,7 @@
 
 Cliente SQL desktop para **MySQL e MariaDB**, com versões para **Windows** e
 **Linux**. Interface em inglês (padrão) ou português. Tema padrão oh-my-SQL
-(Dark), com importação de temas do VS Code/VSCodium.
+(claro, paleta One Light), com importação de temas do VS Code/VSCodium.
 
 ## Stack
 
@@ -459,7 +459,10 @@ src/renderer/    React + Tailwind
   `config.json` como `versaoIgnorada`). Alvos com auto-instalação (Windows,
   AppImage, `.rpm` e `.deb`) baixam via `downloadUpdate()` e instalam com
   `quitAndInstall(true, true)`: no NSIS o `/S` evita o wizard e `--force-run`
-  reabre o app; `.rpm`/`.deb` usam `dnf`/`apt` via `pkexec`/`sudo`. O Linux
+  reabre o app; `.rpm`/`.deb` usam `dnf`/`apt` via `pkexec`/`sudo`. Quando o
+  download foi iniciado pelo usuário (`instalarAposBaixar`), o evento
+  `update-downloaded` chama a instalação direto, sem abrir o segundo diálogo de
+  reinício. O Linux
   detecta o formato pelo `resources/package-type` gravado pelo electron-builder;
   sem esse arquivo (ou fora do AppImage), o diálogo cai no modo manual e abre a
   página da release. Em dev a checagem retorna `update.devOnly`. O menu
@@ -478,7 +481,7 @@ src/renderer/    React + Tailwind
   não ter páginas e a atualização poder rodar silenciosa. A assinatura Windows
   continua pendente.
 - **Prints do README**: as imagens ficam em `docs/prints/`
-  (`tela-principal-default.png`, `tela-principal-one-light.png`,
+  (`tela-principal-default.png`, `tela-principal-dark.png`,
   `comparacao-linhas.png`,
   `tela-ssh-tunel.png`, `tela-ssh-perfil.png`,
   `tela-editor-maiusculas.png`, `tela-atualizacao.png`). O README usa os

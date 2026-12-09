@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Padrão One Monokai; o tema ativo é aplicado em runtime por temas.ts. */
+  /* Padrão oh-my-SQL; o tema ativo é aplicado em runtime por temas.ts. */
   color-scheme: dark;
 
   --fundo: #282c34;
