@@ -841,14 +841,12 @@ Nativos:
 | Tema | Origem |
 |---|---|
 | **oh-my-SQL (Dark)** (padrão) | Paleta oh-my-SQL |
+| **oh-my-SQL (Light)** | Paleta oh-my-SQL |
 | One Monokai | One Dark + cores do Monokai |
 | Dracula | Zeno Rocha |
 | Monokai | Wimer Hazenberg |
 | Darcula | JetBrains |
 | One Light | Atom One Light |
-
-A versão **oh-my-SQL (Light)** está em definição; a paleta será adicionada como
-tema nativo quando for fechada.
 
 Além dos nativos, o seletor de temas (canto superior da barra lateral):
 

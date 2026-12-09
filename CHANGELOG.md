@@ -28,8 +28,9 @@
 ### Interface
 
 - Tema padrão renomeado para **oh-my-SQL (Dark)** e trocado para a paleta
-  escura própria (`#282a3a`, `#ffd76d`, `#ff657a`, etc.). A versão
-  **oh-my-SQL (Light)** fica pendente da definição da paleta.
+  escura própria (`#282a3a`, `#ffd76d`, `#ff657a`, etc.).
+- **oh-my-SQL (Light)** adicionado como tema nativo claro, logo abaixo do tema
+  padrão no seletor.
 - **Editor de tema** em Configurações → Aparência: abre como painel lateral
   (sem escurecer o app), duplica o tema atual, expõe os 13 tokens da interface
   e os 13 da sintaxe, aplica prévia ao vivo e salva como tema **personalizado**

@@ -107,6 +107,42 @@ export const TEMAS_NATIVOS: Tema[] = [
     }
   },
   {
+    id: 'builtin:oh-my-sql-light',
+    nome: 'oh-my-SQL (Light)',
+    origem: 'Paleta oh-my-SQL',
+    tipo: 'claro',
+    paleta: {
+      fundo: '#ffffff',
+      painel: '#fffcff',
+      painel2: '#dcdce1',
+      borda: '#e0e0e2',
+      texto: '#383a42',
+      suave: '#696c77',
+      marca: '#4078f2',
+      marcaForte: '#50a14f',
+      textoMarca: '#ffffff',
+      ok: '#50a14f',
+      alerta: '#c18401',
+      erro: '#e45649',
+      selecao: '#dadee7'
+    },
+    editor: {
+      fundo: '#fffeff',
+      texto: '#383a42',
+      selecao: '#cfe3ff',
+      linhaAtiva: '#dadee7',
+      comentario: '#a0a1a7',
+      palavraChave: '#a626a4',
+      textoString: '#50a14f',
+      numero: '#986801',
+      funcao: '#4078f2',
+      operador: '#0184bc',
+      variavel: '#e45649',
+      tipo: '#c18401',
+      gutter: '#9d9d9f'
+    }
+  },
+  {
     id: 'builtin:one-monokai',
     nome: 'One Monokai',
     origem: 'One Dark + cores do Monokai',
@@ -307,6 +343,8 @@ export function temaPorId(id: string | null | undefined, extras: Tema[] = []): T
 export function normalizarIdTema(valor: string | null): string {
   if (valor === 'escuro') return TEMA_PADRAO
   if (valor === 'claro') return 'builtin:one-light'
+  // O tema claro foi promovido de personalizado para nativo.
+  if (valor === 'personalizado:oh-my-sql-light') return 'builtin:oh-my-sql-light'
   if (
     valor &&
     (valor.startsWith('builtin:') ||
