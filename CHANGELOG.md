@@ -27,6 +27,9 @@
 
 ### Interface
 
+- Tema padrão renomeado para **oh-my-SQL (Dark)** e trocado para a paleta
+  **Monokai Pro (Filter Octagon)** (`#282a3a`, `#ffd76d`, `#ff657a`, etc.).
+  A versão **oh-my-SQL (Light)** fica pendente da definição da paleta.
 - **Editor de tema** em Configurações → Aparência: abre como painel lateral
   (sem escurecer o app), duplica o tema atual, expõe os 13 tokens da interface
   e os 13 da sintaxe, aplica prévia ao vivo e salva como tema **personalizado**

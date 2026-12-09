@@ -72,38 +72,38 @@ export interface TemasDisponiveis {
 export const TEMAS_NATIVOS: Tema[] = [
   {
     id: 'builtin:oh-my-sql',
-    nome: 'oh-my-SQL (Default Theme)',
-    origem: 'Monokai Pro com o fundo do One Monokai',
+    nome: 'oh-my-SQL (Dark)',
+    origem: 'Monokai Pro (Filter Octagon)',
     tipo: 'escuro',
     paleta: {
-      fundo: '#282c34',
-      painel: '#221f22',
-      painel2: '#403e41',
-      borda: '#5b595c',
-      texto: '#fcfcfa',
-      suave: '#c1c0c0',
-      marca: '#ffd866',
-      marcaForte: '#ffe28f',
-      textoMarca: '#221f22',
-      ok: '#a9dc76',
-      alerta: '#fc9867',
-      erro: '#ff6188',
-      selecao: '#5b595c'
+      fundo: '#282a3a',
+      painel: '#1e1f2b',
+      painel2: '#3a3d4b',
+      borda: '#3a3d4b',
+      texto: '#eaf2f1',
+      suave: '#888d94',
+      marca: '#ffd76d',
+      marcaForte: '#ffe08a',
+      textoMarca: '#282a3a',
+      ok: '#bad761',
+      alerta: '#ff9b5e',
+      erro: '#ff657a',
+      selecao: '#535763'
     },
     editor: {
-      fundo: '#282c34',
-      texto: '#fcfcfa',
-      selecao: '#5b595c',
-      linhaAtiva: '#403e41',
-      comentario: '#727072',
-      palavraChave: '#ff6188',
-      textoString: '#ffd866',
-      numero: '#ab9df2',
-      funcao: '#a9dc76',
-      operador: '#ff6188',
-      variavel: '#fcfcfa',
-      tipo: '#78dce8',
-      gutter: '#727072'
+      fundo: '#282a3a',
+      texto: '#eaf2f1',
+      selecao: '#535763',
+      linhaAtiva: '#323443',
+      comentario: '#696d77',
+      palavraChave: '#ff657a',
+      textoString: '#ffd76d',
+      numero: '#c39ac9',
+      funcao: '#bad761',
+      operador: '#ff657a',
+      variavel: '#eaf2f1',
+      tipo: '#9cd1bb',
+      gutter: '#696d77'
     }
   },
   {
@@ -343,6 +343,13 @@ export function temaPorId(id: string | null | undefined, extras: Tema[] = []): T
 export function normalizarIdTema(valor: string | null): string {
   if (valor === 'escuro') return TEMA_PADRAO
   if (valor === 'claro') return 'builtin:one-light'
-  if (valor && (valor.startsWith('builtin:') || valor.startsWith('importado:'))) return valor
+  if (
+    valor &&
+    (valor.startsWith('builtin:') ||
+      valor.startsWith('importado:') ||
+      valor.startsWith('personalizado:'))
+  ) {
+    return valor
+  }
   return TEMA_PADRAO
 }

@@ -840,13 +840,16 @@ Nativos:
 
 | Tema | Origem |
 |---|---|
-| **oh-my-SQL (Default Theme)** (padrão) | Monokai Pro com o fundo do One Monokai |
+| **oh-my-SQL (Dark)** (padrão) | Monokai Pro (Filter Octagon) |
 | One Monokai | One Dark + cores do Monokai |
 | Dracula | Zeno Rocha |
 | Monokai | Wimer Hazenberg |
 | Monokai Pro | Monokai Pro (paleta oficial) |
 | Darcula | JetBrains |
 | One Light | Atom One Light |
+
+A versão **oh-my-SQL (Light)** está em definição; a paleta será adicionada como
+tema nativo quando for fechada.
 
 Além dos nativos, o seletor de temas (canto superior da barra lateral):
 
