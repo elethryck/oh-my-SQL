@@ -840,11 +840,10 @@ Nativos:
 
 | Tema | Origem |
 |---|---|
-| **oh-my-SQL (Dark)** (padrão) | Monokai Pro (Filter Octagon) |
+| **oh-my-SQL (Dark)** (padrão) | Paleta oh-my-SQL |
 | One Monokai | One Dark + cores do Monokai |
 | Dracula | Zeno Rocha |
 | Monokai | Wimer Hazenberg |
-| Monokai Pro | Monokai Pro (paleta oficial) |
 | Darcula | JetBrains |
 | One Light | Atom One Light |
 

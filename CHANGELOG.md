@@ -28,8 +28,8 @@
 ### Interface
 
 - Tema padrão renomeado para **oh-my-SQL (Dark)** e trocado para a paleta
-  **Monokai Pro (Filter Octagon)** (`#282a3a`, `#ffd76d`, `#ff657a`, etc.).
-  A versão **oh-my-SQL (Light)** fica pendente da definição da paleta.
+  escura própria (`#282a3a`, `#ffd76d`, `#ff657a`, etc.). A versão
+  **oh-my-SQL (Light)** fica pendente da definição da paleta.
 - **Editor de tema** em Configurações → Aparência: abre como painel lateral
   (sem escurecer o app), duplica o tema atual, expõe os 13 tokens da interface
   e os 13 da sintaxe, aplica prévia ao vivo e salva como tema **personalizado**
@@ -762,16 +762,15 @@ Primeira versão estável da linha 0.70.0, consolidando as betas 1–3.
 
 ### Adicionado
 
-- Tema **oh-my-SQL (Default Theme)**: a paleta do Monokai Pro com o fundo do
-  One Monokai (`#282c34`) no editor e na área de conteúdo. Passa a ser o tema
-  padrão para instalações novas; o Monokai Pro original continua disponível no
-  seletor.
+- Tema **oh-my-SQL (Default Theme)**: paleta escura própria com fundo
+  `#282c34` no editor e na área de conteúdo. Passa a ser o tema padrão para
+  instalações novas.
 
 ## 0.27.0 — 2026-12-06
 
 ### Adicionado
 
-- Tema nativo **Monokai Pro**, com a paleta oficial: fundo `#2d2a2e`, texto
+- Tema nativo escuro adicional, com paleta própria: fundo `#2d2a2e`, texto
   `#fcfcfa`, rosa `#ff6188`, laranja `#fc9867`, amarelo `#ffd866`, verde
   `#a9dc76`, ciano `#78dce8`, roxo `#ab9df2` e a escala de cinzas
   `#19181a–#fcfcfa`. Interface e sintaxe do editor usam a mesma família.

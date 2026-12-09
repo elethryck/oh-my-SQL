@@ -73,7 +73,7 @@ export const TEMAS_NATIVOS: Tema[] = [
   {
     id: 'builtin:oh-my-sql',
     nome: 'oh-my-SQL (Dark)',
-    origem: 'Monokai Pro (Filter Octagon)',
+    origem: 'Paleta oh-my-SQL',
     tipo: 'escuro',
     paleta: {
       fundo: '#282a3a',
@@ -212,42 +212,6 @@ export const TEMAS_NATIVOS: Tema[] = [
       variavel: '#f8f8f2',
       tipo: '#66d9ef',
       gutter: '#90908a'
-    }
-  },
-  {
-    id: 'builtin:monokai-pro',
-    nome: 'Monokai Pro',
-    origem: 'Monokai Pro (paleta oficial)',
-    tipo: 'escuro',
-    paleta: {
-      fundo: '#2d2a2e',
-      painel: '#221f22',
-      painel2: '#403e41',
-      borda: '#5b595c',
-      texto: '#fcfcfa',
-      suave: '#c1c0c0',
-      marca: '#ffd866',
-      marcaForte: '#ffe28f',
-      textoMarca: '#221f22',
-      ok: '#a9dc76',
-      alerta: '#fc9867',
-      erro: '#ff6188',
-      selecao: '#5b595c'
-    },
-    editor: {
-      fundo: '#2d2a2e',
-      texto: '#fcfcfa',
-      selecao: '#5b595c',
-      linhaAtiva: '#403e41',
-      comentario: '#727072',
-      palavraChave: '#ff6188',
-      textoString: '#ffd866',
-      numero: '#ab9df2',
-      funcao: '#a9dc76',
-      operador: '#ff6188',
-      variavel: '#fcfcfa',
-      tipo: '#78dce8',
-      gutter: '#727072'
     }
   },
   {
