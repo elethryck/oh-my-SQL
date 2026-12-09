@@ -367,8 +367,6 @@ export default function PainelConexao({
               )}
             </button>
 
-            <span className="mx-1 h-3.5 w-px bg-borda" />
-
             <button
               onClick={aoAbrirArquivo}
               disabled={!conexao.sessao}
