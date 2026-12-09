@@ -21,6 +21,7 @@ interface Props {
   aoImportarTema: () => void
   aoCarregarTemaEncontrado: (encontrado: TemaEncontrado) => void
   aoRemoverTema: (id: string) => void
+  aoEditarTema: (id: string) => void
   podeGerenciar: boolean
   temBanco: boolean
   aoCriarBanco: () => void
@@ -46,6 +47,7 @@ export default function BarraSuperior({
   aoImportarTema,
   aoCarregarTemaEncontrado,
   aoRemoverTema,
+  aoEditarTema,
   podeGerenciar,
   temBanco,
   aoCriarBanco,
@@ -145,6 +147,7 @@ export default function BarraSuperior({
           aoImportarArquivo={aoImportarTema}
           aoCarregarEncontrado={aoCarregarTemaEncontrado}
           aoRemover={aoRemoverTema}
+          aoEditar={aoEditarTema}
         />
 
         <button onClick={aoConfiguracoes} className={botao} title={t('settings.title')}>

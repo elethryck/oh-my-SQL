@@ -54,12 +54,15 @@ src/renderer/    React + Tailwind
 - **Temas**: paletas da interface e da sintaxe vivem em `src/shared/temas.ts`.
   Aplicação em `src/renderer/src/temas.ts`; sintaxe do editor em
   `src/renderer/src/editor-tema.ts`. Tema novo nativo = entrada nessa lista.
-  O **editor interno** (`DialogoEditorTema`) duplica um tema nativo/importado,
-  expõe os 13 tokens da interface e os 13 da sintaxe, aplica prévia ao vivo via
-  `temaPrevia` no `App` (sem gravar o id provisório) e salva em `temas.json`
-  como `personalizado:<slug>` (`personalizado: true`, `base` = id do tema
-  usado). O `SeletorTema` separa **Custom** de **Imported**; o backup leva os
-  temas personalizados.
+  O **editor interno** (`DialogoEditorTema`) abre como **painel lateral direito**
+  (sem backdrop escuro; `Configurações` fecha ao abrir), duplica um tema
+  nativo/importado, expõe os 13 tokens da interface e os 13 da sintaxe, aplica
+  prévia ao vivo via `temaPrevia` no `App` (sem gravar o id provisório) e salva
+  em `temas.json` como `personalizado:<slug>` (`personalizado: true`, `base` =
+  id do tema usado). Editar um tema personalizado (lápis no `SeletorTema`)
+  preserva o `id` e sobrescreve; **Salvar como novo** gera outro id. O
+  `SeletorTema` separa **Custom** de **Imported**; o backup leva os temas
+  personalizados.
 - **Editor**: extensões reconfiguradas por `Compartment` (tema, linguagem,
   frases), para não recriar o documento nem perder cursor/histórico. Ao digitar
   um delimitador, `inputHandler`/`updateListener` usam `maiusculaPalavraSql`

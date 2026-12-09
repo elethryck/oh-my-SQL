@@ -27,10 +27,11 @@
 
 ### Interface
 
-- **Editor de tema** em Configurações → Aparência: duplica o tema atual, expõe
-  os 13 tokens da interface e os 13 da sintaxe, aplica prévia ao vivo e salva
-  como tema **personalizado** (seção Custom no seletor, removível e incluído no
-  backup).
+- **Editor de tema** em Configurações → Aparência: abre como painel lateral
+  (sem escurecer o app), duplica o tema atual, expõe os 13 tokens da interface
+  e os 13 da sintaxe, aplica prévia ao vivo e salva como tema **personalizado**
+  (seção Custom no seletor). O lápis no seletor edita o tema salvo no mesmo
+  `id`; **Salvar como novo** cria uma cópia. Removível e incluído no backup.
 - Nos filtros da árvore, `↓` no fim do texto foca o primeiro resultado
   (objeto/coluna/banco) e `↑` no início volta ao cabeçalho do grupo/seção; no
   meio da palavra as setas movem o cursor.

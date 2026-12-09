@@ -180,6 +180,7 @@ export default function App(): JSX.Element {
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
   const [editorTemaAberto, setEditorTemaAberto] = useState(false)
+  const [editorTemaBase, setEditorTemaBase] = useState<Tema | null>(null)
   const [temaPrevia, setTemaPrevia] = useState<Tema | null>(null)
   const [backupModo, setBackupModo] = useState<'exportar' | 'importar' | null>(null)
   const [telaFavoritos, setTelaFavoritos] = useState(false)
@@ -1499,10 +1500,26 @@ export default function App(): JSX.Element {
     [avisar, idTema, recarregarTemas]
   )
 
-  const abrirEditorTema = useCallback(() => {
-    setTemaPrevia(tema)
-    setEditorTemaAberto(true)
-  }, [tema])
+  const abrirEditorTema = useCallback(
+    (id?: string) => {
+      const todos = [...TEMAS_NATIVOS, ...temasImportados]
+      const base = (id ? todos.find((item) => item.id === id) : null) ?? tema
+
+      // Fecha Configurações para a prévia não ficar atrás do fundo escuro do
+      // modal; o editor abre como painel lateral e o app continua visível.
+      setTelaConfiguracoes(false)
+      setEditorTemaBase(base)
+      setTemaPrevia(base)
+      setEditorTemaAberto(true)
+    },
+    [tema, temasImportados]
+  )
+
+  const fecharEditorTema = useCallback(() => {
+    setEditorTemaAberto(false)
+    setEditorTemaBase(null)
+    setTemaPrevia(null)
+  }, [])
 
   const salvarTemaPersonalizado = useCallback(
     async (entrada: Tema) => {
@@ -1511,6 +1528,7 @@ export default function App(): JSX.Element {
       setTemaPrevia(null)
       setIdTema(salvo.id)
       setEditorTemaAberto(false)
+      setEditorTemaBase(null)
       avisar('info', t('theme.saved', { name: salvo.nome }))
     },
     [avisar, recarregarTemas, t]
@@ -2139,6 +2157,7 @@ export default function App(): JSX.Element {
         aoImportarTema={() => void importarTemaDeArquivo()}
         aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
         aoRemoverTema={(id) => void removerTema(id)}
+        aoEditarTema={abrirEditorTema}
         podeGerenciar={Boolean(conexaoAtiva?.sessao)}
         temBanco={Boolean(bancoAtivo)}
         aoCriarBanco={() => {
@@ -2347,16 +2366,13 @@ export default function App(): JSX.Element {
         />
       )}
 
-      {editorTemaAberto && (
+      {editorTemaAberto && editorTemaBase && (
         <DialogoEditorTema
-          temaInicial={temaPrevia ?? tema}
+          temaInicial={editorTemaBase}
           temas={[...TEMAS_NATIVOS, ...temasImportados]}
           aoMudarPrevia={setTemaPrevia}
           aoSalvar={salvarTemaPersonalizado}
-          aoFechar={() => {
-            setEditorTemaAberto(false)
-            setTemaPrevia(null)
-          }}
+          aoFechar={fecharEditorTema}
         />
       )}
 

@@ -87,8 +87,13 @@ export default function DialogoEditorTema({
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const editando = Boolean(temaInicial.personalizado)
   const [baseId, setBaseId] = useState(temaInicial.id)
-  const [nome, setNome] = useState(`${temaInicial.nome} ${t('theme.customSuffix')}`)
+  const [nome, setNome] = useState(
+    editando
+      ? temaInicial.nome
+      : `${temaInicial.nome} ${t('theme.customSuffix')}`
+  )
   const [paleta, setPaleta] = useState<Paleta>({ ...temaInicial.paleta })
   const [editor, setEditor] = useState<PaletaEditor>({ ...temaInicial.editor })
   const [aba, setAba] = useState<'interface' | 'sintaxe'>('interface')
@@ -134,7 +139,7 @@ export default function DialogoEditorTema({
     setBaseId(id)
     setPaleta({ ...escolhida.paleta })
     setEditor({ ...escolhida.editor })
-    setNome(`${escolhida.nome} ${t('theme.customSuffix')}`)
+    setNome(editando ? nome : `${escolhida.nome} ${t('theme.customSuffix')}`)
     setErro(null)
   }
 
@@ -144,7 +149,7 @@ export default function DialogoEditorTema({
     setErro(null)
   }
 
-  async function salvar(): Promise<void> {
+  async function salvar(novo = false): Promise<void> {
     if (salvarRef.current) return
 
     const titulo = nome.trim()
@@ -171,7 +176,11 @@ export default function DialogoEditorTema({
     setErro(null)
 
     try {
-      await aoSalvar({ ...previa, id: '', nome: titulo })
+      await aoSalvar({
+        ...previa,
+        id: novo || !editando ? '' : temaInicial.id,
+        nome: titulo
+      })
     } catch (falha) {
       setErro(mensagemDe(falha))
     } finally {
@@ -185,13 +194,8 @@ export default function DialogoEditorTema({
   const rotulo = 'mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave'
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-6"
-      onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget && !salvando) aoFechar()
-      }}
-    >
-      <div className="flex h-[min(88vh,760px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+    <aside className="fixed inset-y-0 right-0 z-[70] flex w-[min(460px,94vw)] flex-col border-l border-borda bg-painel shadow-2xl">
+      <div className="flex h-full flex-col">
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
           <Palette size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('theme.editorTitle')}</h2>
@@ -205,7 +209,7 @@ export default function DialogoEditorTema({
           </button>
         </header>
 
-        <div className="grid shrink-0 grid-cols-3 gap-3 border-b border-borda px-4 py-3">
+        <div className="grid shrink-0 grid-cols-1 gap-3 border-b border-borda px-4 py-3">
           <div>
             <label className={rotulo} htmlFor="tema-base">
               {t('theme.base')}
@@ -224,7 +228,7 @@ export default function DialogoEditorTema({
             </select>
           </div>
 
-          <div className="col-span-2">
+          <div>
             <label className={rotulo} htmlFor="tema-nome">
               {t('theme.name')}
             </label>
@@ -255,7 +259,7 @@ export default function DialogoEditorTema({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-1.5">
             {(aba === 'interface' ? CAMPOS_UI : CAMPOS_EDITOR).map((campoAtual) => {
               const valor =
                 aba === 'interface'
@@ -309,7 +313,7 @@ export default function DialogoEditorTema({
           )}
         </div>
 
-        <footer className="flex items-center gap-2 border-t border-borda bg-painel2/40 px-4 py-2.5">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-borda bg-painel2/40 px-4 py-2.5">
           <button
             onClick={restaurar}
             disabled={salvando}
@@ -318,7 +322,16 @@ export default function DialogoEditorTema({
             <RotateCcw size={12} /> {t('theme.reset')}
           </button>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {editando && (
+              <button
+                onClick={() => void salvar(true)}
+                disabled={salvando}
+                className="rounded-md border border-borda px-2.5 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+              >
+                {t('theme.saveAsNew')}
+              </button>
+            )}
             <button
               onClick={aoFechar}
               disabled={salvando}
@@ -332,11 +345,15 @@ export default function DialogoEditorTema({
               className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
             >
               {salvando && <Loader2 size={12} className="animate-spin" />}
-              {salvando ? t('theme.saving') : t('theme.save')}
+              {salvando
+                ? t('theme.saving')
+                : editando
+                  ? t('theme.saveChanges')
+                  : t('theme.save')}
             </button>
           </div>
         </footer>
       </div>
-    </div>
+    </aside>
   )
 }

@@ -865,7 +865,9 @@ Além dos nativos, o seletor de temas (canto superior da barra lateral):
 ### Editor de tema
 
 Em **Configurações → Aparência → Criar tema** é possível duplicar o tema atual
-e ajustar as cores com **prévia ao vivo**:
+e ajustar as cores com **prévia ao vivo**. O editor abre como um **painel na
+lateral direita**, sem escurecer o app, para as cores poderem ser observadas
+enquanto muda:
 
 - escolha o tema **base** (nativo, importado ou personalizado);
 - edite os 13 tokens da **interface** (fundo, painéis, borda, textos, marca,
@@ -874,8 +876,12 @@ e ajustar as cores com **prévia ao vivo**:
 - use o seletor de cor ou digite o hex (`#rgb`, `#rrggbb` ou `#rrggbbaa`);
 - **Restaurar a base** volta todas as cores; **Cancelar** desfaz a prévia;
 - **Salvar tema** cria um tema `personalizado` em `temas.json`, seleciona-o e o
-  coloca em **Custom** no seletor de temas. Ele pode ser removido pelo ícone de
-  lixeira do seletor e vai junto no backup.
+  coloca em **Custom** no seletor de temas.
+
+Para editar um tema já salvo, clique no **lápis** ao lado dele no seletor de
+temas (ou selecione-o e use **Criar tema**): o botão vira **Salvar alterações**
+e grava no mesmo tema, sem criar versões. **Salvar como novo** cria uma cópia.
+Temas personalizados podem ser removidos pela lixeira e vão junto no backup.
 
 O `tipo` (claro/escuro) é deduzido da cor de fundo, então temas claros também
 funcionam com botões e textos corretos.

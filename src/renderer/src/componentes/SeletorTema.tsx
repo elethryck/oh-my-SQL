@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
-import { Check, Plus, Trash2, Upload } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { TEMAS_NATIVOS } from '@shared/temas'
 import { useI18n } from '../i18n'
@@ -12,6 +12,7 @@ interface Props {
   aoImportarArquivo: () => void
   aoCarregarEncontrado: (encontrado: TemaEncontrado) => void
   aoRemover: (id: string) => void
+  aoEditar: (id: string) => void
 }
 
 function Amostra({ tema }: { tema: Tema }): JSX.Element {
@@ -35,7 +36,8 @@ export default function SeletorTema({
   aoEscolher,
   aoImportarArquivo,
   aoCarregarEncontrado,
-  aoRemover
+  aoRemover,
+  aoEditar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [aberto, setAberto] = useState(false)
@@ -88,6 +90,19 @@ export default function SeletorTema({
           </span>
           {tema.id === opcao.id && <Check size={12} className="shrink-0 text-marca" />}
         </button>
+
+        {opcao.personalizado && (
+          <button
+            onClick={() => {
+              aoEditar(opcao.id)
+              setAberto(false)
+            }}
+            className="rounded p-1 text-suave/60 opacity-0 transition hover:text-texto group-hover:opacity-100"
+            title={t('theme.edit')}
+          >
+            <Pencil size={11} />
+          </button>
+        )}
 
         <button
           onClick={() => aoRemover(opcao.id)}
