@@ -75,6 +75,9 @@ const ALTURA_INICIAL = 300
 const botaoCancelar =
   'flex items-center gap-1.5 rounded-md border border-erro/50 px-2.5 py-1 text-[11px] text-erro transition hover:bg-erro/10'
 
+const botaoRodape =
+  'flex h-7 shrink-0 items-center justify-center rounded px-2 text-suave transition hover:bg-painel2 hover:text-texto disabled:cursor-default disabled:opacity-30'
+
 /** Compara o SQL do editor com o do favorito sem depender do fim de linha. */
 function mesmoSql(a: string, b: string): boolean {
   return a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n')
@@ -110,8 +113,6 @@ export default function PainelConexao({
 }: Props): JSX.Element {
   const { t } = useI18n()
   const editorRef = useRef<EditorSQLHandle>(null)
-  const areaEditor = useRef<HTMLDivElement>(null)
-  const [larguraGutter, setLarguraGutter] = useState<number | null>(null)
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
   const [editorExpandido, setEditorExpandido] = useState(false)
   const [renomeando, setRenomeando] = useState<string | null>(null)
@@ -162,24 +163,6 @@ export default function PainelConexao({
       : t('favorites.linked', { name: favorito.titulo })
     : t('favorites.save')
 
-  /*
-   * A borda direita do gutter (números de linha + dobras) precisa continuar
-   * exatamente a borda da estrela. A largura do gutter muda com a quantidade
-   * de dígitos e com o tamanho da fonte do editor, então medimos o elemento
-   * real em vez de fixar um valor.
-   */
-  useEffect(() => {
-    const gutter = areaEditor.current?.querySelector('.cm-gutters')
-    if (!gutter) return
-
-    const medir = (): void => setLarguraGutter(gutter.getBoundingClientRect().width)
-    medir()
-
-    const observador = new ResizeObserver(medir)
-    observador.observe(gutter)
-    return () => observador.disconnect()
-  }, [aba?.id])
-
   // O seletor de edição só oferece as tabelas citadas no SQL que gerou o
   // resultado. O editor pode estar com outro texto enquanto a grade mostra a
   // consulta antiga, por isso usamos o SQL e o banco guardados na execução.
@@ -228,28 +211,6 @@ export default function PainelConexao({
           if (evento.target === evento.currentTarget) aoNovaConsulta()
         }}
       >
-        <button
-          onClick={aoFavoritar}
-          disabled={!aba || !aba.sql.trim()}
-          style={larguraGutter ? { width: `${larguraGutter}px` } : undefined}
-          className={`sticky left-0 z-10 flex w-8 shrink-0 items-center justify-center border-r border-borda bg-painel transition hover:bg-painel2 disabled:opacity-30 ${
-            favorito
-              ? favoritoModificado
-                ? 'text-alerta'
-                : 'text-marca'
-              : 'text-suave hover:text-marca'
-          }`}
-          title={rotuloEstrela}
-          aria-label={rotuloEstrela}
-          aria-pressed={Boolean(favorito)}
-          data-estrela={favorito ? (favoritoModificado ? 'modificado' : 'salvo') : 'vazia'}
-        >
-          <Star size={12} fill={favorito ? 'currentColor' : 'none'} />
-          {favoritoModificado && (
-            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-alerta" />
-          )}
-        </button>
-
         {conexao.abas.map((item) => {
           const ativa = aba?.id === item.id
 
@@ -314,44 +275,6 @@ export default function PainelConexao({
           <Plus size={12} />
         </button>
 
-        <button
-          onClick={aoAbrirArquivo}
-          disabled={!conexao.sessao}
-          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
-          title={t('file.open')}
-        >
-          <FolderOpen size={12} />
-        </button>
-
-        <button
-          onClick={() => aba && aoSalvarArquivo(aba.id)}
-          disabled={!aba}
-          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
-          title={t('file.save')}
-        >
-          <Save size={12} />
-        </button>
-
-        <button
-          onClick={() => void inserirArquivo()}
-          disabled={!aba}
-          className="flex shrink-0 items-center px-2 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
-          title={t('file.insert')}
-        >
-          <FileInput size={12} />
-        </button>
-
-        <button
-          onClick={() => {
-            setEditorExpandido((valor) => !valor)
-            window.requestAnimationFrame(() => editorRef.current?.focar())
-          }}
-          className="sticky right-0 z-10 flex shrink-0 items-center border-l border-borda bg-painel px-2 text-suave transition hover:bg-painel2 hover:text-texto"
-          title={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
-          aria-pressed={editorExpandido}
-        >
-          {editorExpandido ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-        </button>
       </div>
 
       {conexao.estado !== 'conectada' && (
@@ -400,7 +323,6 @@ export default function PainelConexao({
       {aba && (
         <>
           <div
-            ref={areaEditor}
             className={editorExpandido ? 'min-h-0 flex-1' : 'min-h-0 shrink-0'}
             style={editorExpandido ? undefined : { height: alturaEditor }}
           >
@@ -419,6 +341,74 @@ export default function PainelConexao({
               aoAjustarZoom={aoAjustarZoom}
               aoSalvar={() => aoSalvarArquivo(aba.id)}
             />
+          </div>
+
+          <div className="flex h-8 shrink-0 items-center gap-0.5 border-t border-borda bg-painel px-1.5">
+            <button
+              onClick={aoFavoritar}
+              disabled={!aba.sql.trim()}
+              className={`${botaoRodape} relative ${
+                favorito
+                  ? favoritoModificado
+                    ? 'text-alerta'
+                    : 'text-marca'
+                  : 'hover:text-marca'
+              }`}
+              title={rotuloEstrela}
+              aria-label={rotuloEstrela}
+              aria-pressed={Boolean(favorito)}
+              data-estrela={
+                favorito ? (favoritoModificado ? 'modificado' : 'salvo') : 'vazia'
+              }
+            >
+              <Star size={12} fill={favorito ? 'currentColor' : 'none'} />
+              {favoritoModificado && (
+                <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-alerta" />
+              )}
+            </button>
+
+            <span className="mx-1 h-3.5 w-px bg-borda" />
+
+            <button
+              onClick={aoAbrirArquivo}
+              disabled={!conexao.sessao}
+              className={botaoRodape}
+              title={t('file.open')}
+              aria-label={t('file.open')}
+            >
+              <FolderOpen size={12} />
+            </button>
+
+            <button
+              onClick={() => aoSalvarArquivo(aba.id)}
+              className={botaoRodape}
+              title={t('file.save')}
+              aria-label={t('file.save')}
+            >
+              <Save size={12} />
+            </button>
+
+            <button
+              onClick={() => void inserirArquivo()}
+              className={botaoRodape}
+              title={t('file.insert')}
+              aria-label={t('file.insert')}
+            >
+              <FileInput size={12} />
+            </button>
+
+            <button
+              onClick={() => {
+                setEditorExpandido((valor) => !valor)
+                window.requestAnimationFrame(() => editorRef.current?.focar())
+              }}
+              className={`${botaoRodape} ml-auto`}
+              title={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
+              aria-label={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
+              aria-pressed={editorExpandido}
+            >
+              {editorExpandido ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+            </button>
           </div>
 
           {!editorExpandido && (

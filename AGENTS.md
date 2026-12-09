@@ -114,7 +114,10 @@ src/renderer/    React + Tailwind
   guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral. A borda direita da
   `BarraLateral` tem uma alça de resize (200–560 px) persistida em
-  `localStorage` (`oh-my-sql:largura-sidebar`).
+  `localStorage` (`oh-my-sql:largura-sidebar`). A barra de sub-abas tem apenas
+  as abas e o botão **+**; favorito, abrir/salvar/inserir arquivo e expandir
+  editor ficam no **rodapé do editor** (`botaoRodape`), com o expandir alinhado
+  à direita. Assim esses controles não somem quando as abas passam a rolar.
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
   e o mesmo alvo do `F9` (seleção ou instrução do cursor). Consultas usam o
   layout Oracle (`FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
@@ -134,8 +137,8 @@ src/renderer/    React + Tailwind
   `TAMANHO_INTERFACE.minimo` e `maximo`, com a mesma persistência.
 - **Editor em tela cheia**: `PainelConexao` guarda `editorExpandido`; a seção
   vira `fixed inset-0` (z-40), a grade/resizer somem e o editor ocupa
-  `flex-1`. O botão fica fixo à direita da barra de sub-abas e devolve o foco
-  ao CodeMirror; o documento não é remontado.
+  `flex-1`, com a barra de ações no rodapé. O botão fica alinhado à direita do
+  rodapé e devolve o foco ao CodeMirror; o documento não é remontado.
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
   `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
   CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`) e
@@ -150,17 +153,14 @@ src/renderer/    React + Tailwind
   renomeação e exclusão; excluir uma pasta move os favoritos para sem pasta.
   Cada linha tem um `select` de pasta e o diálogo de salvar também escolhe a
   pasta. `Ctrl+S` atualiza o favorito preservando a pasta. A tela carrega na aba
-  atual ou cria nova aba; abas são renomeadas com duplo clique. A **estrela
-  fixa no início da faixa de sub-abas** (`sticky left-0`) indica o estado da aba
-  ativa: preenchida na cor da marca quando o script veio de um favorito,
-  âmbar com um ponto quando o `sql` da aba difere do favorito (`favoritos` é
-  passado ao `PainelConexao` para comparar) e vazada quando não é favorito.
-  `Ctrl+S`/o disquete atualizam o favorito e apagam o aviso. A largura da
-  estrela acompanha a do gutter do editor (`ResizeObserver` em `.cm-gutters`),
-  para a borda vertical continuar reta mesmo com números de linha mais largos
-  ou outra fonte. O `EditorSQL` tem
-  um efeito que troca o documento quando `valor` muda sem remontar a aba
-  (carregar favorito na aba atual).
+  atual ou cria nova aba; abas são renomeadas com duplo clique. A **estrela no
+  rodapé do editor** (`data-estrela`) indica o estado da aba ativa: preenchida
+  na cor da marca quando o script veio de um favorito, âmbar com um ponto
+  quando o `sql` da aba difere do favorito (`favoritos` é passado ao
+  `PainelConexao` para comparar) e vazada quando não é favorito. `Ctrl+S`/o
+  disquete atualizam o favorito e apagam o aviso. O `EditorSQL` tem um efeito
+  que troca o documento quando `valor` muda sem remontar a aba (carregar
+  favorito na aba atual).
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação

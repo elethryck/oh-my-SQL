@@ -4,6 +4,11 @@
 
 ### Interface
 
+- Os botões de **favorito**, **abrir**, **salvar** e **inserir** arquivo, além
+  de **expandir editor**, saíram da barra de sub-abas e foram para o **rodapé do
+  editor**, com o expandir alinhado à direita. A barra de abas fica só com as
+  abas e o **+**; com muitas abas, a estrela não flutua mais sobre elas e os
+  botões não somem com a rolagem.
 - Cada grupo da árvore (**Tables**, **Procedures**, **Functions**, **Triggers**
   e **Events**) mostra um spinner no cabeçalho enquanto seu metadado carrega em
   segundo plano, ao lado do contador.

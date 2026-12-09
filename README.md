@@ -96,11 +96,13 @@ aba é encerrada e recriada na próxima execução.
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
   em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
-- Na barra de sub-abas, os botões de arquivo abrem um `.sql` do disco em uma
+- No **rodapé do editor**, os botões de arquivo abrem um `.sql` do disco em uma
   nova aba (título = nome do arquivo, truncado com `...`), salvam a aba ativa no
   mesmo arquivo (ou pedem o caminho na primeira vez) e inserem o conteúdo de um
   arquivo na posição do cursor. `Ctrl+S`/`Cmd+S` no editor salvam a aba ativa;
-  se ela veio de um favorito, a gravação vai para o favorito.
+  se ela veio de um favorito, a gravação vai para o favorito. A barra de
+  sub-abas fica só com as abas e o botão **+**; com muitas abas o favorito e os
+  botões de arquivo não somem com a rolagem.
 - **Ctrl + roda do mouse** ajusta a fonte: sobre o editor, o tamanho do SQL;
   sobre a árvore de objetos, o tamanho da interface. O valor fica gravado nas
   configurações; sem o modificador, a roda rola o conteúdo normalmente.
@@ -408,11 +410,12 @@ executada por inteiro quando o cursor está dentro dela.
 
 ## Editor em tela cheia
 
-Na barra de sub-abas, o botão de expandir (ícone de cantos) coloca o editor
-sobre toda a janela, escondendo temporariamente a barra superior, a barra
-lateral e a grade de resultados. O editor continua o mesmo: texto, cursor,
-seleção e histórico de undo são preservados. Use o botão de restaurar (o mesmo
-ícone, agora de minimizar) para voltar à divisão editor/grade.
+No **rodapé do editor**, o botão de expandir (ícone de cantos, alinhado à
+direita) coloca o editor sobre toda a janela, escondendo temporariamente a barra
+superior, a barra lateral e a grade de resultados. O editor continua o mesmo:
+texto, cursor, seleção e histórico de undo são preservados. Use o botão de
+restaurar (o mesmo ícone, agora de minimizar) para voltar à divisão
+editor/grade.
 
 ## Busca e substituição no editor
 
@@ -830,7 +833,7 @@ preciso fechar e abrir o app.
 
 ## Favoritos
 
-O botão de **estrela** no fim da faixa de abas salva o script da aba ativa, com
+O botão de **estrela** no rodapé do editor salva o script da aba ativa, com
 um título e observações opcionais. A estrela da barra superior abre a lista de
 favoritos, com filtro por título, observações ou SQL.
 
@@ -838,12 +841,12 @@ Na lista, é possível carregar o script na **aba atual** (duplo clique ou
 **Load**) ou abrir em uma **nova aba**, além de excluir. Os favoritos ficam em
 `favoritos.json` na pasta de dados do usuário.
 
-A **estrela no início da faixa de abas** mostra o estado da aba ativa: acesa
-quando o script veio de um favorito, apagada nas demais e **âmbar com um ponto**
-quando o texto foi alterado em relação ao favorito salvo. Nesse caso, `Ctrl+S`
-ou o botão **Salvar** gravam a alteração no próprio favorito e a estrela volta à
-cor normal. Carregar um favorito na aba atual também atualiza o conteúdo do
-editor na hora.
+A **estrela no rodapé do editor** mostra o estado da aba ativa: acesa quando o
+script veio de um favorito, apagada nas demais e **âmbar com um ponto** quando o
+texto foi alterado em relação ao favorito salvo. Nesse caso, `Ctrl+S` ou o botão
+**Salvar** gravam a alteração no próprio favorito e a estrela volta à cor
+normal. Carregar um favorito na aba atual também atualiza o conteúdo do editor
+na hora.
 
 Os favoritos podem ser organizados em **pastas**: a lista lateral mostra
 **Todas**, **Sem pasta** e as pastas com contagem; **Nova pasta**, renomear e
