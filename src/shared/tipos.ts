@@ -378,6 +378,8 @@ export interface ResultadoEdicao {
   excluidas: number
   /** Avisos emitidos pelo servidor durante a gravação (ex.: valor truncado). */
   avisos?: string[]
+  /** Instruções executadas, com valores já interpolados, para o histórico. */
+  comandos?: string[]
 }
 
 export interface ComandoPreviaEdicao {

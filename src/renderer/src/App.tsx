@@ -2188,12 +2188,15 @@ export default function App(): JSX.Element {
       registrarHistorico(perfilId, {
         origem: 'edicao',
         banco: pedido.banco,
-        sql: t('history.inlineEdit', {
-          table: `${pedido.banco}.${pedido.tabela}`,
-          updated: aplicado.atualizadas,
-          inserted: aplicado.inseridas,
-          deleted: aplicado.excluidas
-        }),
+        sql:
+          aplicado.comandos?.join(';\n') ??
+          t('history.inlineEdit', {
+            table: `${pedido.banco}.${pedido.tabela}`,
+            updated: aplicado.atualizadas,
+            inserted: aplicado.inseridas,
+            deleted: aplicado.excluidas
+          }),
+        comandos: aplicado.comandos,
         sucesso: true,
         tempoMs: Math.max(1, Math.round(performance.now() - inicioEdicao)),
         linhas: aplicado.atualizadas + aplicado.inseridas + aplicado.excluidas,

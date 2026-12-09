@@ -215,9 +215,9 @@ identificadores entre crases não são alterados.
   texto truncado em coluna numérica) aparecem em um **toast âmbar clicável**
   com a mensagem completa.
 - **Histórico de operações** por conexão: o botão de relógio na barra superior
-  abre uma aba com SQLs executados e edições inline, horário, duração, linhas e
-  erros. A aba pode ser fechada e reaberta; o botão **Clear history** limpa o
-  histórico da conexão.
+  abre uma aba em estilo **log de console** com SQLs executados e o SQL real das
+  edições inline (`UPDATE`/`INSERT`/`DELETE`), horário, duração, linhas e erros.
+  A aba pode ser fechada e reaberta; **Clear history** limpa o histórico.
 - Limite de resultados configurável (500 padrão, 0 = tudo), aplicado no servidor
   para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
 - Cancelamento por aba com `KILL QUERY` na conexão daquela aba; abas diferentes
@@ -623,9 +623,13 @@ O ícone de **relógio** na barra superior abre a aba **History/Histórico** da
 conexão ativa. Ela registra:
 
 - SQLs executados pelo editor (incluindo `SHOW CREATE` e comandos da árvore);
-- edições inline salvas na grade;
+- o SQL real aplicado pela edição inline, já com os valores (por exemplo,
+  `UPDATE produtos SET custo = 2.10 WHERE id = 10`);
 - sucesso ou erro, banco, horário, duração, linhas retornadas/afetadas e avisos
   do servidor.
+
+A exibição é propositalmente compacta: cada operação ocupa poucas linhas, com o
+comando em fonte monoespaçada e sem cartões grandes.
 
 A aba pode ser fechada normalmente e reaberta pelo mesmo botão; o histórico
 continua na memória da conexão durante a sessão. **Clear history** limpa os

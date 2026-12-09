@@ -173,11 +173,18 @@ export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
   let inseridas = 0
   let excluidas = 0
   const avisos = new Set<string>()
+  const comandos: string[] = []
 
   await conexao.beginTransaction()
 
   try {
     for (const operacao of operacoes) {
+      try {
+        comandos.push(conexao.format(operacao.sql, operacao.valores))
+      } catch {
+        comandos.push(operacao.sql)
+      }
+
       const [bruto] = await conexao.query(operacao.sql, operacao.valores)
       const resultado = bruto as ResultSetHeader
 
@@ -229,7 +236,8 @@ export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
     atualizadas,
     inseridas,
     excluidas,
-    avisos: [...avisos]
+    avisos: [...avisos],
+    comandos
   }
 }
 

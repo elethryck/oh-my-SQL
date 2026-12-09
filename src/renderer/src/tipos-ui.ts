@@ -12,6 +12,8 @@ export interface HistoricoOperacao {
   erro?: string
   aviso?: string
   avisos?: string[]
+  /** Instruções SQL individuais (usado pela edição inline). */
+  comandos?: string[]
 }
 
 export interface AbaConsulta {

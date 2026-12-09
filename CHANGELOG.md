@@ -5,9 +5,10 @@
 ### Interface
 
 - Nova aba **History/Histórico** por conexão, aberta pelo ícone de relógio na
-  barra superior: lista SQLs executados e edições inline, com horário, duração,
-  linhas, erros e avisos. A aba pode ser fechada e reaberta; **Clear history**
-  limpa os registros. O histórico é de sessão e não entra no workspace.
+  barra superior: lista SQLs executados e o SQL real das edições inline, com
+  horário, duração, linhas, erros e avisos. A exibição é compacta, em estilo log
+  de console. A aba pode ser fechada e reaberta; **Clear history** limpa os
+  registros. O histórico é de sessão e não entra no workspace.
 
 ### Correções
 

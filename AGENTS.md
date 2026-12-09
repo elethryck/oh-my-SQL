@@ -130,7 +130,9 @@ src/renderer/    React + Tailwind
   `HistoricoOperacoes`; fechar a aba não apaga os registros e reabrir reativa a
   mesma lista. `registrarHistorico` é chamado por `executarAba` (sucesso/erro;
   `registrar=false` na recarga automática após edição) e por `aplicarEdicao`
-  (resumo da edição inline com `avisos`). **Clear history**
+  (que envia `ResultadoEdicao.comandos`, o SQL real já interpolado pela
+  `conexao.format`, e `avisos`). A lista usa linhas compactas de console, sem
+  cartões. **Clear history**
   (`limparHistorico`) pede confirmação e zera a lista. O histórico é de sessão:
   `montarWorkspace` filtra abas `historico` e `fecharConexao`/`limparWorkspace`
   descartam o mapa correspondente.
