@@ -23,11 +23,16 @@ import type {
 import type { ContextoEditor, OrigemExecucao } from '../tipos-ui'
 import { detectarTabelasConsulta } from '@shared/sql'
 import type { Tema } from '@shared/temas'
-import type { AbaConsulta, ConexaoAberta } from '../tipos-ui'
+import type {
+  AbaConsulta,
+  ConexaoAberta,
+  HistoricoOperacao
+} from '../tipos-ui'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import EditorSQL, { type EditorSQLHandle } from './EditorSQL'
 import GradeResultado from './GradeResultado'
+import HistoricoOperacoes from './HistoricoOperacoes'
 
 interface Props {
   conexao: ConexaoAberta
@@ -52,6 +57,8 @@ interface Props {
   aoCancelar: (abaId: string) => void
   aoReexecutarResultado: (abaId: string) => void
   aoEditarRotina: (banco: string, nome: string) => void
+  historico: HistoricoOperacao[]
+  aoLimparHistorico: () => void
   limiteResultados: number
   aoMudarLimite: (limite: number) => Promise<void>
   contexto: ContextoEditor
@@ -102,6 +109,8 @@ export default function PainelConexao({
   aoCancelar,
   aoReexecutarResultado,
   aoEditarRotina,
+  historico,
+  aoLimparHistorico,
   limiteResultados,
   aoMudarLimite,
   contexto,
@@ -322,7 +331,11 @@ export default function PainelConexao({
         </div>
       )}
 
-      {aba && (
+      {aba && aba.tipo === 'historico' && (
+        <HistoricoOperacoes historico={historico} aoLimpar={aoLimparHistorico} />
+      )}
+
+      {aba && aba.tipo !== 'historico' && (
         <>
           <div
             className={editorExpandido ? 'min-h-0 flex-1' : 'min-h-0 shrink-0'}

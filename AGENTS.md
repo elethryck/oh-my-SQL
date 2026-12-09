@@ -124,6 +124,16 @@ src/renderer/    React + Tailwind
   as abas e o botão **+**; favorito, abrir/salvar/inserir arquivo e expandir
   editor ficam no **rodapé do editor** (`botaoRodape`), com o expandir alinhado
   à direita. Assim esses controles não somem quando as abas passam a rolar.
+- **Histórico**: o `App` mantém `historicos` por id de conexão e o botão de
+  relógio da `BarraSuperior` (`aoHistorico`) cria/ativa uma aba
+  `AbaConsulta.tipo = 'historico'` (sem SQL nem grade). `PainelConexao` renderiza
+  `HistoricoOperacoes`; fechar a aba não apaga os registros e reabrir reativa a
+  mesma lista. `registrarHistorico` é chamado por `executarAba` (sucesso/erro;
+  `registrar=false` na recarga automática após edição) e por `aplicarEdicao`
+  (resumo da edição inline com `avisos`). **Clear history**
+  (`limparHistorico`) pede confirmação e zera a lista. O histórico é de sessão:
+  `montarWorkspace` filtra abas `historico` e `fecharConexao`/`limparWorkspace`
+  descartam o mapa correspondente.
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
   e o mesmo alvo do `F9` (seleção ou instrução do cursor). Consultas usam o
   layout Oracle (`FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas

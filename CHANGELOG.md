@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+### Interface
+
+- Nova aba **History/Histórico** por conexão, aberta pelo ícone de relógio na
+  barra superior: lista SQLs executados e edições inline, com horário, duração,
+  linhas, erros e avisos. A aba pode ser fechada e reaberta; **Clear history**
+  limpa os registros. O histórico é de sessão e não entra no workspace.
+
 ### Correções
 
 - Edição inline: warnings do MySQL/MariaDB (por exemplo, texto enviado para uma

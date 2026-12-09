@@ -1,5 +1,19 @@
 import type { JSX } from 'react'
-import { CircleHelp, Copy, Database, Download, List, Loader2, Play, Server, Settings, Square, Star, Upload } from 'lucide-react'
+import {
+  CircleHelp,
+  Copy,
+  Database,
+  Download,
+  History,
+  List,
+  Loader2,
+  Play,
+  Server,
+  Settings,
+  Square,
+  Star,
+  Upload
+} from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { useI18n } from '../i18n'
 import SeletorTema from './SeletorTema'
@@ -10,6 +24,7 @@ interface Props {
   executando: boolean
   aoConexoes: () => void
   aoFavoritos: () => void
+  aoHistorico?: () => void
   aoConfiguracoes: () => void
   aoAjuda: () => void
   aoExecutar: () => void
@@ -37,6 +52,7 @@ export default function BarraSuperior({
   executando,
   aoConexoes,
   aoFavoritos,
+  aoHistorico,
   aoConfiguracoes,
   aoAjuda,
   aoExecutar,
@@ -72,6 +88,15 @@ export default function BarraSuperior({
 
       <button onClick={aoFavoritos} className={botao} title={t('favorites.title')}>
         <Star size={14} />
+      </button>
+
+      <button
+        onClick={aoHistorico}
+        disabled={!aoHistorico}
+        className={botao}
+        title={t('history.title')}
+      >
+        <History size={14} />
       </button>
 
       <button

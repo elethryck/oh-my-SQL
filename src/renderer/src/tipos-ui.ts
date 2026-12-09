@@ -1,8 +1,22 @@
 import type { PerfilPublico, ResultadoConsulta, SessaoInfo, TipoObjeto } from '@shared/tipos'
 
+export interface HistoricoOperacao {
+  id: string
+  em: string
+  origem: 'editor' | 'edicao'
+  banco?: string
+  sql: string
+  sucesso: boolean
+  tempoMs?: number
+  linhas?: number | null
+  erro?: string
+  aviso?: string
+  avisos?: string[]
+}
+
 export interface AbaConsulta {
   id: string
-  tipo: 'consulta' | 'dados'
+  tipo: 'consulta' | 'dados' | 'historico'
   titulo: string
   sql: string
   banco?: string

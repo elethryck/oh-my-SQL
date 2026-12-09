@@ -25,6 +25,7 @@ import type {
   Aviso,
   ConexaoAberta,
   ContextoEditor,
+  HistoricoOperacao,
   OpcoesDesignerTabela,
   OrigemExecucao,
   RevisaoArvore,
@@ -82,6 +83,7 @@ function proximoNumeroConsulta(abas: AbaConsulta[]): number {
 }
 
 const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
+const LIMITE_HISTORICO = 500
 
 /** Linha (1-based) da posição informada no texto. */
 function linhaDaPosicao(texto: string, posicao: number): number {
@@ -179,6 +181,7 @@ export default function App(): JSX.Element {
   const [temasEncontrados, setTemasEncontrados] = useState<TemaEncontrado[]>([])
   const [perfis, setPerfis] = useState<PerfilPublico[]>([])
   const [conexoes, setConexoes] = useState<ConexaoAberta[]>([])
+  const [historicos, setHistoricos] = useState<Record<string, HistoricoOperacao[]>>({})
   const [conexaoAtivaId, setConexaoAtivaId] = useState<string | null>(null)
   const [esquemas, setEsquemas] = useState<Record<string, EsquemaCompletacao>>({})
   /** Versão da recarga de metadados por conexão (reconexão/recarga manual). */
@@ -273,6 +276,25 @@ export default function App(): JSX.Element {
         () => setAviso(null),
         detalhes?.length ? 15000 : 7000
       )
+    },
+    []
+  )
+
+  const registrarHistorico = useCallback(
+    (perfilId: string, entrada: Omit<HistoricoOperacao, 'id' | 'em'>) => {
+      const item: HistoricoOperacao = {
+        id: novoId(),
+        em: new Date().toISOString(),
+        ...entrada
+      }
+
+      setHistoricos((atual) => {
+        const lista = atual[perfilId] ?? []
+        return {
+          ...atual,
+          [perfilId]: [item, ...lista].slice(0, LIMITE_HISTORICO)
+        }
+      })
     },
     []
   )
@@ -708,8 +730,52 @@ export default function App(): JSX.Element {
 
         return restante
       })
+
+      setHistoricos((atual) => {
+        if (!(conexaoId in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[conexaoId]
+        return proximo
+      })
     },
     []
+  )
+
+  const abrirHistorico = useCallback(() => {
+    const alvo = conexaoAtivaRef.current
+    if (!alvo) return
+
+    setConexoes((lista) =>
+      lista.map((conexao) => {
+        if (conexao.id !== alvo) return conexao
+
+        const existente = conexao.abas.find((aba) => aba.tipo === 'historico')
+        if (existente) return { ...conexao, abaAtiva: existente.id }
+
+        const aba: AbaConsulta = {
+          id: novoId(),
+          tipo: 'historico',
+          titulo: t('history.title'),
+          sql: '',
+          executando: false
+        }
+
+        return {
+          ...conexao,
+          abas: [...conexao.abas, aba],
+          abaAtiva: aba.id
+        }
+      })
+    )
+  }, [t])
+
+  const limparHistorico = useCallback(
+    (perfilId: string) => {
+      if (!window.confirm(t('history.confirmClear'))) return
+      setHistoricos((atual) => ({ ...atual, [perfilId]: [] }))
+      avisar('info', t('history.cleared'))
+    },
+    [avisar, t]
   )
 
   const selecionarBanco = useCallback(
@@ -921,20 +987,25 @@ export default function App(): JSX.Element {
     return {
       versao: 1,
       conexaoAtiva: conexoes.length === 0 ? null : Math.max(0, indiceAtivo),
-      conexoes: conexoes.map((conexao) => ({
-        perfilId: conexao.perfil.id,
-        bancoSelecionado: conexao.bancoSelecionado,
-        abaAtiva: Math.max(0, conexao.abas.findIndex((aba) => aba.id === conexao.abaAtiva)),
-        abas: conexao.abas.map((aba) => ({
-          tipo: aba.tipo,
-          titulo: aba.titulo,
-          sql: aba.sql,
-          banco: aba.banco,
-          tabela: aba.tabela,
-          arquivo: aba.arquivo,
-          favoritoId: aba.favoritoId
-        }))
-      }))
+      conexoes: conexoes.map((conexao) => {
+        // O histórico é de sessão; não entra no workspace nem é restaurado.
+        const abas = conexao.abas.filter((aba) => aba.tipo !== 'historico')
+
+        return {
+          perfilId: conexao.perfil.id,
+          bancoSelecionado: conexao.bancoSelecionado,
+          abaAtiva: Math.max(0, abas.findIndex((aba) => aba.id === conexao.abaAtiva)),
+          abas: abas.map((aba) => ({
+            tipo: aba.tipo as 'consulta' | 'dados',
+            titulo: aba.titulo,
+            sql: aba.sql,
+            banco: aba.banco,
+            tabela: aba.tabela,
+            arquivo: aba.arquivo,
+            favoritoId: aba.favoritoId
+          }))
+        }
+      })
     }
   }, [conexaoAtivaId, conexoes])
 
@@ -950,7 +1021,8 @@ export default function App(): JSX.Element {
       abaId: string,
       sqlInformado?: string,
       origem?: OrigemExecucao,
-      edicao = false
+      edicao = false,
+      registrar = true
     ) => {
       const conexao = conexoesRef.current.find((item) => item.id === perfilId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
@@ -982,6 +1054,7 @@ export default function App(): JSX.Element {
       const banco = aba?.banco ?? bancosDaConexao ?? undefined
       const ddl = contemDdl(sql)
       const mexeScheduler = alteraEventScheduler(sql)
+      const inicioExecucao = performance.now()
 
       try {
         const resultado = await desembrulhar(
@@ -1012,6 +1085,20 @@ export default function App(): JSX.Element {
             [perfilId]: (atual[perfilId] ?? 0) + 1
           }))
         }
+
+        if (registrar) {
+          registrarHistorico(perfilId, {
+            origem: 'editor',
+            banco,
+            sql,
+            sucesso: true,
+            tempoMs:
+              resultado.tempoMs ||
+              Math.max(1, Math.round(performance.now() - inicioExecucao)),
+            linhas: resultado.linhasAfetadas ?? resultado.linhas.length,
+            aviso: resultado.aviso
+          })
+        }
       } catch (falha) {
         if (execucaoAtual(perfilId, abaId, token)) {
           const cancelada = canceladas.current.delete(`${perfilId}:${abaId}`)
@@ -1022,6 +1109,20 @@ export default function App(): JSX.Element {
               ? { executando: false }
               : { executando: false, erro: mensagemDe(falha) }
           )
+
+          if (registrar && !cancelada) {
+            registrarHistorico(perfilId, {
+              origem: 'editor',
+              banco,
+              sql,
+              sucesso: false,
+              tempoMs: Math.max(
+                1,
+                Math.round(performance.now() - inicioExecucao)
+              ),
+              erro: mensagemDe(falha)
+            })
+          }
         }
       } finally {
         // CREATE/DROP/ALTER/RENAME mudam a lista de objetos; recarrega a base
@@ -1049,7 +1150,12 @@ export default function App(): JSX.Element {
         }
       }
     },
-    [atualizarAba, protegerWorkspace, preferencias.limiteResultados]
+    [
+      atualizarAba,
+      preferencias.limiteResultados,
+      protegerWorkspace,
+      registrarHistorico
+    ]
   )
 
   /**
@@ -1813,6 +1919,7 @@ export default function App(): JSX.Element {
 
       setConexoes([])
       setConexaoAtivaId(null)
+      setHistoricos({})
       setEsquemas({})
       setRevisaoMetadados({})
       setRevisaoEventScheduler({})
@@ -2054,9 +2161,44 @@ export default function App(): JSX.Element {
       abaId: string,
       pedido: Omit<PedidoEdicao, 'perfilId'>
     ): Promise<ResultadoEdicao> => {
-      const aplicado = await desembrulhar(
-        window.ohMySql.edicao.aplicar({ perfilId, ...pedido })
-      )
+      const inicioEdicao = performance.now()
+      let aplicado: ResultadoEdicao
+
+      try {
+        aplicado = await desembrulhar(
+          window.ohMySql.edicao.aplicar({ perfilId, ...pedido })
+        )
+      } catch (falha) {
+        registrarHistorico(perfilId, {
+          origem: 'edicao',
+          banco: pedido.banco,
+          sql: t('history.inlineEdit', {
+            table: `${pedido.banco}.${pedido.tabela}`,
+            updated: 0,
+            inserted: 0,
+            deleted: 0
+          }),
+          sucesso: false,
+          tempoMs: Math.max(1, Math.round(performance.now() - inicioEdicao)),
+          erro: mensagemDe(falha)
+        })
+        throw falha
+      }
+
+      registrarHistorico(perfilId, {
+        origem: 'edicao',
+        banco: pedido.banco,
+        sql: t('history.inlineEdit', {
+          table: `${pedido.banco}.${pedido.tabela}`,
+          updated: aplicado.atualizadas,
+          inserted: aplicado.inseridas,
+          deleted: aplicado.excluidas
+        }),
+        sucesso: true,
+        tempoMs: Math.max(1, Math.round(performance.now() - inicioEdicao)),
+        linhas: aplicado.atualizadas + aplicado.inseridas + aplicado.excluidas,
+        avisos: aplicado.avisos
+      })
 
       const conexao = conexoesRef.current.find((item) => item.id === perfilId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
@@ -2071,7 +2213,8 @@ export default function App(): JSX.Element {
             inicio: aba.sqlInicio ?? 0,
             fim: aba.sqlFim ?? aba.sql.length
           },
-          aba.edicaoAutomatica ?? false
+          aba.edicaoAutomatica ?? false,
+          false
         )
       }
 
@@ -2106,7 +2249,7 @@ export default function App(): JSX.Element {
 
       return aplicado
     },
-    [avisar, executarAba, t]
+    [avisar, executarAba, registrarHistorico, t]
   )
 
   /* ------------------------------- designer ---------------------------------- */
@@ -2329,10 +2472,15 @@ export default function App(): JSX.Element {
     <div className="flex h-full flex-col">
       <BarraSuperior
         rotuloExecutar={rotuloExecutar}
-        podeExecutar={Boolean(conexaoAtiva?.estado === 'conectada' && abaAtiva)}
+        podeExecutar={Boolean(
+          conexaoAtiva?.estado === 'conectada' &&
+            abaAtiva &&
+            abaAtiva.tipo !== 'historico'
+        )}
         executando={abaAtiva?.executando ?? false}
         aoConexoes={() => setTelaConexoes(true)}
         aoFavoritos={abrirFavoritos}
+        aoHistorico={conexaoAtiva ? abrirHistorico : undefined}
         aoConfiguracoes={() => setTelaConfiguracoes(true)}
         aoAjuda={() => setTelaAjuda(true)}
         aoExecutar={() => executarAtivo('contexto')}
@@ -2463,6 +2611,8 @@ export default function App(): JSX.Element {
               aoEditarRotina={(banco, nome) =>
                 void abrirRotina(conexaoAtiva.id, banco, nome)
               }
+              historico={historicos[conexaoAtiva.id] ?? []}
+              aoLimparHistorico={() => limparHistorico(conexaoAtiva.id)}
               limiteResultados={preferencias.limiteResultados}
               aoMudarLimite={mudarLimiteResultados}
               contexto={contexto}

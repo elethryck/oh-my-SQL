@@ -780,6 +780,16 @@ const en = {
     'Applied: {updated} updated, {inserted} inserted, {deleted} deleted — 1 warning. Click to view the message.',
   'edition.savedWarningsMany':
     'Applied: {updated} updated, {inserted} inserted, {deleted} deleted — {n} warnings. Click to view the messages.',
+  'history.title': 'History',
+  'history.clear': 'Clear history',
+  'history.confirmClear': 'Clear the operation history of this connection?',
+  'history.cleared': 'History cleared.',
+  'history.empty': 'No operations recorded yet.',
+  'history.origin.editor': 'Editor',
+  'history.origin.edicao': 'Inline edit',
+  'history.rows': '{n} rows',
+  'history.inlineEdit':
+    'Inline edit on {table}: {updated} updated, {inserted} inserted, {deleted} deleted.',
   'edition.pendingOne': '1 pending change',
   'edition.pendingMany': '{n} pending changes',
   'edition.hint': 'Double-click or F2 to edit · Ctrl+0 sets NULL',
@@ -1608,6 +1618,16 @@ const ptBR: Record<ChaveI18n, string> = {
     'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s) — 1 aviso. Clique para ver a mensagem.',
   'edition.savedWarningsMany':
     'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s) — {n} avisos. Clique para ver as mensagens.',
+  'history.title': 'Histórico',
+  'history.clear': 'Limpar histórico',
+  'history.confirmClear': 'Limpar o histórico de operações desta conexão?',
+  'history.cleared': 'Histórico limpo.',
+  'history.empty': 'Nenhuma operação registrada ainda.',
+  'history.origin.editor': 'Editor',
+  'history.origin.edicao': 'Edição inline',
+  'history.rows': '{n} linha(s)',
+  'history.inlineEdit':
+    'Edição inline em {table}: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s).',
   'edition.pendingOne': '1 alteração pendente',
   'edition.pendingMany': '{n} alterações pendentes',
   'edition.hint': 'Duplo clique ou F2 para editar · Ctrl+0 define NULL',

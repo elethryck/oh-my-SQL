@@ -214,6 +214,10 @@ identificadores entre crases não são alterados.
   `EXPLAIN` para lotes e **comparação de linhas**. Avisos do servidor (como um
   texto truncado em coluna numérica) aparecem em um **toast âmbar clicável**
   com a mensagem completa.
+- **Histórico de operações** por conexão: o botão de relógio na barra superior
+  abre uma aba com SQLs executados e edições inline, horário, duração, linhas e
+  erros. A aba pode ser fechada e reaberta; o botão **Clear history** limpa o
+  histórico da conexão.
 - Limite de resultados configurável (500 padrão, 0 = tudo), aplicado no servidor
   para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
 - Cancelamento por aba com `KILL QUERY` na conexão daquela aba; abas diferentes
@@ -612,6 +616,21 @@ Os dados vão em streaming com progresso e cancelamento. Tabelas são criadas
 antes dos dados, views/rotinas/triggers/eventos depois, e os triggers por último
 para não dispararem durante a cópia. O `USE` e o `FOREIGN_KEY_CHECKS` da conexão
 de destino são restaurados ao final.
+
+## Histórico de operações
+
+O ícone de **relógio** na barra superior abre a aba **History/Histórico** da
+conexão ativa. Ela registra:
+
+- SQLs executados pelo editor (incluindo `SHOW CREATE` e comandos da árvore);
+- edições inline salvas na grade;
+- sucesso ou erro, banco, horário, duração, linhas retornadas/afetadas e avisos
+  do servidor.
+
+A aba pode ser fechada normalmente e reaberta pelo mesmo botão; o histórico
+continua na memória da conexão durante a sessão. **Clear history** limpa os
+registros após confirmação. O histórico é de sessão: não é gravado no workspace
+nem restaurado ao reabrir o app.
 
 ## SQL que gerou o resultado
 
