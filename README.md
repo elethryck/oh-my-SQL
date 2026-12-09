@@ -748,6 +748,10 @@ conexão MySQL foi encerrada no handshake. Confira, nesta ordem:
   server** (normalmente `127.0.0.1:3306`). Não use a porta 22 do SSH nem o IP
   público do target; `localhost` no cliente MySQL pode usar socket, então prefira
   `127.0.0.1` para forçar TCP.
+- **Porta do cabo não é porta do banco** — `3311`/`13306` são portas **locais
+  expostas** para o ERP/outros programas; o campo Database host/port deve apontar
+  para o MySQL (ex.: `127.0.0.1:3306`). Se colocar a porta do cabo ali, o app
+  tenta falar MySQL com a porta de encaminhamento e a conexão cai.
 - **Forwarding no target** — `AllowTcpForwarding` e `PermitOpen` precisam
   permitir o destino. No jump, `AllowTcpForwarding` também precisa estar ligado
   para o `-J`.
@@ -778,7 +782,9 @@ Ative e configure:
 
 O endpoint (`host:porta`) aparece no diálogo e no botão. O ERP conecta nele com
 as mesmas credenciais MySQL; o tráfego segue pelo túnel SSH já aberto. A porta é
-por conexão e fecha quando a sessão é encerrada.
+por conexão e fecha quando a sessão é encerrada. **Essa porta é uma saída para o
+ERP, não a porta do MySQL do perfil** — o perfil continua usando o Database
+host/port visto do último SSH server.
 
 ## Proteção contra fechamento abrupto
 

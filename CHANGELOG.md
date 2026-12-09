@@ -1,5 +1,14 @@
 # Changelog
 
+## Não lançado
+
+### Interface
+
+- A dica do formulário SSH agora deixa explícito que o **Database host/port** é o
+  MySQL visto do último SSH server (normalmente `127.0.0.1:3306`) e **não** a
+  porta local do cabo/túnel. O README ganhou o caso “porta do cabo não é porta do
+  banco” no troubleshooting de conexão SSH.
+
 ## 0.73.2 — 2026-12-09
 
 `Windows portable, diagnóstico de falha no forward SSH e conexão mais clara.`
