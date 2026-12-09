@@ -4,6 +4,10 @@
 
 ### Interface
 
+- Clicar na estrela de uma aba já vinculada agora abre o favorito em **modo de
+  edição** (título, observações e pasta preenchidos) em vez de oferecer um novo
+  cadastro. O diálogo de edição ganhou **Excluir favorito** à esquerda, visível
+  só nesse modo, com confirmação e desvinculação da aba.
 - Os botões de **favorito**, **abrir**, **salvar** e **inserir** arquivo, além
   de **expandir editor**, saíram da barra de sub-abas e foram para o **rodapé do
   editor**, com o expandir alinhado à direita. A barra de abas fica só com as

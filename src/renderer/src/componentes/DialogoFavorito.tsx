@@ -1,32 +1,41 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Star, X } from 'lucide-react'
+import { Star, Trash2, X } from 'lucide-react'
 import type { PastaFavorito } from '@shared/tipos'
 import { useI18n } from '../i18n'
 
 interface Props {
   tituloInicial: string
+  observacoesIniciais?: string
+  pastaInicial?: string | null
   sql: string
   pastas: PastaFavorito[]
+  editando?: boolean
   aoSalvar: (
     titulo: string,
     observacoes: string,
     pastaId: string | null
   ) => Promise<void>
+  aoExcluir?: () => Promise<void>
   aoFechar: () => void
 }
 
 export default function DialogoFavorito({
   tituloInicial,
+  observacoesIniciais,
+  pastaInicial,
   sql,
   pastas,
+  editando,
   aoSalvar,
+  aoExcluir,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [titulo, setTitulo] = useState(tituloInicial)
-  const [observacoes, setObservacoes] = useState('')
-  const [pastaId, setPastaId] = useState('')
+  const [observacoes, setObservacoes] = useState(observacoesIniciais ?? '')
+  const [pastaId, setPastaId] = useState(pastaInicial ?? '')
   const [salvando, setSalvando] = useState(false)
+  const [excluindo, setExcluindo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
@@ -54,6 +63,21 @@ export default function DialogoFavorito({
     }
   }
 
+  async function excluir(): Promise<void> {
+    if (!aoExcluir) return
+
+    setExcluindo(true)
+    setErro(null)
+
+    try {
+      await aoExcluir()
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : String(falha))
+    } finally {
+      setExcluindo(false)
+    }
+  }
+
   const campo =
     'w-full rounded-md border border-borda bg-fundo px-2.5 py-1.5 text-sm text-texto outline-none transition focus:border-marca'
   const rotulo = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-suave'
@@ -68,7 +92,9 @@ export default function DialogoFavorito({
       <div className="w-full max-w-lg overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
           <Star size={16} className="text-marca" />
-          <h2 className="text-sm font-semibold">{t('favorites.save')}</h2>
+          <h2 className="text-sm font-semibold">
+            {editando ? t('favorites.edit') : t('favorites.save')}
+          </h2>
           <button
             onClick={aoFechar}
             className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
@@ -141,6 +167,16 @@ export default function DialogoFavorito({
         </div>
 
         <footer className="flex items-center justify-end gap-2 border-t border-borda bg-painel2/50 px-5 py-3">
+          {aoExcluir && (
+            <button
+              onClick={() => void excluir()}
+              disabled={excluindo || salvando}
+              className="mr-auto flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-erro transition hover:bg-erro/10 disabled:opacity-60"
+            >
+              <Trash2 size={13} />
+              {t('favorites.delete')}
+            </button>
+          )}
           <button
             onClick={aoFechar}
             className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
@@ -149,7 +185,7 @@ export default function DialogoFavorito({
           </button>
           <button
             onClick={() => void salvar()}
-            disabled={salvando}
+            disabled={salvando || excluindo}
             className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
           >
             {salvando ? t('form.saving') : t('favorites.saveAction')}

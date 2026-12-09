@@ -200,11 +200,14 @@ export default function App(): JSX.Element {
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
   const [dialogoFavorito, setDialogoFavorito] = useState<{
     aberto: boolean
+    favoritoId?: string
     titulo: string
+    observacoes: string
+    pastaId: string | null
     sql: string
     conexaoId?: string
     abaId?: string
-  }>({ aberto: false, titulo: '', sql: '' })
+  }>({ aberto: false, titulo: '', observacoes: '', pastaId: null, sql: '' })
   const [senhaPendente, setSenhaPendente] = useState<{
     perfil: PerfilPublico
     conexaoIds?: string[]
@@ -1832,24 +1835,42 @@ export default function App(): JSX.Element {
     setTelaFavoritos(true)
   }, [recarregarFavoritos])
 
+  const fecharDialogoFavorito = useCallback(() => {
+    setDialogoFavorito({
+      aberto: false,
+      titulo: '',
+      observacoes: '',
+      pastaId: null,
+      sql: ''
+    })
+  }, [])
+
   const abrirDialogoFavorito = useCallback(() => {
     const conexao = conexoesRef.current.find((item) => item.id === conexaoAtivaRef.current)
     const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
     if (!conexao || !aba || !aba.sql.trim()) return
 
+    const favorito = aba.favoritoId
+      ? favoritos.find((item) => item.id === aba.favoritoId)
+      : undefined
+
     setDialogoFavorito({
       aberto: true,
-      titulo: aba.titulo,
+      favoritoId: favorito?.id,
+      titulo: favorito?.titulo ?? aba.titulo,
+      observacoes: favorito?.observacoes ?? '',
+      pastaId: favorito?.pastaId ?? null,
       sql: aba.sql,
       conexaoId: conexao.id,
       abaId: aba.id
     })
-  }, [])
+  }, [favoritos])
 
   const salvarFavorito = useCallback(
     async (titulo: string, observacoes: string, pastaId: string | null) => {
       const salvo = await desembrulhar(
         window.ohMySql.favoritos.salvar({
+          id: dialogoFavorito.favoritoId,
           titulo,
           observacoes,
           sql: dialogoFavorito.sql,
@@ -1863,7 +1884,7 @@ export default function App(): JSX.Element {
         })
       }
 
-      setDialogoFavorito({ aberto: false, titulo: '', sql: '' })
+      fecharDialogoFavorito()
       await recarregarFavoritos()
       avisar('info', t('favorites.saved'))
     },
@@ -1872,11 +1893,40 @@ export default function App(): JSX.Element {
       avisar,
       dialogoFavorito.abaId,
       dialogoFavorito.conexaoId,
+      dialogoFavorito.favoritoId,
       dialogoFavorito.sql,
+      fecharDialogoFavorito,
       recarregarFavoritos,
       t
     ]
   )
+
+  const excluirFavoritoDoDialogo = useCallback(async (): Promise<void> => {
+    const id = dialogoFavorito.favoritoId
+    if (!id) return
+
+    const registro = favoritos.find((item) => item.id === id)
+    const nome = registro?.titulo ?? dialogoFavorito.titulo
+    if (!window.confirm(t('favorites.confirmDelete', { name: nome }))) return
+
+    await desembrulhar(window.ohMySql.favoritos.remover(id))
+
+    if (dialogoFavorito.conexaoId && dialogoFavorito.abaId) {
+      atualizarAba(dialogoFavorito.conexaoId, dialogoFavorito.abaId, {
+        favoritoId: undefined
+      })
+    }
+
+    fecharDialogoFavorito()
+    await recarregarFavoritos()
+  }, [
+    atualizarAba,
+    dialogoFavorito,
+    favoritos,
+    fecharDialogoFavorito,
+    recarregarFavoritos,
+    t
+  ])
 
   const salvarPastaFavorito = useCallback(
     async (nome: string, id?: string): Promise<void> => {
@@ -2435,10 +2485,16 @@ export default function App(): JSX.Element {
       {dialogoFavorito.aberto && (
         <DialogoFavorito
           tituloInicial={dialogoFavorito.titulo}
+          observacoesIniciais={dialogoFavorito.observacoes}
+          pastaInicial={dialogoFavorito.pastaId}
           sql={dialogoFavorito.sql}
           pastas={pastasFavoritos}
+          editando={Boolean(dialogoFavorito.favoritoId)}
           aoSalvar={salvarFavorito}
-          aoFechar={() => setDialogoFavorito({ aberto: false, titulo: '', sql: '' })}
+          aoExcluir={
+            dialogoFavorito.favoritoId ? excluirFavoritoDoDialogo : undefined
+          }
+          aoFechar={fecharDialogoFavorito}
         />
       )}
 

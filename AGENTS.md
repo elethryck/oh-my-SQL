@@ -158,9 +158,14 @@ src/renderer/    React + Tailwind
   na cor da marca quando o script veio de um favorito, âmbar com um ponto
   quando o `sql` da aba difere do favorito (`favoritos` é passado ao
   `PainelConexao` para comparar) e vazada quando não é favorito. `Ctrl+S`/o
-  disquete atualizam o favorito e apagam o aviso. O `EditorSQL` tem um efeito
-  que troca o documento quando `valor` muda sem remontar a aba (carregar
-  favorito na aba atual).
+  disquete atualizam o favorito e apagam o aviso. Clicar na estrela com
+  `favoritoId` abre o `DialogoFavorito` em edição (título/observações/pasta
+  preenchidos) e salva com o mesmo `id`; sem vínculo, cria um favorito novo.
+  Em edição, o rodapé do diálogo mostra **Excluir favorito** à esquerda
+  (`excluirFavoritoDoDialogo`), que confirma, remove o registro, limpa o
+  `favoritoId` da aba e recarrega a lista. O `EditorSQL` tem um efeito que troca
+  o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
+  atual).
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação

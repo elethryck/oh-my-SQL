@@ -848,6 +848,11 @@ texto foi alterado em relação ao favorito salvo. Nesse caso, `Ctrl+S` ou o bot
 normal. Carregar um favorito na aba atual também atualiza o conteúdo do editor
 na hora.
 
+Quando a aba já está vinculada a um favorito, clicar na estrela abre o diálogo
+em **modo de edição**, com título, observações e pasta preenchidos; salvar
+atualiza o mesmo registro. O botão **Excluir favorito**, alinhado à esquerda no
+diálogo, aparece só nesse modo, pede confirmação e desvincula a aba.
+
 Os favoritos podem ser organizados em **pastas**: a lista lateral mostra
 **Todas**, **Sem pasta** e as pastas com contagem; **Nova pasta**, renomear e
 excluir ficam ali. Cada favorito tem um seletor de pasta na própria linha, e o
