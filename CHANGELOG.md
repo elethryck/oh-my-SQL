@@ -4,6 +4,10 @@
 
 ### Interface
 
+- O grupo **Events** da árvore mostra no cabeçalho o estado global do
+  `event_scheduler` do servidor (`ON`, `OFF` ou `DISABLED`) e, ao expandir, a
+  linha `event_scheduler: <estado>`. O STATUS individual de cada evento continua
+  separado; um evento ENABLED não roda com o scheduler global desligado.
 - A dica do formulário SSH agora deixa explícito que o **Database host/port** é o
   MySQL visto do último SSH server (normalmente `127.0.0.1:3306`) e **não** a
   porta local do cabo/túnel. O README ganhou o caso “porta do cabo não é porta do

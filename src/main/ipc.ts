@@ -153,6 +153,10 @@ export function registrarIpc(): void {
       responder(() => metadados.listarComplementos(perfilId, banco, forcar))
   )
 
+  ipcMain.handle('schema:eventScheduler', (_evento, perfilId: string) =>
+    responder(() => metadados.estadoEventScheduler(perfilId))
+  )
+
   ipcMain.handle(
     'schema:contagens',
     (_evento, perfilId: string, banco: string, forcar = false) =>

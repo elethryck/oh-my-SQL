@@ -598,6 +598,11 @@ O objeto clicado fica destacado e define o **escopo do filtro**:
 - dentro de **Views**, **Procedures**, **Functions**, **Triggers** e **Events**
   há um campo de busca próprio para filtrar os objetos do grupo, com contador
   `visíveis/total` e limpeza pelo X ou `Esc`;
+- o grupo **Events** mostra no cabeçalho o estado global do **`event_scheduler`**
+  do servidor (`ON`, `OFF` ou `DISABLED`) e, ao expandir, a linha
+  `event_scheduler: <estado>`. O **STATUS** de cada evento (ENABLED/DISABLED)
+  continua sendo exibido separadamente; um evento ENABLED não roda se o
+  scheduler global estiver OFF/DISABLED.
 - tabela selecionada → o filtro continua nas tabelas do banco dela
   (o hint mostra “Filter tables in *banco*”);
 - banco selecionado ou nenhum objeto → o campo filtra os nomes dos bancos.

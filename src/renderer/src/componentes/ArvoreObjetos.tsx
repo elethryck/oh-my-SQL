@@ -236,6 +236,19 @@ export default function ArvoreObjetos({
   const [detalheSelecionado, setDetalheSelecionado] = useState<DetalheSelecionado | null>(null)
   const [filtrosColunas, setFiltrosColunas] = useState<Record<string, string>>({})
   const [filtrosGrupos, setFiltrosGrupos] = useState<Record<string, string>>({})
+  const [eventScheduler, setEventScheduler] = useState<string | null>(null)
+
+  const carregarEventScheduler = useCallback(async (): Promise<void> => {
+    try {
+      const estado = await desembrulhar(
+        window.ohMySql.schema.eventScheduler(perfilId)
+      )
+      setEventScheduler(estado)
+    } catch {
+      // O estado global é um complemento; a árvore continua funcionando.
+      setEventScheduler(null)
+    }
+  }, [perfilId])
 
   const carregarComplementos = useCallback(
     async (banco: string, forcar = false): Promise<void> => {
@@ -437,6 +450,12 @@ export default function ArvoreObjetos({
     void recarregarMetadadosRef.current()
   }, [revisaoMetadados, perfilId])
 
+  const revisaoEventScheduler = revisaoMetadados[perfilId] ?? 0
+
+  useEffect(() => {
+    void carregarEventScheduler()
+  }, [carregarEventScheduler, revisaoEventScheduler])
+
   async function alternarBanco(banco: string): Promise<void> {
     const proximo = new Set(bancosAbertos)
 
@@ -563,6 +582,9 @@ export default function ArvoreObjetos({
     // O clique também seleciona o grupo (o foco sozinho não cobre clique
     // programático nem todos os navegadores).
     selecionarGrupo(banco, tipo)
+
+    // A variável global pode ter mudado desde a abertura da conexão.
+    if (tipo === 'evento') void carregarEventScheduler()
 
     const chave = `${banco}:${tipo}`
     setGruposAbertos((atual) => {
@@ -1203,6 +1225,27 @@ export default function ArvoreObjetos({
                     const selecionadoGrupo =
                       grupoSelecionado?.banco === banco &&
                       grupoSelecionado.tipo === tipo
+                    const schedulerEstado = tipo === 'evento' ? eventScheduler : null
+                    const schedulerTooltip =
+                      schedulerEstado === 'ON'
+                        ? t('tree.eventSchedulerOn')
+                        : schedulerEstado === 'OFF'
+                          ? t('tree.eventSchedulerOff')
+                          : schedulerEstado === 'DISABLED'
+                            ? t('tree.eventSchedulerDisabled')
+                            : undefined
+                    const schedulerClasse =
+                      schedulerEstado === 'ON'
+                        ? 'bg-ok/15 text-ok'
+                        : schedulerEstado === 'DISABLED'
+                          ? 'bg-erro/15 text-erro'
+                          : 'bg-alerta/15 text-alerta'
+                    const schedulerPonto =
+                      schedulerEstado === 'ON'
+                        ? 'bg-ok'
+                        : schedulerEstado === 'DISABLED'
+                          ? 'bg-erro'
+                          : 'bg-alerta'
 
                     return (
                       <div key={tipo} data-grupo={chaveGrupo}>
@@ -1233,11 +1276,30 @@ export default function ArvoreObjetos({
                           )}
                           <Icone size={12} className="shrink-0" />
                           <span className="truncate font-medium">{t(chave)}</span>
+                          {schedulerEstado && (
+                            <span
+                              data-evento-scheduler={schedulerEstado}
+                              title={schedulerTooltip}
+                              className={`flex shrink-0 items-center gap-1 rounded px-1 py-px text-[8px] font-semibold uppercase tracking-wide ${schedulerClasse}`}
+                            >
+                              <span className={`size-1.5 rounded-full ${schedulerPonto}`} />
+                              {schedulerEstado}
+                            </span>
+                          )}
                           <span className="ml-auto text-[10px] text-suave/60">{doTipo.length}</span>
                         </button>
 
                         {grupoAberto && (
                           <div className="ml-[18px] border-l border-borda/70 pl-1">
+                            {tipo === 'evento' && schedulerEstado && (
+                              <p
+                                className="px-2 pb-1 pt-0.5 text-[9px] leading-relaxed text-suave/70"
+                                title={schedulerTooltip}
+                              >
+                                {t('tree.eventScheduler', { estado: schedulerEstado })}
+                              </p>
+                            )}
+
                             {doTipo.length > 0 && (
                               <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
                                 <div className="relative min-w-0 flex-1">

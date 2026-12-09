@@ -350,6 +350,19 @@ export async function listarObjetos(
 }
 
 /**
+ * Estado global do event_scheduler do servidor (ON/OFF/DISABLED). É uma
+ * variável de sessão global, não o STATUS de cada evento; o grupo Events mostra
+ * os dois para deixar claro por que um evento ENABLED pode não rodar.
+ */
+export async function estadoEventScheduler(perfilId: string): Promise<string | null> {
+  const [linhas] = await obterMeta(perfilId).query(
+    'SELECT @@global.event_scheduler AS estado'
+  )
+  const registro = (linhas as Array<{ estado?: string }>)[0]
+  return registro?.estado ? String(registro.estado).toUpperCase() : null
+}
+
+/**
  * Rotinas, eventos e triggers da base, carregados depois da lista de tabelas.
  * Em bases grandes SHOW TRIGGERS pode levar segundos; a árvore não espera.
  */

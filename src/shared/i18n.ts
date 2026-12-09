@@ -304,6 +304,10 @@ const en = {
 
   'tree.filter': 'Filter objects',
   'tree.filterDatabases': 'Filter databases…',
+  'tree.eventScheduler': 'event_scheduler: {estado}',
+  'tree.eventSchedulerOn': 'Server event_scheduler is ON — events can run.',
+  'tree.eventSchedulerOff': 'Server event_scheduler is OFF — events will not run.',
+  'tree.eventSchedulerDisabled': 'Server event_scheduler is DISABLED at startup — events will not run.',
   'tree.filterColumns': 'Filter columns…',
   'tree.filterGroup': 'Filter {group}…',
   'tree.noObjects': 'No objects found.',
@@ -1117,6 +1121,10 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'tree.filter': 'Filtrar objetos',
   'tree.filterDatabases': 'Filtrar bancos…',
+  'tree.eventScheduler': 'event_scheduler: {estado}',
+  'tree.eventSchedulerOn': 'O event_scheduler do servidor está ON — os eventos podem rodar.',
+  'tree.eventSchedulerOff': 'O event_scheduler do servidor está OFF — os eventos não serão executados.',
+  'tree.eventSchedulerDisabled': 'O event_scheduler do servidor está DISABLED na inicialização — os eventos não serão executados.',
   'tree.filterColumns': 'Filtrar colunas…',
   'tree.filterGroup': 'Filtrar {group}…',
   'tree.noObjects': 'Nenhum objeto encontrado.',

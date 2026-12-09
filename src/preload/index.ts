@@ -56,6 +56,8 @@ const api: ApiOhMySql = {
     invalidar: (perfilId: string) => ipcRenderer.invoke('schema:invalidar', perfilId),
     complementos: (perfilId: string, banco: string, forcar = false) =>
       ipcRenderer.invoke('schema:complementos', perfilId, banco, forcar),
+    eventScheduler: (perfilId: string) =>
+      ipcRenderer.invoke('schema:eventScheduler', perfilId),
     contagens: (perfilId: string, banco: string, forcar = false) =>
       ipcRenderer.invoke('schema:contagens', perfilId, banco, forcar),
     colunas: (perfilId: string, banco: string, tabela: string) =>

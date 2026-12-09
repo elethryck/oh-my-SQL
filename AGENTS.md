@@ -246,7 +246,12 @@ src/renderer/    React + Tailwind
 - **Eventos na árvore**: `ArvoreObjetos` colore o nome/ícone do evento de verde
   quando `STATUS` começa com `ENABLED` e de vermelho nos demais estados
   (`DISABLED`, `SLAVESIDE_DISABLED`), com um ponto da mesma cor e o status no
-  tooltip.
+  tooltip. O cabeçalho do grupo **Events** mostra o `event_scheduler` global
+  (`@@global.event_scheduler`: ON/OFF/DISABLED) em um badge com tooltip; ao
+  expandir, a linha `event_scheduler: <estado>`. A leitura usa
+  `schema:eventScheduler` → `metadados.estadoEventScheduler` (pool de metadados)
+  e é refeita ao abrir o grupo e na revisão de metadados. O STATUS por evento é
+  independente do scheduler global.
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
   vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.

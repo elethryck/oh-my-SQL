@@ -552,6 +552,8 @@ export interface ApiOhMySql {
       banco: string,
       forcar?: boolean
     ) => Promise<Resposta<ObjetoBanco[]>>
+    /** Estado global do event_scheduler (ON/OFF/DISABLED). */
+    eventScheduler: (perfilId: string) => Promise<Resposta<string | null>>
     /** Contadores de linhas por tabela, consultados em segundo plano. */
     contagens: (
       perfilId: string,
