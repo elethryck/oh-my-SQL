@@ -1705,8 +1705,31 @@ export default function App(): JSX.Element {
   }, [montarWorkspace, preferencias.salvarWorkspace, pronto])
 
   const limparWorkspaceSalvo = useCallback(async () => {
+    if (!window.confirm(t('settings.clearWorkspaceConfirm'))) return
+
     try {
+      const conexoesAtuais = conexoesRef.current
+
+      await Promise.all(
+        conexoesAtuais.map((conexao) =>
+          desembrulhar(window.ohMySql.conexoes.fechar(conexao.id)).catch(
+            () => undefined
+          )
+        )
+      )
+
+      setConexoes([])
+      setConexaoAtivaId(null)
+      setEsquemas({})
+      setRevisaoMetadados({})
+      setRevisaoArvore(null)
+      setTuneisAtivos({})
+      setContexto({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
+      execucoes.current.clear()
+      canceladas.current.clear()
+
       await desembrulhar(window.ohMySql.workspace.limpar())
+      setTelaConfiguracoes(false)
       avisar('info', t('settings.cleared'))
     } catch (falha) {
       avisar('erro', mensagemDe(falha))

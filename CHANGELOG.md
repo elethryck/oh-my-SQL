@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.73.1 — 2026-12-08
+
+`Discard workspace fecha conexões/abas e limpa o estado, sem recriar o arquivo salvo.`
+
+### Correções
+
+- **Discard workspace** agora fecha as conexões e abas atuais, limpa o estado
+  do app (esquemas, túneis, execuções) e remove `workspace.json` e o marcador
+  `sessao-ativa`. A remoção entra na fila depois das gravações pendentes, então
+  o arquivo antigo não é recriado; a próxima abertura não restaura nada.
+
 ## 0.73.0 — 2026-12-08
 
 `Backup portátil, favoritos em pastas, arquivos .sql, Ctrl+S, temas oh-my-SQL (Dark/Light) com editor, SSH agent, RPM e detecção de queda de conexão.`

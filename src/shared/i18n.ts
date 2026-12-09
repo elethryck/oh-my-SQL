@@ -246,9 +246,11 @@ const en = {
   'settings.restoreOnStartHint': 'Reconnects and recreates the tabs from the last session.',
   'settings.clearWorkspace': 'Saved workspace',
   'settings.clearWorkspaceHint':
-    'Removes the saved workspace file. The current session is not affected.',
-  'settings.clearWorkspaceAction': 'Discard',
-  'settings.cleared': 'Saved workspace discarded.',
+    'Closes the current connections and tabs and discards the saved workspace.',
+  'settings.clearWorkspaceAction': 'Discard and close',
+  'settings.clearWorkspaceConfirm':
+    'Close all connections and tabs and discard the saved workspace? Unsaved scripts will be lost.',
+  'settings.cleared': 'Workspace discarded and connections closed.',
   'settings.updates': 'Updates',
   'settings.version': 'Version {versao}',
   'settings.updatesHint':
@@ -1019,9 +1021,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.restoreOnStartHint': 'Reconecta e recria as abas da última sessão.',
   'settings.clearWorkspace': 'Workspace salvo',
   'settings.clearWorkspaceHint':
-    'Remove o arquivo de workspace salvo. A sessão atual não é afetada.',
-  'settings.clearWorkspaceAction': 'Descartar',
-  'settings.cleared': 'Workspace salvo descartado.',
+    'Fecha as conexões e abas atuais e descarta o workspace salvo.',
+  'settings.clearWorkspaceAction': 'Descartar e fechar',
+  'settings.clearWorkspaceConfirm':
+    'Fechar todas as conexões e abas e descartar o workspace salvo? Scripts não salvos serão perdidos.',
+  'settings.cleared': 'Workspace descartado e conexões fechadas.',
   'settings.updates': 'Atualizações',
   'settings.version': 'Versão {versao}',
   'settings.updatesHint':

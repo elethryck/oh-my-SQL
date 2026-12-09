@@ -46,7 +46,8 @@ títulos e scripts. O controle é separado:
 
 - **Salvar workspace ao fechar** e **Restaurar workspace ao abrir** são opções
   independentes;
-- **Saved workspace → Discard** apaga o arquivo salvo sem alterar a sessão atual;
+- **Saved workspace → Discard** fecha todas as conexões e abas atuais, limpa o
+  estado do app e descarta o workspace salvo (scripts não salvos são perdidos);
 - mesmo com as duas opções desligadas, **toda execução protege o workspace** em
   segundo plano (gravação em fila + rename atômico, sem bloquear a interface);
 - a **conexão e a aba de script ativas** são lembradas ao executar e ao fechar
@@ -168,7 +169,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.73.0** — atualizado em 08/12/2026 e validado contra um MariaDB
+**Versão 0.73.1** — atualizado em 08/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -312,7 +313,8 @@ O botão de engrenagem abre a tela de configurações:
   e do editor SQL, com prévia;
 - **Salvar workspace ao fechar** — grava conexões, banco selecionado e abas;
 - **Restaurar workspace ao abrir** — reconecta e recria as abas da última sessão;
-- **Workspace salvo** — descarta o arquivo salvo (a sessão atual continua igual).
+- **Workspace salvo** — fecha as conexões e abas atuais e descarta o workspace
+  salvo (scripts não salvos são perdidos).
 
 O limite de linhas da grade fica no rodapé do resultado, não nas configurações:
 ele é salvo em `config.json` e vale para as próximas execuções.
@@ -328,7 +330,8 @@ abas de consulta, títulos e o SQL de cada uma. O controle é fino:
 
 - **Salvar workspace ao fechar** e **Restaurar workspace ao abrir** são
   independentes;
-- **Saved workspace → Discard** apaga o arquivo salvo sem mexer na sessão atual;
+- **Saved workspace → Discard** fecha todas as conexões e abas atuais, limpa o
+  estado do app e descarta o `workspace.json` (scripts não salvos são perdidos);
 - toda execução chama `protegerWorkspace`, que grava em segundo plano mesmo com
   as preferências desligadas;
 - ao fechar, a conexão/aba ativa é gravada de forma síncrona (`beforeunload`),

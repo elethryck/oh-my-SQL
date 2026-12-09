@@ -179,7 +179,11 @@ src/renderer/    React + Tailwind
   `sessao-ativa` detecta queda abrupta e, com restauração desligada, reabre só a
   última aba; o marcador é removido no `will-quit`. Na restauração, a conexão
   ativa é localizada pelo snapshot (não por índice bruto), então perfis
-  removidos não deslocam a seleção.
+  removidos não deslocam a seleção. O botão **Discard** chama
+  `workspace:limpar`: fecha as sessões, limpa conexões/esquemas/abas/túneis no
+  renderer, remove `workspace.json` e o marcador `sessao-ativa`. A remoção é
+  enfileirada depois das gravações pendentes; a próxima gravação (workspace
+  vazio) ou o fechamento sem salvar não restaura abas.
 - **Cópia de célula**: a grade copia o valor da célula ativa com `Ctrl+C`
   (célula recebe foco no clique), inclusive em resultados somente leitura.
 - **Teclado na grade**: cada célula tem `data-celula="posicao:coluna"` e

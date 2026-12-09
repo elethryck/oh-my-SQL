@@ -6,7 +6,7 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
-import { mkdir, rename, writeFile } from 'node:fs/promises'
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { WorkspaceCarregado, WorkspaceSalvo } from '../shared/tipos'
 
@@ -82,9 +82,30 @@ export function gravarWorkspaceAgora(estado: WorkspaceSalvo): void {
   }
 }
 
-export function limparWorkspace(): void {
+/**
+ * Descarta o workspace: remove o arquivo e o marcador de sessão. A remoção é
+ * enfileirada depois das gravações pendentes para uma escrita antiga não
+ * recriar o arquivo depois do descarte. Depois disso, eventuais gravações da
+ * sessão já limpa produzem um workspace vazio.
+ */
+export function limparWorkspace(): Promise<void> {
   ultimoConteudo = null
-  rmSync(arquivo(), { force: true })
+  fechamentoAbrupto = false
+
+  try {
+    rmSync(marcador(), { force: true })
+  } catch {
+    // O marcador pode não existir.
+  }
+
+  fila = fila
+    .catch(() => undefined)
+    .then(() => rm(arquivo(), { force: true }))
+    .catch((erro) => {
+      console.error('Falha ao descartar o workspace:', erro)
+    })
+
+  return fila
 }
 
 function ler(): WorkspaceSalvo | null {
