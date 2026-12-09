@@ -1,5 +1,16 @@
 import type { JSX } from 'react'
-import { Copy, Database, ListFilter, Loader2, Plus, Save, Table2, Trash2, Undo2 } from 'lucide-react'
+import {
+  Copy,
+  Database,
+  ListFilter,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Save,
+  Table2,
+  Trash2,
+  Undo2
+} from 'lucide-react'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -10,6 +21,8 @@ interface Props {
   sql?: string
   sqlLinha?: number
   aoLocalizarSql?: () => void
+  aoReexecutar?: () => void
+  reexecutando?: boolean
   carregando: boolean
   bloqueio: string | null
   pendentes: number
@@ -41,6 +54,8 @@ export default function BarraEdicao({
   sql,
   sqlLinha,
   aoLocalizarSql,
+  aoReexecutar,
+  reexecutando,
   carregando,
   bloqueio,
   pendentes,
@@ -113,21 +128,39 @@ export default function BarraEdicao({
 
       {bloqueio && <span className="truncate text-alerta">{bloqueio}</span>}
 
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
         {previa && (
-          <button
-            type="button"
-            onDoubleClick={aoLocalizarSql}
-            title={dica}
-            className="flex w-full min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 text-left transition hover:bg-painel2"
-          >
+          <>
             {sqlLinha && (
               <span className="shrink-0 rounded bg-marca/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-marca">
                 L{sqlLinha}
               </span>
             )}
-            <span className="truncate font-mono text-[10px] text-suave">{previa}</span>
-          </button>
+            {aoReexecutar && (
+              <button
+                type="button"
+                onClick={aoReexecutar}
+                disabled={reexecutando}
+                className={botao}
+                title={t('sqlIndicator.reload')}
+                aria-label={t('sqlIndicator.reload')}
+              >
+                {reexecutando ? (
+                  <Loader2 size={11} className="animate-spin" />
+                ) : (
+                  <RefreshCw size={11} />
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onDoubleClick={aoLocalizarSql}
+              title={dica}
+              className="flex min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-left transition hover:bg-painel2"
+            >
+              <span className="truncate font-mono text-[10px] text-suave">{previa}</span>
+            </button>
+          </>
         )}
       </div>
 

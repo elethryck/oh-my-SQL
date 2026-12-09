@@ -760,6 +760,7 @@ const en = {
 
   'sqlIndicator.locateHint': 'Double-click to locate this statement in the editor.',
   'sqlIndicator.line': 'Line {n} in the editor.',
+  'sqlIndicator.reload': 'Run this statement again',
   'edition.autoValue': '(Auto)',
   'edition.uniqueValue': 'Unique column — change this value before saving.',
   'edition.noRows': 'No rows to edit',
@@ -1577,6 +1578,7 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'sqlIndicator.locateHint': 'Duplo clique para localizar esta instrução no editor.',
   'sqlIndicator.line': 'Linha {n} no editor.',
+  'sqlIndicator.reload': 'Executar novamente esta instrução',
   'edition.autoValue': '(Auto)',
   'edition.uniqueValue': 'Coluna única — altere este valor antes de salvar.',
   'edition.noRows': 'Sem linhas para editar',

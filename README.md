@@ -587,7 +587,8 @@ trocadas por espaço. O texto é cortado quando não cabe, mas o tooltip traz o
 SQL completo e a linha. **Duplo clique** na prévia seleciona a instrução
 correspondente no editor (quando ela ainda está no mesmo lugar; o intervalo é
 guardado no momento da execução). Mover o cursor depois de executar não muda a
-indicação.
+indicação. Ao lado de **`L<n>`**, o botão de **reload** reexecuta a instrução que
+gerou a grade, mantendo a linha/origem e o modo de edição.
 
 ## Árvore de objetos
 

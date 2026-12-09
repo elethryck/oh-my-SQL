@@ -343,7 +343,11 @@ src/renderer/    React + Tailwind
   linha do editor (`sqlLinha`) é calculada na execução. A `BarraEdicao` mostra
   `L<n>` + prévia (quebras viram espaço, com `truncate` e tooltip completo);
   duplo clique chama `EditorSQLHandle.selecionar` só se o intervalo ainda
-  coincidir com o SQL.
+  coincidir com o SQL. Ao lado do `L<n>`, o botão de reload
+  (`sqlIndicator.reload`) chama `reexecutarResultado`, que reexecuta
+  `aba.sqlResultado` com o limite/banco da execução original e atualiza só o
+  resultado, preservando `sqlLinha`/`sqlInicio`/`sqlFim` e `edicaoAutomatica`.
+  O botão fica desabilitado enquanto a consulta está executando.
 - **Árvore após DDL**: ao executar instruções com `CREATE`/`DROP`/`ALTER`/
   `RENAME`, o `App` publica uma `RevisaoArvore` (perfil, banco, tipo); a
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de

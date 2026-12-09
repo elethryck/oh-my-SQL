@@ -52,6 +52,7 @@ interface Props {
   edicaoAutomatica?: boolean
   execucao?: ExecucaoResultado
   aoLocalizarSql?: () => void
+  aoReexecutar?: () => void
   aoExportar: (
     formato: FormatoExportacao,
     colunas: string[],
@@ -111,6 +112,7 @@ export default function GradeResultado({
   edicaoAutomatica,
   execucao,
   aoLocalizarSql,
+  aoReexecutar,
   aoExportar,
   aoAplicarEdicao,
   limite,
@@ -1358,6 +1360,8 @@ export default function GradeResultado({
         sql={execucao?.sql}
         sqlLinha={execucao?.linha}
         aoLocalizarSql={aoLocalizarSql}
+        aoReexecutar={aoReexecutar}
+        reexecutando={carregando}
         carregando={carregandoEstrutura}
         bloqueio={bloqueio}
         pendentes={pendentes}

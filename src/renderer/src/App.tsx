@@ -1042,6 +1042,43 @@ export default function App(): JSX.Element {
   )
 
   /**
+   * Reexecuta o SQL que gerou o resultado atual, mantendo a origem
+   * (linha/seleção) e o modo de edição da grade. Usado pelo reload da grade.
+   */
+  const reexecutarResultado = useCallback(
+    async (perfilId: string, abaId: string): Promise<void> => {
+      const conexao = conexoesRef.current.find((item) => item.id === perfilId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
+
+      if (!conexao?.sessao || !aba?.sqlResultado) return
+
+      const token = iniciarExecucao(perfilId, abaId)
+      atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
+
+      try {
+        const resultado = await desembrulhar(
+          window.ohMySql.consulta.executar({
+            perfilId,
+            abaId,
+            sql: aba.sqlResultado,
+            limite: preferencias.limiteResultados,
+            banco:
+              aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined
+          })
+        )
+
+        if (!execucaoAtual(perfilId, abaId, token)) return
+        atualizarAba(perfilId, abaId, { executando: false, resultado })
+      } catch (falha) {
+        if (execucaoAtual(perfilId, abaId, token)) {
+          atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+        }
+      }
+    },
+    [atualizarAba, preferencias.limiteResultados]
+  )
+
+  /**
    * Reexecuta o SQL que gerou o resultado atual só para aplicar outro limite de
    * linhas, mantendo a origem (linha/seleção) e o modo de edição da grade.
    */
@@ -2317,6 +2354,9 @@ export default function App(): JSX.Element {
                 void executarAba(conexaoAtiva.id, abaId, sql, intervalo, edicao)
               }
               aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.id, abaId)}
+              aoReexecutarResultado={(abaId) =>
+                void reexecutarResultado(conexaoAtiva.id, abaId)
+              }
               limiteResultados={preferencias.limiteResultados}
               aoMudarLimite={mudarLimiteResultados}
               contexto={contexto}

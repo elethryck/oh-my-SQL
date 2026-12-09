@@ -50,6 +50,7 @@ interface Props {
     edicao?: boolean
   ) => void
   aoCancelar: (abaId: string) => void
+  aoReexecutarResultado: (abaId: string) => void
   limiteResultados: number
   aoMudarLimite: (limite: number) => Promise<void>
   contexto: ContextoEditor
@@ -95,6 +96,7 @@ export default function PainelConexao({
   aoMudarBanco,
   aoExecutar,
   aoCancelar,
+  aoReexecutarResultado,
   limiteResultados,
   aoMudarLimite,
   contexto,
@@ -460,6 +462,7 @@ export default function PainelConexao({
                 aoLocalizarSql={
                   aba.sqlInicio !== undefined && aba.sqlFim !== undefined ? localizarSql : undefined
                 }
+                aoReexecutar={() => aoReexecutarResultado(aba.id)}
                 aoExportar={(formato, colunas, linhas) =>
                   aoExportar(formato, colunas, linhas, aba.titulo)
                 }

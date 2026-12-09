@@ -7,6 +7,9 @@
 - Cada grupo da árvore (**Tables**, **Procedures**, **Functions**, **Triggers**
   e **Events**) mostra um spinner no cabeçalho enquanto seu metadado carrega em
   segundo plano, ao lado do contador.
+- A barra do resultado ganhou um botão de **reload** ao lado do `L<n>`: ele
+  reexecuta a instrução que gerou a grade, mantendo a linha/origem e o modo de
+  edição, e fica desabilitado enquanto a consulta roda.
 - O grupo **Events** da árvore mostra no cabeçalho o estado global do
   `event_scheduler` do servidor (`ON`, `OFF` ou `DISABLED`) e, ao expandir, a
   linha `event_scheduler: <estado>`. O STATUS individual de cada evento continua
