@@ -604,7 +604,9 @@ O objeto clicado fica destacado e define o **escopo do filtro**:
   continua sendo exibido separadamente; um evento ENABLED não roda se o
   scheduler global estiver OFF/DISABLED. Executar
   `SET GLOBAL event_scheduler = ON|OFF` no editor atualiza o badge assim que a
-  instrução termina. O estado `Waiting for next activation`/`Waiting on empty
+  instrução termina. Mudanças feitas por outro cliente aparecem ao voltar o foco
+  da janela (no máximo uma leitura a cada 5 s), ao abrir **Events** ou ao
+  recarregar metadados. O estado `Waiting for next activation`/`Waiting on empty
   queue` do `SHOW PROCESSLIST` é da thread do scheduler (aguardando o próximo
   evento), não do valor global exibido na árvore.
 - tabela selecionada → o filtro continua nas tabelas do banco dela

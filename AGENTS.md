@@ -253,8 +253,11 @@ src/renderer/    React + Tailwind
   e é refeita ao abrir o grupo, na revisão de metadados e quando
   `shared/sql.ts:alteraEventScheduler` detecta um `SET GLOBAL|PERSIST
   event_scheduler` executado com sucesso (`revisaoEventScheduler` no `App`).
-  O STATUS por evento é independente do scheduler global; o estado da thread no
-  `SHOW PROCESSLIST` (“Waiting for next activation”) não é exibido.
+  Também é relida ao voltar o foco/visibilidade da janela
+  (`INTERVALO_SCHEDULER_MS`, 5 s), cobrindo mudanças feitas por outro cliente;
+  é uma consulta de uma linha, sem tabelas. O STATUS por evento é independente
+  do scheduler global; o estado da thread no `SHOW PROCESSLIST` (“Waiting for
+  next activation”) não é exibido.
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
   vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.

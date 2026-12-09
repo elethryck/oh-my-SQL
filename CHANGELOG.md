@@ -12,7 +12,8 @@
   linha `event_scheduler: <estado>`. O STATUS individual de cada evento continua
   separado; um evento ENABLED não roda com o scheduler global desligado.
   `SET GLOBAL event_scheduler = ON|OFF` executado no editor atualiza o badge
-  automaticamente ao concluir.
+  automaticamente ao concluir. Mudanças feitas por outro cliente são relidas ao
+  voltar o foco/visibilidade da janela, no máximo uma vez a cada 5 s.
 - A dica do formulário SSH agora deixa explícito que o **Database host/port** é o
   MySQL visto do último SSH server (normalmente `127.0.0.1:3306`) e **não** a
   porta local do cabo/túnel. O README ganhou o caso “porta do cabo não é porta do

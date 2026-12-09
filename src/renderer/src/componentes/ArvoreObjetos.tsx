@@ -45,6 +45,9 @@ import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
 
+/** Intervalo mínimo entre leituras do event_scheduler ao voltar o foco. */
+const INTERVALO_SCHEDULER_MS = 5000
+
 interface Props {
   perfilId: string
   bancos: string[]
@@ -479,6 +482,31 @@ export default function ArvoreObjetos({
   useEffect(() => {
     void carregarEventScheduler()
   }, [carregarEventScheduler, revisaoDoScheduler])
+
+  // Mudanças feitas por outro cliente não passam pelo App. Ao voltar o foco,
+  // relê a variável global (uma linha, sem varrer tabelas) com um intervalo
+  // mínimo para não repetir a consulta a cada alternância de janela.
+  useEffect(() => {
+    let ultimaLeitura = 0
+
+    const atualizar = (): void => {
+      if (document.visibilityState === 'hidden') return
+
+      const agora = Date.now()
+      if (agora - ultimaLeitura < INTERVALO_SCHEDULER_MS) return
+
+      ultimaLeitura = agora
+      void carregarEventScheduler()
+    }
+
+    window.addEventListener('focus', atualizar)
+    document.addEventListener('visibilitychange', atualizar)
+
+    return () => {
+      window.removeEventListener('focus', atualizar)
+      document.removeEventListener('visibilitychange', atualizar)
+    }
+  }, [carregarEventScheduler])
 
   async function alternarBanco(banco: string): Promise<void> {
     const proximo = new Set(bancosAbertos)
