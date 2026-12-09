@@ -190,7 +190,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.74.1** — atualizado em 09/12/2026 e validado contra um MariaDB
+**Versão 0.74.2** — atualizado em 09/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -1209,12 +1209,13 @@ continuam apenas no canal stable.
 
 - Se houver versão nova, aparece um diálogo com a versão e as notas da release.
 - **Download and install** baixa em segundo plano e, ao concluir, instala e
-  reinicia automaticamente — não há um segundo pedido de confirmação.
+  reinicia automaticamente — não há um segundo pedido de confirmação. No
+  Windows, o instalador oneClick mostra a janela de progresso da instalação.
 - **Skip this version** grava a versão em `config.json` e não avisa novamente
   sobre ela (uma verificação manual ainda mostra).
 - Ao instalar, o comportamento depende do pacote:
-  - **Windows (NSIS)**: o instalador roda em modo silencioso (`/S`) e reabre o
-    app na versão nova, sem páginas de Next/Next;
+  - **Windows (NSIS)**: o instalador oneClick mostra o progresso, sem páginas
+    de Next/Next, e reabre o app na versão nova;
   - **AppImage**: o arquivo é substituído no mesmo caminho e o app reabre;
   - **`.rpm` / `.deb`**: o `electron-updater` instala com `dnf`/`apt` via
     `pkexec`/`sudo` (pede a senha do sistema) e reabre o app.

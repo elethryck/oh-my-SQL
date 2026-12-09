@@ -25,8 +25,8 @@ win:
   icon: build/icon.ico
 
 nsis:
-  # oneClick gera um instalador sem páginas (só progresso) e permite que a
-  # atualização rode com /S: baixar e instalar sem clicar em Next/Next.
+  # oneClick gera um instalador sem páginas (só progresso); a atualização
+  # instala e reabre o app sem clicar em Next/Next.
   oneClick: true
   perMachine: false
   createDesktopShortcut: true

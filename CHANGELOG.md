@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.74.2 — 2026-12-09
+
+`Instalação da atualização com progresso visível, sem parecer travada.`
+
+### Correções
+
+- A instalação da atualização voltou a exibir a janela de progresso do
+  instalador NSIS. Antes ela rodava com `/S` (silenciosa), parecendo travada
+  entre o download e a reabertura do app. Continua sem o segundo prompt e
+  reabre automaticamente na versão nova.
+
 ## 0.74.1 — 2026-12-09
 
 `Tema claro padrão, atualização em uma etapa, histórico com SQL real, avisos na edição inline e F12 de INSERT.`

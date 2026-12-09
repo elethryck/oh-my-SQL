@@ -458,11 +458,14 @@ src/renderer/    React + Tailwind
   **Baixar e instalar**, **Depois** e **Pular esta versão** (gravada em
   `config.json` como `versaoIgnorada`). Alvos com auto-instalação (Windows,
   AppImage, `.rpm` e `.deb`) baixam via `downloadUpdate()` e instalam com
-  `quitAndInstall(true, true)`: no NSIS o `/S` evita o wizard e `--force-run`
-  reabre o app; `.rpm`/`.deb` usam `dnf`/`apt` via `pkexec`/`sudo`. Quando o
+  `quitAndInstall(false, true)`: no NSIS o instalador oneClick mostra o
+  progresso (sem wizard) e `--force-run` reabre o app; `.rpm`/`.deb` usam
+  `dnf`/`apt` via `pkexec`/`sudo`. Quando o
   download foi iniciado pelo usuário (`instalarAposBaixar`), o evento
-  `update-downloaded` chama a instalação direto, sem abrir o segundo diálogo de
-  reinício. O Linux
+  `update-downloaded` chama `quitAndInstall(false, true)` direto, sem abrir o
+  segundo diálogo de reinício. No NSIS o `false` mantém a janela nativa de
+  progresso da instalação visível; `autoRunAppAfterInstall` (padrão `true`)
+  garante o `--force-run`. O Linux
   detecta o formato pelo `resources/package-type` gravado pelo electron-builder;
   sem esse arquivo (ou fora do AppImage), o diálogo cai no modo manual e abre a
   página da release. Em dev a checagem retorna `update.devOnly`. O menu

@@ -214,7 +214,7 @@ function configurar(): void {
       instalarAposBaixar = false
       setTimeout(() => {
         try {
-          autoUpdater.quitAndInstall(true, true)
+          autoUpdater.quitAndInstall(false, true)
         } catch (erro) {
           definir({ fase: 'erro', erro: mensagemErro(erro), manual: true })
         }
@@ -302,10 +302,11 @@ export async function baixarAtualizacao(): Promise<void> {
 export function instalarAtualizacao(): void {
   if (estado.fase !== 'pronta') return
 
-  // No Windows o NSIS roda com /S (sem Next/Next) e --force-run reabre o app
-  // na versão nova. No Linux o AppImage troca o arquivo e no .rpm/.deb o
-  // electron-updater chama dnf/dpkg via pkexec/sudo antes de relançar.
-  autoUpdater.quitAndInstall(true, true)
+  // No Windows o NSIS oneClick não tem páginas, mas mostra a janela de
+  // progresso da instalação; --force-run reabre o app na versão nova. No Linux
+  // o AppImage troca o arquivo e no .rpm/.deb o electron-updater chama
+  // dnf/dpkg via pkexec/sudo antes de relançar.
+  autoUpdater.quitAndInstall(false, true)
 }
 
 export function pularVersao(versao: string): void {
