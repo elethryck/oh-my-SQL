@@ -142,12 +142,7 @@ src/renderer/    React + Tailwind
   preferências de workspace ficam em `config.json`
   (processo principal, IPC `config:*` e `idioma:*`); o renderer usa o valor do
   config como fonte da verdade no arranque e só começa a gravar depois de
-  hidratar. A opção **Carregar metadados automaticamente**
-  (`carregarMetadadosAutomatico`, padrão `true`) desliga o carregamento
-  automático da árvore e o prefetch das bases em uso; o banco expandido mostra
-  **Load objects** e só consulta quando o usuário clica. Na revisão de
-  metadados com a opção desligada, a árvore invalida o cache e limpa objetos,
-  detalhes e seções abertas.
+  hidratar.
 - **Favoritos**: `src/main/favoritos.ts` grava `favoritos.json` em `userData`
   com `favoritos` + `pastas` (título, observações, SQL, `pastaId`, datas). IPC
   `favoritos:*` (inclui `pastas`, `salvarPasta`, `removerPasta` e `mover`). A
@@ -355,11 +350,8 @@ src/renderer/    React + Tailwind
   nome, com contador `visíveis/total`, limpeza pelo X/`Esc` e mensagem quando
   nada casa. O carregamento de objetos, complementos e contadores em segundo
   plano mostra um spinner no cabeçalho de cada grupo
-  (`carregando`/`carregandoContagens`/`carregandoComplementos`); tudo isso e o
-  prefetch das bases em uso respeitam `carregarMetadadosAutomatico`. Com a
-  opção desligada, expandir um banco não dispara consulta e mostra o aviso
-  `tree.metadataOff` com o botão **Load objects**, que carrega tudo sob demanda.
-  Selecionar tabela/índice/trigger preserva foco e filtros; o filtro
+  (`carregando`/`carregandoContagens`/`carregandoComplementos`). Selecionar
+  tabela/índice/trigger preserva foco e filtros; o filtro
   de bancos é limpo pelo X/`Esc` ou ao trocar de banco. Expandir a tabela mostra
   Columns/Indexes/Triggers via `schema:detalhes`
   (`metadados.detalhesTabela`), em cache limpo na revisão da árvore. As linhas

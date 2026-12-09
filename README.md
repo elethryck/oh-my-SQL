@@ -311,10 +311,6 @@ O botão de engrenagem abre a tela de configurações:
 - **Idioma** — inglês (padrão) ou português;
 - **Aparência** — fonte e tamanho da interface (escala real do app, 13 = 100%)
   e do editor SQL, com prévia;
-- **Árvore de objetos → Carregar metadados automaticamente** — ligado (padrão),
-  carrega objetos, detalhes, rotinas e contadores ao expandir cada banco.
-  Desligado, a árvore não consulta nada até você usar **Load objects** no banco
-  desejado — útil em servidores lentos ou com muitas bases;
 - **Salvar workspace ao fechar** — grava conexões, banco selecionado e abas;
 - **Restaurar workspace ao abrir** — reconecta e recria as abas da última sessão;
 - **Workspace salvo** — fecha as conexões e abas atuais e descarta o workspace
@@ -627,9 +623,6 @@ triggers e os contadores de linhas são carregados em segundo plano e preenchem
 os grupos/contadores sem bloquear a árvore. Enquanto cada parte carrega, o
 cabeçalho do grupo mostra um pequeno **spinner** ao lado do contador (Tables
 durante os contadores, Procedures/Functions/Triggers/Events durante as rotinas).
-Esses carregamentos em segundo plano e o **prefetch** das bases em uso obedecem
-à opção **Carregar metadados automaticamente**; com ela desligada, o banco
-expandido mostra **Load objects** e nada é consultado até o clique.
 
 O cabeçalho **Objects** tem o botão de **recarregar bancos**; a barra de filtro
 logo abaixo tem o de **recarregar metadados**, alinhados à direita.

@@ -56,7 +56,6 @@ interface Props {
   aoRecarregarBancos: () => void
   /** Versão da recarga de metadados por conexão. */
   revisaoMetadados: Record<string, number>
-  carregarMetadadosAutomatico: boolean
   aoLimparEsquema: (perfilId: string) => void
   aoCriar: (banco: string, tipo: TipoObjeto, tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
@@ -184,7 +183,6 @@ export default function ArvoreObjetos({
   aoEditarObjeto,
   aoRecarregarBancos,
   revisaoMetadados,
-  carregarMetadadosAutomatico,
   aoLimparEsquema,
   aoCriar,
   aoNovaConsultaEm,
@@ -414,8 +412,8 @@ export default function ArvoreObjetos({
       })
     }
 
-    if (carregarMetadadosAutomatico) void carregar(banco, true)
-  }, [revisaoArvore, perfilId, carregar, carregarMetadadosAutomatico])
+    void carregar(banco, true)
+  }, [revisaoArvore, perfilId, carregar])
 
   /**
    * Descarta o cache de metadados da conexão e recarrega as bases já abertas.
@@ -469,24 +467,8 @@ export default function ArvoreObjetos({
     if (versao <= ultimaRevisaoMetadados.current) return
 
     ultimaRevisaoMetadados.current = versao
-
-    if (!carregarMetadadosAutomatico) {
-      // Metadados automáticos desligados: invalida o cache e limpa o que estava
-      // carregado; o usuário usa Carregar objetos quando quiser.
-      void desembrulhar(window.ohMySql.schema.invalidar(perfilId)).catch(
-        () => undefined
-      )
-      setObjetos({})
-      setDetalhes({})
-      setCarregandoDetalhes(new Set())
-      setTabelasAbertas(new Set())
-      setSecoesAbertas(new Set())
-      setDetalheSelecionado(null)
-      return
-    }
-
     void recarregarMetadadosRef.current()
-  }, [revisaoMetadados, perfilId, carregarMetadadosAutomatico])
+  }, [revisaoMetadados, perfilId])
 
   const revisaoEventScheduler = revisaoMetadados[perfilId] ?? 0
 
@@ -506,7 +488,7 @@ export default function ArvoreObjetos({
     proximo.add(banco)
     setBancosAbertos(proximo)
 
-    if (!objetos[banco] && carregarMetadadosAutomatico) {
+    if (!objetos[banco]) {
       await carregar(banco)
     }
   }
@@ -1188,7 +1170,6 @@ export default function ArvoreObjetos({
         {bancosVisiveis.map((banco) => {
           const aberto = bancosAbertos.has(banco)
           const lista = objetos[banco] ?? []
-          const carregado = objetos[banco] !== undefined
           const sistema = ESQUEMAS_SISTEMA.has(banco.toLowerCase())
 
           return (
@@ -1247,30 +1228,7 @@ export default function ArvoreObjetos({
                     <p className="px-2 py-1 text-[11px] text-suave">{t('tree.loading')}</p>
                   )}
 
-                  {!carregarMetadadosAutomatico && !carregado && (
-                    <div className="px-2 py-2">
-                      <p className="mb-2 text-[10px] leading-relaxed text-suave/70">
-                        {t('tree.metadataOff')}
-                      </p>
-                      <button
-                        onClick={() => void carregar(banco)}
-                        disabled={carregando.has(banco)}
-                        className="flex items-center gap-1.5 rounded border border-borda px-2 py-1 text-[10.5px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
-                      >
-                        {carregando.has(banco) ? (
-                          <Loader2 size={11} className="animate-spin" />
-                        ) : (
-                          <RefreshCw size={11} />
-                        )}
-                        {carregando.has(banco)
-                          ? t('tree.loading')
-                          : t('tree.loadObjects')}
-                      </button>
-                    </div>
-                  )}
-
-                  {(carregado || carregarMetadadosAutomatico) &&
-                    GRUPOS.map(({ tipo, chave, icone: Icone }) => {
+                  {GRUPOS.map(({ tipo, chave, icone: Icone }) => {
                     const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
                     const itens = doTipo
 

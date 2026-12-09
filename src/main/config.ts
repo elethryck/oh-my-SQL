@@ -18,8 +18,7 @@ const PADRAO: Preferencias = {
   tamanhoInterface: TAMANHO_INTERFACE.padrao,
   fonteEditor: FONTES_EDITOR[0].valor,
   tamanhoEditor: TAMANHO_EDITOR.padrao,
-  limiteResultados: 500,
-  carregarMetadadosAutomatico: true
+  limiteResultados: 500
 }
 
 function numero(valor: unknown, padrao: number, minimo: number, maximo: number): number {
@@ -58,7 +57,6 @@ export function lerConfig(): Config {
           TAMANHO_EDITOR.maximo
         ),
         limiteResultados: numero(bruto.limiteResultados, PADRAO.limiteResultados, 0, 10_000_000),
-        carregarMetadadosAutomatico: bruto.carregarMetadadosAutomatico !== false,
         versaoIgnorada:
           typeof bruto.versaoIgnorada === 'string' ? bruto.versaoIgnorada : undefined
       }
@@ -96,8 +94,7 @@ export function preferencias(): Preferencias {
     tamanhoInterface: atual.tamanhoInterface,
     fonteEditor: atual.fonteEditor,
     tamanhoEditor: atual.tamanhoEditor,
-    limiteResultados: atual.limiteResultados,
-    carregarMetadadosAutomatico: atual.carregarMetadadosAutomatico
+    limiteResultados: atual.limiteResultados
   }
 }
 

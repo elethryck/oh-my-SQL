@@ -273,10 +273,6 @@ const en = {
   'settings.size': 'Size',
   'settings.uiSample': 'The quick brown fox jumps over the lazy dog.',
   'settings.editorSample': 'SELECT * FROM produtos WHERE id = 1;',
-  'settings.objectTree': 'Object tree',
-  'settings.autoMetadata': 'Load metadata automatically',
-  'settings.autoMetadataHint':
-    'Loads objects, table details, routines and row counts as each database is expanded. When off, a database shows Load objects and nothing is requested until you click it — useful on slow servers.',
   'settings.workspace': 'Workspace',
   'settings.saveOnExit': 'Save workspace when closing',
   'settings.saveOnExitHint':
@@ -319,9 +315,6 @@ const en = {
   'tree.clearFilter': 'Clear filter',
   'tree.filterTablesIn': 'Filter tables in {database}',
   'tree.loadingDetails': 'Loading…',
-  'tree.loadObjects': 'Load objects',
-  'tree.metadataOff':
-    'Automatic metadata is off. Load this database when you need tables, views, routines and details.',
   'tree.columns': 'Columns',
   'tree.nullable': 'Nullable',
   'tree.indexes': 'Indexes',
@@ -1096,10 +1089,6 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.size': 'Tamanho',
   'settings.uiSample': 'Um texto de exemplo para conferir a fonte escolhida.',
   'settings.editorSample': 'SELECT * FROM produtos WHERE id = 1;',
-  'settings.objectTree': 'Árvore de objetos',
-  'settings.autoMetadata': 'Carregar metadados automaticamente',
-  'settings.autoMetadataHint':
-    'Carrega objetos, detalhes de tabelas, rotinas e contadores ao expandir cada banco. Desligado, o banco mostra Carregar objetos e nada é consultado até você clicar — útil em servidores lentos.',
   'settings.workspace': 'Workspace',
   'settings.saveOnExit': 'Salvar workspace ao fechar',
   'settings.saveOnExitHint':
@@ -1143,9 +1132,6 @@ const ptBR: Record<ChaveI18n, string> = {
   'tree.clearFilter': 'Limpar filtro',
   'tree.filterTablesIn': 'Filtrar tabelas em {database}',
   'tree.loadingDetails': 'Carregando…',
-  'tree.loadObjects': 'Carregar objetos',
-  'tree.metadataOff':
-    'O carregamento automático está desligado. Carregue este banco quando precisar de tabelas, views, rotinas e detalhes.',
   'tree.columns': 'Colunas',
   'tree.nullable': 'Nulo',
   'tree.indexes': 'Índices',
