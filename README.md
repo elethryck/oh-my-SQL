@@ -2,8 +2,8 @@
 
 Cliente SQL desktop para MySQL e MariaDB, com versões para **Windows** e **Linux**.
 
-Interface em inglês (padrão) ou português, tema padrão baseado no **One Monokai**
-e suporte a temas do VS Code/VSCodium.
+Interface em inglês (padrão) ou português, temas próprios **oh-my-SQL (Dark)** e
+**oh-my-SQL (Light)**, editor de temas e importação do VS Code/VSCodium.
 
 ## Telas
 
@@ -168,7 +168,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.72.0** — atualizado em 08/12/2026 e validado contra um MariaDB
+**Versão 0.73.0** — atualizado em 08/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
@@ -203,6 +203,17 @@ identificadores entre crases não são alterados.
   invalidado.
 - Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
   SQL e atualizações via GitHub Releases.
+- **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao
+  vivo, 13 tokens de interface + 13 de sintaxe e temas personalizados.
+- **Backup portátil** `.ohmysql` com passphrase (conexões, senhas, chaves SSH,
+  favoritos/pastas, workspace, config e temas), além de favoritos em pastas e
+  abrir/salvar/inserir arquivos `.sql` com `Ctrl+S`.
+- **SSH agent** e bastions com `keyboard-interactive`, além de chave/senha por
+  salto e jump host.
+- **Alvos AppImage, `.deb` e `.rpm`**; atualização silenciosa no Windows e via
+  `dnf`/`apt` no Linux.
+- **Detecção de queda de conexão** (túnel/rede) com aba fechada, árvore limpa e
+  reconexão pela barra lateral ou pela lista de conexões.
 
 ## Próximas implementações previstas
 

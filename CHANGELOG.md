@@ -1,29 +1,8 @@
 # Changelog
 
-## Não lançado
+## 0.73.0 — 2026-12-08
 
-### Correções
-
-- **Queda de conexão**: quando o túnel/rede cai, a sessão é descartada e o app
-  marca a aba como fechada, mostra o ícone quebrado, limpa a árvore, cancela as
-  execuções pendentes, desabilita os botões de gerenciamento e remove o túnel
-  do dock. Antes a interface continuava dizendo "conectada" e a reconexão pela
-  tela de conexões podia não fazer nada.
-- Reconectar pelo botão da barra lateral ou pelo duplo clique na tela de
-  conexões volta a abrir a sessão e atualizar a árvore.
-- **Backup do banco** e **copiar banco** ficam desabilitados quando a conexão
-  ativa cai ou está fechada; antes o banco selecionado continuava no estado e os
-  botões permaneciam clicáveis.
-
-### SSH
-
-- Nova autenticação **SSH agent** para o servidor SSH e para o jump host, usando
-  as chaves do `ssh-agent` (`SSH_AUTH_SOCK`; no Windows, o agente do OpenSSH) —
-  útil para chaves com passphrase ou de hardware.
-- Bastions que só oferecem `keyboard-interactive` agora autenticam com a senha
-  configurada; antes a conexão era recusada mesmo com a senha correta.
-- O perfil preserva `autenticacao: 'agente'` ao salvar (antes era convertida
-  para chave) e a opção aparece no formulário para os dois saltos.
+`Backup portátil, favoritos em pastas, arquivos .sql, Ctrl+S, temas oh-my-SQL (Dark/Light) com editor, SSH agent, RPM e detecção de queda de conexão.`
 
 ### Interface
 
@@ -74,6 +53,16 @@
   ganharam filtro próprio por nome, com contador `visíveis/total`, limpeza pelo
   X/`Esc` e mensagem de nenhum resultado.
 
+### SSH
+
+- Nova autenticação **SSH agent** para o servidor SSH e para o jump host, usando
+  as chaves do `ssh-agent` (`SSH_AUTH_SOCK`; no Windows, o agente do OpenSSH) —
+  útil para chaves com passphrase ou de hardware.
+- Bastions que só oferecem `keyboard-interactive` agora autenticam com a senha
+  configurada; antes a conexão era recusada mesmo com a senha correta.
+- O perfil preserva `autenticacao: 'agente'` ao salvar (antes era convertida
+  para chave) e a opção aparece no formulário para os dois saltos.
+
 ### Atualizações
 
 - O instalador do Windows passou a ser **one-click** e a atualização roda em
@@ -85,6 +74,16 @@
 
 ### Correções
 
+- **Queda de conexão**: quando o túnel/rede cai, a sessão é descartada e o app
+  marca a aba como fechada, mostra o ícone quebrado, limpa a árvore, cancela as
+  execuções pendentes, desabilita os botões de gerenciamento e remove o túnel
+  do dock. Antes a interface continuava dizendo "conectada" e a reconexão pela
+  tela de conexões podia não fazer nada.
+- Reconectar pelo botão da barra lateral ou pelo duplo clique na tela de
+  conexões volta a abrir a sessão e atualizar a árvore.
+- **Backup do banco** e **copiar banco** ficam desabilitados quando a conexão
+  ativa cai ou está fechada; antes o banco selecionado continuava no estado e os
+  botões permaneciam clicáveis.
 - **Hover dos temas claros**: a paleta aplicava o `painel2` como `--painel2`,
   mas o CSS lia `--painel-2`, então o fundo de hover ficava sempre com o cinza
   escuro padrão (`#2f343d`) em qualquer tema (quase preto no One Light e nos
