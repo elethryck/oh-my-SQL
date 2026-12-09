@@ -56,6 +56,7 @@ interface Props {
   aoRecarregarBancos: () => void
   /** Versão da recarga de metadados por conexão. */
   revisaoMetadados: Record<string, number>
+  carregarMetadadosAutomatico: boolean
   aoLimparEsquema: (perfilId: string) => void
   aoCriar: (banco: string, tipo: TipoObjeto, tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
@@ -183,6 +184,7 @@ export default function ArvoreObjetos({
   aoEditarObjeto,
   aoRecarregarBancos,
   revisaoMetadados,
+  carregarMetadadosAutomatico,
   aoLimparEsquema,
   aoCriar,
   aoNovaConsultaEm,
@@ -214,6 +216,10 @@ export default function ArvoreObjetos({
   const [gruposAbertos, setGruposAbertos] = useState<Set<string>>(new Set())
   const [objetos, setObjetos] = useState<Record<string, ObjetoBanco[]>>({})
   const [carregando, setCarregando] = useState<Set<string>>(new Set())
+  const [carregandoComplementos, setCarregandoComplementos] = useState<Set<string>>(
+    new Set()
+  )
+  const [carregandoContagens, setCarregandoContagens] = useState<Set<string>>(new Set())
   const [recarregandoMetadados, setRecarregandoMetadados] = useState(false)
   const [filtro, setFiltro] = useState('')
   const filtroRef = useRef<HTMLInputElement>(null)
@@ -252,6 +258,8 @@ export default function ArvoreObjetos({
 
   const carregarComplementos = useCallback(
     async (banco: string, forcar = false): Promise<void> => {
+      setCarregandoComplementos((atual) => new Set(atual).add(banco))
+
       try {
         const extras = await desembrulhar(
           window.ohMySql.schema.complementos(perfilId, banco, forcar)
@@ -276,6 +284,12 @@ export default function ArvoreObjetos({
         })
       } catch {
         // Rotinas/triggers são complementares; a lista de tabelas já está visível.
+      } finally {
+        setCarregandoComplementos((atual) => {
+          const proximo = new Set(atual)
+          proximo.delete(banco)
+          return proximo
+        })
       }
     },
     [perfilId]
@@ -283,6 +297,8 @@ export default function ArvoreObjetos({
 
   const carregarContagens = useCallback(
     async (banco: string, forcar = false): Promise<void> => {
+      setCarregandoContagens((atual) => new Set(atual).add(banco))
+
       try {
         const contagens = await desembrulhar(
           window.ohMySql.schema.contagens(perfilId, banco, forcar)
@@ -303,6 +319,12 @@ export default function ArvoreObjetos({
         })
       } catch {
         // Contadores são opcionais; a lista de objetos já está visível.
+      } finally {
+        setCarregandoContagens((atual) => {
+          const proximo = new Set(atual)
+          proximo.delete(banco)
+          return proximo
+        })
       }
     },
     [perfilId]
@@ -392,8 +414,8 @@ export default function ArvoreObjetos({
       })
     }
 
-    void carregar(banco, true)
-  }, [revisaoArvore, perfilId, carregar])
+    if (carregarMetadadosAutomatico) void carregar(banco, true)
+  }, [revisaoArvore, perfilId, carregar, carregarMetadadosAutomatico])
 
   /**
    * Descarta o cache de metadados da conexão e recarrega as bases já abertas.
@@ -447,8 +469,24 @@ export default function ArvoreObjetos({
     if (versao <= ultimaRevisaoMetadados.current) return
 
     ultimaRevisaoMetadados.current = versao
+
+    if (!carregarMetadadosAutomatico) {
+      // Metadados automáticos desligados: invalida o cache e limpa o que estava
+      // carregado; o usuário usa Carregar objetos quando quiser.
+      void desembrulhar(window.ohMySql.schema.invalidar(perfilId)).catch(
+        () => undefined
+      )
+      setObjetos({})
+      setDetalhes({})
+      setCarregandoDetalhes(new Set())
+      setTabelasAbertas(new Set())
+      setSecoesAbertas(new Set())
+      setDetalheSelecionado(null)
+      return
+    }
+
     void recarregarMetadadosRef.current()
-  }, [revisaoMetadados, perfilId])
+  }, [revisaoMetadados, perfilId, carregarMetadadosAutomatico])
 
   const revisaoEventScheduler = revisaoMetadados[perfilId] ?? 0
 
@@ -468,7 +506,7 @@ export default function ArvoreObjetos({
     proximo.add(banco)
     setBancosAbertos(proximo)
 
-    if (!objetos[banco]) {
+    if (!objetos[banco] && carregarMetadadosAutomatico) {
       await carregar(banco)
     }
   }
@@ -1150,6 +1188,7 @@ export default function ArvoreObjetos({
         {bancosVisiveis.map((banco) => {
           const aberto = bancosAbertos.has(banco)
           const lista = objetos[banco] ?? []
+          const carregado = objetos[banco] !== undefined
           const sistema = ESQUEMAS_SISTEMA.has(banco.toLowerCase())
 
           return (
@@ -1208,7 +1247,30 @@ export default function ArvoreObjetos({
                     <p className="px-2 py-1 text-[11px] text-suave">{t('tree.loading')}</p>
                   )}
 
-                  {GRUPOS.map(({ tipo, chave, icone: Icone }) => {
+                  {!carregarMetadadosAutomatico && !carregado && (
+                    <div className="px-2 py-2">
+                      <p className="mb-2 text-[10px] leading-relaxed text-suave/70">
+                        {t('tree.metadataOff')}
+                      </p>
+                      <button
+                        onClick={() => void carregar(banco)}
+                        disabled={carregando.has(banco)}
+                        className="flex items-center gap-1.5 rounded border border-borda px-2 py-1 text-[10.5px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
+                      >
+                        {carregando.has(banco) ? (
+                          <Loader2 size={11} className="animate-spin" />
+                        ) : (
+                          <RefreshCw size={11} />
+                        )}
+                        {carregando.has(banco)
+                          ? t('tree.loading')
+                          : t('tree.loadObjects')}
+                      </button>
+                    </div>
+                  )}
+
+                  {(carregado || carregarMetadadosAutomatico) &&
+                    GRUPOS.map(({ tipo, chave, icone: Icone }) => {
                     const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
                     const itens = doTipo
 
@@ -1246,6 +1308,12 @@ export default function ArvoreObjetos({
                         : schedulerEstado === 'DISABLED'
                           ? 'bg-erro'
                           : 'bg-alerta'
+                    const grupoCarregando =
+                      tipo === 'tabela'
+                        ? carregando.has(banco) || carregandoContagens.has(banco)
+                        : tipo === 'view'
+                          ? carregando.has(banco)
+                          : carregandoComplementos.has(banco)
 
                     return (
                       <div key={tipo} data-grupo={chaveGrupo}>
@@ -1286,7 +1354,12 @@ export default function ArvoreObjetos({
                               {schedulerEstado}
                             </span>
                           )}
-                          <span className="ml-auto text-[10px] text-suave/60">{doTipo.length}</span>
+                          <span className="ml-auto flex shrink-0 items-center gap-1 text-[10px] text-suave/60">
+                            {grupoCarregando && (
+                              <Loader2 size={9} className="animate-spin" />
+                            )}
+                            {doTipo.length}
+                          </span>
                         </button>
 
                         {grupoAberto && (

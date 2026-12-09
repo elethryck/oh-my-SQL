@@ -160,7 +160,8 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   tamanhoInterface: TAMANHO_INTERFACE.padrao,
   fonteEditor: FONTES_EDITOR[0].valor,
   tamanhoEditor: TAMANHO_EDITOR.padrao,
-  limiteResultados: 500
+  limiteResultados: 500,
+  carregarMetadadosAutomatico: true
 }
 
 export default function App(): JSX.Element {
@@ -1654,7 +1655,13 @@ export default function App(): JSX.Element {
 
   // Aquece os objetos das bases em uso para que expandir na árvore seja rápido.
   useEffect(() => {
-    if (!conexaoAtiva?.sessao || !chavePrefetch) return
+    if (
+      !conexaoAtiva?.sessao ||
+      !chavePrefetch ||
+      !preferencias.carregarMetadadosAutomatico
+    ) {
+      return
+    }
 
     const perfilId = conexaoAtiva.id
     const bancos = chavePrefetch.split('\u0000')
@@ -1663,7 +1670,12 @@ export default function App(): JSX.Element {
     }, 350)
 
     return () => window.clearTimeout(timer)
-  }, [conexaoAtiva?.id, conexaoAtiva?.sessao, chavePrefetch])
+  }, [
+    conexaoAtiva?.id,
+    conexaoAtiva?.sessao,
+    chavePrefetch,
+    preferencias.carregarMetadadosAutomatico
+  ])
 
   useEffect(() => {
     if (!conexaoAtiva?.sessao || !bancoAtivo || !chaveEsquema || esquemas[chaveEsquema]) return
@@ -2222,6 +2234,7 @@ export default function App(): JSX.Element {
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoRecarregarBancos={() => void recarregarBancos()}
           revisaoMetadados={revisaoMetadados}
+          carregarMetadadosAutomatico={preferencias.carregarMetadadosAutomatico}
           aoLimparEsquema={limparEsquema}
           aoAjustarZoom={ajustarZoomInterface}
           aoAbrirConexoes={() => setTelaConexoes(true)}

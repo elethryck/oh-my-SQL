@@ -4,6 +4,14 @@
 
 ### Interface
 
+- **Carregamento de metadados da árvore configurável**: Configurações → Árvore
+  de objetos → **Carregar metadados automaticamente**. Desligada, expandir um
+  banco não consulta objetos/detalhes/rotinas/contadores e mostra o botão
+  **Load objects**; o prefetch das bases em uso também é suspenso. Ligada (padrão),
+  mantém o carregamento em segundo plano.
+- Cada grupo da árvore (**Tables**, **Procedures**, **Functions**, **Triggers**
+  e **Events**) mostra um spinner no cabeçalho enquanto seu metadado carrega em
+  segundo plano, ao lado do contador.
 - O grupo **Events** da árvore mostra no cabeçalho o estado global do
   `event_scheduler` do servidor (`ON`, `OFF` ou `DISABLED`) e, ao expandir, a
   linha `event_scheduler: <estado>`. O STATUS individual de cada evento continua

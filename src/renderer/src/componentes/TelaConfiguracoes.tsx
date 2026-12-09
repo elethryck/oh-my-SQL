@@ -184,6 +184,35 @@ export default function TelaConfiguracoes({
             </div>
           </div>
 
+          <p className={secao}>{t('settings.objectTree')}</p>
+
+          <div className="mb-4 rounded-md border border-borda px-3">
+            <div className={linha}>
+              <div>
+                <p className={titulo}>{t('settings.autoMetadata')}</p>
+                <p className={detalhe}>{t('settings.autoMetadataHint')}</p>
+              </div>
+              <button
+                role="switch"
+                aria-checked={preferencias.carregarMetadadosAutomatico}
+                onClick={() => alternar('carregarMetadadosAutomatico')}
+                className={`mt-0.5 h-5 w-9 shrink-0 rounded-full border transition ${
+                  preferencias.carregarMetadadosAutomatico
+                    ? 'border-marca bg-marca'
+                    : 'border-borda bg-painel2'
+                }`}
+              >
+                <span
+                  className={`block size-3.5 rounded-full bg-white transition ${
+                    preferencias.carregarMetadadosAutomatico
+                      ? 'translate-x-[18px]'
+                      : 'translate-x-[3px]'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
           <p className={secao}>{t('settings.workspace')}</p>
 
           <div className="mb-4 divide-y divide-borda rounded-md border border-borda px-3">

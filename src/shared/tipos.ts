@@ -449,6 +449,8 @@ export interface Preferencias {
   tamanhoEditor: number
   /** Limite de linhas exibido; 0 desativa o truncamento. */
   limiteResultados: number
+  /** Carrega objetos/detalhes da árvore automaticamente; false exige Load objects. */
+  carregarMetadadosAutomatico: boolean
 }
 
 /** Workspace salvo ao fechar o app: conexões, abas e scripts. */
