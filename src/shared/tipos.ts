@@ -103,6 +103,12 @@ export type TipoObjeto = 'tabela' | 'view' | 'procedimento' | 'funcao' | 'trigge
 /** Mapa tabela → colunas, usado pelo autocomplete do editor. */
 export type EsquemaCompletacao = Record<string, string[]>
 
+export interface RotinaLocalizada {
+  nome: string
+  tipo: 'funcao' | 'procedimento'
+  permiteEditar: boolean
+}
+
 export interface ObjetoBanco {
   nome: string
   tipo: TipoObjeto
@@ -573,6 +579,12 @@ export interface ApiOhMySql {
       tipo: TipoObjeto,
       nome: string
     ) => Promise<Resposta<string>>
+    /** Localiza uma função/procedure e se o usuário pode editá-la. */
+    rotina: (
+      perfilId: string,
+      banco: string,
+      nome: string
+    ) => Promise<Resposta<RotinaLocalizada | null>>
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>

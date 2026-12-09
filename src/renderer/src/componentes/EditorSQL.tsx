@@ -41,6 +41,8 @@ interface Props {
   aoAjustarZoom?: (delta: number) => void
   /** Ctrl/Cmd+S: salva a aba ativa (arquivo ou favorito). */
   aoSalvar?: () => void
+  /** Ctrl/Cmd+clique em `rotina(`: abre a rotina para edição. */
+  aoEditarRotina?: (nome: string, banco?: string) => void
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -113,6 +115,42 @@ function palavraAntes(
   return { inicio, maiuscula }
 }
 
+/** Palavra chamada como função/procedure na posição do clique (`nome(`). */
+function palavraChamada(
+  estado: EditorState,
+  posicao: number
+): { nome: string; inicio: number; fim: number; banco?: string } | null {
+  const limite = estado.doc.length
+  const ponto = Math.max(0, Math.min(posicao, limite))
+  let inicio = ponto
+  let fim = ponto
+
+  while (inicio > 0 && /[A-Za-z0-9_$]/.test(estado.sliceDoc(inicio - 1, inicio))) inicio--
+  while (fim < limite && /[A-Za-z0-9_$]/.test(estado.sliceDoc(fim, fim + 1))) fim++
+
+  if (inicio === fim) return null
+
+  const nome = estado.sliceDoc(inicio, fim)
+  if (!/^[A-Za-z_$]/.test(nome)) return null
+  if (!/^\s*\(/.test(estado.sliceDoc(fim, Math.min(limite, fim + 8)))) return null
+  if (emTextoOuComentario(estado, inicio)) return null
+
+  let banco: string | undefined
+  if (inicio > 0 && estado.sliceDoc(inicio - 1, inicio) === '.') {
+    const fimBanco = inicio - 1
+    let inicioBanco = fimBanco
+    while (
+      inicioBanco > 0 &&
+      /[A-Za-z0-9_$]/.test(estado.sliceDoc(inicioBanco - 1, inicioBanco))
+    ) {
+      inicioBanco--
+    }
+    banco = estado.sliceDoc(inicioBanco, fimBanco) || undefined
+  }
+
+  return { nome, inicio, fim, banco }
+}
+
 /** Ao digitar um delimitador, coloca a palavra-chave anterior em maiúsculas. */
 function maiusculizarDelimitador(
   view: EditorView,
@@ -140,7 +178,18 @@ function maiusculizarDelimitador(
 }
 
 const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
-  { valor, tema, banco, esquema, aoMudar, aoExecutar, aoMudarContexto, aoAjustarZoom, aoSalvar },
+  {
+    valor,
+    tema,
+    banco,
+    esquema,
+    aoMudar,
+    aoExecutar,
+    aoMudarContexto,
+    aoAjustarZoom,
+    aoSalvar,
+    aoEditarRotina
+  },
   ref
 ): JSX.Element {
   const { t } = useI18n()
@@ -149,6 +198,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   const executarRef = useRef(aoExecutar)
   const mudarRef = useRef(aoMudar)
   const salvarRef = useRef(aoSalvar)
+  const rotinaRef = useRef(aoEditarRotina)
   const contextoRef = useRef(aoMudarContexto)
   const ultimoContexto = useRef<ContextoEditor>({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
   const compartimentoLinguagem = useRef(new Compartment())
@@ -158,6 +208,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
   salvarRef.current = aoSalvar
+  rotinaRef.current = aoEditarRotina
   contextoRef.current = aoMudarContexto
 
   useEffect(() => {
@@ -352,6 +403,26 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
          * consulta rodaria duas vezes.
          */
         EditorView.domEventHandlers({
+          mousedown: (evento, vm) => {
+            if (
+              !rotinaRef.current ||
+              evento.button !== 0 ||
+              (!evento.ctrlKey && !evento.metaKey)
+            ) {
+              return false
+            }
+
+            const posicao = vm.posAtCoords({ x: evento.clientX, y: evento.clientY })
+            if (posicao === null) return false
+
+            const alvo = palavraChamada(vm.state, posicao)
+            if (!alvo) return false
+
+            evento.preventDefault()
+            evento.stopPropagation()
+            rotinaRef.current(alvo.nome, alvo.banco)
+            return true
+          },
           keydown: (evento, vm) => {
             if (evento.key === 'F12') {
               evento.preventDefault()

@@ -6,6 +6,7 @@ import type {
   EsquemaCompletacao,
   IndiceArvore,
   ObjetoBanco,
+  RotinaLocalizada,
   TipoObjeto
 } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
@@ -347,6 +348,95 @@ export async function listarObjetos(
 
   objetosEmVoo.set(chave, promessa)
   return promessa
+}
+
+/** Confere se a concessão cobre a rotina e se traz os privilégios de edição. */
+function privilegiosDaRotina(
+  concessao: string,
+  banco: string,
+  nome: string
+): { todos: boolean; alterar: boolean; criar: boolean } | null {
+  const texto = concessao.replace(/\s+/g, ' ').trim()
+  const partes = /^grant\s+(.+?)\s+on\s+(?:procedure\s+|function\s+)?(.+?)\s+to\s/i.exec(
+    texto
+  )
+  if (!partes) return null
+
+  const privilegios = partes[1]
+    .split(',')
+    .map((item) => item.trim().toUpperCase())
+
+  const limpo = partes[2].replace(/`/g, '').toLowerCase()
+  const alvo = `${banco}.${nome}`.toLowerCase()
+  const cobre =
+    limpo === '*.*' ||
+    limpo === alvo ||
+    (limpo.endsWith('.*') && limpo.slice(0, -2) === banco.toLowerCase())
+
+  if (!cobre) return null
+
+  return {
+    todos: privilegios.includes('ALL PRIVILEGES'),
+    alterar: privilegios.includes('ALTER ROUTINE'),
+    criar: privilegios.includes('CREATE ROUTINE')
+  }
+}
+
+/**
+ * Localiza uma função/procedure pelo nome no banco e diz se o usuário atual
+ * pode editá-la. A checagem é por `SHOW GRANTS` (ALL PRIVILEGES ou
+ * ALTER/CREATE ROUTINE no escopo global, do banco ou da rotina); papéis que
+ * escondem privilégios do `SHOW GRANTS` podem resultar em falso negativo.
+ */
+export async function localizarRotina(
+  perfilId: string,
+  banco: string,
+  nome: string
+): Promise<RotinaLocalizada | null> {
+  const conexao = obterMeta(perfilId)
+  const [linhas] = await conexao.query({
+    sql: `SELECT ROUTINE_TYPE
+            FROM information_schema.ROUTINES
+           WHERE ROUTINE_SCHEMA = ? AND ROUTINE_NAME = ?
+           LIMIT 1`,
+    values: [banco, nome]
+  })
+
+  const registro = (linhas as Array<{ ROUTINE_TYPE?: string }>)[0]
+  if (!registro?.ROUTINE_TYPE) return null
+
+  let permiteEditar = false
+
+  try {
+    const [grants] = await conexao.query({
+      sql: 'SHOW GRANTS',
+      rowsAsArray: true
+    })
+
+    let alterar = false
+    let criar = false
+
+    for (const linha of grants as unknown as string[][]) {
+      const concedido = privilegiosDaRotina(String(linha[0] ?? ''), banco, nome)
+      if (!concedido) continue
+      if (concedido.todos) {
+        permiteEditar = true
+        break
+      }
+      alterar ||= concedido.alterar
+      criar ||= concedido.criar
+    }
+
+    permiteEditar ||= alterar && criar
+  } catch {
+    permiteEditar = false
+  }
+
+  return {
+    nome,
+    tipo: registro.ROUTINE_TYPE.toUpperCase() === 'FUNCTION' ? 'funcao' : 'procedimento',
+    permiteEditar
+  }
 }
 
 /**

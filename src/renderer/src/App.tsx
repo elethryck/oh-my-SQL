@@ -1336,6 +1336,31 @@ export default function App(): JSX.Element {
     [avisar, t]
   )
 
+  /**
+   * Ctrl+clique em uma chamada de rotina: localiza a função/procedure no banco
+   * atual e abre a aba de edição somente quando o usuário tem privilégio.
+   */
+  const abrirRotina = useCallback(
+    async (perfilId: string, banco: string, nome: string): Promise<void> => {
+      try {
+        const rotina = await desembrulhar(
+          window.ohMySql.schema.rotina(perfilId, banco, nome)
+        )
+        if (!rotina) return
+
+        if (!rotina.permiteEditar) {
+          avisar('erro', t('editor.noRoutinePermission', { name: rotina.nome }))
+          return
+        }
+
+        await abrirEdicao(banco, { nome: rotina.nome, tipo: rotina.tipo })
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [abrirEdicao, avisar, t]
+  )
+
   const novaConsultaEm = useCallback(
     (banco: string) => {
       const alvo = conexaoAtivaRef.current
@@ -2406,6 +2431,9 @@ export default function App(): JSX.Element {
               aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.id, abaId)}
               aoReexecutarResultado={(abaId) =>
                 void reexecutarResultado(conexaoAtiva.id, abaId)
+              }
+              aoEditarRotina={(banco, nome) =>
+                void abrirRotina(conexaoAtiva.id, banco, nome)
               }
               limiteResultados={preferencias.limiteResultados}
               aoMudarLimite={mudarLimiteResultados}

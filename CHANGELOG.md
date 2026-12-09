@@ -4,6 +4,11 @@
 
 ### Interface
 
+- **Enter** sobre uma tabela/view selecionada na árvore abre os dados, igual ao
+  duplo clique; em rotinas/triggers/eventos abre a definição.
+- **Ctrl+clique** numa chamada `rotina(` no editor abre a função/procedure para
+  edição, se o usuário tiver `ALTER ROUTINE` + `CREATE ROUTINE` (ou
+  `ALL PRIVILEGES`) no escopo; sem permissão, mostra um aviso.
 - Clicar na estrela de uma aba já vinculada agora abre o favorito em **modo de
   edição** (título, observações e pasta preenchidos) em vez de oferecer um novo
   cadastro. O diálogo de edição ganhou **Excluir favorito** à esquerda, visível

@@ -75,7 +75,13 @@ src/renderer/    React + Tailwind
   substituição. O visual do painel (`.cm-panel.cm-search`) é estilizado em
   `editor-tema.ts`: cartão flutuante no rodapé com `width: max-content`, flex e
   wrap, campos/botões de 24 px, checkboxes alinhados e o `<br>` original
-  oculto.
+  oculto. **Ctrl/Cmd+clique** numa chamada `rotina(` usa `palavraChamada`
+  (`EditorSQL`) e chama `aoEditarRotina`: o `App` consulta
+  `schema:rotina` → `metadados.localizarRotina` (linha de `ROUTINES` +
+  `SHOW GRANTS` para `ALL PRIVILEGES` ou `ALTER ROUTINE` + `CREATE ROUTINE`) e,
+  com permissão, abre a aba de edição via `abrirEdicao`. Sem permissão mostra
+  `editor.noRoutinePermission`; papéis que ocultam privilégios do `SHOW GRANTS`
+  podem gerar falso negativo.
 - **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via `dialog` (IPC
   `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do
   arquivo e `arquivo` = caminho; a aba truncada usa o `truncate`/`max-w` do
@@ -215,7 +221,9 @@ src/renderer/    React + Tailwind
   fim seleciona o primeiro objeto visível do grupo e `↑` no início volta ao
   cabeçalho do grupo. No filtro de bancos, `↓` no fim foca o primeiro banco.
   Digitar um caractere com o foco na árvore joga o texto e o foco no
-  campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis). `F6`
+  campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis).
+  **Enter** no nó `objeto:*` faz o mesmo que o duplo clique: tabela/view chama
+  `aoAbrirTabela`; rotina/trigger/evento chama `aoAbrirDefinicao`. `F6`
   edita o nó focado: tabela abre o designer, índice abre o designer na aba
   Índices (ou Colunas, se PRIMARY), e rotina/trigger/evento abre a aba de edição
   com DROP/CREATE. A resolução usa `data-arvore` do nó focado, sem depender do

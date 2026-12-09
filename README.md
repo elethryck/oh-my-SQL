@@ -264,8 +264,8 @@ identificadores entre crases não são alterados.
 - A barra lateral mostra apenas os **objetos** da conexão ativa, ocupando a
   altura inteira. Ao expandir uma base aparecem as categorias — Tabelas, Views,
   Procedimentos, Funções, Triggers e Eventos — com a contagem de cada uma.
-- Duplo clique em tabela/view abre uma sub-aba com os dados; em rotina, trigger
-  ou evento, abre a definição via `SHOW CREATE`.
+- Duplo clique ou **Enter** em tabela/view abre uma sub-aba com os dados; em
+  rotina, trigger ou evento, abre a definição via `SHOW CREATE`.
 - Eventos mostram um ponto/realce **verde** quando `ENABLED` e **vermelho**
   quando parados (`DISABLED`, `SLAVESIDE_DISABLED`…); o `STATUS` aparece no
   tooltip.
@@ -373,7 +373,9 @@ resultados.
 | `F8` | Executa como o `F9` e entra em modo de edição (primeira tabela da consulta) |
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
 | `Ctrl+S` / `Cmd+S` no editor | Salva a aba ativa no arquivo ou no favorito de origem |
+| `Enter` na árvore | Abre o objeto selecionado: dados da tabela/view ou definição da rotina/trigger/evento |
 | `F6` na árvore | Edita a tabela (designer), o índice, a rotina ou o trigger selecionado |
+| `Ctrl+clique` no editor | Abre a função/procedure clicada para edição, se houver permissão |
 | `F12` | Formata a seleção ou a instrução do cursor |
 | `Ctrl+F` na árvore | Foca o filtro do grupo do nó (Columns em tabela/view aberta ou coluna; filtro de bancos no nó do banco) |
 | Digitar na árvore | Leva o texto ao filtro |
@@ -402,6 +404,13 @@ abre em **Read only**.
 O `F9` vale com o foco em qualquer lugar do app: fora do editor ele usa o último
 contexto do editor (a seleção, se houver, senão a instrução onde o cursor estava).
 Uma seleção com várias instruções é executada por inteiro.
+
+No editor, **Ctrl+clique** no nome de uma chamada `rotina(` abre a
+função/procedure para edição, desde que ela exista no banco atual (ou no banco
+qualificado, como `cortex.rotina(`) e o usuário tenha `ALTER ROUTINE` +
+`CREATE ROUTINE` (ou `ALL PRIVILEGES`) no escopo da rotina. A checagem usa
+`SHOW GRANTS`; privilégios herdados apenas por papéis podem não aparecer e
+resultam em aviso de falta de permissão.
 
 A instrução é delimitada pelo ponto e vírgula, mas o corte respeita strings,
 identificadores entre crases, comentários e blocos `BEGIN ... END` (usados em

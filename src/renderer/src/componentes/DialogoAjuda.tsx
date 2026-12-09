@@ -39,6 +39,7 @@ const SECOES: Secao[] = [
       { acao: 'help.search', teclas: ['Ctrl+F'] },
       { acao: 'help.replace', teclas: ['Ctrl+H'] },
       { acao: 'help.save', teclas: ['Ctrl+S'] },
+      { acao: 'help.editRoutine', teclas: ['Ctrl+click'] },
       { acao: 'help.indent', teclas: ['Tab', 'Shift+Tab'] },
       { acao: 'help.zoomEditor', teclas: ['Ctrl+scroll'] }
     ]
@@ -46,6 +47,7 @@ const SECOES: Secao[] = [
   {
     titulo: 'help.tree',
     itens: [
+      { acao: 'help.treeOpen', teclas: ['Enter'] },
       { acao: 'help.editObject', teclas: ['F6'] },
       { acao: 'help.treeSearch', teclas: ['Ctrl+F'] },
       { acao: 'help.typeFilter', teclas: ['A–Z'] },

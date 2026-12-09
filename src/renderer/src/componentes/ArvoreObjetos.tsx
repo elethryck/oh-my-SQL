@@ -902,6 +902,24 @@ export default function ArvoreObjetos({
 
     const elemento = atual
 
+    if (evento.key === 'Enter' && id.startsWith('objeto:')) {
+      const partes = id.split(':')
+      const banco = partes[1]
+      const tipo = partes[2] as TipoObjeto
+      const nome = partes.slice(3).join(':')
+      if (!banco || !tipo || !nome) return
+
+      evento.preventDefault()
+      evento.stopPropagation()
+
+      if (tipo === 'tabela' || tipo === 'view') {
+        aoAbrirTabela(banco, nome)
+      } else {
+        aoAbrirDefinicao(banco, { nome, tipo })
+      }
+      return
+    }
+
     const nos = Array.from(
       evento.currentTarget.querySelectorAll<HTMLElement>('[data-arvore]')
     )

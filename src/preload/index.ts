@@ -67,7 +67,9 @@ const api: ApiOhMySql = {
     detalhes: (perfilId: string, banco: string, tabela: string) =>
       ipcRenderer.invoke('schema:detalhes', perfilId, banco, tabela),
     definicao: (perfilId: string, banco: string, tipo: string, nome: string) =>
-      ipcRenderer.invoke('schema:definicao', perfilId, banco, tipo, nome)
+      ipcRenderer.invoke('schema:definicao', perfilId, banco, tipo, nome),
+    rotina: (perfilId: string, banco: string, nome: string) =>
+      ipcRenderer.invoke('schema:rotina', perfilId, banco, nome)
   },
   consulta: {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),

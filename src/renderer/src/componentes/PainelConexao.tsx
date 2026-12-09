@@ -51,6 +51,7 @@ interface Props {
   ) => void
   aoCancelar: (abaId: string) => void
   aoReexecutarResultado: (abaId: string) => void
+  aoEditarRotina: (banco: string, nome: string) => void
   limiteResultados: number
   aoMudarLimite: (limite: number) => Promise<void>
   contexto: ContextoEditor
@@ -100,6 +101,7 @@ export default function PainelConexao({
   aoExecutar,
   aoCancelar,
   aoReexecutarResultado,
+  aoEditarRotina,
   limiteResultados,
   aoMudarLimite,
   contexto,
@@ -340,6 +342,10 @@ export default function PainelConexao({
               aoMudarContexto={aoMudarContexto}
               aoAjustarZoom={aoAjustarZoom}
               aoSalvar={() => aoSalvarArquivo(aba.id)}
+              aoEditarRotina={(nome, bancoRotina) => {
+                const bancoAlvo = bancoRotina ?? aba.banco ?? bancoPadrao
+                if (bancoAlvo) aoEditarRotina(bancoAlvo, nome)
+              }}
             />
           </div>
 

@@ -158,6 +158,12 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle(
+    'schema:rotina',
+    (_evento, perfilId: string, banco: string, nome: string) =>
+      responder(() => metadados.localizarRotina(perfilId, banco, nome))
+  )
+
+  ipcMain.handle(
     'schema:contagens',
     (_evento, perfilId: string, banco: string, forcar = false) =>
       responder(() => metadados.contagensTabelas(perfilId, banco, forcar))
