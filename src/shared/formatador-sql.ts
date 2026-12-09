@@ -5,7 +5,7 @@
  * - uma cláusula por linha (SELECT, FROM, WHERE, GROUP BY…);
  * - campos e listas um por linha, com recuo de 2 espaços;
  * - nada de quebra dentro de parênteses: parâmetros de função e listas
- *   `IN (...)` continuam inteiros;
+ *   `IN (...)` continuam inteiros (a lista de colunas do `INSERT` é a exceção);
  * - `AND` e `OR` sempre no início da linha, recuados;
  * - `AND` de `BETWEEN … AND …` não quebra;
  * - palavras-chave e funções conhecidas em maiúsculas.
@@ -92,7 +92,7 @@ const INDENTE_CLAUSULA: Record<string, number> = {
   'UNION ALL': 0,
   'UNION DISTINCT': 0,
   'INSERT INTO': 0,
-  VALUES: 1,
+  VALUES: 0,
   UPDATE: 0,
   SET: 3,
   'DELETE FROM': 0,
@@ -284,6 +284,76 @@ function clausulaComposta(
   }
 
   return null
+}
+
+/**
+ * Divide uma lista já formatada por vírgulas de nível zero. Usado para colocar
+ * cada coluna do INSERT em uma linha sem quebrar parâmetros de funções.
+ */
+function dividirItens(texto: string): string[] {
+  const tokens = tokenizar(texto)
+  const partes: string[] = []
+  let profundidade = 0
+  let inicio = 0
+
+  for (const token of tokens) {
+    if (token.tipo !== 'simbolo') continue
+
+    if (token.valor === '(') {
+      profundidade++
+      continue
+    }
+
+    if (token.valor === ')') {
+      profundidade = Math.max(0, profundidade - 1)
+      continue
+    }
+
+    if (token.valor === ',' && profundidade === 0) {
+      const parte = texto.slice(inicio, token.inicio).trim()
+      if (parte) partes.push(parte)
+      inicio = token.fim
+    }
+  }
+
+  const resto = texto.slice(inicio).trim()
+  if (resto) partes.push(resto)
+  return partes
+}
+
+/**
+ * INSERT [IGNORE] INTO tabela (a, b, c): o formatador genérico mantém a lista
+ * de colunas inteira na mesma linha. Aqui ela vira uma coluna por linha,
+ * mantendo parâmetros de funções e listas `IN (...)` intactos.
+ */
+function quebrarColunasInsert(texto: string): string {
+  const linhas = texto.split('\n')
+  const posicao = linhas.findIndex((linha) => /^INSERT\b/i.test(linha))
+  if (posicao < 0) return texto
+
+  const primeira = linhas[posicao]
+  const abre = primeira.indexOf('(')
+  const fecha = primeira.lastIndexOf(')')
+  if (abre < 0 || fecha <= abre) return texto
+
+  const dentro = primeira.slice(abre + 1, fecha)
+  const colunas = dividirItens(dentro)
+  if (colunas.length < 2) return texto
+
+  const prefixo = primeira.slice(0, abre).trimEnd()
+  const sufixo = primeira.slice(fecha + 1).trim()
+  const novas = [`${prefixo} (`]
+
+  colunas.forEach((coluna, indice) => {
+    novas.push(`  ${coluna}${indice < colunas.length - 1 ? ',' : ''}`)
+  })
+
+  novas.push(`)${sufixo ? ` ${sufixo}` : ''}`)
+  return [
+    ...linhas.slice(0, posicao),
+    ...novas,
+    ...linhas.slice(posicao + 1)
+  ].join('\n')
 }
 
 function formatarConsulta(texto: string): string {
@@ -891,7 +961,9 @@ export function formatarSql(texto: string): string {
           limpo
         )
 
-      return rotina ? formatarRotina(limpo) : formatarConsulta(limpo)
+      return rotina
+        ? formatarRotina(limpo)
+        : quebrarColunasInsert(formatarConsulta(limpo))
     })
     .filter(Boolean)
     .join('\n\n')

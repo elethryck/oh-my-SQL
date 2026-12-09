@@ -460,10 +460,12 @@ O `F12` formata a seleção ou, sem seleção, a instrução onde está o cursor
 mesmo alvo do `F9`. O layout segue o padrão Oracle: cláusulas recuadas à
 esquerda, campos alinhados sob o primeiro e condições alinhadas sob o `WHERE`.
 
-Rotinas (`PROCEDURE`, `FUNCTION`, `TRIGGER` e `EVENT`) usam 4 espaços por nível
-de bloco, com `BEGIN`, `IF`/`ELSEIF`/`ELSE`, `LOOP`, `WHILE`, `REPEAT` e
-`END IF`/`END LOOP` indentados. Vários scripts formatados juntos ficam
-separados por uma linha em branco.
+`INSERT INTO` e `INSERT IGNORE INTO` quebram a lista de colunas uma por linha;
+as linhas de `VALUES` ficam alinhadas e os parâmetros de funções continuam
+intactos. Rotinas (`PROCEDURE`, `FUNCTION`, `TRIGGER` e `EVENT`) usam 4 espaços
+por nível de bloco, com `BEGIN`, `IF`/`ELSEIF`/`ELSE`, `LOOP`, `WHILE`,
+`REPEAT` e `END IF`/`END LOOP` indentados. Vários scripts formatados juntos
+ficam separados por uma linha em branco.
 
 No editor, `Tab` recua o bloco selecionado em 4 espaços e `Shift+Tab` remove o
 recuo.
@@ -655,11 +657,12 @@ Selecionar outra tabela, um **índice** ou um **trigger** da tabela também
 filtro é limpo pelo **X** dentro do campo, por `Esc`, ou ao selecionar outro
 banco de dados.
 
-A lista de tabelas usa `SHOW FULL TABLES` e aparece primeiro; rotinas, eventos,
-triggers e os contadores de linhas são carregados em segundo plano e preenchem
-os grupos/contadores sem bloquear a árvore. Enquanto cada parte carrega, o
-cabeçalho do grupo mostra um pequeno **spinner** ao lado do contador (Tables
-durante os contadores, Procedures/Functions/Triggers/Events durante as rotinas).
+A lista de tabelas usa `SHOW FULL TABLES` e aparece primeiro; rotinas, eventos
+e triggers são carregados em segundo plano e preenchem os grupos sem bloquear a
+árvore. Os **contadores de linhas** usam `information_schema.TABLES`
+(`TABLE_ROWS`, aproximado) e só são consultados quando **Tables** é aberto —
+antes disso não há consulta e nenhum trabalho extra. Enquanto cada parte
+carrega, o cabeçalho do grupo mostra um pequeno **spinner** ao lado do contador.
 
 O cabeçalho **Objects** tem o botão de **recarregar bancos**; a barra de filtro
 logo abaixo tem o de **recarregar metadados**, alinhados à direita.

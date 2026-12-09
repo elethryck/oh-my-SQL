@@ -217,6 +217,8 @@ export default function ArvoreObjetos({
 
   const [bancosAbertos, setBancosAbertos] = useState<Set<string>>(new Set())
   const [gruposAbertos, setGruposAbertos] = useState<Set<string>>(new Set())
+  const gruposAbertosRef = useRef(gruposAbertos)
+  gruposAbertosRef.current = gruposAbertos
   const [objetos, setObjetos] = useState<Record<string, ObjetoBanco[]>>({})
   const [carregando, setCarregando] = useState<Set<string>>(new Set())
   const [carregandoComplementos, setCarregandoComplementos] = useState<Set<string>>(
@@ -343,9 +345,13 @@ export default function ArvoreObjetos({
           window.ohMySql.schema.objetos(perfilId, banco, forcar)
         )
         setObjetos((atual) => ({ ...atual, [banco]: lista }))
-        // Rotinas/triggers e linhas por tabela em segundo plano.
+        // Rotinas/triggers em segundo plano. Os contadores de linhas só são
+        // consultados quando a seção Tables está aberta: antes disso ninguém
+        // vê o número e a consulta pode ser pesada em servidores grandes.
         void carregarComplementos(banco, forcar)
-        void carregarContagens(banco, forcar)
+        if (gruposAbertosRef.current.has(`${banco}:tabela`)) {
+          void carregarContagens(banco, forcar)
+        }
         return lista
       } catch (falha) {
         setErro(mensagemDe(falha))
@@ -417,8 +423,10 @@ export default function ArvoreObjetos({
       })
     }
 
-    void carregar(banco, true)
-  }, [revisaoArvore, perfilId, carregar])
+    void carregar(banco, true).then(() => {
+      if (tipo === 'tabela') void carregarContagens(banco, true)
+    })
+  }, [revisaoArvore, perfilId, carregar, carregarContagens])
 
   /**
    * Descarta o cache de metadados da conexão e recarrega as bases já abertas.
@@ -639,12 +647,17 @@ export default function ArvoreObjetos({
     if (tipo === 'evento') void carregarEventScheduler()
 
     const chave = `${banco}:${tipo}`
+    const estavaAberto = gruposAbertos.has(chave)
     setGruposAbertos((atual) => {
       const proximo = new Set(atual)
       if (proximo.has(chave)) proximo.delete(chave)
       else proximo.add(chave)
       return proximo
     })
+
+    // Carrega os contadores na primeira vez que Tables é aberto; o cache
+    // responde nas próximas aberturas.
+    if (!estavaAberto && tipo === 'tabela') void carregarContagens(banco)
   }
 
   function mudarFiltroGrupo(chave: string, valor: string): void {

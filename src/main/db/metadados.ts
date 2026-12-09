@@ -277,13 +277,18 @@ export async function contagensTabelas(
   let promessa: Promise<Record<string, number>>
 
   promessa = conexao
-    .query({ sql: `SHOW TABLE STATUS FROM ${identificador(banco)}` })
+    .query({
+      sql: `SELECT TABLE_NAME AS nome, TABLE_ROWS AS linhas
+              FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'`,
+      values: [banco]
+    })
     .then(([linhas]) => {
       const mapa: Record<string, number> = {}
 
-      for (const linha of linhas as Array<Record<string, unknown>>) {
-        const nome = String(linha.Name ?? linha.name ?? '')
-        const valor = linha.Rows ?? linha.rows
+      for (const linha of linhas as Array<{ nome?: string; linhas?: number | null }>) {
+        const nome = String(linha.nome ?? '')
+        const valor = linha.linhas
         if (!nome || valor === null || valor === undefined) continue
         mapa[nome] = Number(valor)
       }

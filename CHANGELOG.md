@@ -1,5 +1,20 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- `F12` agora reconhece `INSERT INTO` e `INSERT IGNORE INTO` e quebra a lista de
+  colunas uma por linha; antes a lista ficava toda na mesma linha, como se fosse
+  parâmetro de função.
+
+### Desempenho
+
+- A árvore só consulta os contadores de linhas quando o grupo **Tables** é
+  aberto; abrir a base deixou de disparar essa consulta. Os contadores passaram
+  a usar `information_schema.TABLES.TABLE_ROWS` (aproximado) em vez de
+  `SHOW TABLE STATUS`, reduzindo o custo em bases com muitas tabelas.
+
 ## 0.74.0 — 2026-12-09
 
 `Enter na árvore, Ctrl+clique em rotinas, favoritos editáveis, rodapé de ações, reload da grade e instalação menor.`

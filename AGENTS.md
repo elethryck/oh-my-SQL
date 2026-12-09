@@ -127,7 +127,10 @@ src/renderer/    React + Tailwind
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
   e o mesmo alvo do `F9` (seleção ou instrução do cursor). Consultas usam o
   layout Oracle (`FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
-  alinhadas, `AND`/`OR` no início da linha). Rotinas usam 4 espaços por bloco
+  alinhadas, `AND`/`OR` no início da linha). `INSERT [IGNORE] INTO` tem a lista
+  de colunas quebrada uma por linha por `quebrarColunasInsert` (parâmetros de
+  funções continuam intactos); linhas de `VALUES` ficam alinhadas. Rotinas usam
+  4 espaços por bloco
   (`BEGIN`, `IF/ELSEIF/ELSE`, `LOOP`, `WHILE`, `REPEAT`) e scripts múltiplos
   ficam separados por uma linha em branco. `dividirDeclaracoes` reconhece
   `IF (...)`/`WHILE (...)` no início da instrução para o `F9`/`F12` pegarem a
@@ -245,8 +248,10 @@ src/renderer/    React + Tailwind
   cache de 60 s, deduplicação de requisições em voo e prefetch
   (`schema:prefetch`) das bases ativa/abas. Rotinas/eventos/triggers vêm de
   `listarComplementos` e os contadores de linhas de `contagensTabelas`
-  (`SHOW TABLE STATUS`), ambos com cache próprio e carregados em segundo plano
-  pela árvore. `forcar=true` (revisão de DDL) ignora os caches. `metadados.invalidarObjetos(perfilId)` (IPC
+  (`information_schema.TABLES.TABLE_ROWS`, aproximado), ambos com cache próprio.
+  Os contadores só são pedidos quando o grupo Tables está aberto (o `carregar`
+  usa `gruposAbertosRef`); abrir a base não dispara a consulta de contagens. O
+  `SHOW TABLE STATUS` ficou restrito ao designer, que precisa de colunas extras. `forcar=true` (revisão de DDL) ignora os caches. `metadados.invalidarObjetos(perfilId)` (IPC
   `schema:invalidar`) descarta o cache da conexão; o botão **Recarregar
   metadados** da árvore (`ArvoreObjetos`) limpa detalhes locais, invalida o
   cache e força a recarga das bases abertas. `conectarPerfil` incrementa
