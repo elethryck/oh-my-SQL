@@ -211,7 +211,9 @@ identificadores entre crases não são alterados.
   opcional para o ERP usar o mesmo túnel.
 - Grade virtualizada com cópia de célula, navegação por teclado, edição inline
   por chave primária, inserção/duplicação/exclusão de linhas, prévia com
-  `EXPLAIN` para lotes e **comparação de linhas**.
+  `EXPLAIN` para lotes e **comparação de linhas**. Avisos do servidor (como um
+  texto truncado em coluna numérica) aparecem em um **toast âmbar clicável**
+  com a mensagem completa.
 - Limite de resultados configurável (500 padrão, 0 = tudo), aplicado no servidor
   para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
 - Cancelamento por aba com `KILL QUERY` na conexão daquela aba; abas diferentes

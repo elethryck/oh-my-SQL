@@ -776,6 +776,10 @@ const en = {
   'edition.cancel': 'Cancel changes',
   'edition.refresh': 'Reload table structure',
   'edition.saved': 'Applied: {updated} updated, {inserted} inserted, {deleted} deleted.',
+  'edition.savedWarningsOne':
+    'Applied: {updated} updated, {inserted} inserted, {deleted} deleted — 1 warning. Click to view the message.',
+  'edition.savedWarningsMany':
+    'Applied: {updated} updated, {inserted} inserted, {deleted} deleted — {n} warnings. Click to view the messages.',
   'edition.pendingOne': '1 pending change',
   'edition.pendingMany': '{n} pending changes',
   'edition.hint': 'Double-click or F2 to edit · Ctrl+0 sets NULL',
@@ -794,6 +798,8 @@ const en = {
     'The previous session ended unexpectedly. Restored tab "{name}".',
   'toast.nothingToCancel': 'Nothing to cancel.',
   'toast.themeImported': 'Theme "{name}" imported.',
+  'toast.showDetails': 'Click to view details',
+  'toast.hideDetails': 'Click to hide details',
   'toast.reconnectFailed': 'Connection updated, but did not reconnect: {error}',
   'toast.restoreFailed': 'Could not reconnect: {names}',
 
@@ -1598,6 +1604,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'edition.cancel': 'Cancelar alterações',
   'edition.refresh': 'Recarregar estrutura da tabela',
   'edition.saved': 'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s).',
+  'edition.savedWarningsOne':
+    'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s) — 1 aviso. Clique para ver a mensagem.',
+  'edition.savedWarningsMany':
+    'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s) — {n} avisos. Clique para ver as mensagens.',
   'edition.pendingOne': '1 alteração pendente',
   'edition.pendingMany': '{n} alterações pendentes',
   'edition.hint': 'Duplo clique ou F2 para editar · Ctrl+0 define NULL',
@@ -1616,6 +1626,8 @@ const ptBR: Record<ChaveI18n, string> = {
     'A sessão anterior terminou de forma inesperada. Aba "{name}" restaurada.',
   'toast.nothingToCancel': 'Nada para cancelar.',
   'toast.themeImported': 'Tema "{name}" importado.',
+  'toast.showDetails': 'Clique para ver os detalhes',
+  'toast.hideDetails': 'Clique para ocultar os detalhes',
   'toast.reconnectFailed': 'Conexão atualizada, mas não reconectou: {error}',
   'toast.restoreFailed': 'Não foi possível reconectar: {names}',
 

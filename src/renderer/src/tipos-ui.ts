@@ -53,8 +53,9 @@ export interface ConexaoAberta {
 }
 
 export interface Aviso {
-  tipo: 'erro' | 'info'
+  tipo: 'erro' | 'info' | 'alerta'
   texto: string
+  detalhes?: string[]
 }
 
 

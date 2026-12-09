@@ -229,6 +229,7 @@ export default function App(): JSX.Element {
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
   const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [avisoExpandido, setAvisoExpandido] = useState(false)
   const [tuneisAtivos, setTuneisAtivos] = useState<
     Record<string, { host: string; porta: number }>
   >({})
@@ -263,11 +264,18 @@ export default function App(): JSX.Element {
   conexoesRef.current = conexoes
   conexaoAtivaRef.current = conexaoAtivaId
 
-  const avisar = useCallback((tipo: Aviso['tipo'], texto: string) => {
-    setAviso({ tipo, texto })
-    if (avisoTimer.current) window.clearTimeout(avisoTimer.current)
-    avisoTimer.current = window.setTimeout(() => setAviso(null), 7000)
-  }, [])
+  const avisar = useCallback(
+    (tipo: Aviso['tipo'], texto: string, detalhes?: string[]) => {
+      setAviso({ tipo, texto, detalhes })
+      setAvisoExpandido(false)
+      if (avisoTimer.current) window.clearTimeout(avisoTimer.current)
+      avisoTimer.current = window.setTimeout(
+        () => setAviso(null),
+        detalhes?.length ? 15000 : 7000
+      )
+    },
+    []
+  )
 
   /*
    * A sessão caiu (túnel fechado, rede, servidor): marca a aba como fechada,
@@ -2067,14 +2075,34 @@ export default function App(): JSX.Element {
         )
       }
 
-      avisar(
-        'info',
-        t('edition.saved', {
-          updated: aplicado.atualizadas,
-          inserted: aplicado.inseridas,
-          deleted: aplicado.excluidas
-        })
-      )
+      const avisos = aplicado.avisos ?? []
+
+      if (avisos.length > 0) {
+        avisar(
+          'alerta',
+          t(
+            avisos.length === 1
+              ? 'edition.savedWarningsOne'
+              : 'edition.savedWarningsMany',
+            {
+              updated: aplicado.atualizadas,
+              inserted: aplicado.inseridas,
+              deleted: aplicado.excluidas,
+              n: avisos.length
+            }
+          ),
+          avisos
+        )
+      } else {
+        avisar(
+          'info',
+          t('edition.saved', {
+            updated: aplicado.atualizadas,
+            inserted: aplicado.inseridas,
+            deleted: aplicado.excluidas
+          })
+        )
+      }
 
       return aplicado
     },
@@ -2642,10 +2670,68 @@ export default function App(): JSX.Element {
           className={`fixed bottom-9 right-4 z-50 max-w-md rounded-lg border px-3.5 py-2.5 text-xs shadow-xl ${
             aviso.tipo === 'erro'
               ? 'border-erro/40 bg-painel text-erro'
-              : 'border-ok/40 bg-painel text-texto'
+              : aviso.tipo === 'alerta'
+                ? 'border-alerta/40 bg-painel text-alerta'
+                : 'border-ok/40 bg-painel text-texto'
           }`}
         >
-          {aviso.texto}
+          <div className="flex items-start gap-2">
+            <button
+              type="button"
+              disabled={!aviso.detalhes?.length}
+              onClick={() => {
+                if (!aviso.detalhes?.length) return
+                if (avisoTimer.current) {
+                  window.clearTimeout(avisoTimer.current)
+                  avisoTimer.current = null
+                }
+                setAvisoExpandido((valor) => !valor)
+              }}
+              aria-expanded={aviso.detalhes?.length ? avisoExpandido : undefined}
+              className={`min-w-0 flex-1 text-left ${
+                aviso.detalhes?.length ? 'cursor-pointer' : 'cursor-default'
+              }`}
+            >
+              {aviso.texto}
+              {aviso.detalhes?.length ? (
+                <span className="mt-1 block text-[10px] opacity-80">
+                  {t(
+                    avisoExpandido
+                      ? 'toast.hideDetails'
+                      : 'toast.showDetails'
+                  )}
+                </span>
+              ) : null}
+            </button>
+            {aviso.detalhes?.length ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (avisoTimer.current) {
+                    window.clearTimeout(avisoTimer.current)
+                    avisoTimer.current = null
+                  }
+                  setAviso(null)
+                  setAvisoExpandido(false)
+                }}
+                className="shrink-0 rounded px-1 text-sm leading-none opacity-70 transition hover:opacity-100"
+                title={t('form.close')}
+                aria-label={t('form.close')}
+              >
+                ×
+              </button>
+            ) : null}
+          </div>
+
+          {avisoExpandido && aviso.detalhes?.length ? (
+            <ul className="mt-2 max-h-48 space-y-1 overflow-auto border-t border-borda pt-2 font-mono text-[10px] leading-relaxed">
+              {aviso.detalhes.map((detalhe, indice) => (
+                <li key={indice} className="break-words">
+                  {detalhe}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       )}
     </div>

@@ -376,6 +376,8 @@ export interface ResultadoEdicao {
   atualizadas: number
   inseridas: number
   excluidas: number
+  /** Avisos emitidos pelo servidor durante a gravação (ex.: valor truncado). */
+  avisos?: string[]
 }
 
 export interface ComandoPreviaEdicao {

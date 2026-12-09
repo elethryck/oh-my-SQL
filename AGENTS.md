@@ -297,7 +297,10 @@ src/renderer/    React + Tailwind
   mais de uma linha (`edicao:previa`) interrompe o salvamento.
   Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL
   legível e o `EXPLAIN`; a interface mostra um diálogo de confirmação antes de
-  gravar.
+  gravar. Se uma operação retorna `warningStatus`, `edicao.aplicar` roda
+  `SHOW WARNINGS` e devolve `ResultadoEdicao.avisos`; o `App` mostra um toast
+  âmbar clicável (`Aviso.detalhes`) com as mensagens completas, em vez de um
+  sucesso silencioso.
 - **Duplicar linha**: a cópia entra na grade logo abaixo da linha de origem
   (`LinhaNova.apos`), com os valores copiados e auto-incremento vazio
   (`(Auto)`); colunas de índices únicos (inclusive compostos, via

@@ -172,6 +172,7 @@ export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
   let atualizadas = 0
   let inseridas = 0
   let excluidas = 0
+  const avisos = new Set<string>()
 
   await conexao.beginTransaction()
 
@@ -179,6 +180,26 @@ export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
     for (const operacao of operacoes) {
       const [bruto] = await conexao.query(operacao.sql, operacao.valores)
       const resultado = bruto as ResultSetHeader
+
+      if (resultado.warningStatus) {
+        try {
+          const [linhas] = await conexao.query({
+            sql: 'SHOW WARNINGS',
+            rowsAsArray: true
+          })
+
+          for (const linha of linhas as unknown as Array<[
+            string,
+            number,
+            string
+          ]>) {
+            if (!linha?.[2]) continue
+            avisos.add(`${linha[0]} ${linha[1]}: ${linha[2]}`)
+          }
+        } catch {
+          // Sem os detalhes, a gravação vale; o aviso é complementar.
+        }
+      }
 
       if (operacao.tipo === 'insert') {
         inseridas += resultado.affectedRows
@@ -204,7 +225,12 @@ export async function aplicar(pedido: PedidoEdicao): Promise<ResultadoEdicao> {
     throw falha
   }
 
-  return { atualizadas, inseridas, excluidas }
+  return {
+    atualizadas,
+    inseridas,
+    excluidas,
+    avisos: [...avisos]
+  }
 }
 
 const LIMITE_PREVIA = 25

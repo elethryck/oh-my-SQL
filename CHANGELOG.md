@@ -4,6 +4,10 @@
 
 ### Correções
 
+- Edição inline: warnings do MySQL/MariaDB (por exemplo, texto enviado para uma
+  coluna `INT` em modo não estrito) agora são lidos com `SHOW WARNINGS` e
+  exibidos em um **toast âmbar clicável** com a mensagem completa. Antes a
+  alteração era aplicada silenciosamente (o valor podia virar `0` sem aviso).
 - `F12` agora reconhece `INSERT INTO` e `INSERT IGNORE INTO` e quebra a lista de
   colunas uma por linha; antes a lista ficava toda na mesma linha, como se fosse
   parâmetro de função.
