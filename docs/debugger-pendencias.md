@@ -23,7 +23,10 @@ quando mexermos no editor inline. O estado da UI está em
 - Alternância editor ↔ debugger pela `StatusBar` e pelo botão `Monitor`.
 - Breakpoints do gutter vão no payload da janela; alterações na janela de debug
   voltam para a janela principal via IPC/localStorage.
-- `npm test`: 22 testes, 21 passando, 1 integração pulada por padrão. O CI roda
+- O botão de bug e os breakpoints usam o banco da aba ativa
+  (`procedureDaAba.banco ?? abaAtiva.banco ?? bancoAtivo`), então a remoção de
+  `AbaConsulta.seguranca` não mudou o alvo da rotina.
+- `npm test`: 31 testes, 30 passando, 1 integração pulada por padrão. O CI roda
   unitários e a integração do engine em MySQL 8 e MariaDB.
 
 ## Pendências

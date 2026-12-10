@@ -2933,7 +2933,7 @@ export default function App(): JSX.Element {
       return
     }
 
-    const banco = procedureDaAba.banco ?? bancoAtivo
+    const banco = procedureDaAba.banco ?? abaAtiva.banco ?? bancoAtivo
     const rotina = gerarNomeTemporario(procedureDaAba.nome)
     const chave = `${conexaoAtiva.perfil.id}:${banco}:${procedureDaAba.nome}`
     abrirJanelaDebug({
