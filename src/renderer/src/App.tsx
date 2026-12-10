@@ -298,6 +298,8 @@ export default function App(): JSX.Element {
         ddl: string
         fonte: string
         chaveBreakpoints: string
+        abaId: string
+        sqlSnapshot: string
       }
   const [debugObjeto, setDebugObjeto] = useState<AlvoDebug | null>(null)
   const [resumoDebug, setResumoDebug] = useState<ResumoDebug | null>(null)
@@ -2726,9 +2728,37 @@ export default function App(): JSX.Element {
       rotulo: procedureDaAba.nome,
       ddl,
       fonte: procedureDaAba.ddl,
-      chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${procedureDaAba.nome}`
+      chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${procedureDaAba.nome}`,
+      abaId: abaAtiva.id,
+      sqlSnapshot: abaAtiva.sql
     })
   }, [abaAtiva, avisar, bancoAtivo, conexaoAtiva, procedureDaAba, t])
+
+  const linhaDebugEditor = useMemo(() => {
+    if (!debugObjeto || debugObjeto.modo !== 'editor' || !resumoDebug) return null
+    if (
+      resumoDebug.perfilId &&
+      resumoDebug.perfilId !== debugObjeto.perfilId
+    ) {
+      return null
+    }
+    if (debugObjeto.perfilId !== conexaoAtivaId || !abaAtiva) return null
+    if (abaAtiva.id !== debugObjeto.abaId) return null
+    if (!resumoDebug.linha || resumoDebug.linha < 1) return null
+    if (resumoDebug.modulo !== `${debugObjeto.banco}.${debugObjeto.rotina}`) {
+      return null
+    }
+    // Se o usuário editou a aba, o mapa de linhas deixou de valer.
+    if (abaAtiva.sql !== debugObjeto.sqlSnapshot) return null
+
+    const linhas = abaAtiva.sql.split('\n')
+    const indice = linhas.findIndex(
+      (linha) => /^\s*CREATE\b/i.test(linha) && /\bPROCEDURE\b/i.test(linha)
+    )
+    if (indice < 0) return null
+    const linha = indice + resumoDebug.linha
+    return linha >= 1 && linha <= linhas.length ? linha : null
+  }, [abaAtiva, conexaoAtivaId, debugObjeto, resumoDebug])
 
   /* --------------------------------- render ---------------------------------- */
 
@@ -2917,6 +2947,7 @@ export default function App(): JSX.Element {
               linhasBreakpoint={breakpointsEditor}
               aoAlternarBreakpoint={alternarBreakpointAba}
               mostrarBreakpoints={Boolean(rotinaAba)}
+              linhaDebug={linhaDebugEditor}
             />
           ) : (
             <TelaInicial

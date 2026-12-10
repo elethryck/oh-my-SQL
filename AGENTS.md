@@ -221,7 +221,9 @@ src/renderer/    React + Tailwind
   o código pelos result sets/warnings; a linha do tempo tem filtro e as abas
   mostram contagens; pontos `SIGNAL` ganham marcador no gutter. A `StatusBar`
   mostra a rotina e o estado do debug (`running`/`paused`/`done`/`error`)
-  enquanto a dock está aberta. O gutter do editor
+  enquanto a dock está aberta. No debug iniciado pela aba de edição, o editor
+  principal destaca a linha atual via `linhaDebug`; se o SQL da aba mudar, o
+  destaque é retirado (o mapa de linhas não vale mais). O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),

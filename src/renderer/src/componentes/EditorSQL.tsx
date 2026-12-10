@@ -2,7 +2,13 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type JSX } from 're
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
 import { indentUnit, syntaxTree } from '@codemirror/language'
-import { EditorView, GutterMarker, gutter, keymap } from '@codemirror/view'
+import {
+  Decoration,
+  EditorView,
+  GutterMarker,
+  gutter,
+  keymap
+} from '@codemirror/view'
 import {
   Annotation,
   Compartment,
@@ -59,6 +65,8 @@ interface Props {
   aoAlternarBreakpoint?: (linha: number) => void
   /** Mostra o gutter de breakpoints (aba com procedure). */
   mostrarBreakpoints?: boolean
+  /** Linha atual do debug (1-based no documento do editor). */
+  linhaDebug?: number | null
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -160,6 +168,31 @@ function faixaBreakpoints(alternarRef: {
     }
   })
 }
+
+const definirLinhaDebug = StateEffect.define<number | null>()
+
+const campoLinhaDebug = StateField.define<number | null>({
+  create: () => null,
+  update(valor, transacao) {
+    for (const efeito of transacao.effects) {
+      if (efeito.is(definirLinhaDebug)) return efeito.value
+    }
+    return valor
+  }
+})
+
+const decoracaoLinhaDebug = Decoration.line({ class: 'cm-linha-debug' })
+
+const faixaLinhaDebug = EditorView.decorations.compute(
+  [campoLinhaDebug],
+  (estado) => {
+    const linha = estado.field(campoLinhaDebug)
+    if (!linha || linha < 1 || linha > estado.doc.lines) return Decoration.none
+    return Decoration.set([
+      decoracaoLinhaDebug.range(estado.doc.line(linha).from)
+    ])
+  }
+)
 
 const maiusculas = Annotation.define<boolean>()
 
@@ -269,7 +302,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     aoEditarRotina,
     linhasBreakpoint,
     aoAlternarBreakpoint,
-    mostrarBreakpoints
+    mostrarBreakpoints,
+    linhaDebug
   },
   ref
 ): JSX.Element {
@@ -391,6 +425,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             ? [campoBreakpoints, faixaBreakpoints(alternarBreakpointRef)]
             : []
         ),
+        campoLinhaDebug,
+        faixaLinhaDebug,
         EditorView.lineWrapping,
         EditorView.inputHandler.of((view, from, to, texto) =>
           maiusculizarDelimitador(view, from, to, texto)
@@ -610,6 +646,22 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     })
     vm.dispatch({ effects: definirBreakpoints.of(linhasBreakpoint ?? []) })
   }, [linhasBreakpoint, mostrarBreakpoints])
+
+  // Destaque da linha atual do debug (aba de edição em modo debug).
+  useEffect(() => {
+    const vm = visao.current
+    if (!vm) return
+
+    vm.dispatch({ effects: definirLinhaDebug.of(linhaDebug ?? null) })
+    if (linhaDebug && linhaDebug >= 1 && linhaDebug <= vm.state.doc.lines) {
+      vm.dispatch({
+        effects: EditorView.scrollIntoView(
+          vm.state.doc.line(linhaDebug).from,
+          { y: 'nearest' }
+        )
+      })
+    }
+  }, [linhaDebug])
 
   // Carregar um favorito na aba atual troca o `valor` sem remontar o editor
   // (o `key` do PainelConexao é o id da aba). Sincroniza o documento.

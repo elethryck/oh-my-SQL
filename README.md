@@ -81,7 +81,8 @@ de edição, o botão de **bug** da barra superior depura o SQL atual criando um
 barra de status, com o código original à esquerda e abas
 Locais/Breaks/Watch/Pilha/Trace à direita; a altura é arrastável e o painel
 pode ser recolhido. A barra de status mostra a rotina e o estado do debug
-enquanto a dock está aberta. Ele mostra o código com **breakpoints** no gutter,
+enquanto a dock está aberta. No debug iniciado pela aba de edição, o editor
+principal também destaca a linha pausada. Ele mostra o código com **breakpoints** no gutter,
 parâmetros `IN`/`OUT`/`INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
 (step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o

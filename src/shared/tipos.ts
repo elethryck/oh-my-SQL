@@ -239,6 +239,9 @@ export type EstadoSessaoDebug = 'running' | 'paused' | 'done' | 'error' | 'cance
 export interface ResumoDebug {
   rotulo: string
   status: EstadoSessaoDebug
+  perfilId?: string
+  modulo?: string | null
+  linha?: number | null
 }
 
 export interface BreakpointDebug {

@@ -535,9 +535,20 @@ export default function DialogoDebug({
     }
     aoMudarResumo?.({
       rotulo: rotuloModulo(estado.moduloAtual ?? moduloVisivel),
-      status: estado.status
+      status: estado.status,
+      perfilId,
+      modulo: estado.moduloAtual ?? moduloVisivel,
+      linha: estado.status === 'paused' ? estado.linhaAtual ?? null : null
     })
-  }, [sessaoId, estado?.status, estado?.moduloAtual, moduloVisivel, aoMudarResumo])
+  }, [
+    sessaoId,
+    estado?.status,
+    estado?.moduloAtual,
+    estado?.linhaAtual,
+    moduloVisivel,
+    perfilId,
+    aoMudarResumo
+  ])
 
   useEffect(() => {
     return () => aoMudarResumo?.(null)
