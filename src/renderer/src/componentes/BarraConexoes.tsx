@@ -7,6 +7,7 @@ interface Props {
   conexoes: ConexaoAberta[]
   ativa: string | null
   aoSelecionar: (perfilId: string) => void
+  aoEditar: (conexao: ConexaoAberta) => void
   aoFechar: (perfilId: string) => void
   aoAbrirTela: () => void
   aoAbrirTunel: (conexaoId: string) => void
@@ -17,6 +18,7 @@ export default function BarraConexoes({
   conexoes,
   ativa,
   aoSelecionar,
+  aoEditar,
   aoFechar,
   aoAbrirTela,
   aoAbrirTunel,
@@ -53,6 +55,7 @@ export default function BarraConexoes({
           >
             <button
               onClick={() => aoSelecionar(conexao.id)}
+              onDoubleClick={() => aoEditar(conexao)}
               className="flex min-w-0 items-center gap-2"
               title={
                 conexao.estado === 'conectando'

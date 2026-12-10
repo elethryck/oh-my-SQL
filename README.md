@@ -289,6 +289,7 @@ identificadores entre crases não são alterados.
 - A barra lateral mostra apenas os **objetos** da conexão ativa, ocupando a
   altura inteira. Ao expandir uma base aparecem as categorias — Tabelas, Views,
   Procedimentos, Funções, Triggers e Eventos — com a contagem de cada uma.
+  **Duplo clique na aba de uma conexão** abre o cadastro do perfil para edição.
 - Duplo clique ou **Enter** em tabela/view abre uma sub-aba com os dados; em
   rotina, trigger ou evento, abre a definição via `SHOW CREATE`.
 - Eventos mostram um ponto/realce **verde** quando `ENABLED` e **vermelho**

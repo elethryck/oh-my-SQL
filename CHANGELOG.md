@@ -4,6 +4,7 @@
 
 ### Interface
 
+- **Duplo clique na aba de conexão** abre o cadastro do perfil para edição.
 - O diálogo de salvar/editar favorito agora permite **criar uma pasta nova**
   pelo botão **+** ao lado do seletor, sem cancelar o cadastro; a pasta criada já
   fica selecionada para o favorito.

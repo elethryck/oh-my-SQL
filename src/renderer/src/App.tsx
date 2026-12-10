@@ -2581,6 +2581,9 @@ export default function App(): JSX.Element {
               conexoes={conexoes}
               ativa={conexaoAtivaId}
               aoSelecionar={setConexaoAtivaId}
+              aoEditar={(conexao) =>
+                setModal({ aberto: true, perfil: conexao.perfil })
+              }
               aoFechar={(perfilId) => void fecharConexao(perfilId)}
               aoAbrirTela={() => setTelaConexoes(true)}
               aoAbrirTunel={abrirTunel}

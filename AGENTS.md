@@ -124,6 +124,9 @@ src/renderer/    React + Tailwind
   as abas e o botão **+**; favorito, abrir/salvar/inserir arquivo e expandir
   editor ficam no **rodapé do editor** (`botaoRodape`), com o expandir alinhado
   à direita. Assim esses controles não somem quando as abas passam a rolar.
+  **Duplo clique na aba de conexão** (`BarraConexoes`) chama `aoEditar` e abre o
+  `ModalPerfil` daquele perfil; salvar segue o fluxo normal (reconecta as
+  instâncias abertas).
 - **Histórico**: o `App` mantém `historicos` por id de conexão e o botão de
   relógio da `BarraSuperior` (`aoHistorico`) cria/ativa uma aba
   `AbaConsulta.tipo = 'historico'` (sem SQL nem grade). `PainelConexao` renderiza
