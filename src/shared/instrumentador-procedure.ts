@@ -1070,12 +1070,25 @@ class Instrumentador {
 }
 
 /** Instrumenta uma procedure. Lança erro para constructos fora do subconjunto. */
+const MARCADOR_INSTRUMENTADO =
+  /CALL\s+ohmy_dbg\.(checkpoint|enter_frame|leave_frame|trace)\b/i
+
+/** Detecta uma rotina que já passou pelo instrumentador (ou ficou órfã). */
+export function ddlPareceInstrumentada(ddl: string): boolean {
+  return MARCADOR_INSTRUMENTADO.test(ddl)
+}
+
 export function instrumentarProcedure(
   banco: string,
   rotina: string,
   ddl: string,
   opcoes: OpcoesInstrumentacao = {}
 ): ProcedureInstrumentada {
+  if (ddlPareceInstrumentada(ddl)) {
+    throw erro(
+      `A rotina ${banco}.${rotina} já está instrumentada. Restaure a definição original antes de depurar.`
+    )
+  }
   const texto = ddl.trim().replace(/;+$/, '')
   const resultado = new Instrumentador(texto, banco, rotina, opcoes).instrumentar()
   return {

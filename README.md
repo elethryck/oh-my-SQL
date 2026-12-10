@@ -76,7 +76,8 @@ mudou.
 
 O menu de contexto de uma procedure na árvore tem **Trace procedure**. O painel
 mostra o código original com **breakpoints** no gutter, parâmetros `IN`/`OUT`/
-`INOUT` e a execução pausada no primeiro passo. Use **F7** (step in), **F8**
+`INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
+chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7** (step in), **F8**
 (step out), **F9** (continuar até o próximo breakpoint) e **F10** (executar até
 o cursor); os mesmos comandos têm botões. O **watcher** mostra as variáveis do
 frame atual ao vivo, a pilha de chamadas acompanha `CALL`s instrumentados e os

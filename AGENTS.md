@@ -208,7 +208,12 @@ src/renderer/    React + Tailwind
   recusados. `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step out,
   **F9** continuar, **F10** até o cursor, watcher ao vivo, pilha e
-  `OUT`/`INOUT`. O runner usa uma conexão dedicada, faz `ROLLBACK` por padrão e
+  `OUT`/`INOUT`. O código acompanha o frame atual (ao entrar numa procedure
+  chamada, mostra a fonte dela) e a pilha permite alternar; breakpoints são por
+  `modulo:linha`. Antes de ler a definição e de iniciar, o app chama
+  `debug:preparar` e o main relê o `SHOW CREATE` depois da limpeza de órfãs,
+  para nunca instrumentar uma rotina que ficou instrumentada. O runner usa uma
+  conexão dedicada, faz `ROLLBACK` por padrão e
   restaura todas as rotinas em `finally`; `garantirAmbiente` reexecuta a
   recuperação de sessões órfãs (processo morto) a partir de `routines`. A versão
   do engine fica em `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar

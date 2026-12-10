@@ -21,6 +21,7 @@ import type {
   EventoTrace
 } from '@shared/tipos'
 import {
+  ddlPareceInstrumentada,
   instrumentarProcedure,
   type ParametroProcedure,
   type PontoInstrumentacao,
@@ -44,6 +45,20 @@ function formatarValor(valor: string | null): string {
 
 function finalizado(status: string | undefined): boolean {
   return status === 'done' || status === 'error' || status === 'cancelled'
+}
+
+const SEPARADOR_BREAKPOINT = '\u0000'
+
+function chaveBreakpoint(modulo: string, linha: number): string {
+  return `${modulo}${SEPARADOR_BREAKPOINT}${linha}`
+}
+
+function desmembrarBreakpoint(chave: string): BreakpointDebug {
+  const indice = chave.lastIndexOf(SEPARADOR_BREAKPOINT)
+  return {
+    modulo: chave.slice(0, indice),
+    linha: Number(chave.slice(indice + 1))
+  }
 }
 
 function corEvento(evento: string): string {
@@ -80,9 +95,14 @@ export default function DialogoDebug({
   const [estado, setEstado] = useState<EstadoDebug | null>(null)
   const [eventos, setEventos] = useState<EventoTrace[]>([])
   const [pontos, setPontos] = useState<PontoInstrumentacao[]>([])
-  const [breakpoints, setBreakpoints] = useState<Set<number>>(new Set())
+  const [fontes, setFontes] = useState<Record<string, string>>({})
+  const [moduloVisivel, setModuloVisivel] = useState(moduloRaiz)
+  const [breakpoints, setBreakpoints] = useState<Set<string>>(new Set())
   const [valores, setValores] = useState<Record<string, string>>({})
-  const [linhaCursor, setLinhaCursor] = useState<number | null>(null)
+  const [linhaCursor, setLinhaCursor] = useState<{
+    modulo: string
+    linha: number
+  } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [parando, setParando] = useState(false)
   const [mostrarEventos, setMostrarEventos] = useState(true)
@@ -108,15 +128,25 @@ export default function DialogoDebug({
       setErro(null)
 
       try {
+        // Limpa sessões órfãs/restaura rotinas antes de ler a definição: uma
+        // sessão anterior que caiu pode ter deixado a rotina instrumentada.
+        await desembrulhar(window.ohMySql.debug.preparar(perfilId))
         const texto = await desembrulhar(
           window.ohMySql.schema.definicao(perfilId, banco, 'procedimento', rotina)
         )
         if (!ativo) return
+        if (ddlPareceInstrumentada(texto)) {
+          throw new Error(t('debug.alreadyInstrumented'))
+        }
         setDefinicao(texto)
+        setFontes({ [moduloRaiz]: texto })
         const dados = instrumentarProcedure(banco, rotina, texto)
         setInstrumentada(dados)
         setPontos(dados.pontos)
-        setLinhaCursor(dados.pontos[0]?.linha ?? null)
+        setLinhaCursor({
+          modulo: moduloRaiz,
+          linha: dados.pontos[0]?.linha ?? 1
+        })
       } catch (falha) {
         if (ativo) setErro(mensagemDe(falha))
       } finally {
@@ -129,6 +159,17 @@ export default function DialogoDebug({
       ativo = false
     }
   }, [banco, perfilId, rotina])
+
+  const moduloAnterior = useRef(moduloRaiz)
+
+  useEffect(() => {
+    const modulo = estado?.moduloAtual
+    if (!modulo || !fontes[modulo]) return
+    if (modulo === moduloAnterior.current) return
+    moduloAnterior.current = modulo
+    setModuloVisivel(modulo)
+    setLinhaCursor({ modulo, linha: estado?.linhaAtual ?? 1 })
+  }, [estado?.linhaAtual, estado?.moduloAtual, fontes])
 
   useEffect(() => {
     if (!sessaoId) return
@@ -198,13 +239,13 @@ export default function DialogoDebug({
 
   useEffect(() => {
     const caixa = codigoRef.current
-    if (caixa && estado?.linhaAtual && estado.moduloAtual === moduloRaiz) {
+    if (caixa && estado?.linhaAtual && estado.moduloAtual === moduloVisivel) {
       const alvo = caixa.querySelector<HTMLElement>(
         `[data-linha="${estado.linhaAtual}"]`
       )
       alvo?.scrollIntoView({ block: 'nearest' })
     }
-  }, [estado?.linhaAtual, estado?.moduloAtual, moduloRaiz])
+  }, [estado?.linhaAtual, estado?.moduloAtual, moduloVisivel])
 
   useEffect(() => {
     return () => {
@@ -213,16 +254,20 @@ export default function DialogoDebug({
     }
   }, [])
 
-  const linhasCodigo = useMemo(() => definicao.split('\n'), [definicao])
+  const fonteVisivel = fontes[moduloVisivel] ?? definicao
+  const linhasCodigo = useMemo(
+    () => fonteVisivel.split('\n'),
+    [fonteVisivel]
+  )
 
   const pontosPorLinha = useMemo(() => {
     const mapa = new Map<number, PontoInstrumentacao>()
     for (const ponto of pontos) {
-      if (ponto.modulo !== moduloRaiz) continue
+      if (ponto.modulo !== moduloVisivel) continue
       if (!mapa.has(ponto.linha)) mapa.set(ponto.linha, ponto)
     }
     return mapa
-  }, [moduloRaiz, pontos])
+  }, [moduloVisivel, pontos])
 
   const pausado = estado?.status === 'paused'
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
@@ -230,14 +275,15 @@ export default function DialogoDebug({
 
   const pontoCursor = useMemo(() => {
     if (linhaCursor === null) return null
+    const candidatos = pontos.filter(
+      (ponto) => ponto.modulo === linhaCursor.modulo
+    )
     return (
-      pontos.find(
-        (ponto) => ponto.modulo === moduloRaiz && ponto.linha >= linhaCursor
-      ) ??
-      [...pontos].reverse().find((ponto) => ponto.modulo === moduloRaiz) ??
+      candidatos.find((ponto) => ponto.linha >= linhaCursor.linha) ??
+      candidatos[candidatos.length - 1] ??
       null
     )
-  }, [linhaCursor, moduloRaiz, pontos])
+  }, [linhaCursor, pontos])
 
   useEffect(() => {
     enviarRef.current = enviar
@@ -298,16 +344,18 @@ export default function DialogoDebug({
           banco,
           rotina,
           ddlOriginal: definicao,
-          breakpoints: [...breakpoints].map<BreakpointDebug>((linha) => ({
-            modulo: moduloRaiz,
-            linha
-          })),
+          breakpoints: [...breakpoints].map(desmembrarBreakpoint),
           valores: valoresIniciais
         })
       )
       setPontos(dados.pontos)
+      setFontes({ [moduloRaiz]: definicao, ...dados.fontes })
+      setModuloVisivel(moduloRaiz)
       setSessaoId(dados.sessaoId)
-      if (dados.pontos[0]) setLinhaCursor(dados.pontos[0].linha)
+      const primeiro = dados.pontos.find(
+        (ponto) => ponto.modulo === moduloRaiz
+      )
+      setLinhaCursor({ modulo: moduloRaiz, linha: primeiro?.linha ?? 1 })
     } catch (falha) {
       setErro(mensagemDe(falha))
     } finally {
@@ -323,7 +371,8 @@ export default function DialogoDebug({
         window.ohMySql.debug.comando(
           sessaoId,
           acao,
-          acao === 'run_cursor' ? (pontoCursor?.linha ?? undefined) : undefined
+          acao === 'run_cursor' ? (pontoCursor?.linha ?? undefined) : undefined,
+          acao === 'run_cursor' ? (pontoCursor?.modulo ?? undefined) : undefined
         )
       )
       if (acao === 'stop') setParando(true)
@@ -333,20 +382,15 @@ export default function DialogoDebug({
   }
 
   async function alternarBreakpoint(linha: number): Promise<void> {
+    const chave = chaveBreakpoint(moduloVisivel, linha)
     const proximo = new Set(breakpoints)
-    if (proximo.has(linha)) proximo.delete(linha)
-    else proximo.add(linha)
+    if (proximo.has(chave)) proximo.delete(chave)
+    else proximo.add(chave)
     setBreakpoints(proximo)
 
     if (sessaoId) {
       await window.ohMySql.debug
-        .breakpoints(
-          sessaoId,
-          [...proximo].map<BreakpointDebug>((valor) => ({
-            modulo: moduloRaiz,
-            linha: valor
-          }))
-        )
+        .breakpoints(sessaoId, [...proximo].map(desmembrarBreakpoint))
         .catch(() => undefined)
     }
   }
@@ -364,9 +408,8 @@ export default function DialogoDebug({
   }
 
   function selecionarLinha(linha: number): void {
-    setLinhaCursor(linha)
     const ponto = pontosPorLinha.get(linha)
-    if (ponto) setLinhaCursor(ponto.linha)
+    setLinhaCursor({ modulo: moduloVisivel, linha: ponto?.linha ?? linha })
   }
 
   const parametros: ParametroProcedure[] = instrumentada?.parametros ?? []
@@ -460,6 +503,9 @@ export default function DialogoDebug({
               <span className="font-semibold uppercase tracking-wider">
                 {t('debug.source')}
               </span>
+              <span className="truncate font-mono text-[9px] text-suave/60">
+                {moduloVisivel}
+              </span>
               {estado?.linhaAtual !== null && estado?.linhaAtual !== undefined && (
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono ${
@@ -489,12 +535,16 @@ export default function DialogoDebug({
                 linhasCodigo.map((texto, indice) => {
                   const numero = indice + 1
                   const ponto = pontosPorLinha.get(numero)
-                  const marcado = breakpoints.has(numero)
+                  const marcado = breakpoints.has(
+                    chaveBreakpoint(moduloVisivel, numero)
+                  )
                   const atual =
                     pausado &&
-                    estado?.moduloAtual === moduloRaiz &&
+                    estado?.moduloAtual === moduloVisivel &&
                     estado.linhaAtual === numero
-                  const cursor = pontoCursor?.linha === numero
+                  const cursor =
+                    pontoCursor?.modulo === moduloVisivel &&
+                    pontoCursor.linha === numero
 
                   return (
                     <div
@@ -665,13 +715,32 @@ export default function DialogoDebug({
                 <div className="space-y-0.5">
                   {[...estado.frames].reverse().map((frame) => {
                     const atual = frame.id === estado.frameAtual
+                    const visto = frame.modulo === moduloVisivel
+                    const temFonte = Boolean(fontes[frame.modulo])
                     return (
-                      <div
+                      <button
                         key={frame.id}
-                        className={`flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[9px] ${
-                          atual ? 'bg-alerta/10 text-alerta' : 'text-suave'
-                        }`}
+                        type="button"
+                        onClick={() => {
+                          if (!temFonte) return
+                          setModuloVisivel(frame.modulo)
+                          const primeiro = pontos.find(
+                            (ponto) => ponto.modulo === frame.modulo
+                          )
+                          setLinhaCursor({
+                            modulo: frame.modulo,
+                            linha: primeiro?.linha ?? 1
+                          })
+                        }}
+                        className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[9px] ${
+                          atual
+                            ? 'bg-alerta/10 text-alerta'
+                            : visto
+                              ? 'bg-marca/5 text-texto'
+                              : 'text-suave hover:text-texto'
+                        } ${temFonte ? 'cursor-pointer' : 'cursor-default'}`}
                         style={{ paddingLeft: `${frame.profundidade * 8 + 4}px` }}
+                        title={frame.modulo}
                       >
                         {atual ? (
                           <ChevronRight size={9} />
@@ -679,7 +748,7 @@ export default function DialogoDebug({
                           <Circle size={5} className="opacity-40" />
                         )}
                         <span className="truncate">{frame.modulo}</span>
-                      </div>
+                      </button>
                     )
                   })}
                 </div>

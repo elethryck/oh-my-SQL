@@ -8,6 +8,7 @@ import {
   obterMeta
 } from './sessoes'
 import {
+  ddlPareceInstrumentada,
   instrumentarProcedure,
   type ProcedureInstrumentada
 } from '../../shared/instrumentador-procedure'
@@ -650,6 +651,12 @@ async function montarPlano(
     if (vistos.has(chave)) continue
     vistos.add(chave)
 
+    if (ddlPareceInstrumentada(item.ddl)) {
+      throw new Error(
+        `A rotina ${item.banco}.${item.rotina} já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.`
+      )
+    }
+
     let instrumentada: ProcedureInstrumentada
     try {
       instrumentada = instrumentarProcedure(item.banco, item.rotina, item.ddl)
@@ -1056,6 +1063,23 @@ export async function iniciarTraceInterativo(
 
   try {
     await garantirAmbiente(conexao)
+
+    // A definição enviada pelo renderer pode ter sido lida antes da limpeza de
+    // uma sessão órfã. Relê do servidor para nunca instrumentar uma rotina que
+    // já está instrumentada (o que dobraria os CALLs de trace).
+    const definicaoAtual = await lerDefinicaoRotina(
+      conexao,
+      pedido.banco,
+      pedido.rotina
+    )
+    const ddlBase = definicaoAtual ?? pedido.ddlOriginal
+    if (ddlPareceInstrumentada(ddlBase)) {
+      throw new Error(
+        `A rotina ${pedido.banco}.${pedido.rotina} já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.`
+      )
+    }
+    pedido = { ...pedido, ddlOriginal: ddlBase }
+
     planos = await montarPlano(conexao, pedido)
     const raiz = planos[0]
     if (!raiz) throw new Error('Não foi possível instrumentar a rotina.')
@@ -1151,7 +1175,7 @@ export async function iniciarTraceInterativo(
       sessaoId,
       frameId,
       planos,
-      pontos: raiz.instrumentada.pontos,
+      pontos: planos.flatMap((plano) => plano.instrumentada.pontos),
       parametros,
       variaveis: raiz.instrumentada.variaveis,
       argumentos,
@@ -1166,7 +1190,10 @@ export async function iniciarTraceInterativo(
 
     return {
       sessaoId,
-      pontos: raiz.instrumentada.pontos,
+      pontos: planos.flatMap((plano) => plano.instrumentada.pontos),
+      fontes: Object.fromEntries(
+        planos.map((plano) => [plano.modulo, plano.original])
+      ),
       variaveis: raiz.instrumentada.variaveis,
       parametros,
       frameRaiz: frameId,
@@ -1293,7 +1320,8 @@ export async function estadoTrace(
 export async function comandoTrace(
   sessaoId: string,
   acao: AcaoDebug,
-  linha?: number
+  linha?: number,
+  modulo?: string
 ): Promise<null> {
   const sessao = sessoesInterativas.get(sessaoId)
   if (!sessao) throw new Error('Sessão de debug não encontrada.')
@@ -1307,16 +1335,20 @@ export async function comandoTrace(
 
   if (acao === 'step') acaoBanco = 'step_in'
   if (acao === 'run_cursor') {
-    const moduloRaiz = `${sessao.pedido.banco}.${sessao.pedido.rotina}`
+    const moduloDestino =
+      modulo ?? `${sessao.pedido.banco}.${sessao.pedido.rotina}`
+    const candidatos = sessao.pontos.filter(
+      (item) => item.modulo === moduloDestino
+    )
     const alvoLinha = linha ?? 0
     const ponto =
-      sessao.pontos.find((item) => item.linha >= alvoLinha) ??
-      sessao.pontos[sessao.pontos.length - 1]
+      candidatos.find((item) => item.linha >= alvoLinha) ??
+      candidatos[candidatos.length - 1]
     if (!ponto) throw new Error('A rotina não possui instruções executáveis.')
     acaoBanco = 'run_cursor'
     cursorStmt = ponto.id
     cursorLine = ponto.linha
-    cursorModule = moduloRaiz
+    cursorModule = moduloDestino
   }
 
   const meta = obterMeta(sessao.pedido.perfilId)

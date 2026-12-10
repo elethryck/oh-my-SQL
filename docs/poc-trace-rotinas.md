@@ -469,7 +469,9 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
 - O painel mostra o **código original** com números de linha e um gutter:
   linhas executáveis têm um ponto; clicar alterna o breakpoint (antes ou
   durante a sessão). A linha atual fica destacada e há um badge
-  “Linha atual: N”.
+  “Linha atual: N”. O código acompanha o frame atual: ao entrar em uma
+  procedure chamada, a fonte dela é exibida; clicar na pilha volta ao frame
+  externo. Breakpoints são por módulo/linha.
 - Parâmetros `IN`/`OUT`/`INOUT`: valores de `IN`/`INOUT` são digitados no
   painel; `OUT` mostra o tipo durante a execução e o valor final depois. Em
   branco = `NULL`.

@@ -406,6 +406,8 @@ const en = {
   'debug.runToLine': 'Run to line {n}',
   'debug.stopping': 'Stopping…',
   'debug.confirmClose': 'Stop debugging and restore the original routine?',
+  'debug.alreadyInstrumented':
+    'This routine is already instrumented by another debug session. Stop it or restore the routine before continuing.',
 
 
   'ctx.create': 'Create',
@@ -1302,6 +1304,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.runToLine': 'Executar até a linha {n}',
   'debug.stopping': 'Parando…',
   'debug.confirmClose': 'Parar o debug e restaurar a rotina original?',
+  'debug.alreadyInstrumented':
+    'Esta rotina já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.',
 
 
   'ctx.create': 'Criar',

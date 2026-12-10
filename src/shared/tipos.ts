@@ -261,7 +261,10 @@ export interface PedidoInicioDebug {
 
 export interface ResultadoInicioDebug {
   sessaoId: string
+  /** Pontos de todos os módulos instrumentados (raiz + CALLs). */
   pontos: PontoInstrumentacao[]
+  /** Fonte original por módulo (`banco.rotina`). */
+  fontes: Record<string, string>
   variaveis: string[]
   parametros: ParametroDebug[]
   frameRaiz: string
@@ -704,7 +707,8 @@ export interface ApiOhMySql {
     comando: (
       sessaoId: string,
       acao: AcaoDebug,
-      linha?: number
+      linha?: number,
+      modulo?: string
     ) => Promise<Resposta<null>>
     breakpoints: (
       sessaoId: string,

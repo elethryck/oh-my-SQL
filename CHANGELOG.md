@@ -12,6 +12,12 @@
   adicionados/removidos antes ou durante a sessão.
 - **Watcher ao vivo** das variáveis do frame atual, destaque de valores
   alterados, pilha de chamadas e valores finais de `OUT`/`INOUT`.
+- O código do painel acompanha o frame atual: ao entrar em uma procedure
+  chamada, a fonte dela é exibida (e a pilha permite voltar). Breakpoints são
+  por módulo/linha, inclusive nas procedures chamadas.
+- Antes de abrir/iniciar o painel, sessões órfãs são limpas e a definição é
+  relida do servidor; isso evita instrumentar duas vezes uma rotina que ficou
+  instrumentada por uma queda anterior.
 - Instrumentador reescrito para procedures com parâmetros `IN`/`OUT`/`INOUT`,
   blocos `BEGIN...END` aninhados, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`,
   `LOOP` com labels, `LEAVE`/`ITERATE` e `CALL` como caixa-preta. Procedures
