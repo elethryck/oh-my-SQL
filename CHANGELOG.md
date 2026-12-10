@@ -11,6 +11,14 @@
   pelo botão **+** ao lado do seletor, sem cancelar o cadastro; a pasta criada já
   fica selecionada para o favorito.
 
+### Correções
+
+- A edição de triggers, rotinas, eventos e views guarda a definição original e
+  executa o script instrução por instrução. Se o novo `CREATE` falhar depois do
+  `DROP`, o objeto original é restaurado automaticamente; se a restauração
+  falhar, o erro traz o SQL original para recuperação manual. DDL não é
+  transacional no MySQL/MariaDB, então a proteção é compensatória.
+
 ## 0.74.2 — 2026-12-09
 
 `Instalação da atualização com progresso visível, sem parecer travada.`

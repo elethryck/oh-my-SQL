@@ -180,6 +180,19 @@ export interface PedidoConsulta {
   abaId?: string
 }
 
+/** Definição original guardada para recuperar um objeto após uma edição. */
+export interface SegurancaEdicao {
+  banco: string
+  tipo: TipoObjeto
+  nome: string
+  /** Texto de `SHOW CREATE`, sem ponto e vírgula final. */
+  definicao: string
+}
+
+export interface PedidoEdicaoSegura extends PedidoConsulta {
+  seguranca: SegurancaEdicao
+}
+
 export type ModoDump = 'estrutura' | 'dados' | 'ambos'
 export type EstiloInsercao = 'linha' | 'bulk'
 
@@ -592,6 +605,9 @@ export interface ApiOhMySql {
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>
+    executarEdicao: (
+      pedido: PedidoEdicaoSegura
+    ) => Promise<Resposta<ResultadoConsulta>>
     cancelar: (
       perfilId: string,
       abaId?: string

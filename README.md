@@ -967,6 +967,11 @@ selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION
 `DROP ... IF EXISTS` seguido do `CREATE` armazenado pelo servidor (para views,
 `CREATE OR REPLACE` sem o `DROP`). Basta ajustar o corpo e executar.
 
+A edição de objetos é protegida: o app guarda a definição original antes de
+executar. Como DDL não participa de transação, se o novo `CREATE` falhar depois
+do `DROP`, a definição original é restaurada automaticamente. Se a restauração
+também falhar, o erro mostra o SQL original completo para recuperação manual.
+
 ## Temas
 
 Nativos:

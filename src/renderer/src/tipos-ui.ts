@@ -1,4 +1,10 @@
-import type { PerfilPublico, ResultadoConsulta, SessaoInfo, TipoObjeto } from '@shared/tipos'
+import type {
+  PerfilPublico,
+  ResultadoConsulta,
+  SegurancaEdicao,
+  SessaoInfo,
+  TipoObjeto
+} from '@shared/tipos'
 
 export interface HistoricoOperacao {
   id: string
@@ -39,6 +45,8 @@ export interface AbaConsulta {
   edicaoAutomatica?: boolean
   /** Banco em que o resultado foi executado, para resolver nomes sem schema. */
   bancoResultado?: string
+  /** Definição original de uma aba criada por "Editar objeto". */
+  seguranca?: SegurancaEdicao
   erro?: string
   executando: boolean
 }

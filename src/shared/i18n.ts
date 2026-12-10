@@ -777,6 +777,12 @@ const en = {
   'edition.cancel': 'Cancel changes',
   'edition.refresh': 'Reload table structure',
   'edition.saved': 'Applied: {updated} updated, {inserted} inserted, {deleted} deleted.',
+  'edition.safeRestored':
+    'Failed to apply the edit. The original definition was restored automatically.',
+  'edition.safeRestoreFailed':
+    'Failed to apply the edit and could not restore the original definition.',
+  'edition.safeRestoreError': 'Error restoring the original definition',
+  'edition.safeBackup': 'Original definition (backup):',
   'edition.savedWarningsOne':
     'Applied: {updated} updated, {inserted} inserted, {deleted} deleted — 1 warning. Click to view the message.',
   'edition.savedWarningsMany':
@@ -1615,6 +1621,12 @@ const ptBR: Record<ChaveI18n, string> = {
   'edition.cancel': 'Cancelar alterações',
   'edition.refresh': 'Recarregar estrutura da tabela',
   'edition.saved': 'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s).',
+  'edition.safeRestored':
+    'Falha ao aplicar a edição. A definição original foi restaurada automaticamente.',
+  'edition.safeRestoreFailed':
+    'Falha ao aplicar a edição e não foi possível restaurar a definição original.',
+  'edition.safeRestoreError': 'Erro ao restaurar a definição original',
+  'edition.safeBackup': 'Definição original (backup):',
   'edition.savedWarningsOne':
     'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s) — 1 aviso. Clique para ver a mensagem.',
   'edition.savedWarningsMany':

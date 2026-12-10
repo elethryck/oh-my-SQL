@@ -1053,18 +1053,30 @@ export default function App(): JSX.Element {
       const banco = aba?.banco ?? bancosDaConexao ?? undefined
       const ddl = contemDdl(sql)
       const mexeScheduler = alteraEventScheduler(sql)
+      const segurancaEdicao = aba?.seguranca
       const inicioExecucao = performance.now()
 
       try {
-        const resultado = await desembrulhar(
-          window.ohMySql.consulta.executar({
-            perfilId,
-            abaId,
-            sql,
-            limite: preferencias.limiteResultados,
-            banco
-          })
-        )
+        const resultado = segurancaEdicao
+          ? await desembrulhar(
+              window.ohMySql.consulta.executarEdicao({
+                perfilId,
+                abaId,
+                sql,
+                limite: preferencias.limiteResultados,
+                banco,
+                seguranca: segurancaEdicao
+              })
+            )
+          : await desembrulhar(
+              window.ohMySql.consulta.executar({
+                perfilId,
+                abaId,
+                sql,
+                limite: preferencias.limiteResultados,
+                banco
+              })
+            )
         if (!execucaoAtual(perfilId, abaId, token)) return
 
         atualizarAba(perfilId, abaId, {
@@ -1427,6 +1439,12 @@ export default function App(): JSX.Element {
           titulo: `${t('ctx.edit')} · ${banco}.${objeto.nome}`,
           sql: script,
           banco,
+          seguranca: {
+            banco,
+            tipo: objeto.tipo,
+            nome: objeto.nome,
+            definicao: texto
+          },
           executando: false
         }
 

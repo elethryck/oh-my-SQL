@@ -392,6 +392,14 @@ src/renderer/    React + Tailwind
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
   `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
   `EsquemaCompletacao` daquele banco é invalidado.
+- **Edição segura de objeto**: `abrirEdicao` guarda `AbaConsulta.seguranca`
+  (banco, tipo, nome e definição original do `SHOW CREATE`). Ao executar uma aba
+  com esse campo, o `App` usa `consulta:executarEdicao` →
+  `consulta.executarEdicaoSegura`, que divide o script com
+  `dividirDeclaracoes`, executa instrução por instrução e, se houver erro depois
+  de um `DROP`/`CREATE`, remove o objeto novo e recria o original. DDL tem
+  commit implícito, então isso é recuperação compensatória, não transação. Se a
+  recuperação falhar, o erro inclui a definição original para cópia manual.
 - **Árvore**: o objeto clicado fica destacado (`objetoSelecionado`); o filtro
   do topo (`filtro`) filtra **apenas bancos** (`tree.filterDatabases`). Cada
   grupo — **Tables**, **Views**, **Procedures**, **Functions**, **Triggers** e

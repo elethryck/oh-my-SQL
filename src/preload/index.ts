@@ -12,6 +12,7 @@ import type {
   ProgressoDump,
   EstadoAtualizacao,
   PedidoConsulta,
+  PedidoEdicaoSegura,
   PedidoEdicao,
   PedidoExportacao,
   PedidoSalvarArquivo,
@@ -73,6 +74,8 @@ const api: ApiOhMySql = {
   },
   consulta: {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),
+    executarEdicao: (pedido: PedidoEdicaoSegura) =>
+      ipcRenderer.invoke('consulta:executarEdicao', pedido),
     cancelar: (perfilId: string, abaId?: string) =>
       ipcRenderer.invoke('consulta:cancelar', perfilId, abaId),
     fecharAba: (perfilId: string, abaId: string) =>
