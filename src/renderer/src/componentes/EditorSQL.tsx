@@ -67,6 +67,8 @@ interface Props {
   mostrarBreakpoints?: boolean
   /** Linha atual do debug (1-based no documento do editor). */
   linhaDebug?: number | null
+  /** Bloqueia edição, execução, formatação e salvamento (aba em debug). */
+  somenteLeitura?: boolean
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -303,7 +305,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     linhasBreakpoint,
     aoAlternarBreakpoint,
     mostrarBreakpoints,
-    linhaDebug
+    linhaDebug,
+    somenteLeitura
   },
   ref
 ): JSX.Element {
@@ -320,7 +323,9 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   const compartimentoTema = useRef(new Compartment())
   const compartimentoFrases = useRef(new Compartment())
   const compartimentoBreakpoints = useRef(new Compartment())
+  const compartimentoLeitura = useRef(new Compartment())
   const alternarBreakpointRef = useRef(aoAlternarBreakpoint)
+  const somenteLeituraRef = useRef(somenteLeitura)
 
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
@@ -328,6 +333,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   rotinaRef.current = aoEditarRotina
   contextoRef.current = aoMudarContexto
   alternarBreakpointRef.current = aoAlternarBreakpoint
+  somenteLeituraRef.current = somenteLeitura
 
   useEffect(() => {
     const elemento = recipiente.current
@@ -425,6 +431,11 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             ? [campoBreakpoints, faixaBreakpoints(alternarBreakpointRef)]
             : []
         ),
+        compartimentoLeitura.current.of(
+          somenteLeitura
+            ? [EditorState.readOnly.of(true), EditorView.editable.of(false)]
+            : []
+        ),
         campoLinhaDebug,
         faixaLinhaDebug,
         EditorView.lineWrapping,
@@ -496,6 +507,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             {
               key: 'Mod-Enter',
               run: (vm) => {
+                if (somenteLeituraRef.current) return true
                 executarDoEditor(vm)
                 return true
               }
@@ -503,6 +515,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             {
               key: 'Mod-s',
               run: () => {
+                if (somenteLeituraRef.current) return true
                 salvarRef.current?.()
                 return true
               }
@@ -570,6 +583,19 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             return true
           },
           keydown: (evento, vm) => {
+            if (somenteLeituraRef.current) {
+              if (
+                evento.key === 'F12' ||
+                evento.key === 'F9' ||
+                evento.key === 'F8'
+              ) {
+                evento.preventDefault()
+                evento.stopPropagation()
+                return true
+              }
+              return false
+            }
+
             if (evento.key === 'F12') {
               evento.preventDefault()
               evento.stopPropagation()
@@ -646,6 +672,19 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     })
     vm.dispatch({ effects: definirBreakpoints.of(linhasBreakpoint ?? []) })
   }, [linhasBreakpoint, mostrarBreakpoints])
+
+  useEffect(() => {
+    const vm = visao.current
+    if (!vm) return
+
+    vm.dispatch({
+      effects: compartimentoLeitura.current.reconfigure(
+        somenteLeitura
+          ? [EditorState.readOnly.of(true), EditorView.editable.of(false)]
+          : []
+      )
+    })
+  }, [somenteLeitura])
 
   // Destaque da linha atual do debug (aba de edição em modo debug).
   useEffect(() => {
@@ -727,6 +766,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         vm.focus()
       },
       inserir(texto: string): void {
+        if (somenteLeituraRef.current) return
         const vm = visao.current
         if (!vm) return
 

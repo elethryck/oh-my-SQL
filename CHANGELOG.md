@@ -31,10 +31,15 @@
 - **Saída, filtro e marcadores na dock**: results/warnings aparecem na aba
   **Saída** (sem espremer o código), a linha do tempo ganhou filtro e contador,
   os pontos `SIGNAL` são marcados no gutter e as abas mostram contagens.
-- **Linha atual no editor**: quando o debug é iniciado pela aba de edição, o
-  editor principal destaca a linha pausada (inclusive ao dar passos); o
-  destaque some se o SQL da aba for editado, porque o mapa de linhas deixa de
-  valer.
+- **Aba em debug somente leitura**: enquanto o debug iniciado pela aba de
+  edição (ou pela árvore com a aba da mesma rotina aberta) está aberto, o
+  editor bloqueia digitação, execução, formatação, salvamento, abrir/inserir
+  arquivo e favoritar; expandir e breakpoints continuam disponíveis. Ao
+  fechar a dock, a edição volta.
+- **Linha atual no editor**: quando o debug é iniciado pela aba de edição (ou
+  pela árvore com a aba da mesma rotina aberta), o editor principal destaca a
+  linha pausada (inclusive ao dar passos); o destaque some se o SQL da aba for
+  editado, porque o mapa de linhas deixa de valer.
 - **StatusBar de debug**: enquanto a dock está aberta, a barra de status mostra
   a rotina e o estado atual (executando/pausada/concluída/erro), mesmo com a
   dock recolhida.

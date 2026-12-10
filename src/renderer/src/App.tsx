@@ -288,6 +288,9 @@ export default function App(): JSX.Element {
         banco: string
         objeto: ObjetoBanco
         chaveBreakpoints: string
+        /** Aba de edição da mesma rotina, quando já está aberta. */
+        abaId?: string
+        sqlSnapshot?: string
       }
     | {
         modo: 'editor'
@@ -2654,6 +2657,12 @@ export default function App(): JSX.Element {
       procedureDaAba
   )
 
+  const depurandoAbaAtiva = Boolean(
+    debugObjeto?.abaId &&
+      debugObjeto.perfilId === conexaoAtivaId &&
+      abaAtiva?.id === debugObjeto.abaId
+  )
+
   const rotinaAba = useMemo(() => {
     if (!abaAtiva || abaAtiva.tipo !== 'consulta' || !procedureDaAba) return null
     return {
@@ -2735,7 +2744,7 @@ export default function App(): JSX.Element {
   }, [abaAtiva, avisar, bancoAtivo, conexaoAtiva, procedureDaAba, t])
 
   const linhaDebugEditor = useMemo(() => {
-    if (!debugObjeto || debugObjeto.modo !== 'editor' || !resumoDebug) return null
+    if (!debugObjeto || !resumoDebug) return null
     if (
       resumoDebug.perfilId &&
       resumoDebug.perfilId !== debugObjeto.perfilId
@@ -2743,13 +2752,18 @@ export default function App(): JSX.Element {
       return null
     }
     if (debugObjeto.perfilId !== conexaoAtivaId || !abaAtiva) return null
-    if (abaAtiva.id !== debugObjeto.abaId) return null
-    if (!resumoDebug.linha || resumoDebug.linha < 1) return null
-    if (resumoDebug.modulo !== `${debugObjeto.banco}.${debugObjeto.rotina}`) {
+    if (!debugObjeto.abaId || abaAtiva.id !== debugObjeto.abaId) return null
+    if (!debugObjeto.sqlSnapshot || abaAtiva.sql !== debugObjeto.sqlSnapshot) {
+      // Se o usuário editou a aba, o mapa de linhas deixou de valer.
       return null
     }
-    // Se o usuário editou a aba, o mapa de linhas deixou de valer.
-    if (abaAtiva.sql !== debugObjeto.sqlSnapshot) return null
+    if (!resumoDebug.linha || resumoDebug.linha < 1) return null
+
+    const moduloAlvo =
+      debugObjeto.modo === 'editor'
+        ? `${debugObjeto.banco}.${debugObjeto.rotina}`
+        : `${debugObjeto.banco}.${debugObjeto.objeto.nome}`
+    if (resumoDebug.modulo !== moduloAlvo) return null
 
     const linhas = abaAtiva.sql.split('\n')
     const indice = linhas.findIndex(
@@ -2769,7 +2783,8 @@ export default function App(): JSX.Element {
         podeExecutar={Boolean(
           conexaoAtiva?.estado === 'conectada' &&
             abaAtiva &&
-            abaAtiva.tipo !== 'historico'
+            abaAtiva.tipo !== 'historico' &&
+            !depurandoAbaAtiva
         )}
         executando={abaAtiva?.executando ?? false}
         aoConexoes={() => setTelaConexoes(true)}
@@ -2780,7 +2795,7 @@ export default function App(): JSX.Element {
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
         aoDepurar={depurarAbaAtiva}
-        podeDepurar={podeDepurarSql}
+        podeDepurar={podeDepurarSql && !depurandoAbaAtiva}
         aoCancelar={() => {
           if (!conexaoAtiva || !abaAtiva) return
           void cancelarAba(conexaoAtiva.id, abaAtiva.id)
@@ -2828,12 +2843,23 @@ export default function App(): JSX.Element {
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoDepurarObjeto={(banco, objeto) => {
             if (!conexaoAtiva?.sessao) return
+            const bancoDaAba = abaAtiva?.banco ?? bancoAtivo
+            const mesmaAba = Boolean(
+              abaAtiva &&
+                procedureDaAba?.nome === objeto.nome &&
+                (procedureDaAba.banco ?? bancoDaAba) === banco
+            )
+            const abaDebug =
+              mesmaAba && abaAtiva
+                ? { abaId: abaAtiva.id, sqlSnapshot: abaAtiva.sql }
+                : {}
             setDebugObjeto({
               modo: 'arvore',
               perfilId: conexaoAtiva.id,
               banco,
               objeto,
-              chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${objeto.nome}`
+              chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${objeto.nome}`,
+              ...abaDebug
             })
           }}
           aoRecarregarBancos={() => void recarregarBancos()}
@@ -2948,6 +2974,7 @@ export default function App(): JSX.Element {
               aoAlternarBreakpoint={alternarBreakpointAba}
               mostrarBreakpoints={Boolean(rotinaAba)}
               linhaDebug={linhaDebugEditor}
+              debugAtivo={depurandoAbaAtiva}
             />
           ) : (
             <TelaInicial

@@ -1,9 +1,12 @@
 # Debugger — dock inferior e editor (plano de UI)
 
 **Status:** Fase 1 implementada (dock não-modal, abas, resize, recolher e
-espaço reservado no layout). A Fase 2 começou com o destaque da linha atual no
-editor quando o debug parte da aba de edição; proteções de edição/salvamento e
-source map de outras abas continuam pendentes.
+espaço reservado no layout). A Fase 2 começou pelo debug iniciado na aba de
+edição ou pela árvore com a aba da mesma rotina aberta: linha atual destacada,
+aba somente leitura e atalhos de execução/salvamento/formatação bloqueados.
+Faltam frames de `CALL` no editor, abertura automática de aba para debug pela
+árvore e o restante do checklist de proteções (fechar aba/conexão, dump/cópia,
+workspace).
 
 Este documento registra o próximo passo de UI do debugger. O engine, os
 breakpoints, a cópia temporária, o break on `SIGNAL` e os testes de integração
