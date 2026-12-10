@@ -80,8 +80,8 @@ de edição, o botão de **bug** da barra superior depura o SQL atual criando um
 é removida ao final. O debug abre em uma **janela separada**, maximizada, com o
 código no centro e abas Locais/Breaks/Watch/Pilha/Trace à direita. Em janelas
 largas, o layout alterna para **colunas**: Parâmetros/Breakpoints à esquerda,
-código no centro, Locals/Watches/Evaluate/Pilha à direita e uma dock inferior
-retrátil com o trace completo. A aba **Saída** mostra result sets/warnings, a
+código no centro, Locals/Watches/Evaluate/Pilha à direita e a timeline em uma
+coluna fixa à direita, retrátil e redimensionável. A aba **Saída** mostra result sets/warnings, a
 linha do tempo tem filtro e contador e os pontos `SIGNAL` são marcados no
 gutter. O editor principal e os outros bancos continuam livres: a barra de
 status mostra um chip com a rotina/estado e leva de volta ao debugger, e o

@@ -217,8 +217,11 @@ src/renderer/    React + Tailwind
   **janela separada** (BrowserWindow própria, maximizada), com o código no
   centro e abas Locais/Breaks/Watch/Pilha/Trace à direita. Em janelas largas, o
   botão de layout alterna para **colunas**: Parâmetros/Breakpoints à esquerda,
-  código no centro, Locals/Watches/Evaluate/Pilha à direita e uma dock inferior
-  retrátil com o trace completo; a escolha persiste em `oh-my-sql:debug-layout`.
+  código no centro, Locals/Watches/Evaluate/Pilha à direita e a timeline em uma
+  coluna fixa à direita, retrátil e redimensionável; a escolha do layout
+  persiste em `oh-my-sql:debug-layout`, a largura em
+  `oh-my-sql:debug-timeline-width` e o estado recolhido em
+  `oh-my-sql:debug-timeline-collapsed`.
   A aba **Saída** troca o código pelos result sets/warnings; a linha do tempo
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. Ao abrir, o botão de bug mostra spinner e a janela exibe um loader;

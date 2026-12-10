@@ -5,6 +5,7 @@ import {
   Braces,
   Bug,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Circle,
   Columns3,
@@ -80,6 +81,44 @@ type AbaDock = 'locais' | 'breaks' | 'watch' | 'pilha' | 'trace'
 type LayoutDebug = 'abas' | 'colunas'
 
 const CHAVE_LAYOUT_DEBUG = 'oh-my-sql:debug-layout'
+const CHAVE_LARGURA_TIMELINE = 'oh-my-sql:debug-timeline-width'
+const CHAVE_TIMELINE_RECOLHIDA = 'oh-my-sql:debug-timeline-collapsed'
+const LARGURA_TIMELINE_PADRAO = 360
+const LARGURA_TIMELINE_MINIMA = 260
+const LARGURA_TIMELINE_MAXIMA = 720
+
+function larguraMaximaTimeline(): number {
+  return Math.max(
+    LARGURA_TIMELINE_MINIMA,
+    Math.min(
+      LARGURA_TIMELINE_MAXIMA,
+      Math.round((window.innerWidth || 1600) - 780)
+    )
+  )
+}
+
+function carregarLarguraTimeline(): number {
+  try {
+    const salvo = Number(window.localStorage.getItem(CHAVE_LARGURA_TIMELINE))
+    if (Number.isFinite(salvo) && salvo > 0) {
+      return Math.min(
+        Math.max(salvo, LARGURA_TIMELINE_MINIMA),
+        larguraMaximaTimeline()
+      )
+    }
+  } catch {
+    // localStorage pode estar indisponível.
+  }
+  return Math.min(LARGURA_TIMELINE_PADRAO, larguraMaximaTimeline())
+}
+
+function carregarTimelineRecolhida(): boolean {
+  try {
+    return window.localStorage.getItem(CHAVE_TIMELINE_RECOLHIDA) === '1'
+  } catch {
+    return false
+  }
+}
 
 function carregarLayoutDebug(): LayoutDebug {
   try {
@@ -491,11 +530,17 @@ export default function DialogoDebug({
   const [erroAvaliacao, setErroAvaliacao] = useState<string | null>(null)
   const [abaDock, setAbaDock] = useState<AbaDock>('locais')
   const [layoutDebug, setLayoutDebug] = useState<LayoutDebug>(carregarLayoutDebug)
+  const [larguraTimeline, setLarguraTimeline] = useState(carregarLarguraTimeline)
+  const [timelineRecolhida, setTimelineRecolhida] = useState(
+    carregarTimelineRecolhida
+  )
+  const [redimensionandoTimeline, setRedimensionandoTimeline] = useState(false)
 
   const breakpointsRef = useRef(breakpoints)
   breakpointsRef.current = breakpoints
 
   const dialogoRef = useRef<HTMLDivElement | null>(null)
+  const arrasteTimelineRef = useRef<{ x: number; largura: number } | null>(null)
   const ultimoEventoRef = useRef(0)
   const sessaoRef = useRef<string | null>(null)
   const enviarRef = useRef<(acao: AcaoDebug) => Promise<void>>(async () => undefined)
@@ -514,6 +559,81 @@ export default function DialogoDebug({
       // localStorage pode estar indisponível.
     }
   }, [layoutDebug])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        CHAVE_LARGURA_TIMELINE,
+        String(Math.round(larguraTimeline))
+      )
+    } catch {
+      // localStorage pode estar indisponível.
+    }
+  }, [larguraTimeline])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        CHAVE_TIMELINE_RECOLHIDA,
+        timelineRecolhida ? '1' : '0'
+      )
+    } catch {
+      // localStorage pode estar indisponível.
+    }
+  }, [timelineRecolhida])
+
+  useEffect(() => {
+    const aoRedimensionar = (): void => {
+      setLarguraTimeline((atual) => Math.min(atual, larguraMaximaTimeline()))
+    }
+    window.addEventListener('resize', aoRedimensionar)
+    return () => window.removeEventListener('resize', aoRedimensionar)
+  }, [])
+
+  function iniciarArrasteTimeline(
+    evento: React.PointerEvent<HTMLDivElement>
+  ): void {
+    if (evento.button !== 0) return
+    evento.preventDefault()
+    try {
+      evento.currentTarget.setPointerCapture(evento.pointerId)
+    } catch {
+      // Ponteiro sintético/ambiente sem captura: o arraste continua.
+    }
+    arrasteTimelineRef.current = {
+      x: evento.clientX,
+      largura: larguraTimeline
+    }
+    setRedimensionandoTimeline(true)
+  }
+
+  function moverArrasteTimeline(
+    evento: React.PointerEvent<HTMLDivElement>
+  ): void {
+    const arraste = arrasteTimelineRef.current
+    if (!arraste) return
+    const nova = Math.min(
+      Math.max(
+        arraste.largura + arraste.x - evento.clientX,
+        LARGURA_TIMELINE_MINIMA
+      ),
+      larguraMaximaTimeline()
+    )
+    setLarguraTimeline(nova)
+  }
+
+  function finalizarArrasteTimeline(
+    evento: React.PointerEvent<HTMLDivElement>
+  ): void {
+    if (!arrasteTimelineRef.current) return
+    arrasteTimelineRef.current = null
+    setRedimensionandoTimeline(false)
+    try {
+      evento.currentTarget.releasePointerCapture(evento.pointerId)
+    } catch {
+      // O ponteiro pode já ter sido liberado.
+    }
+  }
 
   useEffect(() => {
     window.ohMySql.debug.janelaStatus({
@@ -1789,21 +1909,35 @@ export default function DialogoDebug({
 
   const secaoTrace = (
 <section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
-              <button
-                onClick={() => setMostrarEventos((valor) => !valor)}
-                className="flex items-center gap-1.5 border-b border-borda/60 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80 hover:text-texto"
-              >
-                {mostrarEventos ? (
-                  <ChevronDown size={11} />
-                ) : (
-                  <ChevronRight size={11} />
+              <div className="flex items-center gap-1 border-b border-borda/60">
+                <button
+                  type="button"
+                  onClick={() => setMostrarEventos((valor) => !valor)}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80 hover:text-texto"
+                >
+                  {mostrarEventos ? (
+                    <ChevronDown size={11} />
+                  ) : (
+                    <ChevronRight size={11} />
+                  )}
+                  {t('debug.events')}
+                  <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                    {eventosVisiveis.length}
+                    {filtroEventos ? `/${eventos.length}` : ''}
+                  </span>
+                </button>
+                {layoutDebug === 'colunas' && (
+                  <button
+                    type="button"
+                    onClick={() => setTimelineRecolhida(true)}
+                    className="mr-1 shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto"
+                    title={t('debug.collapseTimeline')}
+                    aria-label={t('debug.collapseTimeline')}
+                  >
+                    <ChevronRight size={11} />
+                  </button>
                 )}
-                {t('debug.events')}
-                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
-                  {eventosVisiveis.length}
-                  {filtroEventos ? `/${eventos.length}` : ''}
-                </span>
-              </button>
+              </div>
 
               {mostrarEventos && (
                 <div className="flex items-center gap-1 border-b border-borda/40 px-1.5 py-1">
@@ -2095,16 +2229,49 @@ export default function DialogoDebug({
                   {secaoAvaliacao}
                   {secaoPilha}
                 </aside>
-              </div>
 
-              <div
-                className={`flex shrink-0 flex-col overflow-hidden border-t border-borda bg-fundo/40 ${
-                  mostrarEventos
-                    ? 'max-h-52 min-h-[120px]'
-                    : 'h-9'
-                }`}
-              >
-                {secaoTrace}
+                <aside
+                  className="flex min-h-0 shrink-0 flex-col"
+                  style={{ width: timelineRecolhida ? 38 : larguraTimeline }}
+                >
+                  {timelineRecolhida ? (
+                    <button
+                      type="button"
+                      onClick={() => setTimelineRecolhida(false)}
+                      className="flex h-full w-full flex-col items-center gap-2 rounded-lg border border-borda bg-fundo/40 py-2 text-suave transition hover:text-texto"
+                      title={t('debug.expandTimeline')}
+                      aria-label={t('debug.expandTimeline')}
+                    >
+                      <ChevronLeft size={12} />
+                      <span className="text-[9px] font-semibold uppercase tracking-wider [writing-mode:vertical-rl]">
+                        {t('debug.events')}
+                      </span>
+                      <span className="font-mono text-[8px] text-suave/60">
+                        {eventos.length}
+                      </span>
+                    </button>
+                  ) : (
+                    <div
+                      className={`relative flex min-h-0 flex-1 flex-col ${
+                        redimensionandoTimeline ? 'select-none' : ''
+                      }`}
+                    >
+                      <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={t('debug.resizeTimeline')}
+                        onPointerDown={iniciarArrasteTimeline}
+                        onPointerMove={moverArrasteTimeline}
+                        onPointerUp={finalizarArrasteTimeline}
+                        onPointerCancel={finalizarArrasteTimeline}
+                        className="group absolute -left-1.5 top-0 z-10 h-full w-2 cursor-col-resize touch-none"
+                      >
+                        <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-borda transition group-hover:bg-marca/60" />
+                      </div>
+                      {secaoTrace}
+                    </div>
+                  )}
+                </aside>
               </div>
             </div>
           )}

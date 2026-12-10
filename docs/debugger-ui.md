@@ -29,8 +29,9 @@ A escolha alterna por um botão no cabeçalho e persiste em
 - Esquerda: **Parâmetros** e **Breakpoints**.
 - Centro: **Código** (com Código/Saída).
 - Direita: **Locals/Watcher**, **Watches**, **Evaluate** e **Pilha**.
-- Rodapé: dock retrátil com a **linha do tempo completa**; o cabeçalho
-  recolhe/expande a dock.
+- Direita (depois de Locals/Watches/Pilha): **timeline em coluna fixa**,
+  retrátil e redimensionável. O cabeçalho recolhe a coluna; a largura é
+  arrastável e persistida em `oh-my-sql:debug-timeline-width`.
 
 O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 `localStorage` compartilhado e vale para as próximas aberturas.
