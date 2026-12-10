@@ -13,6 +13,7 @@ import type {
   EstadoAtualizacao,
   PedidoConsulta,
   PedidoEdicaoSegura,
+  PedidoTrace,
   PedidoEdicao,
   PedidoExportacao,
   PedidoSalvarArquivo,
@@ -71,6 +72,10 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('schema:definicao', perfilId, banco, tipo, nome),
     rotina: (perfilId: string, banco: string, nome: string) =>
       ipcRenderer.invoke('schema:rotina', perfilId, banco, nome)
+  },
+  debug: {
+    preparar: (perfilId: string) => ipcRenderer.invoke('debug:preparar', perfilId),
+    executar: (pedido: PedidoTrace) => ipcRenderer.invoke('debug:executar', pedido)
   },
   consulta: {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),

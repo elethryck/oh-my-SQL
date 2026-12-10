@@ -193,6 +193,38 @@ export interface PedidoEdicaoSegura extends PedidoConsulta {
   seguranca: SegurancaEdicao
 }
 
+export interface EventoTrace {
+  id: number
+  sessaoId: string
+  frameId?: string | null
+  evento: string
+  modulo: string
+  instrucao?: number | null
+  linha?: number | null
+  linhas?: number | null
+  variaveis?: string | null
+  mensagem?: string | null
+  em: string
+}
+
+export interface PedidoTrace {
+  perfilId: string
+  banco: string
+  rotina: string
+  ddlOriginal: string
+  ddlInstrumentado: string
+  /** Faz ROLLBACK no fim; padrão true. */
+  rollback?: boolean
+}
+
+export interface ResultadoTrace {
+  sessaoId: string
+  eventos: EventoTrace[]
+  restaurada: boolean
+  erro?: string
+  erroRestauracao?: string
+}
+
 export type ModoDump = 'estrutura' | 'dados' | 'ambos'
 export type EstiloInsercao = 'linha' | 'bulk'
 
@@ -602,6 +634,10 @@ export interface ApiOhMySql {
       banco: string,
       nome: string
     ) => Promise<Resposta<RotinaLocalizada | null>>
+  }
+  debug: {
+    preparar: (perfilId: string) => Promise<Resposta<{ schema: string }>>
+    executar: (pedido: PedidoTrace) => Promise<Resposta<ResultadoTrace>>
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>

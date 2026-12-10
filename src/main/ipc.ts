@@ -9,6 +9,7 @@ import { cancelarCopia, copiarBanco } from './dump/copiar'
 import { cancelarImportacao, importarSql } from './importar/sql'
 import { exportarInserts } from './exportar/insercoes'
 import * as consulta from './db/consulta'
+import * as debug from './db/debug'
 import * as arquivo from './arquivo'
 import * as backup from './backup'
 import { exportarGrade } from './exportar/grade'
@@ -34,6 +35,7 @@ import type {
   EntradaPastaFavorito,
   PedidoConsulta,
   PedidoEdicaoSegura,
+  PedidoTrace,
   PedidoSalvarArquivo,
   PedidoCopiarBanco,
   PedidoDumpBanco,
@@ -189,6 +191,14 @@ export function registrarIpc(): void {
     'schema:definicao',
     (_evento, perfilId: string, banco: string, tipo: TipoObjeto, nome: string) =>
       responder(() => metadados.obterDefinicao(perfilId, banco, tipo, nome))
+  )
+
+  ipcMain.handle('debug:preparar', (_evento, perfilId: string) =>
+    responder(() => debug.prepararAmbienteDebug(perfilId))
+  )
+
+  ipcMain.handle('debug:executar', (_evento, pedido: PedidoTrace) =>
+    responder(() => debug.executarTrace(pedido))
   )
 
   ipcMain.handle('consulta:executar', (_evento, pedido: PedidoConsulta) =>

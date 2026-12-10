@@ -193,6 +193,12 @@ src/renderer/    React + Tailwind
   diálogo, valida nome vazio/duplicado e já seleciona a nova pasta. O `EditorSQL` tem um efeito que troca
   o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
   atual).
+- **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
+  (sessões, frames, eventos e a procedure `trace` em MyISAM) e executa uma
+  procedure já instrumentada em conexão dedicada, coleta os eventos e restaura
+  a definição original. IPC `debug:preparar`/`debug:executar`; o parser,
+  instrumentador automático e painel de UI ainda não existem. Especificação em
+  `docs/poc-trace-rotinas.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação

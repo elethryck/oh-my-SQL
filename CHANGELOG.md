@@ -1,5 +1,14 @@
 # Changelog
 
+## Não lançado
+
+### Debug
+
+- Início do motor do trace de procedures: schema `ohmy_dbg`, tabelas de
+  sessões/frames/eventos, procedure `trace`, execução em conexão dedicada e
+  restauração automática da rotina original. Parser, instrumentador e UI ainda
+  estão pendentes.
+
 ## 0.75.0 — 2026-12-09
 
 `Execução segura de scripts e objetos DDL, contadores da árvore mais confiáveis e melhorias no cadastro de favoritos/conexões.`

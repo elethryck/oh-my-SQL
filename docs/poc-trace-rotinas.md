@@ -1,7 +1,8 @@
 # POC — Trace de rotinas MySQL/MariaDB
 
-**Status:** especificação técnica; nada implementado.
-**Data:** 2026-12-09.
+**Status:** fase 1 iniciada — motor de trace/restauração implementado; parser,
+instrumentador automático e UI pendentes.
+**Data:** 2026-12-09 (motor inicial em 2026-12-10).
 **Objetivo:** validar a instrumentação de stored procedures no servidor de testes
 para produzir uma linha do tempo de execução (trace), sem breakpoints nem passo
 a passo interativo.
