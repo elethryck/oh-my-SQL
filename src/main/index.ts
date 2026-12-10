@@ -179,7 +179,12 @@ app.whenReady().then(() => {
         janela.webContents.send('debug:janela-status', status)
       }
     },
-    obterJanelaPrincipal: () => janela
+    obterJanelaPrincipal: () => janela,
+    aoMostrada: () => {
+      if (janela && !janela.isDestroyed()) {
+        janela.webContents.send('debug:janela-mostrada')
+      }
+    }
   })
   montarMenu(idiomaAtual())
   criarSplash()

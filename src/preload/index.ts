@@ -121,6 +121,12 @@ const api: ApiOhMySql = {
       return () =>
         ipcRenderer.removeListener('debug:janela-status', manipulador)
     },
+    aoJanelaMostrada: (ouvinte) => {
+      const manipulador = (): void => ouvinte()
+      ipcRenderer.on('debug:janela-mostrada', manipulador)
+      return () =>
+        ipcRenderer.removeListener('debug:janela-mostrada', manipulador)
+    },
     salvarBreakpointsJanela: (chave, breakpoints) =>
       ipcRenderer.send('debug:breakpointsJanela', chave, breakpoints),
     aoBreakpointsJanela: (ouvinte) => {

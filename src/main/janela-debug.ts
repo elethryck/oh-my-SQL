@@ -11,6 +11,7 @@ interface OpcoesJanelaDebug {
   aoMudarBreakpoints?: (chave: string, breakpoints: unknown[]) => void
   aoStatus?: (status: StatusJanelaDebug | null) => void
   obterJanelaPrincipal?: () => BrowserWindow | null
+  aoMostrada?: () => void
 }
 
 let janela: BrowserWindow | null = null
@@ -47,6 +48,7 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     if (janela.isMinimized()) janela.restore()
     janela.show()
     janela.focus()
+    opcoesAtuais?.aoMostrada?.()
     return
   }
 
@@ -79,6 +81,7 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     if (!janela || janela.isDestroyed() || janela.isVisible()) return
     janela.maximize()
     janela.show()
+    opcoesAtuais?.aoMostrada?.()
   }, 2500)
 
   janela.once('ready-to-show', () => {
@@ -86,6 +89,7 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     if (!janela) return
     janela.maximize()
     janela.show()
+    opcoesAtuais?.aoMostrada?.()
   })
 
   janela.on('closed', () => {

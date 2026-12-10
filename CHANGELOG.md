@@ -58,8 +58,8 @@
   compartilhado), voltando para o gutter do editor.
 - **Acabamento da janela de debug**: o botão textual Close do rodapé foi
   removido; o aviso da cópia temporária fica ao lado do selo; a abertura mostra
-  um loader no botão de bug e na janela; ao restaurar, a janela usa a altura da
-  janela principal.
+  um loader no botão de bug (mantido até a janela ficar visível) e na janela;
+  ao restaurar, a janela usa a altura da janela principal.
 - **Timeline em coluna direita**: no layout em colunas, a linha do tempo saiu
   da dock inferior e virou uma coluna fixa à direita, redimensionável; ao
   recolher, a coluna desaparece e um botão flutuante no canto inferior direito

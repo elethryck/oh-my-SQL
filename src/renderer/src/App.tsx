@@ -2632,13 +2632,12 @@ export default function App(): JSX.Element {
   }, [])
 
   useEffect(() => {
-    if (debugJanelaStatus) setAbrindoDebug(false)
-  }, [debugJanelaStatus])
-
-  useEffect(() => {
     let ativo = true
     const cancelar = window.ohMySql.debug.aoStatusJanela((status) => {
       if (ativo) setDebugJanelaStatus(status)
+    })
+    const cancelarMostrada = window.ohMySql.debug.aoJanelaMostrada(() => {
+      if (ativo) setAbrindoDebug(false)
     })
     void (async () => {
       try {
@@ -2651,8 +2650,15 @@ export default function App(): JSX.Element {
     return () => {
       ativo = false
       cancelar()
+      cancelarMostrada()
     }
   }, [])
+
+  useEffect(() => {
+    if (!abrindoDebug) return
+    const prazo = window.setTimeout(() => setAbrindoDebug(false), 8000)
+    return () => window.clearTimeout(prazo)
+  }, [abrindoDebug])
 
   const rotuloExecutar = temSelecao
     ? t('query.runSelection')
@@ -2685,10 +2691,10 @@ export default function App(): JSX.Element {
             tema
           })
           if (!resposta.ok) avisar('erro', resposta.erro)
+          if (!resposta.ok) setAbrindoDebug(false)
         } catch (falha) {
+          setAbrindoDebug(false)
           avisar('erro', mensagemDe(falha))
-        } finally {
-          window.setTimeout(() => setAbrindoDebug(false), 1400)
         }
       })()
     },

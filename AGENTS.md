@@ -233,9 +233,10 @@ src/renderer/    React + Tailwind
   estado recolhido em `oh-my-sql:debug-timeline-collapsed`.
   A aba **Saída** troca o código pelos result sets/warnings; a linha do tempo
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
-  gutter. Ao abrir, o botão de bug mostra spinner e a janela exibe um loader;
-  o aviso da cópia temporária fica ao lado do selo e, restaurada, a janela usa
-  a altura da principal. A janela informa a sessão ativa ao main; fechar com sessão pausada
+  gutter. Ao abrir, o botão de bug mostra spinner até a janela ficar visível
+  (`debug:janela-mostrada`) e a janela exibe um loader; o aviso da cópia
+  temporária fica ao lado do selo e, restaurada, a janela usa a altura da
+  principal. A janela informa a sessão ativa ao main; fechar com sessão pausada
   pede confirmação e restaura a rotina. O editor principal, outros bancos e os
   comandos de gerenciamento continuam livres, então dá para consultar dados
   enquanto a rotina está pausada. A `StatusBar` mostra um chip clicável com a

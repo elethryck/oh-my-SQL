@@ -815,6 +815,8 @@ export interface ApiOhMySql {
     aoStatusJanela: (
       ouvinte: (status: StatusJanelaDebug | null) => void
     ) => () => void
+    /** Avisa quando a janela de debug ficou visível na tela. */
+    aoJanelaMostrada: (ouvinte: () => void) => () => void
     /** Envia breakpoints alterados na janela para a janela principal. */
     salvarBreakpointsJanela: (
       chave: string,
