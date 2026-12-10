@@ -67,6 +67,9 @@
 - **Recuperação de órfãs mais robusta**: a limpeza de sessões de um processo
   morto agora roda antes do DDL do engine e espera o `KILL` encerrar a thread,
   evitando travar em metadata lock de um checkpoint pausado.
+- **Break on exception limitado**: a opção `pararEmExcecao` cria
+  breakpoints nos pontos `SIGNAL`/`RESIGNAL`, permitindo inspecionar variáveis
+  antes do erro; erros de runtime continuam parando apenas no final.
 - **Teste de integração do engine** (`tests/debug-engine.test.ts`): cobre
   pausa, step, condição/hit/log, breakpoint temporário, run to cursor, timeout,
   stop e limite de eventos contra um servidor real; roda com

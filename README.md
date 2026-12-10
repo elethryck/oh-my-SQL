@@ -89,7 +89,8 @@ desde o início e o play verde inicia a sessão. O código usa
 as cores de sintaxe do tema e, ao passar o mouse sobre uma
 variável do frame atual, o tooltip mostra o valor dela. Breakpoints podem ser
 criados no gutter do editor ou do painel, com condição, hit count, logpoint,
-ativação/desativação e modo temporário; a
+ativação/desativação e modo temporário; há também um **break on exception
+limitado**, que pausa antes de `SIGNAL`/`RESIGNAL`; a
 pilha mostra os locais de cada frame e os result sets/warnings da rotina
 aparecem ao final. O **watcher** mostra as variáveis do frame atual ao vivo; é possível
 fixar variáveis em **Watches** e avaliar expressões SQL no frame pausado. A

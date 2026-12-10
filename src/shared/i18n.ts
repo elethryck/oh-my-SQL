@@ -397,6 +397,9 @@ const en = {
   'debug.source': 'Source',
   'debug.parameters': 'Parameters',
   'debug.noParameters': 'This procedure has no parameters.',
+  'debug.breakOnSignal': 'Pause before SIGNAL',
+  'debug.breakOnSignalHint':
+    'Limited break on exception: pauses before SIGNAL/RESIGNAL; runtime errors still stop at the end.',
   'debug.paramHint': 'IN/INOUT values are sent as text; leave blank for NULL.',
   'debug.inoutHint': 'initial value',
   'debug.outValues': 'OUT / INOUT after execution',
@@ -1345,6 +1348,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.source': 'Código',
   'debug.parameters': 'Parâmetros',
   'debug.noParameters': 'Esta procedure não possui parâmetros.',
+  'debug.breakOnSignal': 'Pausar antes de SIGNAL',
+  'debug.breakOnSignalHint':
+    'Break on exception limitado: pausa antes de SIGNAL/RESIGNAL; erros de execução continuam parando só no final.',
   'debug.paramHint': 'Valores de IN/INOUT são enviados como texto; em branco = NULL.',
   'debug.inoutHint': 'valor inicial',
   'debug.outValues': 'OUT / INOUT após a execução',

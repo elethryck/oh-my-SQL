@@ -271,6 +271,8 @@ export interface PedidoInicioDebug {
   ddlOriginal: string
   /** O runner cria uma cópia temporária e a dropa no final. */
   temporaria?: boolean
+  /** Pausa antes de SIGNAL/RESIGNAL (break on exception limitado). */
+  pararEmExcecao?: boolean
   breakpoints: BreakpointDebug[]
   /** Valores iniciais de IN/INOUT; OUT é ignorado. */
   valores?: Record<string, string | null>

@@ -444,6 +444,7 @@ export default function DialogoDebug({
   const [ativoBreakpoint, setAtivoBreakpoint] = useState(true)
   const [temporarioBreakpoint, setTemporarioBreakpoint] = useState(false)
   const [valores, setValores] = useState<Record<string, string>>({})
+  const [pararEmExcecao, setPararEmExcecao] = useState(false)
   const [linhaCursor, setLinhaCursor] = useState<{
     modulo: string
     linha: number
@@ -803,6 +804,7 @@ export default function DialogoDebug({
           rotina,
           ddlOriginal: definicao,
           temporaria: Boolean(temporaria),
+          pararEmExcecao: pararEmExcecao && !breakpointsMudos,
           breakpoints: breakpointsMudos ? [] : [...breakpoints.values()],
           valores: valoresIniciais
         })
@@ -1346,6 +1348,21 @@ export default function DialogoDebug({
                       </label>
                     )
                   })}
+                  <label
+                    className="flex items-center gap-1.5 text-[9px] text-suave"
+                    title={t('debug.breakOnSignalHint')}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={pararEmExcecao}
+                      onChange={(evento) =>
+                        setPararEmExcecao(evento.target.checked)
+                      }
+                      disabled={Boolean(sessaoId)}
+                      className="size-3 accent-[var(--marca)]"
+                    />
+                    {t('debug.breakOnSignal')}
+                  </label>
                   {!sessaoId && (
                     <p className="text-[9px] text-suave/60">{t('debug.paramHint')}</p>
                   )}

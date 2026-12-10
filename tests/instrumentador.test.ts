@@ -66,6 +66,25 @@ test('cerca CALL quando o callee também será instrumentado', () => {
   assert.match(resultado.ddl, /CALL ohmy_dbg\.leave_frame\(\)/)
 })
 
+test('marca SIGNAL e RESIGNAL como pontos de exceção', () => {
+  const resultado = instrumentarProcedure(
+    'db',
+    'p',
+    `CREATE PROCEDURE db.p(IN x INT)
+BEGIN
+  IF x > 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'falha';
+  ELSE
+    RESIGNAL;
+  END IF;
+END`
+  )
+
+  const sinais = resultado.pontos.filter((ponto) => ponto.tipo === 'signal')
+  assert.equal(sinais.length, 2)
+  assert.ok(sinais.every((ponto) => ponto.texto.toUpperCase().includes('SIGNAL')))
+})
+
 test('recusa cursores, handlers e SQL dinâmico', () => {
   const cursor = `CREATE PROCEDURE p()
 BEGIN

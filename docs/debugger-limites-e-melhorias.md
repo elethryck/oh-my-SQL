@@ -60,9 +60,11 @@ POC continua em `docs/poc-trace-rotinas.md`.
   estática (sem interpolação de variáveis); o hit count pausa a partir da
   N-ésima execução. Breakpoints podem ser ativados/desativados e temporários
   (somem após a primeira pausa).
-- Ainda não há breakpoint temporário, “break on exception”, “break when
-  variable changes” nem breakpoint no gutter com linha atual no editor durante
-  a sessão (o painel continua sendo a superfície de debug).
+- Break on exception limitado: pausa antes de `SIGNAL`/`RESIGNAL`; erros de
+  runtime (duplicate key, deadlock etc.) não pausam antes, só no final.
+- Ainda não há “break when variable changes” nem breakpoint no gutter com linha
+  atual no editor durante a sessão (o painel continua sendo a superfície de
+  debug).
 - **Pause** pausa no próximo checkpoint (não no meio de uma instrução); Stop
   cancela e restaura.
 - O passo a passo só acontece **entre instruções** (checkpoints). Não dá para
@@ -183,7 +185,9 @@ Limitações:
 - [x] **Gutter de breakpoints no editor principal** e persistência por rotina.
   (Linha atual/run-to-cursor no editor continuam no painel.)
 - [x] **Breakpoints avançados**: condição, hit count, logpoint,
-  ativar/desativar e temporário. (Falta break on exception.)
+  ativar/desativar e temporário.
+- [x] **Break on exception limitado**: pausa antes de `SIGNAL`/`RESIGNAL`.
+  (Falta pausar em erros de runtime no ponto exato.)
 - [x] **Locals por frame**: snapshots por frame e seleção na pilha; Evaluate
   simples em frame externo, expressões no frame atual.
 - [x] **Result sets e warnings**: captura do `CALL` e `SHOW WARNINGS`.

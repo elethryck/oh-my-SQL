@@ -1304,7 +1304,26 @@ export async function iniciarTraceInterativo(
       status: 'running',
       restaurada: false
     }
-    await gravarBreakpoints(sessao, pedido.breakpoints ?? [])
+    const breakpoints = [...(pedido.breakpoints ?? [])]
+    if (pedido.pararEmExcecao) {
+      for (const ponto of sessao.pontos) {
+        if (ponto.tipo !== 'signal') continue
+        if (
+          breakpoints.some(
+            (item) => item.modulo === ponto.modulo && item.linha === ponto.linha
+          )
+        ) {
+          continue
+        }
+        breakpoints.push({
+          modulo: ponto.modulo,
+          linha: ponto.linha,
+          ativo: true,
+          temporario: false
+        })
+      }
+    }
+    await gravarBreakpoints(sessao, breakpoints)
     sessoesInterativas.set(sessaoId, sessao)
     void rodarSessao(sessao)
 

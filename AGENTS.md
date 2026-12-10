@@ -231,6 +231,8 @@ src/renderer/    React + Tailwind
   `debug:preparar` e o main relê o `SHOW CREATE` depois da limpeza de órfãs,
   para nunca instrumentar uma rotina que ficou instrumentada. O instrumentador
   espelha o escopo em `@ohmy_dbg_v_<nome>` antes de cada checkpoint; o
+  break on exception limitado (`pararEmExcecao`) cria breakpoints nos pontos
+  `signal` (SIGNAL/RESIGNAL); erros de runtime não pausam antes, só no fim. O
   `checkpoint` pausado lê `eval_id`/`eval_expr` de `control`, roda um
   `SELECT <expr> INTO @ohmy_dbg_eval_result` preparado e grava
   `eval_status`/`eval_result`/`eval_error`. O botão de bug da barra superior
@@ -245,7 +247,8 @@ src/renderer/    React + Tailwind
   em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
   Ainda faltam functions/triggers/events, edição de variáveis, break on
-  exception, GET_LOCK, matriz MySQL 8 em CI e testes E2E da UI. O engine tem
+  exception de erros de runtime, GET_LOCK, matriz MySQL 8 em CI e testes E2E
+  da UI. O engine tem
   suíte de integração em `tests/debug-engine.test.ts`.
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em

@@ -20,6 +20,7 @@ export interface ParametroProcedure {
 
 export type TipoPonto =
   | 'simple'
+  | 'signal'
   | 'if'
   | 'case'
   | 'while'
@@ -858,7 +859,11 @@ class Instrumentador {
     }
 
     const chamada = this.lerChamada(texto, inicio)
-    const tipo: TipoPonto = chamada ? 'call' : 'simple'
+    const tipo: TipoPonto = chamada
+      ? 'call'
+      : /^\s*(SIGNAL|RESIGNAL)\b/i.test(texto)
+        ? 'signal'
+        : 'simple'
     const id = this.novoPonto(inicio, tipo, texto, escopo)
     const linha = this.linha(this.tokens[inicio].inicio)
 
