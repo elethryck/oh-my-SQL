@@ -12,6 +12,7 @@ import type {
   PerfilPublico,
   Preferencias,
   ResultadoEdicao,
+  ResumoDebug,
   SessaoInfo,
   SshConfig,
   SshConfigPublico,
@@ -299,6 +300,7 @@ export default function App(): JSX.Element {
         chaveBreakpoints: string
       }
   const [debugObjeto, setDebugObjeto] = useState<AlvoDebug | null>(null)
+  const [resumoDebug, setResumoDebug] = useState<ResumoDebug | null>(null)
   const [breakpointsPorRotina, setBreakpointsPorRotina] = useState<
     Record<string, BreakpointDebug[]>
   >(() => carregarBreakpoints())
@@ -2614,6 +2616,11 @@ export default function App(): JSX.Element {
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [debugObjeto, executarAtivo, fecharAba, novaConsulta])
 
+  const atualizarResumoDebug = useCallback(
+    (resumo: ResumoDebug | null) => setResumoDebug(resumo),
+    []
+  )
+
   const temSelecao = contexto.selecao.trim().length > 0
   const temDeclaracao = contexto.declaracao.trim().length > 0
 
@@ -2929,7 +2936,11 @@ export default function App(): JSX.Element {
         </div>
       </div>
 
-      <StatusBar conexao={conexaoAtiva} totalConexoes={conexoes.length} />
+      <StatusBar
+        conexao={conexaoAtiva}
+        totalConexoes={conexoes.length}
+        debug={resumoDebug}
+      />
 
       {conexaoTunel && (
         <DialogoTunel
@@ -3005,6 +3016,7 @@ export default function App(): JSX.Element {
             }))
           }
           tema={tema}
+          aoMudarResumo={atualizarResumoDebug}
           aoFechar={() => setDebugObjeto(null)}
         />
       )}

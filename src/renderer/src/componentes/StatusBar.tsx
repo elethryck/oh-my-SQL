@@ -1,15 +1,29 @@
 import type { JSX } from 'react'
-import { Loader2, Unlink } from 'lucide-react'
+import { Bug, Loader2, Unlink } from 'lucide-react'
+import type { ResumoDebug } from '@shared/tipos'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
 interface Props {
   conexao: ConexaoAberta | null
   totalConexoes: number
+  debug?: ResumoDebug | null
 }
 
-export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Element {
+export default function StatusBar({
+  conexao,
+  totalConexoes,
+  debug
+}: Props): JSX.Element {
   const { t } = useI18n()
+  const corDebug =
+    debug?.status === 'paused'
+      ? 'text-alerta'
+      : debug?.status === 'running'
+        ? 'text-marca'
+        : debug?.status === 'done'
+          ? 'text-ok'
+          : 'text-erro'
 
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-borda bg-painel px-3 text-[10.5px] text-suave">
@@ -58,6 +72,26 @@ export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Elemen
           <span className="size-1.5 rounded-full bg-suave/50" />
           {t('status.disconnected')}
         </span>
+      )}
+
+      {debug && (
+        <>
+          <span>·</span>
+          <span
+            className={`flex min-w-0 items-center gap-1 ${corDebug}`}
+            title={debug.rotulo}
+          >
+            <Bug size={10} className="shrink-0" />
+            <span className="max-w-[18rem] truncate font-mono text-[10px]">
+              {debug.rotulo}
+            </span>
+            <span className="shrink-0 rounded bg-painel2 px-1 py-px text-[9px] font-semibold uppercase tracking-wide">
+              {t(
+                `debug.status.${debug.status}` as Parameters<typeof t>[0]
+              )}
+            </span>
+          </span>
+        </>
       )}
 
       <span className="ml-auto">

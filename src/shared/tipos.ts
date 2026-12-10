@@ -235,6 +235,12 @@ export type AcaoDebug =
   | 'stop'
 export type EstadoSessaoDebug = 'running' | 'paused' | 'done' | 'error' | 'cancelled'
 
+/** Resumo exibido na StatusBar enquanto a dock de debug está aberta. */
+export interface ResumoDebug {
+  rotulo: string
+  status: EstadoSessaoDebug
+}
+
 export interface BreakpointDebug {
   modulo: string
   linha: number

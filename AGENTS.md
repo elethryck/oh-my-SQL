@@ -219,7 +219,9 @@ src/renderer/    React + Tailwind
   (220 px–78vh), persiste em `oh-my-sql:debug-dock-altura`, pode ser recolhida
   e o layout reserva o espaço via `--debug-dock-altura`. A aba **Saída** troca
   o código pelos result sets/warnings; a linha do tempo tem filtro e as abas
-  mostram contagens; pontos `SIGNAL` ganham marcador no gutter. O gutter do editor
+  mostram contagens; pontos `SIGNAL` ganham marcador no gutter. A `StatusBar`
+  mostra a rotina e o estado do debug (`running`/`paused`/`done`/`error`)
+  enquanto a dock está aberta. O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),

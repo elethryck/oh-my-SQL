@@ -34,7 +34,8 @@ import type {
   AvaliacaoDebug,
   BreakpointDebug,
   EstadoDebug,
-  EventoTrace
+  EventoTrace,
+  ResumoDebug
 } from '@shared/tipos'
 import {
   ddlPareceInstrumentada,
@@ -60,6 +61,7 @@ interface Props {
   rotuloOriginal?: string
   breakpointsIniciais?: BreakpointDebug[]
   aoMudarBreakpoints?: (breakpoints: BreakpointDebug[]) => void
+  aoMudarResumo?: (resumo: ResumoDebug | null) => void
   aoFechar: () => void
 }
 
@@ -429,6 +431,7 @@ export default function DialogoDebug({
   rotuloOriginal,
   breakpointsIniciais,
   aoMudarBreakpoints,
+  aoMudarResumo,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -524,6 +527,21 @@ export default function DialogoDebug({
   useEffect(() => {
     sessaoRef.current = sessaoId
   }, [sessaoId])
+
+  useEffect(() => {
+    if (!sessaoId || !estado) {
+      aoMudarResumo?.(null)
+      return
+    }
+    aoMudarResumo?.({
+      rotulo: rotuloModulo(estado.moduloAtual ?? moduloVisivel),
+      status: estado.status
+    })
+  }, [sessaoId, estado?.status, estado?.moduloAtual, moduloVisivel, aoMudarResumo])
+
+  useEffect(() => {
+    return () => aoMudarResumo?.(null)
+  }, [aoMudarResumo])
 
   useEffect(() => {
     let ativo = true

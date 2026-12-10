@@ -31,6 +31,9 @@
 - **Saída, filtro e marcadores na dock**: results/warnings aparecem na aba
   **Saída** (sem espremer o código), a linha do tempo ganhou filtro e contador,
   os pontos `SIGNAL` são marcados no gutter e as abas mostram contagens.
+- **StatusBar de debug**: enquanto a dock está aberta, a barra de status mostra
+  a rotina e o estado atual (executando/pausada/concluída/erro), mesmo com a
+  dock recolhida.
 - **Dock inferior não-modal**: o painel de debug agora fica acima da barra de
   status, com o código à esquerda e abas Locais/Breaks/Watch/Pilha/Trace. A
   altura é arrastável e persistida, o painel pode ser recolhido e o layout
