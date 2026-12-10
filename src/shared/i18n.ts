@@ -783,6 +783,11 @@ const en = {
     'Failed to apply the edit and could not restore the original definition.',
   'edition.safeRestoreError': 'Error restoring the original definition',
   'edition.safeBackup': 'Original definition (backup):',
+  'script.safeRestored':
+    'Script failed. The original metadata objects were restored automatically.',
+  'script.safeRestoreFailed':
+    'Script failed. Some metadata objects could not be restored.',
+  'script.safeBackup': 'Original definitions (backup):',
   'edition.savedWarningsOne':
     'Applied: {updated} updated, {inserted} inserted, {deleted} deleted — 1 warning. Click to view the message.',
   'edition.savedWarningsMany':
@@ -1627,6 +1632,11 @@ const ptBR: Record<ChaveI18n, string> = {
     'Falha ao aplicar a edição e não foi possível restaurar a definição original.',
   'edition.safeRestoreError': 'Erro ao restaurar a definição original',
   'edition.safeBackup': 'Definição original (backup):',
+  'script.safeRestored':
+    'O script falhou. Os objetos de metadados originais foram restaurados automaticamente.',
+  'script.safeRestoreFailed':
+    'O script falhou. Alguns objetos de metadados não puderam ser restaurados.',
+  'script.safeBackup': 'Definições originais (backup):',
   'edition.savedWarningsOne':
     'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s) — 1 aviso. Clique para ver a mensagem.',
   'edition.savedWarningsMany':

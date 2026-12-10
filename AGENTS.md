@@ -392,6 +392,13 @@ src/renderer/    React + Tailwind
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
   `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
   `EsquemaCompletacao` daquele banco é invalidado.
+- **Scripts .sql seguros**: abas com `arquivo` e DDL usam
+  `consulta:executarScriptSeguro` → `consulta.executarScriptSeguro`. A função
+  divide o arquivo com `DivisorSql` (respeitando `DELIMITER`), faz pré-voo dos
+  `DROP`/`CREATE` de trigger/procedure/function/event/view, guarda `SHOW CREATE`
+  dos existentes, executa comando a comando e, em caso de erro, remove objetos
+  novos e recria os originais. Tabelas/colunas e dados não são restaurados; o
+  processo automático externo (Delphi) não passa por esse caminho.
 - **Edição segura de objeto**: `abrirEdicao` guarda `AbaConsulta.seguranca`
   (banco, tipo, nome e definição original do `SHOW CREATE`). Ao executar uma aba
   com esse campo, o `App` usa `consulta:executarEdicao` →

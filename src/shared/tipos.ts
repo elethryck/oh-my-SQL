@@ -608,6 +608,10 @@ export interface ApiOhMySql {
     executarEdicao: (
       pedido: PedidoEdicaoSegura
     ) => Promise<Resposta<ResultadoConsulta>>
+    /** Script de arquivo com DDL: snapshots de rotinas/triggers/views/eventos. */
+    executarScriptSeguro: (
+      pedido: PedidoConsulta
+    ) => Promise<Resposta<ResultadoConsulta>>
     cancelar: (
       perfilId: string,
       abaId?: string

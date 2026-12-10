@@ -1054,6 +1054,7 @@ export default function App(): JSX.Element {
       const ddl = contemDdl(sql)
       const mexeScheduler = alteraEventScheduler(sql)
       const segurancaEdicao = aba?.seguranca
+      const scriptSeguro = Boolean(aba?.arquivo && ddl)
       const inicioExecucao = performance.now()
 
       try {
@@ -1068,15 +1069,25 @@ export default function App(): JSX.Element {
                 seguranca: segurancaEdicao
               })
             )
-          : await desembrulhar(
-              window.ohMySql.consulta.executar({
-                perfilId,
-                abaId,
-                sql,
-                limite: preferencias.limiteResultados,
-                banco
-              })
-            )
+          : scriptSeguro
+            ? await desembrulhar(
+                window.ohMySql.consulta.executarScriptSeguro({
+                  perfilId,
+                  abaId,
+                  sql,
+                  limite: preferencias.limiteResultados,
+                  banco
+                })
+              )
+            : await desembrulhar(
+                window.ohMySql.consulta.executar({
+                  perfilId,
+                  abaId,
+                  sql,
+                  limite: preferencias.limiteResultados,
+                  banco
+                })
+              )
         if (!execucaoAtual(perfilId, abaId, token)) return
 
         atualizarAba(perfilId, abaId, {

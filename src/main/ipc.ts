@@ -216,6 +216,16 @@ export function registrarIpc(): void {
     )
   )
 
+  ipcMain.handle('consulta:executarScriptSeguro', (_evento, pedido: PedidoConsulta) =>
+    responder(() =>
+      consulta.executarScriptSeguro(pedido.perfilId, pedido.sql, {
+        limite: pedido.limite,
+        banco: pedido.banco,
+        abaId: pedido.abaId
+      })
+    )
+  )
+
   ipcMain.handle(
     'consulta:cancelar',
     (_evento, conexaoId: string, abaId?: string) =>

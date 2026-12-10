@@ -1,4 +1,5 @@
 import { conexaoDaAba, ehFalhaDeConexao, marcarPerdida, obter } from './sessoes'
+import { DivisorSql } from '../importar/divisor'
 import {
   adicionarLimite,
   dividirDeclaracoes,
@@ -11,6 +12,7 @@ import type {
   ColunaResultado,
   ResultadoConsulta,
   SegurancaEdicao,
+  TipoObjeto,
   ValorCelula
 } from '../../shared/tipos'
 
@@ -343,6 +345,288 @@ export async function executarEdicaoSegura(
         : undefined,
     tempoMs: Math.round(performance.now() - inicio),
     comandos,
+    truncado: false
+  }
+}
+
+
+interface AlvoDdl {
+  tipo: TipoObjeto
+  banco: string
+  nome: string
+}
+
+function identificadorDdl(banco: string, nome: string): string {
+  return `\`${banco.replace(/`/g, '``')}\`.\`${nome.replace(/`/g, '``')}\``
+}
+
+/** Lê `nome` ou `banco.nome`, com identificadores entre crases. */
+function lerIdentificador(texto: string): { banco?: string; nome: string } | null {
+  const partes: string[] = []
+  let i = 0
+
+  while (i < texto.length) {
+    while (i < texto.length && /\s/.test(texto[i])) i++
+    if (i >= texto.length) break
+
+    if (texto[i] === '`') {
+      let nome = ''
+      i++
+      let fechou = false
+      while (i < texto.length) {
+        if (texto[i] === '`') {
+          if (texto[i + 1] === '`') {
+            nome += '`'
+            i += 2
+            continue
+          }
+          i++
+          fechou = true
+          break
+        }
+        nome += texto[i++]
+      }
+      if (!fechou) return null
+      partes.push(nome)
+    } else {
+      const inicio = i
+      while (i < texto.length && /[A-Za-z0-9_$]/.test(texto[i])) i++
+      if (i === inicio) return null
+      partes.push(texto.slice(inicio, i))
+    }
+
+    while (i < texto.length && /\s/.test(texto[i])) i++
+    if (texto[i] === '.') {
+      i++
+      continue
+    }
+    break
+  }
+
+  if (partes.length === 0) return null
+  if (partes.length === 1) return { nome: partes[0] }
+  return { banco: partes[partes.length - 2], nome: partes[partes.length - 1] }
+}
+
+function limparComando(comando: string): string {
+  return comando.replace(/^\s*(?:(?:--[^\n]*|#[^\n]*)\s*)*/, '').trim()
+}
+
+function alvoDoComando(comando: string, bancoPadrao: string | null): {
+  alvo: AlvoDdl
+  operacao: 'drop' | 'create'
+} | null {
+  const texto = limparComando(comando)
+  const drop = /^drop\s+(trigger|procedure|function|event|view)\s+(?:if\s+exists\s+)?/i.exec(texto)
+  if (drop) {
+    const identificador = lerIdentificador(texto.slice(drop[0].length))
+    if (!identificador) return null
+    const banco = identificador.banco ?? bancoPadrao
+    if (!banco) return null
+    const tipos: Record<string, TipoObjeto> = {
+      trigger: 'trigger',
+      procedure: 'procedimento',
+      function: 'funcao',
+      event: 'evento',
+      view: 'view'
+    }
+    const tipo = tipos[drop[1].toLowerCase()]
+    if (!tipo) return null
+    return { alvo: { tipo, banco, nome: identificador.nome }, operacao: 'drop' }
+  }
+
+  const create = /^create\b[\s\S]*?\b(trigger|procedure|function|event|view)\b\s+/i.exec(texto)
+  if (!create) return null
+
+  const identificador = lerIdentificador(texto.slice(create.index + create[0].length))
+  if (!identificador) return null
+  const banco = identificador.banco ?? bancoPadrao
+  if (!banco) return null
+  const tipos: Record<string, TipoObjeto> = {
+    trigger: 'trigger', procedure: 'procedimento', function: 'funcao',
+    event: 'evento', view: 'view'
+  }
+  const tipo = tipos[create[1].toLowerCase()]
+  if (!tipo) return null
+  return { alvo: { tipo, banco, nome: identificador.nome }, operacao: 'create' }
+}
+
+function chaveAlvo(alvo: AlvoDdl): string {
+  return `${alvo.tipo}:${alvo.banco}:${alvo.nome}`
+}
+
+async function lerBancoAtual(conexao: { query: (sql: string) => Promise<unknown> }): Promise<string | null> {
+  try {
+    const [linhas] = (await conexao.query('SELECT DATABASE() AS banco')) as [
+      Array<{ banco?: string | null }>
+    ]
+    return linhas[0]?.banco ?? null
+  } catch {
+    return null
+  }
+}
+
+async function definicaoDoObjeto(
+  conexao: { query: (sql: string) => Promise<unknown> },
+  alvo: AlvoDdl
+): Promise<string | null> {
+  try {
+    const [linhas] = (await conexao.query(
+      `SHOW CREATE ${VERBO_DDL[alvo.tipo]} ${identificadorDdl(alvo.banco, alvo.nome)}`
+    )) as [Array<Record<string, unknown>>]
+    const linha = linhas[0]
+    if (!linha) return null
+    const definicao = Object.values(linha).find(
+      (valor) => typeof valor === 'string' && /^CREATE\b/i.test(valor)
+    )
+    return definicao
+      ? String(definicao).trim().replace(/;+$/, '')
+      : null
+  } catch {
+    // O objeto pode não existir ou o usuário pode não ter SHOW CREATE.
+    return null
+  }
+}
+
+function comandosDoScript(sql: string): string[] {
+  const divisor = new DivisorSql()
+  const comandos = divisor.adicionar(sql)
+  const restante = divisor.finalizar()
+  if (restante) comandos.push({ tipo: 'sql', valor: restante })
+  return comandos
+    .filter((comando) => comando.tipo === 'sql')
+    .map((comando) => comando.valor)
+}
+
+/**
+ * Executa um script de arquivo dividindo comandos com DELIMITER e guardando
+ * snapshots de rotinas/triggers/eventos/views antes de qualquer DROP. Se uma
+ * instrução falhar, recria os objetos removidos a partir dos snapshots.
+ */
+export async function executarScriptSeguro(
+  perfilId: string,
+  sql: string,
+  opcoes: OpcoesConsulta
+): Promise<ResultadoConsulta> {
+  const conexao = opcoes.abaId
+    ? await conexaoDaAba(perfilId, opcoes.abaId, opcoes.banco)
+    : obter(perfilId).conexao
+
+  if (!opcoes.abaId && opcoes.banco) {
+    await conexao.query(
+      `USE \`${opcoes.banco.replace(/`/g, '``')}\``
+    )
+  }
+
+  const comandos = comandosDoScript(sql)
+  let bancoAtual = opcoes.banco ?? (await lerBancoAtual(conexao))
+  const snapshots = new Map<string, { alvo: AlvoDdl; definicao: string }>()
+  const alvos = new Map<string, AlvoDdl>()
+
+  // Pré-voo: descobre alvos e captura a definição existente antes de executar.
+  for (const comando of comandos) {
+    const texto = limparComando(comando)
+    const use = /^use\s+/i.exec(texto)
+    if (use) {
+      const identificador = lerIdentificador(texto.slice(use[0].length))
+      if (identificador) bancoAtual = identificador.banco ?? bancoAtual
+      continue
+    }
+
+    const alvo = alvoDoComando(texto, bancoAtual)
+    if (!alvo) continue
+    const chave = chaveAlvo(alvo.alvo)
+    alvos.set(chave, alvo.alvo)
+
+    if (!snapshots.has(chave)) {
+      const definicao = await definicaoDoObjeto(conexao, alvo.alvo)
+      if (definicao) snapshots.set(chave, { alvo: alvo.alvo, definicao })
+    }
+  }
+
+  bancoAtual = opcoes.banco ?? (await lerBancoAtual(conexao))
+  const tocados = new Set<string>()
+  const inicio = performance.now()
+  let comandosExecutados = 0
+
+  try {
+    for (const comando of comandos) {
+      const texto = limparComando(comando)
+      const use = /^use\s+/i.exec(texto)
+      if (use) {
+        const identificador = lerIdentificador(texto.slice(use[0].length))
+        if (identificador) bancoAtual = identificador.banco ?? bancoAtual
+      }
+
+      const alvo = alvoDoComando(texto, bancoAtual)
+      await conexao.query({ sql: comando, rowsAsArray: true })
+      comandosExecutados++
+
+      if (alvo) tocados.add(chaveAlvo(alvo.alvo))
+    }
+  } catch (falha) {
+    if (ehFalhaDeConexao(falha)) marcarPerdida(perfilId, falha)
+
+    const restaurados: string[] = []
+    const falhas: string[] = []
+
+    for (const chave of [...tocados].reverse()) {
+      const alvo = alvos.get(chave)
+      if (!alvo) continue
+      const snapshot = snapshots.get(chave)
+
+      try {
+        await conexao.query(
+          `DROP ${VERBO_DDL[alvo.tipo]} IF EXISTS ${identificadorDdl(alvo.banco, alvo.nome)}`
+        )
+        if (snapshot) {
+          await conexao.query(`${snapshot.definicao};`)
+          restaurados.push(`${alvo.tipo} ${alvo.banco}.${alvo.nome}`)
+        }
+      } catch (erro) {
+        falhas.push(
+          `${alvo.tipo} ${alvo.banco}.${alvo.nome}: ${
+            erro instanceof Error ? erro.message : String(erro)
+          }`
+        )
+      }
+    }
+
+    if (tocados.size === 0) throw falha
+
+    const detalhe = falha instanceof Error ? falha.message : String(falha)
+    const cabecalho =
+      falhas.length === 0
+        ? traduzir(idiomaAtual(), 'script.safeRestored')
+        : traduzir(idiomaAtual(), 'script.safeRestoreFailed')
+    const restauracao = falhas.length
+      ? `\n\n${falhas.join('\n')}`
+      : ''
+    const backups = [...tocados]
+      .map((chave) => snapshots.get(chave))
+      .filter((item): item is { alvo: AlvoDdl; definicao: string } => Boolean(item))
+      .map(
+        (item) =>
+          `-- ${item.alvo.tipo} ${item.alvo.banco}.${item.alvo.nome}\n${item.definicao};`
+      )
+      .join('\n\n')
+
+    throw new Error(
+      `${cabecalho}\n\n${detalhe}${restauracao}` +
+        (backups ? `\n\n${traduzir(idiomaAtual(), 'script.safeBackup')}\n${backups}` : '')
+    )
+  }
+
+  return {
+    colunas: [],
+    linhas: [],
+    linhasAfetadas: null,
+    aviso:
+      comandosExecutados > 1
+        ? traduzir(idiomaAtual(), 'query.commandsNoRows', { n: comandosExecutados })
+        : undefined,
+    tempoMs: Math.round(performance.now() - inicio),
+    comandos: comandosExecutados,
     truncado: false
   }
 }

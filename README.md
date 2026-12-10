@@ -501,6 +501,23 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## Execução segura de scripts .sql
+
+Scripts abertos pelo editor (com caminho de arquivo) e que contêm DDL passam por
+um pré-voo antes de rodar:
+
+- o app identifica `DROP`/`CREATE` de **triggers, procedures, functions, events
+  e views**;
+- captura o `SHOW CREATE` dos objetos existentes;
+- executa os comandos respeitando `DELIMITER`;
+- se algo falhar depois de um `DROP`, remove objetos novos e recria os originais
+  a partir do snapshot;
+- se a recuperação falhar, o erro mostra as definições originais para cópia.
+
+Isso cobre a execução **manual dentro do oh-my-SQL**. O processo automático
+externo (Delphi) não passa por esse executor. Também não há restauração de dados
+para `DROP TABLE`/`ALTER TABLE`; nesses casos continue usando backup.
+
 ## Backup e exportação
 
 **Banco de dados** → menu de contexto → **Backup/Export → Backup Database As SQL
