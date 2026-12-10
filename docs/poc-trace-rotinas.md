@@ -45,9 +45,11 @@ a ideia é a mesma: a rotina real roda no servidor e o trace registra o estado.
   instrumentada e vira um frame (step in/out); caso contrário, roda como
   caixa-preta.
 - `SIGNAL`/erro para registrar a última instrução e a falha.
-- Breakpoints por linha e passo a passo interativo (`F7` step in, `F8` step out,
-  `F9` continuar até o breakpoint, `F10` executar até o cursor).
-- Watch ao vivo das variáveis do frame atual e pilha de chamadas.
+- Breakpoints por linha e passo a passo interativo (`F7` step in, `F8` step over,
+  `Shift+F8` step out, `F9` continuar até o breakpoint, `F10` executar até o
+  cursor).
+- Watch ao vivo das variáveis do frame atual, watches fixados, avaliação de
+  expressões no frame pausado e pilha de chamadas.
 - Leitura do trace em tempo real.
 - Restauração automática da rotina original e recuperação após queda do app.
 
@@ -56,8 +58,8 @@ a ideia é a mesma: a rotina real roda no servidor e o trace registra o estado.
 - Functions, triggers e events.
 - Cursors e `DECLARE ... HANDLER`/`CONTINUE`/`EXIT`.
 - SQL dinâmico (`PREPARE`/`EXECUTE`).
-- Step over dedicado (o `F7` avança para a próxima instrução/entrada de CALL).
-- Evaluate/edição de variáveis e exibição dos result sets da rotina.
+- Edição de variáveis, watches de expressões persistentes e exibição dos result
+  sets da rotina.
 - Breakpoints condicionais e no editor principal.
 - Instrumentar recursão de forma ilimitada (a recursão é apenas cercada por um
   frame; não há limite de profundidade).
@@ -222,6 +224,11 @@ CREATE TABLE ohmy_dbg.control (
   current_module VARCHAR(128) NULL,
   current_frame  CHAR(36)     NULL,
   start_depth    INT          NULL,
+  eval_id        BIGINT       NOT NULL DEFAULT 0,
+  eval_expr      TEXT         NULL,
+  eval_status    VARCHAR(16)  NULL,
+  eval_result    LONGTEXT     NULL,
+  eval_error     TEXT         NULL,
   updated_at     DATETIME(6)  NOT NULL
 ) ENGINE=MyISAM;
 
@@ -235,7 +242,9 @@ CREATE TABLE ohmy_dbg.meta (
   `before`, atualiza `current_*` e decide pausar:
   - `step_in` (F7): pausa no próximo checkpoint, inclusive dentro de um `CALL`
     instrumentado;
-  - `step_out` (F8): pausa quando o frame atual fica mais raso que
+  - `step_over` (F8): pausa no próximo checkpoint com profundidade menor ou
+    igual a `start_depth` (executa a chamada inteira e para na próxima linha);
+  - `step_out` (Shift+F8): pausa quando o frame atual fica mais raso que
     `start_depth`;
   - `continue` (F9): pausa quando `modulo:linha` está em `breakpoints`;
   - `run_cursor` (F10): pausa no primeiro `stmt >= cursor_stmt` do módulo do
@@ -247,7 +256,14 @@ CREATE TABLE ohmy_dbg.meta (
 - `enter_frame(modulo, linha, variaveis)` cria um frame filho (`parent_id`),
   atualiza `@ohmy_dbg_frame` e grava o evento `call`; `leave_frame()` restaura
   o frame pai. O instrumentador cerca cada `CALL` de uma procedure que também
-  foi instrumentada, então F7/F8 atravessam chamadas.
+  foi instrumentada: F7 entra nela; F8 (step over) executa a chamada inteira e
+  para na próxima instrução do chamador.
+- O instrumentador emite `SET @ohmy_dbg_v_<nome> = <nome>` antes de cada
+  checkpoint. Enquanto pausado, o `checkpoint` lê `eval_id`/`eval_expr` de
+  `control`; se houver um pedido `pending`, executa
+  `SELECT <expr> INTO @ohmy_dbg_eval_result` via `PREPARE`/`EXECUTE` e grava
+  `eval_status`/`eval_result`/`eval_error`. Um `EXIT HANDLER` captura erros de
+  sintaxe, múltiplas linhas/colunas etc. sem derrubar a sessão.
 - A versão do engine fica em `ohmy_dbg.meta` (`engine`). Ela evita recriar as
   procedures a cada sessão (o `DROP PROCEDURE` esperaria uma sessão pausada) e
   permite migrar o schema uma vez, depois da limpeza das sessões órfãs.
@@ -475,9 +491,13 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
 - Parâmetros `IN`/`OUT`/`INOUT`: valores de `IN`/`INOUT` são digitados no
   painel; `OUT` mostra o tipo durante a execução e o valor final depois. Em
   branco = `NULL`.
-- Controles: **F7** step in, **F8** step out, **F9** continuar, **F10** até o
-  cursor e **Stop**; os atalhos são capturados no painel e não executam a
-  consulta do editor.
+- Controles: **F7** step in, **F8** step over, **Shift+F8** step out, **F9**
+  continuar, **F10** até o cursor e **Stop**; os atalhos são capturados no
+  painel e não executam a consulta do editor.
+- **Watches**: variáveis fixadas pelo usuário, atualizadas a cada evento.
+- **Evaluate**: avalia uma expressão SQL no frame pausado, usando as variáveis
+  espelhadas em `@ohmy_dbg_v_<nome>`; o resultado (ou o erro) aparece no
+  painel.
 - **Watcher ao vivo**: variáveis do frame atual, com destaque para valores que
   mudaram, atualizado durante a execução e ao pausar.
 - **Pilha de chamadas** com o frame atual em destaque e a profundidade.
@@ -507,6 +527,10 @@ Cuidados:
   não tiver `EXECUTE`/`INSERT`, o trace falha. Conceder ao definer ou criar o
   trace com um definer privilegiado e `SQL SECURITY DEFINER`.
 - **`SQL SECURITY INVOKER`**: o usuário da conexão precisa das permissões.
+- **Evaluator**: o `SELECT` preparado roda dentro do `checkpoint`
+  (`SQL SECURITY DEFINER`), com os privilégios do definer; ele pode consultar
+  tabelas e chamar funções SQL. Use somente no servidor de testes e evite
+  expressões com efeitos colaterais.
 - **Binlog**: procedures instrumentadas geram DDL no binlog; functions em fase
   futura podem exigir `log_bin_trust_function_creators`.
 - **Nunca** executar em cliente/produção; exigir um checkbox/confirmação e
@@ -523,8 +547,10 @@ Cuidados:
   entra nela e F8 a trata como parte da instrução atual.
 - Não há step over dedicado; F7 avança uma instrução e entra em CALLs
   instrumentados.
-- Não há evaluate/edição de variáveis, breakpoints condicionais nem exibição dos
-  result sets da rotina.
+- Não há edição de variáveis, watches de expressões persistentes, breakpoints
+  condicionais nem exibição dos result sets da rotina. O evaluator aceita uma
+  expressão por vez, sem `;`/comentários, e usa apenas variáveis do frame atual;
+  a expressão roda na conexão de debug e pode chamar funções SQL.
 - Breakpoints são definidos no gutter do painel de debug, não no editor
   principal.
 - Variáveis declaradas em blocos aninhados aparecem no watcher somente dentro
@@ -597,18 +623,20 @@ funções/triggers) é um projeto de vários meses.
 
 Já implementado nesta rodada:
 
-- tabela `control` com ação, breakpoints, cursor e frame/linha atuais;
-- `checkpoint` bloqueante com polling de 50 ms e timeout;
-- breakpoints por linha, “run to cursor” e comandos F7/F8/F9/F10;
+- tabela `control` com ação, breakpoints, cursor, frame/linha e pedidos de
+  avaliação;
+- `checkpoint` bloqueante com polling de 50 ms, timeout e evaluator preparado;
+- breakpoints por linha, “run to cursor” e comandos F7/F8/Shift+F8/F9/F10;
 - frames/call stack e instrumentação das procedures chamadas por `CALL`;
-- step in/out com base em frame/depth;
-- watcher ao vivo e valores finais de `OUT`/`INOUT`;
+- step in/over/out com base em frame/depth;
+- watcher ao vivo, watches fixados, avaliação de expressões e valores finais de
+  `OUT`/`INOUT`;
 - recuperação de sessões órfãs após queda do app.
 
 Próximos passos:
 
 - breakpoints condicionais e no gutter do editor principal (com source map);
-- evaluate/edição de variáveis e watches personalizados;
+- watches de expressões persistentes e edição de variáveis;
 - functions com `trace_fn`, triggers e events;
 - exibição dos result sets da rotina;
 - step over dedicado e “pause” assíncrono sem esperar o próximo checkpoint;

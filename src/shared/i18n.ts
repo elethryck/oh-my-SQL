@@ -379,6 +379,7 @@ const en = {
   'debug.currentLine': 'Current line: {n}',
   'debug.pausedHint': 'Paused',
   'debug.stepIn': 'Step in',
+  'debug.stepOver': 'Step over',
   'debug.stepOut': 'Step out',
   'debug.continue': 'Continue',
   'debug.runCursor': 'Run to cursor',
@@ -402,12 +403,22 @@ const en = {
   'debug.noStack': 'No frame captured yet.',
   'debug.depth': 'depth {n}',
   'debug.insideRoutine': 'inside {nome}',
-  'debug.keyboard': 'F7 step in · F8 step out · F9 continue · F10 run to cursor',
+  'debug.keyboard':
+    'F7 step in · F8 step over · Shift+F8 step out · F9 continue · F10 run to cursor',
   'debug.runToLine': 'Run to line {n}',
   'debug.stopping': 'Stopping…',
   'debug.confirmClose': 'Stop debugging and restore the original routine?',
   'debug.alreadyInstrumented':
     'This routine is already instrumented by another debug session. Stop it or restore the routine before continuing.',
+  'debug.watches': 'Watches',
+  'debug.addWatch': 'Pin a variable…',
+  'debug.watchHint': 'Pin a variable to follow it in the current frame.',
+  'debug.outOfScope': 'out of scope',
+  'debug.removeWatch': 'Remove watch',
+  'debug.evaluate': 'Evaluate',
+  'debug.evaluatePlaceholder': 'Expression (e.g. v * 2)',
+  'debug.evaluateHint': 'Pause execution to evaluate an expression in the current frame.',
+
 
 
   'ctx.create': 'Create',
@@ -1277,6 +1288,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.currentLine': 'Linha atual: {n}',
   'debug.pausedHint': 'Pausada',
   'debug.stepIn': 'Step in',
+  'debug.stepOver': 'Step over',
   'debug.stepOut': 'Step out',
   'debug.continue': 'Continuar',
   'debug.runCursor': 'Executar até o cursor',
@@ -1300,12 +1312,22 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.noStack': 'Nenhum frame capturado ainda.',
   'debug.depth': 'profundidade {n}',
   'debug.insideRoutine': 'dentro de {nome}',
-  'debug.keyboard': 'F7 step in · F8 step out · F9 continuar · F10 até o cursor',
+  'debug.keyboard':
+    'F7 step in · F8 step over · Shift+F8 step out · F9 continuar · F10 até o cursor',
   'debug.runToLine': 'Executar até a linha {n}',
   'debug.stopping': 'Parando…',
   'debug.confirmClose': 'Parar o debug e restaurar a rotina original?',
   'debug.alreadyInstrumented':
     'Esta rotina já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.',
+  'debug.watches': 'Watches',
+  'debug.addWatch': 'Fixar uma variável…',
+  'debug.watchHint': 'Fixe uma variável para acompanhá-la no frame atual.',
+  'debug.outOfScope': 'fora do escopo',
+  'debug.removeWatch': 'Remover watch',
+  'debug.evaluate': 'Avaliar',
+  'debug.evaluatePlaceholder': 'Expressão (ex.: v * 2)',
+  'debug.evaluateHint': 'Pause a execução para avaliar uma expressão no frame atual.',
+
 
 
   'ctx.create': 'Criar',

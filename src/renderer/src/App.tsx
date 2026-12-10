@@ -2752,6 +2752,7 @@ export default function App(): JSX.Element {
 
       {debugObjeto && (
         <DialogoDebug
+          key={`${debugObjeto.perfilId}:${debugObjeto.banco}:${debugObjeto.objeto.nome}`}
           perfilId={debugObjeto.perfilId}
           banco={debugObjeto.banco}
           rotina={debugObjeto.objeto.nome}

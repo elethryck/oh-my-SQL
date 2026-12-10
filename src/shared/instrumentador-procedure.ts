@@ -916,6 +916,19 @@ class Instrumentador {
     escopo: string[],
     nivel: number
   ): void {
+    // Espelha o escopo em user variables para o evaluator poder rodar uma
+    // expressão enquanto a rotina está pausada no checkpoint.
+    const atribuicoes = [...new Set(escopo)]
+      .map((nome) => {
+        const userVar = variavelDebug(nome)
+        return userVar ? `${userVar} = ${identificador(nome)}` : null
+      })
+      .filter((valor): valor is string => Boolean(valor))
+
+    if (atribuicoes.length > 0) {
+      this.emitir(`SET ${atribuicoes.join(', ')};`, nivel)
+    }
+
     this.emitir(
       `CALL ohmy_dbg.checkpoint('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.jsonVariaveis(
         escopo
@@ -1070,6 +1083,76 @@ class Instrumentador {
 }
 
 /** Instrumenta uma procedure. Lança erro para constructos fora do subconjunto. */
+/** Nome do user variable que espelha uma variável local para o evaluator. */
+export function variavelDebug(nome: string): string | null {
+  return /^[A-Za-z0-9_$]+$/.test(nome) ? `@ohmy_dbg_v_${nome}` : null
+}
+
+/**
+ * Reescreve uma expressão do usuário para usar os user variables espelhados no
+ * checkpoint. Recusa múltiplas instruções/comentários e respeita strings e
+ * identificadores entre crases.
+ */
+export function reescreverExpressao(
+  expressao: string,
+  nomes: string[]
+): string {
+  const texto = expressao.trim()
+  if (!texto) throw erro('Informe uma expressão para avaliar.')
+  if (texto.length > 2000) throw erro('A expressão é longa demais.')
+  if (/[;\0]/.test(texto) || /--|#|\/\*/.test(texto)) {
+    throw erro('A expressão deve conter apenas uma consulta/expressão SQL.')
+  }
+
+  const mapa = new Map<string, string>()
+  for (const nome of nomes) {
+    const userVar = variavelDebug(nome)
+    if (userVar) mapa.set(nome, userVar)
+  }
+
+  let saida = ''
+  let i = 0
+  while (i < texto.length) {
+    const atual = texto[i]
+
+    if (atual === "'" || atual === '"' || atual === '`') {
+      const inicio = i
+      const aspas = atual
+      i++
+      while (i < texto.length) {
+        if (texto[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (texto[i] === aspas) {
+          if (texto[i + 1] === aspas) {
+            i += 2
+            continue
+          }
+          i++
+          break
+        }
+        i++
+      }
+      saida += texto.slice(inicio, i)
+      continue
+    }
+
+    if (/[A-Za-z0-9_$]/.test(atual)) {
+      const inicio = i
+      while (i < texto.length && /[A-Za-z0-9_$]/.test(texto[i])) i++
+      const palavra = texto.slice(inicio, i)
+      saida += mapa.get(palavra) ?? palavra
+      continue
+    }
+
+    saida += atual
+    i++
+  }
+
+  return saida
+}
+
 const MARCADOR_INSTRUMENTADO =
   /CALL\s+ohmy_dbg\.(checkpoint|enter_frame|leave_frame|trace)\b/i
 

@@ -10,10 +10,12 @@ import {
 import {
   ddlPareceInstrumentada,
   instrumentarProcedure,
+  reescreverExpressao,
   type ProcedureInstrumentada
 } from '../../shared/instrumentador-procedure'
 import type {
   AcaoDebug,
+  AvaliacaoDebug,
   BreakpointDebug,
   EstadoDebug,
   EstadoSessaoDebug,
@@ -27,7 +29,7 @@ import type {
 } from '../../shared/tipos'
 
 const SCHEMA = 'ohmy_dbg'
-const ENGINE_VERSION = '2'
+const ENGINE_VERSION = '5'
 const MAX_MODULOS = 24
 const TEMPO_MAXIMO_PAUSA = 6000 // ~5 min em passos de 50 ms
 
@@ -94,6 +96,11 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.control (
   current_module VARCHAR(128) NULL,
   current_frame  CHAR(36)     NULL,
   start_depth    INT          NULL,
+  eval_id        BIGINT       NOT NULL DEFAULT 0,
+  eval_expr      TEXT         NULL,
+  eval_status    VARCHAR(16)  NULL,
+  eval_result    LONGTEXT     NULL,
+  eval_error     TEXT         NULL,
   updated_at     DATETIME(6)  NOT NULL,
   INDEX idx_control_status (status)
 ) ENGINE=MyISAM
@@ -167,6 +174,12 @@ BEGIN
   DECLARE v_depth         INT          DEFAULT 0;
   DECLARE v_pausar        INT          DEFAULT 0;
   DECLARE v_espera        INT          DEFAULT 0;
+  DECLARE v_eval_id       BIGINT       DEFAULT 0;
+  DECLARE v_ultimo_eval   BIGINT       DEFAULT 0;
+  DECLARE v_eval_expr     TEXT         DEFAULT NULL;
+  DECLARE v_eval_status   VARCHAR(16)  DEFAULT NULL;
+  DECLARE v_sql           TEXT         DEFAULT NULL;
+  DECLARE v_msg           TEXT         DEFAULT NULL;
 
   SET v_session = @ohmy_dbg_session;
 
@@ -196,6 +209,8 @@ BEGIN
 
       IF v_action IN ('step', 'step_in') THEN
         SET v_pausar = 1;
+      ELSEIF v_action = 'step_over' AND v_depth <= IFNULL(v_start_depth, 0) THEN
+        SET v_pausar = 1;
       ELSEIF v_action = 'step_out' AND v_depth < IFNULL(v_start_depth, 0) THEN
         SET v_pausar = 1;
       ELSEIF v_action = 'run_cursor'
@@ -219,6 +234,48 @@ BEGIN
 
         SET v_espera = 0;
         pausa: WHILE v_pausar = 1 DO
+          SELECT eval_id, eval_expr, eval_status
+            INTO v_eval_id, v_eval_expr, v_eval_status
+            FROM ${SCHEMA}.control
+           WHERE session_id = v_session;
+
+          IF v_eval_id > v_ultimo_eval THEN
+            SET v_ultimo_eval = v_eval_id;
+
+            IF v_eval_status = 'pending' AND v_eval_expr IS NOT NULL THEN
+              BEGIN
+                DECLARE EXIT HANDLER FOR SQLEXCEPTION
+                BEGIN
+                  GET DIAGNOSTICS CONDITION 1 v_msg = MESSAGE_TEXT;
+                  UPDATE ${SCHEMA}.control
+                     SET eval_status = 'error', eval_error = v_msg,
+                         eval_result = NULL, updated_at = NOW(6)
+                   WHERE session_id = v_session;
+                END;
+
+                SET @ohmy_dbg_eval_result = NULL;
+                SET v_sql = CONCAT(
+                  'SELECT ', v_eval_expr, ' INTO @ohmy_dbg_eval_result'
+                );
+
+                BEGIN
+                  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+                  DEALLOCATE PREPARE ohmy_dbg_eval_stmt;
+                END;
+
+                PREPARE ohmy_dbg_eval_stmt FROM v_sql;
+                EXECUTE ohmy_dbg_eval_stmt;
+                DEALLOCATE PREPARE ohmy_dbg_eval_stmt;
+
+                UPDATE ${SCHEMA}.control
+                   SET eval_status = 'done',
+                       eval_result = CAST(@ohmy_dbg_eval_result AS CHAR),
+                       eval_error = NULL, updated_at = NOW(6)
+                 WHERE session_id = v_session;
+              END;
+            END IF;
+          END IF;
+
           SELECT action INTO v_action
             FROM ${SCHEMA}.control
            WHERE session_id = v_session;
@@ -470,6 +527,16 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await garantirColuna(conexao, 'control', 'current_module', 'VARCHAR(128) NULL')
   await garantirColuna(conexao, 'control', 'current_frame', 'CHAR(36) NULL')
   await garantirColuna(conexao, 'control', 'start_depth', 'INT NULL')
+  await garantirColuna(
+    conexao,
+    'control',
+    'eval_id',
+    'BIGINT NOT NULL DEFAULT 0'
+  )
+  await garantirColuna(conexao, 'control', 'eval_expr', 'TEXT NULL')
+  await garantirColuna(conexao, 'control', 'eval_status', 'VARCHAR(16) NULL')
+  await garantirColuna(conexao, 'control', 'eval_result', 'LONGTEXT NULL')
+  await garantirColuna(conexao, 'control', 'eval_error', 'TEXT NULL')
 
   await limparSessoesOrfas(conexao)
 
@@ -602,7 +669,10 @@ interface SessaoInterativa {
   argumentos: string[]
   valores: Array<string | null>
   parametrosFinais: Record<string, string | null> | null
+  ultimoEvalId: number
   ativa: boolean
+  finalizando: boolean
+  cancelada: boolean
   status: EstadoSessaoDebug
   restaurada: boolean
   erro?: string
@@ -741,7 +811,7 @@ async function restaurarPlanos(
 async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
   const { pedido } = sessao
 
-  sessao.ativa = false
+  sessao.finalizando = true
 
   let erroRestauracao: string | undefined
 
@@ -774,9 +844,13 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
   sessao.erroRestauracao = erroRestauracao
   sessao.restaurada = !sessao.erroRestauracao
 
-  if (sessao.status === 'running' || sessao.status === 'paused') {
+  if (sessao.cancelada) sessao.status = 'cancelled'
+  else if (sessao.status === 'running' || sessao.status === 'paused') {
     sessao.status = sessao.erro ? 'error' : 'done'
   }
+
+  sessao.ativa = false
+  sessao.finalizando = false
 
   const meta = obterMeta(pedido.perfilId)
   await meta
@@ -894,15 +968,18 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
       )
       const acao = (linhas as Array<{ action?: string }>)[0]?.action
       if (acao === 'stop') {
-        sessao.status = 'cancelled'
+        sessao.cancelada = true
         if (/debug stopped|interrupted|killed/i.test(sessao.erro)) {
           sessao.erro = undefined
         }
-      } else sessao.status = 'error'
+      }
     } catch {
-      sessao.status = 'error'
+      // A sessão continua "running" até a restauração terminar; o estado final
+      // (error/cancelled) é publicado por finalizarSessao.
     }
-    await inserirEventoErro(sessao, sessao.erro ?? mensagemDe(falha))
+    if (!sessao.cancelada) {
+      await inserirEventoErro(sessao, sessao.erro ?? mensagemDe(falha))
+    }
   } finally {
     if (transacao) await conexao.query('ROLLBACK').catch(() => undefined)
     await finalizarSessao(sessao)
@@ -1181,7 +1258,10 @@ export async function iniciarTraceInterativo(
       argumentos,
       valores,
       parametrosFinais: null,
+      ultimoEvalId: Date.now(),
       ativa: true,
+      finalizando: false,
+      cancelada: false,
       status: 'running',
       restaurada: false
     }
@@ -1227,7 +1307,8 @@ export async function estadoTrace(
   const meta = obterMeta(sessao.pedido.perfilId)
   const [controle] = await meta.query(
     `SELECT status, action, current_stmt, current_line, current_module,
-            current_frame, cursor_stmt, cursor_line, cursor_module
+            current_frame, cursor_stmt, cursor_line, cursor_module,
+            eval_id, eval_status, eval_result, eval_error
        FROM ${SCHEMA}.control
       WHERE session_id = ?`,
     [sessaoId]
@@ -1253,11 +1334,18 @@ export async function estadoTrace(
   const porId = new Map(todosFrames.map((frame) => [frame.id, frame]))
 
   let status: EstadoSessaoDebug = sessao.status
-  if (sessao.ativa) {
-    if (linha?.status === 'paused') status = 'paused'
-    else if (sessao.status === 'error' || sessao.status === 'cancelled') {
-      status = sessao.status
-    } else status = 'running'
+  if (sessao.finalizando) {
+    // A rotina ainda está sendo restaurada; não deixa a UI iniciar outra
+    // sessão nem consultar a definição antes do fim.
+    status = 'running'
+  } else if (!sessao.ativa) {
+    status = sessao.status
+  } else if (linha?.status === 'paused') {
+    status = 'paused'
+  } else if (sessao.status === 'error' || sessao.status === 'cancelled') {
+    status = sessao.status
+  } else {
+    status = 'running'
   }
 
   const frameAtual = linha?.current_frame
@@ -1310,6 +1398,21 @@ export async function estadoTrace(
     frameAtual,
     frames,
     variaveis,
+    avaliacao:
+      linha?.eval_id === null || linha?.eval_id === undefined
+        ? null
+        : {
+            id: Number(linha.eval_id),
+            status: (String(linha.eval_status ?? 'idle') as AvaliacaoDebug['status']),
+            resultado:
+              linha.eval_result === null || linha.eval_result === undefined
+                ? null
+                : String(linha.eval_result),
+            erro:
+              linha.eval_error === null || linha.eval_error === undefined
+                ? null
+                : String(linha.eval_error)
+          },
     parametrosFinais: sessao.parametrosFinais,
     restaurada: sessao.restaurada,
     erro: sessao.erro,
@@ -1326,7 +1429,7 @@ export async function comandoTrace(
   const sessao = sessoesInterativas.get(sessaoId)
   if (!sessao) throw new Error('Sessão de debug não encontrada.')
 
-  if (!sessao.ativa) return null
+  if (!sessao.ativa || sessao.finalizando) return null
 
   let acaoBanco: string = acao
   let cursorStmt: number | null = null
@@ -1362,12 +1465,114 @@ export async function comandoTrace(
   )
 
   if (acao === 'stop') {
-    await cancelarAba(sessao.pedido.perfilId, sessao.conexaoId).catch(
-      () => undefined
+    // Pausado, o checkpoint acorda sozinho em até 50 ms e encerra com a
+    // conexão saudável; KILL QUERY só é necessário se a rotina estiver
+    // executando uma instrução longa.
+    const [linhas] = await meta.query(
+      `SELECT status FROM ${SCHEMA}.control WHERE session_id = ?`,
+      [sessaoId]
     )
+    const pausado =
+      (linhas as Array<{ status?: string }>)[0]?.status === 'paused'
+    if (!pausado) {
+      await cancelarAba(sessao.pedido.perfilId, sessao.conexaoId).catch(
+        () => undefined
+      )
+    }
   }
 
   return null
+}
+
+/** Avalia uma expressão no frame pausado, usando as variáveis espelhadas. */
+export async function avaliarExpressao(
+  sessaoId: string,
+  expressao: string
+): Promise<AvaliacaoDebug> {
+  const sessao = sessoesInterativas.get(sessaoId)
+  if (!sessao) throw new Error('Sessão de debug não encontrada.')
+  if (!sessao.ativa || sessao.finalizando) {
+    throw new Error('A sessão de debug não está ativa.')
+  }
+
+  const meta = obterMeta(sessao.pedido.perfilId)
+  const [controle] = await meta.query(
+    `SELECT status, current_frame FROM ${SCHEMA}.control WHERE session_id = ?`,
+    [sessaoId]
+  )
+  const linhaControle = (controle as Array<Record<string, unknown>>)[0]
+  if (linhaControle?.status !== 'paused') {
+    throw new Error('Pause a execução antes de avaliar uma expressão.')
+  }
+
+  const frameId = linhaControle.current_frame
+    ? String(linhaControle.current_frame)
+    : sessao.frameId
+  const [eventos] = await meta.query(
+    `SELECT variables_json
+       FROM ${SCHEMA}.events
+      WHERE session_id = ? AND frame_id = ? AND variables_json IS NOT NULL
+      ORDER BY id DESC
+      LIMIT 1`,
+    [sessaoId, frameId]
+  )
+  const ultimo = (eventos as Array<Record<string, unknown>>)[0]
+  const variaveis = lerJson(
+    ultimo?.variables_json === undefined || ultimo?.variables_json === null
+      ? null
+      : String(ultimo.variables_json)
+  )
+  const nomes = variaveis ? Object.keys(variaveis) : []
+  const simples = /^[A-Za-z0-9_$]+$/.test(expressao.trim())
+  if (simples && !nomes.includes(expressao.trim())) {
+    throw new Error(`A variável ${expressao.trim()} não está no escopo atual.`)
+  }
+
+  const reescrita = reescreverExpressao(expressao, nomes)
+  const id = ++sessao.ultimoEvalId
+
+  await meta.query(
+    `UPDATE ${SCHEMA}.control
+        SET eval_id = ?, eval_expr = ?, eval_status = 'pending',
+            eval_result = NULL, eval_error = NULL, updated_at = NOW(6)
+      WHERE session_id = ?`,
+    [id, reescrita, sessaoId]
+  )
+
+  const limite = Date.now() + 4000
+  while (Date.now() < limite) {
+    const [linhas] = await meta.query(
+      `SELECT eval_id, eval_status, eval_result, eval_error
+         FROM ${SCHEMA}.control WHERE session_id = ?`,
+      [sessaoId]
+    )
+    const linha = (linhas as Array<Record<string, unknown>>)[0]
+    if (linha && Number(linha.eval_id) === id) {
+      const status = String(linha.eval_status ?? 'idle')
+      if (status === 'done' || status === 'error') {
+        return {
+          id,
+          status: status as AvaliacaoDebug['status'],
+          resultado:
+            linha.eval_result === null || linha.eval_result === undefined
+              ? null
+              : String(linha.eval_result),
+          erro:
+            linha.eval_error === null || linha.eval_error === undefined
+              ? null
+              : String(linha.eval_error)
+        }
+      }
+    }
+    await new Promise((resolver) => setTimeout(resolver, 50))
+  }
+
+  return {
+    id,
+    status: 'pending',
+    resultado: null,
+    erro: 'Tempo esgotado ao avaliar a expressão.'
+  }
 }
 
 export async function atualizarBreakpoints(
@@ -1377,7 +1582,7 @@ export async function atualizarBreakpoints(
   const sessao = sessoesInterativas.get(sessaoId)
   if (!sessao) throw new Error('Sessão de debug não encontrada.')
 
-  if (sessao.ativa) {
+  if (sessao.ativa && !sessao.finalizando) {
     await obterMeta(sessao.pedido.perfilId).query(
       `UPDATE ${SCHEMA}.control
           SET breakpoints = ?, updated_at = NOW(6)
@@ -1394,7 +1599,8 @@ export async function encerrarTrace(sessaoId: string): Promise<null> {
   if (!sessao) return null
 
   if (sessao.ativa) {
-    await obterMeta(sessao.pedido.perfilId)
+    const meta = obterMeta(sessao.pedido.perfilId)
+    await meta
       .query(
         `UPDATE ${SCHEMA}.control
             SET action = 'stop', updated_at = NOW(6)
@@ -1402,9 +1608,19 @@ export async function encerrarTrace(sessaoId: string): Promise<null> {
         [sessaoId]
       )
       .catch(() => undefined)
-    await cancelarAba(sessao.pedido.perfilId, sessao.conexaoId).catch(
-      () => undefined
-    )
+    const [linhas] = await meta
+      .query(
+        `SELECT status FROM ${SCHEMA}.control WHERE session_id = ?`,
+        [sessaoId]
+      )
+      .catch(() => [[], []])
+    const pausado =
+      (linhas as Array<{ status?: string }>)[0]?.status === 'paused'
+    if (!pausado) {
+      await cancelarAba(sessao.pedido.perfilId, sessao.conexaoId).catch(
+        () => undefined
+      )
+    }
   } else {
     sessoesInterativas.delete(sessaoId)
   }

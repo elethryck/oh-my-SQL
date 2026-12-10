@@ -231,6 +231,12 @@ export function registrarIpc(): void {
       responder(() => debug.atualizarBreakpoints(sessaoId, breakpoints))
   )
 
+  ipcMain.handle(
+    'debug:avaliar',
+    (_evento, sessaoId: string, expressao: string) =>
+      responder(() => debug.avaliarExpressao(sessaoId, expressao))
+  )
+
   ipcMain.handle('debug:encerrar', (_evento, sessaoId: string) =>
     responder(() => debug.encerrarTrace(sessaoId))
   )

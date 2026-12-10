@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import type {
   AcaoDebug,
+  AvaliacaoDebug,
   BreakpointDebug,
   EstadoDebug,
   EventoTrace
@@ -48,6 +49,20 @@ function finalizado(status: string | undefined): boolean {
 }
 
 const SEPARADOR_BREAKPOINT = '\u0000'
+const PREFIXO_WATCHES = 'ohmy-sql:debug-watches:'
+
+function carregarWatches(modulo: string): string[] {
+  try {
+    const bruto = window.localStorage.getItem(`${PREFIXO_WATCHES}${modulo}`)
+    if (!bruto) return []
+    const dados = JSON.parse(bruto) as unknown
+    return Array.isArray(dados)
+      ? dados.filter((valor): valor is string => typeof valor === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
 
 function chaveBreakpoint(modulo: string, linha: number): string {
   return `${modulo}${SEPARADOR_BREAKPOINT}${linha}`
@@ -107,6 +122,15 @@ export default function DialogoDebug({
   const [parando, setParando] = useState(false)
   const [mostrarEventos, setMostrarEventos] = useState(true)
   const [mudados, setMudados] = useState<Set<string>>(new Set())
+  const [watches, setWatches] = useState<string[]>(() =>
+    carregarWatches(moduloRaiz)
+  )
+  const [novoWatch, setNovoWatch] = useState('')
+  const [expressao, setExpressao] = useState('')
+  const [avaliando, setAvaliando] = useState(false)
+  const [avaliacao, setAvaliacao] = useState<AvaliacaoDebug | null>(null)
+  const [expressaoAvaliada, setExpressaoAvaliada] = useState('')
+  const [erroAvaliacao, setErroAvaliacao] = useState<string | null>(null)
 
   const dialogoRef = useRef<HTMLDivElement | null>(null)
   const ultimoEventoRef = useRef(0)
@@ -215,6 +239,17 @@ export default function DialogoDebug({
   }, [])
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        `${PREFIXO_WATCHES}${moduloRaiz}`,
+        JSON.stringify(watches)
+      )
+    } catch {
+      // localStorage pode estar indisponível; os watches continuam em memória.
+    }
+  }, [moduloRaiz, watches])
+
+  useEffect(() => {
     const atual = estado?.variaveis ?? null
     if (!atual) {
       variaveisAnteriores.current = null
@@ -298,13 +333,18 @@ export default function DialogoDebug({
       // O painel é modal: durante a pausa F7–F10 valem mesmo que o foco ainda
       // esteja no editor atrás dele. Os campos de parâmetro ficam desabilitados
       // quando a sessão está ativa.
-      const teclas: Record<string, AcaoDebug> = {
-        F7: 'step',
-        F8: 'step_out',
-        F9: 'continue',
-        F10: 'run_cursor'
-      }
-      const acao = teclas[evento.key]
+      const acao: AcaoDebug | null =
+        evento.key === 'F7'
+          ? 'step'
+          : evento.key === 'F8'
+            ? evento.shiftKey
+              ? 'step_out'
+              : 'step_over'
+            : evento.key === 'F9'
+              ? 'continue'
+              : evento.key === 'F10'
+                ? 'run_cursor'
+                : null
       if (!acao) return
 
       evento.preventDefault()
@@ -326,6 +366,9 @@ export default function DialogoDebug({
     setEventos([])
     setMudados(new Set())
     setParando(false)
+    setAvaliacao(null)
+    setExpressaoAvaliada('')
+    setErroAvaliacao(null)
     variaveisAnteriores.current = null
     ultimoEventoRef.current = 0
 
@@ -376,6 +419,10 @@ export default function DialogoDebug({
         )
       )
       if (acao === 'stop') setParando(true)
+      else {
+        setAvaliacao(null)
+        setErroAvaliacao(null)
+      }
     } catch (falha) {
       setErro(mensagemDe(falha))
     }
@@ -392,6 +439,41 @@ export default function DialogoDebug({
       await window.ohMySql.debug
         .breakpoints(sessaoId, [...proximo].map(desmembrarBreakpoint))
         .catch(() => undefined)
+    }
+  }
+
+  function adicionarWatch(): void {
+    const nome = novoWatch.trim()
+    if (!nome) return
+    setWatches((atuais) =>
+      atuais.includes(nome) ? atuais : [...atuais, nome]
+    )
+    setNovoWatch('')
+  }
+
+  function removerWatch(nome: string): void {
+    setWatches((atuais) => atuais.filter((valor) => valor !== nome))
+  }
+
+  async function avaliar(): Promise<void> {
+    const texto = expressao.trim()
+    if (!sessaoId || !pausado || !texto) return
+
+    setAvaliando(true)
+    setErroAvaliacao(null)
+    setAvaliacao(null)
+    setExpressaoAvaliada(texto)
+
+    try {
+      const resultado = await desembrulhar(
+        window.ohMySql.debug.avaliar(sessaoId, texto)
+      )
+      setAvaliacao(resultado)
+      if (resultado.erro) setErroAvaliacao(resultado.erro)
+    } catch (falha) {
+      setErroAvaliacao(mensagemDe(falha))
+    } finally {
+      setAvaliando(false)
     }
   }
 
@@ -702,6 +784,147 @@ export default function DialogoDebug({
 
             <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                <Eye size={11} className="text-marca" />
+                {t('debug.watches')}
+                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                  {watches.length}
+                </span>
+              </div>
+
+              <form
+                className="mb-1.5 flex gap-1"
+                onSubmit={(evento) => {
+                  evento.preventDefault()
+                  adicionarWatch()
+                }}
+              >
+                <input
+                  value={novoWatch}
+                  onChange={(evento) => setNovoWatch(evento.target.value)}
+                  placeholder={t('debug.addWatch')}
+                  className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                />
+                <button
+                  type="submit"
+                  disabled={!novoWatch.trim()}
+                  className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                  title={t('debug.watches')}
+                >
+                  +
+                </button>
+              </form>
+
+              {watches.length === 0 ? (
+                <p className="text-[9px] text-suave/60">{t('debug.watchHint')}</p>
+              ) : (
+                <div className="space-y-0.5">
+                  {watches.map((nome) => {
+                    const temValor = estado?.variaveis
+                      ? Object.prototype.hasOwnProperty.call(
+                          estado.variaveis,
+                          nome
+                        )
+                      : false
+                    return (
+                      <div
+                        key={nome}
+                        data-watch={nome}
+                        className="flex items-center gap-1.5 font-mono text-[10px]"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-suave">
+                          {nome}
+                        </span>
+                        <span
+                          className={`min-w-0 flex-1 truncate text-right ${
+                            temValor ? 'text-texto' : 'text-suave/50'
+                          }`}
+                          title={
+                            temValor
+                              ? formatarValor(estado?.variaveis?.[nome] ?? null)
+                              : t('debug.outOfScope')
+                          }
+                        >
+                          {temValor
+                            ? formatarValor(estado?.variaveis?.[nome] ?? null)
+                            : t('debug.outOfScope')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removerWatch(nome)}
+                          className="rounded p-0.5 text-suave/50 transition hover:text-erro"
+                          title={t('debug.removeWatch')}
+                        >
+                          <X size={9} />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                <Braces size={11} className="text-marca" />
+                {t('debug.evaluate')}
+              </div>
+
+              <form
+                className="flex gap-1"
+                onSubmit={(evento) => {
+                  evento.preventDefault()
+                  void avaliar()
+                }}
+              >
+                <input
+                  value={expressao}
+                  onChange={(evento) => setExpressao(evento.target.value)}
+                  placeholder={t('debug.evaluatePlaceholder')}
+                  disabled={!pausado || avaliando}
+                  className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={!pausado || avaliando || !expressao.trim()}
+                  className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                  title={t('debug.evaluate')}
+                >
+                  {avaliando ? (
+                    <Loader2 size={10} className="animate-spin" />
+                  ) : (
+                    '='
+                  )}
+                </button>
+              </form>
+
+              {!pausado && (
+                <p className="mt-1 text-[9px] text-suave/60">
+                  {t('debug.evaluateHint')}
+                </p>
+              )}
+
+              {avaliacao && (
+                <p
+                  data-avaliacao="resultado"
+                  className="mt-1 break-words font-mono text-[10px]"
+                >
+                  <span className="text-suave">{expressaoAvaliada} = </span>
+                  <span className="text-texto">
+                    {avaliacao.resultado === null
+                      ? 'NULL'
+                      : formatarValor(avaliacao.resultado)}
+                  </span>
+                </p>
+              )}
+              {erroAvaliacao && (
+                <p className="mt-1 break-words text-[9px] text-erro">
+                  {erroAvaliacao}
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Layers size={11} className="text-marca" />
                 {t('debug.stack')}
                 {frameAtual && (
@@ -865,8 +1088,14 @@ export default function DialogoDebug({
                   onClick={() => void enviar('step')}
                 />
                 <BotaoControle
-                  rotulo={t('debug.stepOut')}
+                  rotulo={t('debug.stepOver')}
                   atalho="F8"
+                  ativo={pausado && !parando}
+                  onClick={() => void enviar('step_over')}
+                />
+                <BotaoControle
+                  rotulo={t('debug.stepOut')}
+                  atalho="Shift+F8"
                   ativo={pausado && !parando}
                   onClick={() => void enviar('step_out')}
                 />

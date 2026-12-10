@@ -226,7 +226,13 @@ export interface ResultadoTrace {
   erroRestauracao?: string
 }
 
-export type AcaoDebug = 'step' | 'step_out' | 'continue' | 'run_cursor' | 'stop'
+export type AcaoDebug =
+  | 'step'
+  | 'step_over'
+  | 'step_out'
+  | 'continue'
+  | 'run_cursor'
+  | 'stop'
 export type EstadoSessaoDebug = 'running' | 'paused' | 'done' | 'error' | 'cancelled'
 
 export interface BreakpointDebug {
@@ -271,10 +277,18 @@ export interface ResultadoInicioDebug {
   modulos: string[]
 }
 
+export interface AvaliacaoDebug {
+  id: number
+  status: 'idle' | 'pending' | 'done' | 'error'
+  resultado: string | null
+  erro: string | null
+}
+
 export interface EstadoDebug {
   sessaoId: string
   status: EstadoSessaoDebug
   eventos: EventoTrace[]
+  avaliacao?: AvaliacaoDebug | null
   linhaAtual?: number | null
   instrucaoAtual?: number | null
   moduloAtual?: string | null
@@ -714,6 +728,10 @@ export interface ApiOhMySql {
       sessaoId: string,
       breakpoints: BreakpointDebug[]
     ) => Promise<Resposta<null>>
+    avaliar: (
+      sessaoId: string,
+      expressao: string
+    ) => Promise<Resposta<AvaliacaoDebug>>
     encerrar: (sessaoId: string) => Promise<Resposta<null>>
   }
   consulta: {

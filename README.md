@@ -77,11 +77,13 @@ mudou.
 O menu de contexto de uma procedure na árvore tem **Trace procedure**. O painel
 mostra o código original com **breakpoints** no gutter, parâmetros `IN`/`OUT`/
 `INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
-chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7** (step in), **F8**
-(step out), **F9** (continuar até o próximo breakpoint) e **F10** (executar até
-o cursor); os mesmos comandos têm botões. O **watcher** mostra as variáveis do
-frame atual ao vivo, a pilha de chamadas acompanha `CALL`s instrumentados e os
-valores finais de `OUT`/`INOUT` aparecem ao terminar. A rotina é restaurada ao
+chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
+(step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o
+próximo breakpoint) e **F10** (executar até o cursor); os mesmos comandos têm
+botões. O **watcher** mostra as variáveis do frame atual ao vivo; é possível
+fixar variáveis em **Watches** e avaliar expressões SQL no frame pausado. A
+pilha acompanha `CALL`s instrumentados e os valores finais de `OUT`/`INOUT`
+aparecem ao terminar. A rotina é restaurada ao
 final (inclusive em erro/stop) e sessões órfãs de uma queda do app são
 recuperadas na próxima inicialização. Use somente em um servidor de testes: a
 procedure fica temporariamente instrumentada.

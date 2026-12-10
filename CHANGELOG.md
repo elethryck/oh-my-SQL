@@ -5,9 +5,9 @@
 ### Debug
 
 - **Debugger interativo de procedures**: o painel **Trace procedure** agora
-  pausa a execução e aceita **F7** (step in), **F8** (step out), **F9**
-  (continuar até o próximo breakpoint) e **F10** (executar até o cursor), com
-  botões equivalentes.
+  pausa a execução e aceita **F7** (step in), **F8** (step over),
+  **Shift+F8** (step out), **F9** (continuar até o próximo breakpoint) e
+  **F10** (executar até o cursor), com botões equivalentes.
 - Breakpoints por linha no gutter do código exibido no painel; podem ser
   adicionados/removidos antes ou durante a sessão.
 - **Watcher ao vivo** das variáveis do frame atual, destaque de valores
@@ -15,6 +15,10 @@
 - O código do painel acompanha o frame atual: ao entrar em uma procedure
   chamada, a fonte dela é exibida (e a pilha permite voltar). Breakpoints são
   por módulo/linha, inclusive nas procedures chamadas.
+- **Watches** fixados pelo usuário, atualizados em tempo real com o frame atual.
+- **Evaluate** de expressões SQL no frame pausado: o instrumentador espelha as
+  variáveis em `@ohmy_dbg_v_<nome>` e o `checkpoint` executa um `SELECT`
+  preparado, devolvendo o resultado ou o erro sem despausar a rotina.
 - Antes de abrir/iniciar o painel, sessões órfãs são limpas e a definição é
   relida do servidor; isso evita instrumentar duas vezes uma rotina que ficou
   instrumentada por uma queda anterior.
