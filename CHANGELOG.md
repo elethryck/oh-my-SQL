@@ -4,13 +4,30 @@
 
 ### Debug
 
-- Motor inicial de trace de procedures: schema `ohmy_dbg`, tabelas de
-  sessões/frames/eventos, procedure `trace`, execução em conexão dedicada e
-  restauração automática da rotina original.
-- Primeiro instrumentador automático para procedures **sem parâmetros e corpo
-  plano** (`DECLARE`, `SET`, DML, `SELECT INTO` e `CALL`) e diálogo **Trace
-  procedure** com timeline de eventos e variáveis. Parâmetros, IF/loops,
-  functions/triggers e breakpoints ainda estão pendentes.
+- **Debugger interativo de procedures**: o painel **Trace procedure** agora
+  pausa a execução e aceita **F7** (step in), **F8** (step out), **F9**
+  (continuar até o próximo breakpoint) e **F10** (executar até o cursor), com
+  botões equivalentes.
+- Breakpoints por linha no gutter do código exibido no painel; podem ser
+  adicionados/removidos antes ou durante a sessão.
+- **Watcher ao vivo** das variáveis do frame atual, destaque de valores
+  alterados, pilha de chamadas e valores finais de `OUT`/`INOUT`.
+- Instrumentador reescrito para procedures com parâmetros `IN`/`OUT`/`INOUT`,
+  blocos `BEGIN...END` aninhados, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`,
+  `LOOP` com labels, `LEAVE`/`ITERATE` e `CALL` como caixa-preta. Procedures
+  chamadas por `CALL` também são instrumentadas e viram frames, permitindo step
+  in/out entre elas; chamadas fora do subconjunto continuam como caixa-preta.
+- Recuperação de sessões órfãs: ao iniciar o engine, sessões `running` de um
+  processo que morreu são encerradas, as rotinas originais são restauradas a
+  partir de `ohmy_dbg.routines` e a sessão é marcada como encerrada.
+- `ohmy_dbg` ganhou a tabela `meta` (versão do engine), a tabela `control`
+  (ação, cursor, breakpoints, frame/linha atuais) e as procedures
+  `checkpoint`, `enter_frame` e `leave_frame`. A rotina continua sendo
+  restaurada em `finally` após sucesso, erro, stop ou queda do app (na próxima
+  inicialização).
+- Ainda fora do escopo: functions/triggers/events, cursores, handlers, SQL
+  dinâmico, edição/avaliação de variáveis, exibição dos result sets da rotina e
+  breakpoints no editor principal (o gutter é o do painel de debug).
 
 ## 0.75.0 — 2026-12-09
 

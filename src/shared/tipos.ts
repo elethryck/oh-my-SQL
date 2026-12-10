@@ -1,6 +1,7 @@
 /** Tipos compartilhados entre o processo principal, o preload e a interface. */
 
 import type { Tema, TemasDisponiveis } from './temas'
+import type { PontoInstrumentacao } from './instrumentador-procedure'
 
 export type SshAutenticacao = 'senha' | 'chave' | 'agente'
 
@@ -220,6 +221,64 @@ export interface PedidoTrace {
 export interface ResultadoTrace {
   sessaoId: string
   eventos: EventoTrace[]
+  restaurada: boolean
+  erro?: string
+  erroRestauracao?: string
+}
+
+export type AcaoDebug = 'step' | 'step_out' | 'continue' | 'run_cursor' | 'stop'
+export type EstadoSessaoDebug = 'running' | 'paused' | 'done' | 'error' | 'cancelled'
+
+export interface BreakpointDebug {
+  modulo: string
+  linha: number
+}
+
+export interface ParametroDebug {
+  nome: string
+  modo: 'IN' | 'OUT' | 'INOUT'
+  tipo: string
+}
+
+export interface FrameDebug {
+  id: string
+  modulo: string
+  profundidade: number
+  paiId: string | null
+}
+
+export interface PedidoInicioDebug {
+  perfilId: string
+  banco: string
+  rotina: string
+  /** DDL original vinda do SHOW CREATE; o main instrumenta a árvore de CALLs. */
+  ddlOriginal: string
+  breakpoints: BreakpointDebug[]
+  /** Valores iniciais de IN/INOUT; OUT é ignorado. */
+  valores?: Record<string, string | null>
+  rollback?: boolean
+}
+
+export interface ResultadoInicioDebug {
+  sessaoId: string
+  pontos: PontoInstrumentacao[]
+  variaveis: string[]
+  parametros: ParametroDebug[]
+  frameRaiz: string
+  modulos: string[]
+}
+
+export interface EstadoDebug {
+  sessaoId: string
+  status: EstadoSessaoDebug
+  eventos: EventoTrace[]
+  linhaAtual?: number | null
+  instrucaoAtual?: number | null
+  moduloAtual?: string | null
+  frameAtual?: string | null
+  frames: FrameDebug[]
+  variaveis: Record<string, string | null> | null
+  parametrosFinais: Record<string, string | null> | null
   restaurada: boolean
   erro?: string
   erroRestauracao?: string
@@ -638,6 +697,20 @@ export interface ApiOhMySql {
   debug: {
     preparar: (perfilId: string) => Promise<Resposta<{ schema: string }>>
     executar: (pedido: PedidoTrace) => Promise<Resposta<ResultadoTrace>>
+    iniciar: (
+      pedido: PedidoInicioDebug
+    ) => Promise<Resposta<ResultadoInicioDebug>>
+    estado: (sessaoId: string, depoisDe?: number) => Promise<Resposta<EstadoDebug>>
+    comando: (
+      sessaoId: string,
+      acao: AcaoDebug,
+      linha?: number
+    ) => Promise<Resposta<null>>
+    breakpoints: (
+      sessaoId: string,
+      breakpoints: BreakpointDebug[]
+    ) => Promise<Resposta<null>>
+    encerrar: (sessaoId: string) => Promise<Resposta<null>>
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>

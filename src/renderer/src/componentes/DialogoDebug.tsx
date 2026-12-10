@@ -1,7 +1,31 @@
-import { Bug, Loader2, Play, X } from 'lucide-react'
-import { useEffect, useState, type JSX } from 'react'
-import type { EventoTrace, ResultadoTrace } from '@shared/tipos'
-import { instrumentarProcedure, type ProcedureInstrumentada } from '@shared/instrumentador-procedure'
+import {
+  AlertTriangle,
+  Braces,
+  Bug,
+  ChevronDown,
+  ChevronRight,
+  Circle,
+  CornerDownRight,
+  Eye,
+  Layers,
+  Loader2,
+  Play,
+  Square,
+  X
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import type {
+  AcaoDebug,
+  BreakpointDebug,
+  EstadoDebug,
+  EventoTrace
+} from '@shared/tipos'
+import {
+  instrumentarProcedure,
+  type ParametroProcedure,
+  type PontoInstrumentacao,
+  type ProcedureInstrumentada
+} from '@shared/instrumentador-procedure'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 
@@ -12,17 +36,29 @@ interface Props {
   aoFechar: () => void
 }
 
-function formatarVariaveis(json: string | null | undefined): string | null {
-  if (!json) return null
-  try {
-    return JSON.stringify(JSON.parse(json), null, 1)
-  } catch {
-    return json
-  }
+function formatarValor(valor: string | null): string {
+  if (valor === null) return 'NULL'
+  if (valor.length > 160) return `${valor.slice(0, 157)}…`
+  return valor
 }
 
-function rotuloEvento(evento: EventoTrace): string {
-  return evento.evento
+function finalizado(status: string | undefined): boolean {
+  return status === 'done' || status === 'error' || status === 'cancelled'
+}
+
+function corEvento(evento: string): string {
+  switch (evento) {
+    case 'before':
+      return 'bg-marca/15 text-marca'
+    case 'after':
+      return 'bg-suave/10 text-suave'
+    case 'call':
+      return 'bg-alerta/15 text-alerta'
+    case 'error':
+      return 'bg-erro/15 text-erro'
+    default:
+      return 'bg-ok/15 text-ok'
+  }
 }
 
 export default function DialogoDebug({
@@ -32,12 +68,37 @@ export default function DialogoDebug({
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const moduloRaiz = `${banco}.${rotina}`
+
   const [definicao, setDefinicao] = useState('')
-  const [instrumentada, setInstrumentada] = useState<ProcedureInstrumentada | null>(null)
+  const [instrumentada, setInstrumentada] = useState<ProcedureInstrumentada | null>(
+    null
+  )
   const [preparando, setPreparando] = useState(true)
-  const [executando, setExecutando] = useState(false)
-  const [resultado, setResultado] = useState<ResultadoTrace | null>(null)
+  const [iniciando, setIniciando] = useState(false)
+  const [sessaoId, setSessaoId] = useState<string | null>(null)
+  const [estado, setEstado] = useState<EstadoDebug | null>(null)
+  const [eventos, setEventos] = useState<EventoTrace[]>([])
+  const [pontos, setPontos] = useState<PontoInstrumentacao[]>([])
+  const [breakpoints, setBreakpoints] = useState<Set<number>>(new Set())
+  const [valores, setValores] = useState<Record<string, string>>({})
+  const [linhaCursor, setLinhaCursor] = useState<number | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [parando, setParando] = useState(false)
+  const [mostrarEventos, setMostrarEventos] = useState(true)
+  const [mudados, setMudados] = useState<Set<string>>(new Set())
+
+  const dialogoRef = useRef<HTMLDivElement | null>(null)
+  const ultimoEventoRef = useRef(0)
+  const sessaoRef = useRef<string | null>(null)
+  const enviarRef = useRef<(acao: AcaoDebug) => Promise<void>>(async () => undefined)
+  const codigoRef = useRef<HTMLDivElement | null>(null)
+  const eventosRef = useRef<HTMLDivElement | null>(null)
+  const variaveisAnteriores = useRef<Record<string, string | null> | null>(null)
+
+  useEffect(() => {
+    sessaoRef.current = sessaoId
+  }, [sessaoId])
 
   useEffect(() => {
     let ativo = true
@@ -52,7 +113,10 @@ export default function DialogoDebug({
         )
         if (!ativo) return
         setDefinicao(texto)
-        setInstrumentada(instrumentarProcedure(banco, rotina, texto))
+        const dados = instrumentarProcedure(banco, rotina, texto)
+        setInstrumentada(dados)
+        setPontos(dados.pontos)
+        setLinhaCursor(dados.pontos[0]?.linha ?? null)
       } catch (falha) {
         if (ativo) setErro(mensagemDe(falha))
       } finally {
@@ -66,170 +130,764 @@ export default function DialogoDebug({
     }
   }, [banco, perfilId, rotina])
 
-  async function iniciar(): Promise<void> {
-    if (!instrumentada || !definicao) return
+  useEffect(() => {
+    if (!sessaoId) return
 
-    setExecutando(true)
+    let ativo = true
+    let timer = 0
+
+    async function poll(): Promise<void> {
+      try {
+        const dados = await desembrulhar(
+          window.ohMySql.debug.estado(sessaoId!, ultimoEventoRef.current)
+        )
+        if (!ativo) return
+
+        if (dados.eventos.length > 0) {
+          const ultimo = dados.eventos[dados.eventos.length - 1]
+          ultimoEventoRef.current = ultimo.id
+          setEventos((lista) => [...lista, ...dados.eventos].slice(-600))
+        }
+        setEstado(dados)
+        if (finalizado(dados.status)) {
+          // Libera a sessão no processo principal e volta ao botão Start; o
+          // estado final (watcher/OUT) continua visível até iniciar de novo.
+          void window.ohMySql.debug.encerrar(sessaoId!).catch(() => undefined)
+          if (ativo) setSessaoId(null)
+          return
+        }
+      } catch (falha) {
+        if (ativo) setErro(mensagemDe(falha))
+      }
+      if (ativo) timer = window.setTimeout(() => void poll(), 200)
+    }
+
+    void poll()
+    return () => {
+      ativo = false
+      window.clearTimeout(timer)
+    }
+  }, [sessaoId])
+
+  useEffect(() => {
+    dialogoRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    const atual = estado?.variaveis ?? null
+    if (!atual) {
+      variaveisAnteriores.current = null
+      setMudados(new Set())
+      return
+    }
+
+    const novos = new Set<string>()
+    if (variaveisAnteriores.current) {
+      for (const chave of Object.keys(atual)) {
+        if (variaveisAnteriores.current[chave] !== atual[chave]) novos.add(chave)
+      }
+    }
+    variaveisAnteriores.current = atual
+    setMudados(novos)
+  }, [estado?.variaveis])
+
+  useEffect(() => {
+    const caixa = eventosRef.current
+    if (caixa) caixa.scrollTop = caixa.scrollHeight
+  }, [eventos.length])
+
+  useEffect(() => {
+    const caixa = codigoRef.current
+    if (caixa && estado?.linhaAtual && estado.moduloAtual === moduloRaiz) {
+      const alvo = caixa.querySelector<HTMLElement>(
+        `[data-linha="${estado.linhaAtual}"]`
+      )
+      alvo?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [estado?.linhaAtual, estado?.moduloAtual, moduloRaiz])
+
+  useEffect(() => {
+    return () => {
+      const atual = sessaoRef.current
+      if (atual) void window.ohMySql.debug.encerrar(atual).catch(() => undefined)
+    }
+  }, [])
+
+  const linhasCodigo = useMemo(() => definicao.split('\n'), [definicao])
+
+  const pontosPorLinha = useMemo(() => {
+    const mapa = new Map<number, PontoInstrumentacao>()
+    for (const ponto of pontos) {
+      if (ponto.modulo !== moduloRaiz) continue
+      if (!mapa.has(ponto.linha)) mapa.set(ponto.linha, ponto)
+    }
+    return mapa
+  }, [moduloRaiz, pontos])
+
+  const pausado = estado?.status === 'paused'
+  const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
+  const encerrado = Boolean(estado) && finalizado(estado?.status)
+
+  const pontoCursor = useMemo(() => {
+    if (linhaCursor === null) return null
+    return (
+      pontos.find(
+        (ponto) => ponto.modulo === moduloRaiz && ponto.linha >= linhaCursor
+      ) ??
+      [...pontos].reverse().find((ponto) => ponto.modulo === moduloRaiz) ??
+      null
+    )
+  }, [linhaCursor, moduloRaiz, pontos])
+
+  useEffect(() => {
+    enviarRef.current = enviar
+  })
+
+  useEffect(() => {
+    if (!sessaoId || !pausado) return
+
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.repeat) return
+
+      // O painel é modal: durante a pausa F7–F10 valem mesmo que o foco ainda
+      // esteja no editor atrás dele. Os campos de parâmetro ficam desabilitados
+      // quando a sessão está ativa.
+      const teclas: Record<string, AcaoDebug> = {
+        F7: 'step',
+        F8: 'step_out',
+        F9: 'continue',
+        F10: 'run_cursor'
+      }
+      const acao = teclas[evento.key]
+      if (!acao) return
+
+      evento.preventDefault()
+      evento.stopImmediatePropagation()
+      evento.stopPropagation()
+      void enviarRef.current(acao)
+    }
+
+    window.addEventListener('keydown', aoTeclar, true)
+    return () => window.removeEventListener('keydown', aoTeclar, true)
+  }, [pausado, pontoCursor, sessaoId])
+
+  async function iniciar(): Promise<void> {
+    if (!instrumentada) return
+
+    setIniciando(true)
     setErro(null)
-    setResultado(null)
+    setEstado(null)
+    setEventos([])
+    setMudados(new Set())
+    setParando(false)
+    variaveisAnteriores.current = null
+    ultimoEventoRef.current = 0
 
     try {
+      const valoresIniciais: Record<string, string | null> = {}
+      for (const parametro of instrumentada.parametros) {
+        if (parametro.modo === 'OUT') continue
+        const valor = valores[parametro.nome]?.trim()
+        valoresIniciais[parametro.nome] =
+          valor === undefined || valor === '' ? null : valor
+      }
+
       const dados = await desembrulhar(
-        window.ohMySql.debug.executar({
+        window.ohMySql.debug.iniciar({
           perfilId,
           banco,
           rotina,
           ddlOriginal: definicao,
-          ddlInstrumentado: instrumentada.ddl
+          breakpoints: [...breakpoints].map<BreakpointDebug>((linha) => ({
+            modulo: moduloRaiz,
+            linha
+          })),
+          valores: valoresIniciais
         })
       )
-      setResultado(dados)
+      setPontos(dados.pontos)
+      setSessaoId(dados.sessaoId)
+      if (dados.pontos[0]) setLinhaCursor(dados.pontos[0].linha)
     } catch (falha) {
       setErro(mensagemDe(falha))
     } finally {
-      setExecutando(false)
+      setIniciando(false)
     }
   }
 
+  async function enviar(acao: AcaoDebug): Promise<void> {
+    if (!sessaoId) return
+
+    try {
+      await desembrulhar(
+        window.ohMySql.debug.comando(
+          sessaoId,
+          acao,
+          acao === 'run_cursor' ? (pontoCursor?.linha ?? undefined) : undefined
+        )
+      )
+      if (acao === 'stop') setParando(true)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    }
+  }
+
+  async function alternarBreakpoint(linha: number): Promise<void> {
+    const proximo = new Set(breakpoints)
+    if (proximo.has(linha)) proximo.delete(linha)
+    else proximo.add(linha)
+    setBreakpoints(proximo)
+
+    if (sessaoId) {
+      await window.ohMySql.debug
+        .breakpoints(
+          sessaoId,
+          [...proximo].map<BreakpointDebug>((valor) => ({
+            modulo: moduloRaiz,
+            linha: valor
+          }))
+        )
+        .catch(() => undefined)
+    }
+  }
+
+  async function fechar(): Promise<void> {
+    if (ativo && !window.confirm(t('debug.confirmClose'))) return
+    if (sessaoId) {
+      await window.ohMySql.debug.encerrar(sessaoId).catch(() => undefined)
+    }
+    aoFechar()
+  }
+
+  function atualizarValor(nome: string, valor: string): void {
+    setValores((atuais) => ({ ...atuais, [nome]: valor }))
+  }
+
+  function selecionarLinha(linha: number): void {
+    setLinhaCursor(linha)
+    const ponto = pontosPorLinha.get(linha)
+    if (ponto) setLinhaCursor(ponto.linha)
+  }
+
+  const parametros: ParametroProcedure[] = instrumentada?.parametros ?? []
+  const frameAtual = estado?.frames.find((frame) => frame.id === estado.frameAtual)
+  const dentroDeOutraRotina =
+    Boolean(estado?.moduloAtual) && estado?.moduloAtual !== moduloRaiz
+
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
       onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget) aoFechar()
+        if (evento.target === evento.currentTarget) void fechar()
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
-        <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
-          <Bug size={16} className="text-marca" />
-          <h2 className="text-sm font-semibold">
-            {t('debug.title')} · {banco}.{rotina}
-          </h2>
+      <div
+        ref={dialogoRef}
+        tabIndex={-1}
+        className="flex h-[min(94vh,860px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl outline-none"
+      >
+        <header className="flex items-center gap-2.5 border-b border-borda px-4 py-2.5">
+          <Bug size={16} className="shrink-0 text-marca" />
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold">
+              {t('debug.title')} · {moduloRaiz}
+            </h2>
+            {instrumentada && (
+              <p className="truncate text-[10px] text-suave">
+                {t('debug.summary', {
+                  n: instrumentada.instrucoes,
+                  vars: instrumentada.variaveis.join(', ') || '—'
+                })}
+              </p>
+            )}
+          </div>
+
+          {estado && (
+            <span
+              className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                estado.status === 'paused'
+                  ? 'bg-alerta/15 text-alerta'
+                  : estado.status === 'running'
+                    ? 'bg-marca/15 text-marca'
+                    : estado.status === 'done'
+                      ? 'bg-ok/15 text-ok'
+                      : 'bg-erro/15 text-erro'
+              }`}
+            >
+              {t(`debug.status.${estado.status}` as Parameters<typeof t>[0])}
+            </span>
+          )}
+
+          {estado?.restaurada && (
+            <span className="shrink-0 rounded bg-ok/10 px-1.5 py-0.5 text-[9px] text-ok">
+              {t('debug.restored')}
+            </span>
+          )}
+          {estado?.erroRestauracao && (
+            <span className="shrink-0 rounded bg-erro/10 px-1.5 py-0.5 text-[9px] text-erro">
+              {t('debug.restoreFailed')}
+            </span>
+          )}
+
+          <span className="ml-auto hidden shrink-0 text-[10px] text-suave/70 lg:block">
+            {t('debug.keyboard')}
+          </span>
           <button
-            onClick={aoFechar}
-            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            onClick={() => void fechar()}
+            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             aria-label={t('form.close')}
           >
             <X size={16} />
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-auto px-4 py-3 text-xs">
-          {preparando && (
-            <p className="flex items-center gap-2 text-suave">
-              <Loader2 size={13} className="animate-spin text-marca" />
-              {t('debug.preparing')}
-            </p>
-          )}
+        {erro && (
+          <pre className="mx-4 mt-3 whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
+            {erro}
+          </pre>
+        )}
 
-          {!preparando && instrumentada && (
-            <div className="rounded-md border border-borda bg-fundo/50 px-3 py-2 text-[11px] text-suave">
-              <p>
-                {t('debug.summary', {
-                  n: instrumentada.instrucoes,
-                  vars: instrumentada.variaveis.join(', ') || '—'
-                })}
-              </p>
-              <p className="mt-1 text-[10px] text-suave/70">{t('debug.scope')}</p>
+        <div className="flex min-h-0 flex-1 gap-3 p-3">
+          <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-borda bg-fundo/40">
+            <div className="flex items-center gap-2 border-b border-borda/70 px-3 py-1.5 text-[10px] text-suave">
+              <Braces size={12} className="text-marca" />
+              <span className="font-semibold uppercase tracking-wider">
+                {t('debug.source')}
+              </span>
+              {estado?.linhaAtual !== null && estado?.linhaAtual !== undefined && (
+                <span
+                  className={`rounded px-1.5 py-0.5 font-mono ${
+                    pausado ? 'bg-alerta/15 text-alerta' : 'bg-painel2 text-suave'
+                  }`}
+                >
+                  {t('debug.currentLine', { n: estado.linhaAtual })}
+                </span>
+              )}
+              {dentroDeOutraRotina && (
+                <span className="ml-auto rounded bg-alerta/10 px-1.5 py-0.5 text-alerta">
+                  {t('debug.insideRoutine', { nome: estado?.moduloAtual ?? '' })}
+                </span>
+              )}
             </div>
-          )}
 
-          {erro && (
-            <pre className="whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
-              {erro}
-            </pre>
-          )}
+            <div
+              ref={codigoRef}
+              className="min-h-0 flex-1 overflow-auto font-mono text-[11px] leading-[1.55]"
+            >
+              {preparando ? (
+                <p className="flex items-center gap-2 p-3 text-suave">
+                  <Loader2 size={13} className="animate-spin text-marca" />
+                  {t('debug.preparing')}
+                </p>
+              ) : (
+                linhasCodigo.map((texto, indice) => {
+                  const numero = indice + 1
+                  const ponto = pontosPorLinha.get(numero)
+                  const marcado = breakpoints.has(numero)
+                  const atual =
+                    pausado &&
+                    estado?.moduloAtual === moduloRaiz &&
+                    estado.linhaAtual === numero
+                  const cursor = pontoCursor?.linha === numero
 
-          {resultado && (
-            <div className="space-y-2">
-              <div
-                className={`flex items-center gap-2 rounded-md border px-3 py-2 text-[11px] ${
-                  resultado.restaurada
-                    ? 'border-ok/40 bg-ok/10 text-ok'
-                    : 'border-erro/40 bg-erro/10 text-erro'
-                }`}
-              >
-                {resultado.restaurada
-                  ? t('debug.restored')
-                  : t('debug.restoreFailed')}
+                  return (
+                    <div
+                      key={numero}
+                      data-linha={numero}
+                      className={`group flex min-w-max items-start ${
+                        atual
+                          ? 'bg-alerta/15'
+                          : cursor
+                            ? 'bg-marca/10'
+                            : 'hover:bg-painel2/60'
+                      }`}
+                      onClick={() => selecionarLinha(numero)}
+                    >
+                      <button
+                        onClick={(evento) => {
+                          evento.stopPropagation()
+                          if (ponto) void alternarBreakpoint(numero)
+                          else selecionarLinha(numero)
+                        }}
+                        className="sticky left-0 flex w-9 shrink-0 items-center justify-end gap-1 bg-painel/80 px-1.5 py-[1px] tabular-nums text-suave/60 hover:text-texto"
+                        title={
+                          ponto
+                            ? t('debug.breakpointLine', { n: numero })
+                            : t('debug.cursorHint')
+                        }
+                      >
+                        {atual && (
+                          <CornerDownRight size={10} className="text-alerta" />
+                        )}
+                        {marcado ? (
+                          <span className="size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)]" />
+                        ) : ponto ? (
+                          <span className="size-1.5 rounded-full border border-suave/30 group-hover:border-erro/60" />
+                        ) : null}
+                        <span className="w-4 text-right">{numero}</span>
+                      </button>
+                      <pre
+                        className={`px-2 py-[1px] ${
+                          atual ? 'font-semibold text-texto' : 'text-texto/90'
+                        }`}
+                      >
+                        {texto || ' '}
+                      </pre>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </section>
+
+          <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-auto">
+            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                <Layers size={11} className="text-marca" />
+                {t('debug.parameters')}
               </div>
 
-              {resultado.erro && (
-                <pre className="whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
-                  {resultado.erro}
-                </pre>
-              )}
-              {resultado.erroRestauracao && (
-                <pre className="whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
-                  {resultado.erroRestauracao}
-                </pre>
-              )}
-
-              <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                  {t('debug.events')}
+              {parametros.length === 0 ? (
+                <p className="text-[10px] text-suave/70">
+                  {t('debug.noParameters')}
                 </p>
-                {resultado.eventos.length === 0 ? (
-                  <p className="text-suave/70">{t('debug.noEvents')}</p>
-                ) : (
-                  <div className="space-y-1">
-                    {resultado.eventos.map((evento) => {
-                      const variaveis = formatarVariaveis(evento.variaveis)
-                      return (
-                        <div
-                          key={evento.id}
-                          className="rounded border border-borda/70 bg-fundo/40 px-2.5 py-1.5"
-                        >
-                          <div className="flex flex-wrap items-center gap-2 text-[10px] text-suave">
-                            <span className="rounded bg-marca/10 px-1.5 py-0.5 font-mono font-semibold text-marca">
-                              {rotuloEvento(evento)}
-                            </span>
-                            <span>L{evento.linha ?? '—'}</span>
-                            <span className="text-suave/60">{evento.modulo}</span>
-                            {evento.linhas !== null && evento.linhas !== undefined && (
-                              <span>{t('history.rows', { n: evento.linhas })}</span>
-                            )}
-                          </div>
-                          {variaveis && (
-                            <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed text-texto">
-                              {variaveis}
-                            </pre>
-                          )}
-                          {evento.mensagem && (
-                            <p className="mt-1 whitespace-pre-wrap break-words text-[10px] text-alerta">
-                              {evento.mensagem}
+              ) : (
+                <div className="space-y-1.5">
+                  {parametros.map((parametro) => {
+                    const final =
+                      estado?.parametrosFinais?.[parametro.nome] ?? null
+                    return (
+                      <label
+                        key={parametro.nome}
+                        className="flex items-center gap-2 text-[10px]"
+                      >
+                        <span className="w-24 shrink-0 truncate font-mono text-texto">
+                          {parametro.nome}
+                          <span className="ml-1 text-[8px] uppercase text-suave/60">
+                            {parametro.modo}
+                          </span>
+                        </span>
+                        {parametro.modo === 'OUT' ? (
+                          <span className="min-w-0 flex-1 truncate rounded border border-borda/60 bg-painel2/40 px-1.5 py-1 font-mono text-suave">
+                            {encerrado ? formatarValor(final) : parametro.tipo}
+                          </span>
+                        ) : (
+                          <input
+                            value={valores[parametro.nome] ?? ''}
+                            onChange={(evento) =>
+                              atualizarValor(parametro.nome, evento.target.value)
+                            }
+                            disabled={Boolean(sessaoId)}
+                            placeholder={`${parametro.tipo}${parametro.modo === 'INOUT' ? ` · ${t('debug.inoutHint')}` : ''}`}
+                            className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
+                          />
+                        )}
+                      </label>
+                    )
+                  })}
+                  {!sessaoId && (
+                    <p className="text-[9px] text-suave/60">{t('debug.paramHint')}</p>
+                  )}
+                  {encerrado &&
+                    estado?.parametrosFinais &&
+                    parametros.some((parametro) => parametro.modo !== 'IN') && (
+                      <div className="mt-1 border-t border-borda/50 pt-1.5">
+                        <p className="mb-0.5 text-[9px] font-semibold uppercase tracking-wider text-suave/70">
+                          {t('debug.outValues')}
+                        </p>
+                        {Object.entries(estado.parametrosFinais)
+                          .filter(
+                            ([nome]) =>
+                              parametros.find(
+                                (parametro) => parametro.nome === nome
+                              )?.modo !== 'IN'
+                          )
+                          .map(([nome, valor]) => (
+                            <p key={nome} className="truncate font-mono text-[9px]">
+                              <span className="text-suave">{nome} = </span>
+                              <span className="text-texto">
+                                {formatarValor(valor)}
+                              </span>
                             </p>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
+                          ))}
+                      </div>
+                    )}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                <Eye size={11} className="text-marca" />
+                {t('debug.watch')}
+                {estado?.variaveis && (
+                  <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-ok">
+                    <span className="size-1.5 animate-pulse rounded-full bg-ok" />
+                    {t('debug.live')}
+                  </span>
                 )}
               </div>
-            </div>
-          )}
+
+              {!estado?.variaveis ? (
+                <p className="text-[10px] text-suave/70">{t('debug.noWatch')}</p>
+              ) : (
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-x-2 gap-y-0.5 font-mono text-[10px]">
+                  {Object.entries(estado.variaveis).map(([nome, valor]) => (
+                    <FragmentoVariavel
+                      key={nome}
+                      nome={nome}
+                      valor={formatarValor(valor)}
+                      mudou={mudados.has(nome)}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                <Layers size={11} className="text-marca" />
+                {t('debug.stack')}
+                {frameAtual && (
+                  <span className="ml-auto font-mono text-[8px] font-normal normal-case text-suave/60">
+                    {t('debug.depth', { n: frameAtual.profundidade })}
+                  </span>
+                )}
+              </div>
+
+              {estado && estado.frames.length > 0 ? (
+                <div className="space-y-0.5">
+                  {[...estado.frames].reverse().map((frame) => {
+                    const atual = frame.id === estado.frameAtual
+                    return (
+                      <div
+                        key={frame.id}
+                        className={`flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[9px] ${
+                          atual ? 'bg-alerta/10 text-alerta' : 'text-suave'
+                        }`}
+                        style={{ paddingLeft: `${frame.profundidade * 8 + 4}px` }}
+                      >
+                        {atual ? (
+                          <ChevronRight size={9} />
+                        ) : (
+                          <Circle size={5} className="opacity-40" />
+                        )}
+                        <span className="truncate">{frame.modulo}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="text-[10px] text-suave/70">{t('debug.noStack')}</p>
+              )}
+            </section>
+
+            <section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
+              <button
+                onClick={() => setMostrarEventos((valor) => !valor)}
+                className="flex items-center gap-1.5 border-b border-borda/60 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80 hover:text-texto"
+              >
+                {mostrarEventos ? (
+                  <ChevronDown size={11} />
+                ) : (
+                  <ChevronRight size={11} />
+                )}
+                {t('debug.events')}
+                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                  {eventos.length}
+                </span>
+              </button>
+
+              {mostrarEventos && (
+                <div
+                  ref={eventosRef}
+                  className="min-h-0 flex-1 space-y-0.5 overflow-auto p-1.5"
+                >
+                  {eventos.length === 0 ? (
+                    <p className="px-1 py-0.5 text-[10px] text-suave/70">
+                      {t('debug.noEvents')}
+                    </p>
+                  ) : (
+                    eventos.map((evento) => (
+                      <div
+                        key={evento.id}
+                        className={`rounded px-1.5 py-0.5 font-mono text-[9px] leading-relaxed ${
+                          pausado &&
+                          estado?.linhaAtual === evento.linha &&
+                          evento.evento === 'before'
+                            ? 'bg-alerta/10'
+                            : 'bg-painel/40'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`rounded px-1 py-px text-[8px] font-semibold uppercase ${corEvento(
+                              evento.evento
+                            )}`}
+                          >
+                            {evento.evento}
+                          </span>
+                          <span className="text-suave/80">L{evento.linha ?? '—'}</span>
+                          <span className="truncate text-suave/50">
+                            {evento.modulo}
+                          </span>
+                          {evento.linhas !== null && evento.linhas !== undefined && (
+                            <span className="ml-auto shrink-0 text-suave/60">
+                              {t('history.rows', { n: evento.linhas })}
+                            </span>
+                          )}
+                        </div>
+                        {evento.mensagem && (
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[9px] text-erro">
+                            {evento.mensagem}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </section>
+          </aside>
         </div>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-borda bg-painel2/50 px-4 py-3">
-          <button
-            onClick={aoFechar}
-            className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
-          >
-            {t('form.close')}
-          </button>
-          <button
-            onClick={() => void iniciar()}
-            disabled={!instrumentada || preparando || executando}
-            className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
-          >
-            {executando ? (
-              <Loader2 size={12} className="animate-spin" />
+        <footer className="flex flex-wrap items-center gap-1.5 border-t border-borda bg-painel2/50 px-4 py-2.5">
+          {estado?.erro && (
+            <div className="mr-auto flex min-w-0 items-start gap-1.5 text-[10px] text-erro">
+              <AlertTriangle size={11} className="mt-0.5 shrink-0" />
+              <span className="line-clamp-2 break-words">{estado.erro}</span>
+            </div>
+          )}
+          {estado?.erroRestauracao && (
+            <div className="mr-auto flex min-w-0 items-start gap-1.5 text-[10px] text-erro">
+              <AlertTriangle size={11} className="mt-0.5 shrink-0" />
+              <span className="line-clamp-2 break-words">
+                {estado.erroRestauracao}
+              </span>
+            </div>
+          )}
+
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            {!sessaoId ? (
+              <button
+                onClick={() => void iniciar()}
+                disabled={!instrumentada || preparando || iniciando}
+                className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+              >
+                {iniciando ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Play size={12} />
+                )}
+                {t('debug.start')}
+              </button>
             ) : (
-              <Play size={12} />
+              <>
+                <BotaoControle
+                  rotulo={t('debug.stepIn')}
+                  atalho="F7"
+                  ativo={pausado && !parando}
+                  onClick={() => void enviar('step')}
+                />
+                <BotaoControle
+                  rotulo={t('debug.stepOut')}
+                  atalho="F8"
+                  ativo={pausado && !parando}
+                  onClick={() => void enviar('step_out')}
+                />
+                <BotaoControle
+                  rotulo={t('debug.continue')}
+                  atalho="F9"
+                  ativo={pausado && !parando}
+                  onClick={() => void enviar('continue')}
+                />
+                <BotaoControle
+                  rotulo={t('debug.runCursor')}
+                  atalho="F10"
+                  ativo={pausado && !parando && Boolean(pontoCursor)}
+                  onClick={() => void enviar('run_cursor')}
+                  titulo={
+                    pontoCursor
+                      ? t('debug.runToLine', { n: pontoCursor.linha })
+                      : undefined
+                  }
+                />
+                <button
+                  onClick={() => void enviar('stop')}
+                  disabled={!ativo || parando}
+                  className="flex items-center gap-1.5 rounded-md border border-erro/40 px-2.5 py-1.5 text-xs text-erro transition hover:bg-erro/10 disabled:opacity-40"
+                  title={t('debug.stop')}
+                >
+                  <Square size={10} />
+                  {parando ? t('debug.stopping') : t('debug.stop')}
+                </button>
+              </>
             )}
-            {executando ? t('debug.running') : t('debug.start')}
-          </button>
+
+            <button
+              onClick={() => void fechar()}
+              className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
+            >
+              {t('form.close')}
+            </button>
+          </div>
         </footer>
       </div>
     </div>
+  )
+}
+
+function FragmentoVariavel({
+  nome,
+  valor,
+  mudou
+}: {
+  nome: string
+  valor: string
+  mudou: boolean
+}): JSX.Element {
+  return (
+    <>
+      <span className={`truncate ${mudou ? 'text-alerta' : 'text-suave'}`}>
+        {nome}
+      </span>
+      <span
+        className={`truncate ${
+          mudou ? 'font-semibold text-alerta' : 'text-texto'
+        }`}
+        title={valor}
+      >
+        {valor}
+        {mudou && <span className="ml-1 text-[8px]">●</span>}
+      </span>
+    </>
+  )
+}
+
+function BotaoControle({
+  rotulo,
+  atalho,
+  ativo,
+  onClick,
+  titulo
+}: {
+  rotulo: string
+  atalho: string
+  ativo: boolean
+  onClick: () => void
+  titulo?: string
+}): JSX.Element {
+  return (
+    <button
+      onClick={onClick}
+      disabled={!ativo}
+      title={titulo ? `${titulo} (${atalho})` : atalho}
+      className="flex items-center gap-1 rounded-md border border-borda px-2 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+    >
+      <span>{rotulo}</span>
+      <kbd className="rounded bg-painel2 px-1 font-mono text-[9px] text-suave/70">
+        {atalho}
+      </kbd>
+    </button>
   )
 }

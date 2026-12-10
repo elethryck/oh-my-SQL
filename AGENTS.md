@@ -194,13 +194,28 @@ src/renderer/    React + Tailwind
   o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
   atual).
 - **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
-  (sessões, frames, eventos e a procedure `trace` em MyISAM), executa uma
-  procedure instrumentada em conexão dedicada, coleta os eventos e restaura a
-  definição original. `shared/instrumentador-procedure.ts` instrumenta
-  procedures sem parâmetros com corpo plano (DECLARE/SET/DML/SELECT INTO/CALL);
-  `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e mostra a
-  timeline. IPC `debug:preparar`/`debug:executar`. Ainda faltam parâmetros,
-  IF/loops, functions/triggers, breakpoints e UI de editor. Especificação em
+  (sessões, frames, eventos, `control`, `routines` e `meta` em MyISAM) e as
+  procedures `trace`, `checkpoint`, `enter_frame` e `leave_frame`. O
+  `checkpoint` grava o evento `before`, atualiza a linha/frame atuais e, quando
+  a ação é `step_in`/`step_out`/`continue`/`run_cursor`/`stop`, bloqueia em um
+  laço de `SLEEP(0.05)` até o comando da segunda conexão; os breakpoints são
+  comparados por `modulo:linha`. `enter_frame`/`leave_frame` mantêm a pilha e
+  `@ohmy_dbg_frame` para `CALL`s instrumentados. A rotina raiz e as chamadas
+  são instrumentadas por `shared/instrumentador-procedure.ts`
+  (parâmetros `IN`/`OUT`/`INOUT`, `DECLARE`, `SET`, DML, `SELECT INTO`, `CALL`,
+  `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
+  `LEAVE`/`ITERATE` e blocos aninhados); cursores, handlers e SQL dinâmico são
+  recusados. `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e
+  tem gutter de breakpoints, código original, **F7** step in, **F8** step out,
+  **F9** continuar, **F10** até o cursor, watcher ao vivo, pilha e
+  `OUT`/`INOUT`. O runner usa uma conexão dedicada, faz `ROLLBACK` por padrão e
+  restaura todas as rotinas em `finally`; `garantirAmbiente` reexecuta a
+  recuperação de sessões órfãs (processo morto) a partir de `routines`. A versão
+  do engine fica em `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar
+  `ENGINE_VERSION` em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`,
+  `debug:estado`, `debug:comando`, `debug:breakpoints` e `debug:encerrar`.
+  Ainda faltam functions/triggers/events, edição/avaliação de variáveis,
+  result sets e breakpoints no editor principal. Especificação em
   `docs/poc-trace-rotinas.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;

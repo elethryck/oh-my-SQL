@@ -1,19 +1,42 @@
 import { app } from 'electron'
-import { randomUUID } from 'node:crypto'
-import type { Connection } from 'mysql2/promise'
-import { conexaoDaAba, fecharConexaoAba } from './sessoes'
+import { createHash, randomUUID } from 'node:crypto'
+import type { Connection, Pool } from 'mysql2/promise'
+import {
+  conexaoDaAba,
+  cancelarAba,
+  fecharConexaoAba,
+  obterMeta
+} from './sessoes'
+import {
+  instrumentarProcedure,
+  type ProcedureInstrumentada
+} from '../../shared/instrumentador-procedure'
 import type {
+  AcaoDebug,
+  BreakpointDebug,
+  EstadoDebug,
+  EstadoSessaoDebug,
   EventoTrace,
+  FrameDebug,
+  ParametroDebug,
+  PedidoInicioDebug,
   PedidoTrace,
+  ResultadoInicioDebug,
   ResultadoTrace
 } from '../../shared/tipos'
 
 const SCHEMA = 'ohmy_dbg'
+const ENGINE_VERSION = '2'
+const MAX_MODULOS = 24
+const TEMPO_MAXIMO_PAUSA = 6000 // ~5 min em passos de 50 ms
 
 const CRIAR_SESSOES = `
 CREATE TABLE IF NOT EXISTS ${SCHEMA}.sessions (
   id           CHAR(36)     NOT NULL PRIMARY KEY,
   conexao_id   VARCHAR(64)  NULL,
+  profile_id   VARCHAR(64)  NULL,
+  thread_id    BIGINT       NULL,
+  process_id   BIGINT       NULL,
   schema_name  VARCHAR(64)  NOT NULL,
   routine_name VARCHAR(64)  NOT NULL,
   routine_type VARCHAR(16)  NOT NULL DEFAULT 'PROCEDURE',
@@ -53,6 +76,32 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.events (
   message        TEXT         NULL,
   occurred_at    DATETIME(6)  NOT NULL,
   INDEX idx_events_session (session_id, id)
+) ENGINE=MyISAM
+`
+
+const CRIAR_CONTROLE = `
+CREATE TABLE IF NOT EXISTS ${SCHEMA}.control (
+  session_id     CHAR(36)     NOT NULL PRIMARY KEY,
+  action         VARCHAR(16)  NOT NULL DEFAULT 'run',
+  cursor_stmt    INT          NULL,
+  cursor_line    INT          NULL,
+  cursor_module  VARCHAR(128) NULL,
+  breakpoints    TEXT         NULL,
+  status         VARCHAR(16)  NOT NULL DEFAULT 'running',
+  current_stmt   INT          NULL,
+  current_line   INT          NULL,
+  current_module VARCHAR(128) NULL,
+  current_frame  CHAR(36)     NULL,
+  start_depth    INT          NULL,
+  updated_at     DATETIME(6)  NOT NULL,
+  INDEX idx_control_status (status)
+) ENGINE=MyISAM
+`
+
+const CRIAR_META = `
+CREATE TABLE IF NOT EXISTS ${SCHEMA}.meta (
+  chave VARCHAR(64)  NOT NULL PRIMARY KEY,
+  valor VARCHAR(255) NOT NULL
 ) ENGINE=MyISAM
 `
 
@@ -98,6 +147,162 @@ BEGIN
 END
 `
 
+const CRIAR_CHECKPOINT = `
+CREATE PROCEDURE ${SCHEMA}.checkpoint(
+  IN p_event  VARCHAR(16),
+  IN p_module VARCHAR(128),
+  IN p_stmt   INT,
+  IN p_line   INT,
+  IN p_vars   LONGTEXT
+)
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_session       CHAR(36)     DEFAULT NULL;
+  DECLARE v_action        VARCHAR(16)  DEFAULT NULL;
+  DECLARE v_cursor_stmt   INT          DEFAULT NULL;
+  DECLARE v_cursor_module VARCHAR(128) DEFAULT NULL;
+  DECLARE v_breakpoints   TEXT         DEFAULT NULL;
+  DECLARE v_start_depth   INT          DEFAULT NULL;
+  DECLARE v_depth         INT          DEFAULT 0;
+  DECLARE v_pausar        INT          DEFAULT 0;
+  DECLARE v_espera        INT          DEFAULT 0;
+
+  SET v_session = @ohmy_dbg_session;
+
+  IF v_session IS NOT NULL THEN
+    INSERT INTO ${SCHEMA}.events
+      (session_id, frame_id, event, module_name, stmt_id, line_no,
+       row_count, variables_json, message, occurred_at)
+    VALUES
+      (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
+       NULL, p_vars, NULL, NOW(6));
+
+    IF p_event = 'before' THEN
+      UPDATE ${SCHEMA}.control
+         SET current_stmt = p_stmt, current_line = p_line,
+             current_module = p_module, current_frame = @ohmy_dbg_frame,
+             updated_at = NOW(6)
+       WHERE session_id = v_session;
+
+      SELECT action, cursor_stmt, cursor_module, breakpoints, start_depth
+        INTO v_action, v_cursor_stmt, v_cursor_module, v_breakpoints, v_start_depth
+        FROM ${SCHEMA}.control
+       WHERE session_id = v_session;
+
+      SELECT depth INTO v_depth
+        FROM ${SCHEMA}.frames
+       WHERE id = @ohmy_dbg_frame;
+
+      IF v_action IN ('step', 'step_in') THEN
+        SET v_pausar = 1;
+      ELSEIF v_action = 'step_out' AND v_depth < IFNULL(v_start_depth, 0) THEN
+        SET v_pausar = 1;
+      ELSEIF v_action = 'run_cursor'
+             AND p_module = v_cursor_module
+             AND p_stmt >= IFNULL(v_cursor_stmt, 2147483647) THEN
+        SET v_pausar = 1;
+      ELSEIF v_action = 'continue'
+             AND v_breakpoints IS NOT NULL
+             AND v_breakpoints <> ''
+             AND FIND_IN_SET(CONCAT(p_module, ':', p_line), v_breakpoints) > 0 THEN
+        SET v_pausar = 1;
+      END IF;
+
+      IF v_pausar = 1 THEN
+        UPDATE ${SCHEMA}.control
+           SET status = 'paused', action = 'pause',
+               current_stmt = p_stmt, current_line = p_line,
+               current_module = p_module, current_frame = @ohmy_dbg_frame,
+               start_depth = v_depth, updated_at = NOW(6)
+         WHERE session_id = v_session;
+
+        SET v_espera = 0;
+        pausa: WHILE v_pausar = 1 DO
+          SELECT action INTO v_action
+            FROM ${SCHEMA}.control
+           WHERE session_id = v_session;
+
+          IF v_action = 'stop' THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Debug stopped';
+          ELSEIF v_action <> 'pause' THEN
+            SET v_pausar = 0;
+          ELSE
+            SET v_espera = v_espera + 1;
+            IF v_espera > ${TEMPO_MAXIMO_PAUSA} THEN
+              UPDATE ${SCHEMA}.control
+                 SET status = 'cancelled', action = 'stop', updated_at = NOW(6)
+               WHERE session_id = v_session;
+              SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Debug timeout';
+            END IF;
+            DO SLEEP(0.05);
+          END IF;
+        END WHILE pausa;
+
+        UPDATE ${SCHEMA}.control
+           SET status = 'running', updated_at = NOW(6)
+         WHERE session_id = v_session;
+      END IF;
+    END IF;
+  END IF;
+END
+`
+
+const CRIAR_ENTER_FRAME = `
+CREATE PROCEDURE ${SCHEMA}.enter_frame(
+  IN p_module VARCHAR(128),
+  IN p_line   INT,
+  IN p_vars   LONGTEXT
+)
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_session CHAR(36) DEFAULT NULL;
+  DECLARE v_parent  CHAR(36) DEFAULT NULL;
+  DECLARE v_novo    CHAR(36) DEFAULT NULL;
+  DECLARE v_depth   INT DEFAULT 0;
+
+  SET v_session = @ohmy_dbg_session;
+
+  IF v_session IS NOT NULL THEN
+    SET v_parent = @ohmy_dbg_frame;
+    SET v_novo = UUID();
+
+    SELECT IFNULL(depth + 1, 0) INTO v_depth
+      FROM ${SCHEMA}.frames
+     WHERE id = v_parent;
+
+    INSERT INTO ${SCHEMA}.frames
+      (id, session_id, parent_id, module_name, depth, created_at)
+    VALUES
+      (v_novo, v_session, v_parent, p_module, v_depth, NOW(6));
+
+    SET @ohmy_dbg_frame = v_novo;
+
+    INSERT INTO ${SCHEMA}.events
+      (session_id, frame_id, event, module_name, stmt_id, line_no,
+       row_count, variables_json, message, occurred_at)
+    VALUES
+      (v_session, v_novo, 'call', p_module, 0, p_line,
+       NULL, p_vars, NULL, NOW(6));
+  END IF;
+END
+`
+
+const CRIAR_LEAVE_FRAME = `
+CREATE PROCEDURE ${SCHEMA}.leave_frame()
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_pai CHAR(36) DEFAULT NULL;
+
+  IF @ohmy_dbg_session IS NOT NULL THEN
+    SELECT parent_id INTO v_pai
+      FROM ${SCHEMA}.frames
+     WHERE id = @ohmy_dbg_frame;
+
+    SET @ohmy_dbg_frame = v_pai;
+  END IF;
+END
+`
+
 function identificador(valor: string): string {
   return `\`${valor.replace(/`/g, '``')}\``
 }
@@ -106,27 +311,216 @@ function alvo(banco: string, rotina: string): string {
   return `${identificador(banco)}.${identificador(rotina)}`
 }
 
+function mensagemDe(falha: unknown): string {
+  return falha instanceof Error ? falha.message : String(falha)
+}
+
+function hash(texto: string): string {
+  return createHash('sha256').update(texto).digest('hex')
+}
+
+/** Prefixa o nome da rotina com o schema, já que SHOW CREATE não qualifica. */
+function qualificarDdl(ddl: string, banco: string): string {
+  const encontrado = /(\bPROCEDURE\s+)(`[^`]+`|[A-Za-z0-9_$]+)/i.exec(ddl)
+  if (!encontrado) return ddl
+
+  const apos = encontrado.index + encontrado[0].length
+  if (/^\s*\./.test(ddl.slice(apos))) return ddl
+
+  const nome = encontrado[2].replace(/`/g, '')
+  return (
+    ddl.slice(0, encontrado.index) +
+    encontrado[1] +
+    identificador(banco) +
+    '.' +
+    identificador(nome) +
+    ddl.slice(apos)
+  )
+}
+
+async function garantirColuna(
+  conexao: Connection,
+  tabela: string,
+  coluna: string,
+  definicao: string
+): Promise<void> {
+  const [linhas] = await conexao.query(
+    `SELECT 1 FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+    [SCHEMA, tabela, coluna]
+  )
+  if ((linhas as unknown[]).length === 0) {
+    await conexao.query(
+      `ALTER TABLE ${SCHEMA}.${identificador(tabela)} ADD COLUMN ${identificador(
+        coluna
+      )} ${definicao}`
+    )
+  }
+}
+
+/**
+ * Encerra sessões que ficaram pausadas por uma queda do app: mata a thread,
+ * restaura as rotinas originais gravadas em ohmy_dbg.routines e marca a sessão
+ * como encerrada. Sessões do processo atual são preservadas.
+ */
+function processoVivo(pid: number): boolean {
+  if (!Number.isFinite(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (falha) {
+    return (falha as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+async function limparSessoesOrfas(conexao: Connection): Promise<void> {
+  const [linhas] = await conexao.query(
+    `SELECT id, thread_id, process_id
+       FROM ${SCHEMA}.sessions
+      WHERE status = 'running'
+        AND (process_id IS NULL OR process_id <> ?)`,
+    [process.pid]
+  )
+
+  for (const linha of linhas as Array<Record<string, unknown>>) {
+    const sessaoId = String(linha.id)
+    const threadId = Number(linha.thread_id)
+    const pidSessao = Number(linha.process_id)
+    // Outra instância viva do app pode estar usando esta sessão; não mexe.
+    if (pidSessao > 0 && pidSessao !== process.pid && processoVivo(pidSessao)) {
+      continue
+    }
+
+    if (Number.isFinite(threadId) && threadId > 0) {
+      // Confere se a thread ainda é a sessão pausada no engine. IDs podem ser
+      // reutilizados depois de um reinício do servidor; matar outra consulta
+      // seria pior do que deixar a rotina instrumentada.
+      const [threads] = await conexao
+        .query(
+          `SELECT DB, INFO FROM information_schema.PROCESSLIST WHERE ID = ?`,
+          [Math.trunc(threadId)]
+        )
+        .catch(() => [[], []])
+      const thread = (threads as Array<Record<string, unknown>>)[0]
+      const info = String(thread?.INFO ?? '')
+      const bancoThread = String(thread?.DB ?? '')
+      if (
+        info.includes('SLEEP') ||
+        info.includes('ohmy_dbg') ||
+        bancoThread === SCHEMA
+      ) {
+        await conexao.query(`KILL ${Math.trunc(threadId)}`).catch(() => undefined)
+      }
+    }
+
+    const [rotinas] = await conexao.query(
+      `SELECT schema_name, routine_name, original_ddl
+         FROM ${SCHEMA}.routines
+        WHERE session_id = ?`,
+      [sessaoId]
+    )
+
+    for (const rotina of rotinas as Array<Record<string, unknown>>) {
+      const banco = String(rotina.schema_name)
+      const nome = String(rotina.routine_name)
+      try {
+        await conexao.query(`DROP PROCEDURE IF EXISTS ${alvo(banco, nome)}`)
+        await conexao.query(qualificarDdl(String(rotina.original_ddl), banco))
+      } catch {
+        // A rotina pode ter sido removida manualmente; segue para as outras.
+      }
+    }
+
+    await conexao
+      .query(
+        `UPDATE ${SCHEMA}.sessions
+            SET status = 'error', finished_at = NOW(6),
+                error_text = 'Sessão órfã encerrada na inicialização'
+          WHERE id = ?`,
+        [sessaoId]
+      )
+      .catch(() => undefined)
+    await conexao
+      .query(
+        `UPDATE ${SCHEMA}.control
+            SET status = 'cancelled', action = 'stop', updated_at = NOW(6)
+          WHERE session_id = ?`,
+        [sessaoId]
+      )
+      .catch(() => undefined)
+  }
+}
+
 async function garantirAmbiente(conexao: Connection): Promise<void> {
   await conexao.query(`CREATE DATABASE IF NOT EXISTS ${identificador(SCHEMA)}`)
   await conexao.query(CRIAR_SESSOES)
   await conexao.query(CRIAR_FRAMES)
   await conexao.query(CRIAR_EVENTS)
+  await conexao.query(CRIAR_CONTROLE)
   await conexao.query(CRIAR_ROTINAS)
+  await conexao.query(CRIAR_META)
 
-  const [rotinas] = await conexao.query(
-    `SELECT ROUTINE_NAME
-       FROM information_schema.ROUTINES
-      WHERE ROUTINE_SCHEMA = ? AND ROUTINE_NAME = 'trace'`,
-    [SCHEMA]
+  // Migra tabelas criadas por versões anteriores do POC.
+  await garantirColuna(conexao, 'sessions', 'profile_id', 'VARCHAR(64) NULL')
+  await garantirColuna(conexao, 'sessions', 'thread_id', 'BIGINT NULL')
+  await garantirColuna(conexao, 'sessions', 'process_id', 'BIGINT NULL')
+  await garantirColuna(conexao, 'control', 'cursor_stmt', 'INT NULL')
+  await garantirColuna(conexao, 'control', 'cursor_module', 'VARCHAR(128) NULL')
+  await garantirColuna(conexao, 'control', 'current_module', 'VARCHAR(128) NULL')
+  await garantirColuna(conexao, 'control', 'current_frame', 'CHAR(36) NULL')
+  await garantirColuna(conexao, 'control', 'start_depth', 'INT NULL')
+
+  await limparSessoesOrfas(conexao)
+
+  const [versao] = await conexao.query(
+    `SELECT valor FROM ${SCHEMA}.meta WHERE chave = 'engine'`
   )
-  if ((rotinas as unknown[]).length === 0) {
-    await conexao.query(CRIAR_TRACE)
+  const atual = (versao as Array<{ valor?: string }>)[0]?.valor ?? ''
+  const precisaAtualizar = atual !== ENGINE_VERSION
+
+  if (precisaAtualizar) {
+    for (const sessao of sessoesInterativas.values()) {
+      if (sessao.ativa) {
+        throw new Error(
+          'O engine de debug foi atualizado. Encerre as sessões de debug abertas e tente novamente.'
+        )
+      }
+    }
+  }
+
+  const procedimentos: Array<[string, string]> = [
+    ['trace', CRIAR_TRACE],
+    ['checkpoint', CRIAR_CHECKPOINT],
+    ['enter_frame', CRIAR_ENTER_FRAME],
+    ['leave_frame', CRIAR_LEAVE_FRAME]
+  ]
+
+  for (const [nome, sql] of procedimentos) {
+    const [existentes] = await conexao.query(
+      `SELECT ROUTINE_NAME FROM information_schema.ROUTINES
+        WHERE ROUTINE_SCHEMA = ? AND ROUTINE_NAME = ?`,
+      [SCHEMA, nome]
+    )
+    const existe = (existentes as unknown[]).length > 0
+    if (precisaAtualizar || !existe) {
+      if (existe) await conexao.query(`DROP PROCEDURE IF EXISTS ${SCHEMA}.${nome}`)
+      await conexao.query(sql)
+    }
+  }
+
+  if (precisaAtualizar) {
+    await conexao.query(
+      `INSERT INTO ${SCHEMA}.meta (chave, valor) VALUES ('engine', ?)
+       ON DUPLICATE KEY UPDATE valor = VALUES(valor)`,
+      [ENGINE_VERSION]
+    )
   }
 }
 
 async function lerEventos(
-  conexao: Connection,
-  sessaoId: string
+  conexao: Connection | Pool,
+  sessaoId: string,
+  depoisDe = 0
 ): Promise<EventoTrace[]> {
   const [linhas] = await conexao.query(
     `SELECT id, session_id AS sessaoId, frame_id AS frameId,
@@ -135,9 +529,9 @@ async function lerEventos(
             variables_json AS variaveis, message AS mensagem,
             occurred_at AS em
        FROM ${SCHEMA}.events
-      WHERE session_id = ?
+      WHERE session_id = ? AND id > ?
       ORDER BY id`,
-    [sessaoId]
+    [sessaoId, depoisDe]
   )
 
   return (linhas as Array<Record<string, unknown>>).map((linha) => ({
@@ -158,17 +552,366 @@ async function lerEventos(
       linha.linhas === null || linha.linhas === undefined
         ? null
         : Number(linha.linhas),
-    variaveis: linha.variaveis === null || linha.variaveis === undefined
-      ? null
-      : String(linha.variaveis),
-    mensagem: linha.mensagem === null || linha.mensagem === undefined
-      ? null
-      : String(linha.mensagem),
+    variaveis:
+      linha.variaveis === null || linha.variaveis === undefined
+        ? null
+        : String(linha.variaveis),
+    mensagem:
+      linha.mensagem === null || linha.mensagem === undefined
+        ? null
+        : String(linha.mensagem),
     em: new Date(String(linha.em)).toISOString()
   }))
 }
 
-/** Cria o schema/tabelas/procedure de trace no servidor conectado. */
+function lerJson(texto: string | null | undefined): Record<string, string | null> | null {
+  if (!texto) return null
+  try {
+    const dados = JSON.parse(texto) as Record<string, unknown>
+    const normalizado: Record<string, string | null> = {}
+    for (const [chave, valor] of Object.entries(dados)) {
+      normalizado[chave] = valor === null || valor === undefined ? null : String(valor)
+    }
+    return normalizado
+  } catch {
+    return null
+  }
+}
+
+interface PlanoRotina {
+  banco: string
+  rotina: string
+  modulo: string
+  original: string
+  instrumentada: ProcedureInstrumentada
+  aplicada: boolean
+  restaurada: boolean
+}
+
+interface SessaoInterativa {
+  pedido: PedidoInicioDebug
+  conexaoId: string
+  conexao: Connection
+  sessaoId: string
+  frameId: string
+  planos: PlanoRotina[]
+  pontos: ProcedureInstrumentada['pontos']
+  parametros: ParametroDebug[]
+  variaveis: string[]
+  argumentos: string[]
+  valores: Array<string | null>
+  parametrosFinais: Record<string, string | null> | null
+  ativa: boolean
+  status: EstadoSessaoDebug
+  restaurada: boolean
+  erro?: string
+  erroRestauracao?: string
+}
+
+const sessoesInterativas = new Map<string, SessaoInterativa>()
+
+async function lerDefinicaoRotina(
+  conexao: Connection,
+  banco: string,
+  rotina: string
+): Promise<string | null> {
+  try {
+    const [linhas] = await conexao.query(
+      `SHOW CREATE PROCEDURE ${alvo(banco, rotina)}`
+    )
+    const linha = (linhas as Array<Record<string, unknown>>)[0]
+    const ddl = linha?.['Create Procedure'] ?? linha?.['Create Function']
+    return ddl ? String(ddl) : null
+  } catch {
+    return null
+  }
+}
+
+/** Monta o plano de instrumentação, incluindo as procedures chamadas por CALL. */
+async function montarPlano(
+  conexao: Connection,
+  pedido: PedidoInicioDebug
+): Promise<PlanoRotina[]> {
+  const vistos = new Set<string>()
+  const planos = new Map<string, PlanoRotina>()
+  const fila: Array<{ banco: string; rotina: string; ddl: string; raiz: boolean }> = [
+    {
+      banco: pedido.banco,
+      rotina: pedido.rotina,
+      ddl: pedido.ddlOriginal,
+      raiz: true
+    }
+  ]
+
+  while (fila.length > 0 && planos.size < MAX_MODULOS) {
+    const item = fila.shift()
+    if (!item) break
+    const chave = `${item.banco}.${item.rotina}`.toLowerCase()
+    if (vistos.has(chave)) continue
+    vistos.add(chave)
+
+    let instrumentada: ProcedureInstrumentada
+    try {
+      instrumentada = instrumentarProcedure(item.banco, item.rotina, item.ddl)
+    } catch (falha) {
+      if (item.raiz) throw falha
+      continue
+    }
+
+    planos.set(chave, {
+      banco: item.banco,
+      rotina: item.rotina,
+      modulo: `${item.banco}.${item.rotina}`,
+      original: item.ddl,
+      instrumentada,
+      aplicada: false,
+      restaurada: false
+    })
+
+    for (const chamada of instrumentada.chamadas) {
+      const chaveChamada = `${chamada.banco}.${chamada.rotina}`.toLowerCase()
+      if (vistos.has(chaveChamada)) continue
+      const ddl = await lerDefinicaoRotina(conexao, chamada.banco, chamada.rotina)
+      if (ddl) {
+        fila.push({
+          banco: chamada.banco,
+          rotina: chamada.rotina,
+          ddl,
+          raiz: false
+        })
+      }
+    }
+  }
+
+  const modulos = [...planos.values()].map((plano) => plano.modulo)
+  for (const plano of planos.values()) {
+    plano.instrumentada = instrumentarProcedure(
+      plano.banco,
+      plano.rotina,
+      plano.original,
+      { instrumentadas: modulos }
+    )
+  }
+
+  return [...planos.values()]
+}
+
+async function aplicarPlano(
+  conexao: Connection,
+  plano: PlanoRotina
+): Promise<void> {
+  await conexao.query(
+    `DROP PROCEDURE IF EXISTS ${alvo(plano.banco, plano.rotina)}`
+  )
+  // A rotina já foi removida: mesmo que o CREATE abaixo falhe, o finally
+  // precisa recriar a original.
+  plano.aplicada = true
+  await conexao.query(qualificarDdl(plano.instrumentada.ddl, plano.banco))
+}
+
+async function restaurarPlanos(
+  conexao: Connection,
+  planos: PlanoRotina[]
+): Promise<string | undefined> {
+  let erro: string | undefined
+
+  for (const plano of [...planos].reverse()) {
+    if (!plano.aplicada || plano.restaurada) continue
+    try {
+      await conexao.query(
+        `DROP PROCEDURE IF EXISTS ${alvo(plano.banco, plano.rotina)}`
+      )
+      await conexao.query(qualificarDdl(plano.original, plano.banco))
+      plano.restaurada = true
+    } catch (falha) {
+      erro = `${erro ? `${erro}\n` : ''}${plano.modulo}: ${mensagemDe(falha)}`
+    }
+  }
+
+  return erro
+}
+
+async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
+  const { pedido } = sessao
+
+  sessao.ativa = false
+
+  let erroRestauracao: string | undefined
+
+  try {
+    await sessao.conexao.query('ROLLBACK').catch(() => undefined)
+    erroRestauracao = await restaurarPlanos(sessao.conexao, sessao.planos)
+  } catch (falha) {
+    erroRestauracao = mensagemDe(falha)
+  }
+
+  if (erroRestauracao) {
+    // A conexão de debug pode ter caído (rede/KILL). Tenta restaurar por uma
+    // conexão nova antes de desistir.
+    const conexaoNovaId = `debug-restore-${randomUUID()}`
+    const conexaoNova = await conexaoDaAba(
+      pedido.perfilId,
+      conexaoNovaId,
+      pedido.banco
+    ).catch(() => null)
+    if (conexaoNova) {
+      erroRestauracao = await restaurarPlanos(conexaoNova, sessao.planos).catch(
+        (falha) => mensagemDe(falha)
+      )
+      await fecharConexaoAba(pedido.perfilId, conexaoNovaId).catch(
+        () => undefined
+      )
+    }
+  }
+
+  sessao.erroRestauracao = erroRestauracao
+  sessao.restaurada = !sessao.erroRestauracao
+
+  if (sessao.status === 'running' || sessao.status === 'paused') {
+    sessao.status = sessao.erro ? 'error' : 'done'
+  }
+
+  const meta = obterMeta(pedido.perfilId)
+  await meta
+    .query(
+      `UPDATE ${SCHEMA}.control
+          SET status = ?, updated_at = NOW(6)
+        WHERE session_id = ?`,
+      [sessao.status, sessao.sessaoId]
+    )
+    .catch(() => undefined)
+  await meta
+    .query(
+      `UPDATE ${SCHEMA}.sessions
+          SET status = ?, finished_at = NOW(6), error_text = ?
+        WHERE id = ?`,
+      [sessao.status, sessao.erro ?? null, sessao.sessaoId]
+    )
+    .catch(() => undefined)
+
+  await fecharConexaoAba(pedido.perfilId, sessao.conexaoId).catch(
+    () => undefined
+  )
+
+  const temporizador = setTimeout(() => {
+    const atual = sessoesInterativas.get(sessao.sessaoId)
+    if (atual && !atual.ativa) sessoesInterativas.delete(sessao.sessaoId)
+  }, 5 * 60 * 1000)
+  temporizador.unref?.()
+}
+
+async function inserirEventoErro(
+  sessao: SessaoInterativa,
+  mensagem: string
+): Promise<void> {
+  try {
+    const meta = obterMeta(sessao.pedido.perfilId)
+    const [linhas] = await meta.query(
+      `SELECT current_stmt, current_line, current_module, current_frame
+         FROM ${SCHEMA}.control WHERE session_id = ?`,
+      [sessao.sessaoId]
+    )
+    const linha = (linhas as Array<Record<string, unknown>>)[0]
+    await meta.query(
+      `INSERT INTO ${SCHEMA}.events
+         (session_id, frame_id, event, module_name, stmt_id, line_no,
+          row_count, variables_json, message, occurred_at)
+       VALUES (?, ?, 'error', ?, ?, ?, NULL, NULL, ?, NOW(6))`,
+      [
+        sessao.sessaoId,
+        linha?.current_frame ? String(linha.current_frame) : sessao.frameId,
+        linha?.current_module ? String(linha.current_module) : '',
+        linha?.current_stmt === null || linha?.current_stmt === undefined
+          ? null
+          : Number(linha.current_stmt),
+        linha?.current_line === null || linha?.current_line === undefined
+          ? null
+          : Number(linha.current_line),
+        mensagem
+      ]
+    )
+  } catch {
+    // O evento de erro é informativo; a falha original já será mostrada.
+  }
+}
+
+async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
+  const { pedido, conexao } = sessao
+  let transacao = false
+
+  try {
+    await conexao.query(
+      'SET @ohmy_dbg_session = ?, @ohmy_dbg_frame = ?',
+      [sessao.sessaoId, sessao.frameId]
+    )
+
+    for (let i = 0; i < sessao.argumentos.length; i++) {
+      await conexao.query(`SET @ohmy_dbg_arg${i} = ?`, [sessao.valores[i] ?? null])
+    }
+
+    if (pedido.rollback !== false) {
+      await conexao.query('START TRANSACTION')
+      transacao = true
+    }
+
+    await conexao.query(
+      `/* ohmy_dbg:${sessao.sessaoId} */ CALL ${alvo(
+        pedido.banco,
+        pedido.rotina
+      )}(${sessao.argumentos.join(', ')})`
+    )
+
+    if (sessao.argumentos.length > 0) {
+      const colunas = sessao.parametros
+        .map((parametro, i) => `@ohmy_dbg_arg${i} AS ${identificador(`p${i}`)}`)
+        .join(', ')
+      const [linhas] = await conexao.query(`SELECT ${colunas}`)
+      const linha = (linhas as Array<Record<string, unknown>>)[0]
+      if (linha) {
+        const valores: Record<string, string | null> = {}
+        sessao.parametros.forEach((parametro, i) => {
+          const valor = linha[`p${i}`]
+          valores[parametro.nome] =
+            valor === null || valor === undefined ? null : String(valor)
+        })
+        sessao.parametrosFinais = valores
+      }
+    }
+  } catch (falha) {
+    sessao.erro = mensagemDe(falha)
+    try {
+      const meta = obterMeta(pedido.perfilId)
+      const [linhas] = await meta.query(
+        `SELECT action FROM ${SCHEMA}.control WHERE session_id = ?`,
+        [sessao.sessaoId]
+      )
+      const acao = (linhas as Array<{ action?: string }>)[0]?.action
+      if (acao === 'stop') {
+        sessao.status = 'cancelled'
+        if (/debug stopped|interrupted|killed/i.test(sessao.erro)) {
+          sessao.erro = undefined
+        }
+      } else sessao.status = 'error'
+    } catch {
+      sessao.status = 'error'
+    }
+    await inserirEventoErro(sessao, sessao.erro ?? mensagemDe(falha))
+  } finally {
+    if (transacao) await conexao.query('ROLLBACK').catch(() => undefined)
+    await finalizarSessao(sessao)
+  }
+}
+
+function serializarBreakpoints(breakpoints: BreakpointDebug[]): string {
+  const vistos = new Set<string>()
+  for (const ponto of breakpoints) {
+    if (!ponto.modulo || !Number.isFinite(ponto.linha) || ponto.linha <= 0) continue
+    vistos.add(`${ponto.modulo}:${Math.trunc(ponto.linha)}`)
+  }
+  return [...vistos].join(',')
+}
+
+/** Cria o schema/tabelas/procedures de debug no servidor conectado. */
 export async function prepararAmbienteDebug(
   perfilId: string
 ): Promise<{ schema: string }> {
@@ -185,7 +928,7 @@ export async function prepararAmbienteDebug(
 
 /**
  * Executa uma procedure já instrumentada em uma conexão dedicada, lê o trace e
- * restaura a definição original. Ainda não há breakpoints; é o motor do POC.
+ * restaura a definição original. Modo passivo, sem pausa/breakpoints.
  */
 export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace> {
   const conexaoId = `debug-${randomUUID()}`
@@ -207,10 +950,19 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
 
     await conexao.query(
       `INSERT INTO ${SCHEMA}.sessions
-         (id, conexao_id, schema_name, routine_name, routine_type,
-          app_version, status, started_at)
-       VALUES (?, ?, ?, ?, 'PROCEDURE', ?, 'running', NOW(6))`,
-      [sessaoId, conexaoId, pedido.banco, pedido.rotina, app.getVersion()]
+         (id, conexao_id, profile_id, thread_id, process_id, schema_name,
+          routine_name, routine_type, app_version, status, started_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'PROCEDURE', ?, 'running', NOW(6))`,
+      [
+        sessaoId,
+        conexaoId,
+        pedido.perfilId,
+        conexao.threadId ?? null,
+        process.pid,
+        pedido.banco,
+        pedido.rotina,
+        app.getVersion()
+      ]
     )
     await conexao.query(
       `INSERT INTO ${SCHEMA}.frames
@@ -234,14 +986,14 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
     }
 
     try {
-      await conexao.query(`CALL ${alvoRotina}()`)
+      await conexao.query(`/* ohmy_dbg:${sessaoId} */ CALL ${alvoRotina}()`)
     } catch (falha) {
-      erro = falha instanceof Error ? falha.message : String(falha)
+      erro = mensagemDe(falha)
     }
 
     eventos = await lerEventos(conexao, sessaoId)
   } catch (falha) {
-    erro = falha instanceof Error ? falha.message : String(falha)
+    erro = mensagemDe(falha)
     eventos = await lerEventos(conexao, sessaoId).catch(() => [])
   } finally {
     if (transacao) {
@@ -255,7 +1007,7 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
         restaurada = true
       }
     } catch (falha) {
-      erroRestauracao = falha instanceof Error ? falha.message : String(falha)
+      erroRestauracao = mensagemDe(falha)
     }
 
     await conexao
@@ -267,7 +1019,9 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
       )
       .catch(() => undefined)
 
-    await fecharConexaoAba(perfilIdDoPedido(pedido), conexaoId).catch(() => undefined)
+    await fecharConexaoAba(perfilIdDoPedido(pedido), conexaoId).catch(
+      () => undefined
+    )
   }
 
   return { sessaoId, eventos, restaurada, erro, erroRestauracao }
@@ -276,4 +1030,352 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
 /** Mantém o tipo do pedido explícito sem depender de variável global. */
 function perfilIdDoPedido(pedido: PedidoTrace): string {
   return pedido.perfilId
+}
+
+/** Inicia uma sessão interativa; o CALL fica bloqueado nos checkpoints. */
+export async function iniciarTraceInterativo(
+  pedido: PedidoInicioDebug
+): Promise<ResultadoInicioDebug> {
+  for (const sessao of sessoesInterativas.values()) {
+    if (
+      sessao.ativa &&
+      sessao.pedido.banco === pedido.banco &&
+      sessao.pedido.rotina === pedido.rotina
+    ) {
+      throw new Error(
+        `A rotina ${pedido.banco}.${pedido.rotina} já está em depuração.`
+      )
+    }
+  }
+
+  const conexaoId = `debug-${randomUUID()}`
+  const sessaoId = randomUUID()
+  const frameId = randomUUID()
+  const conexao = await conexaoDaAba(pedido.perfilId, conexaoId, pedido.banco)
+  let planos: PlanoRotina[] = []
+
+  try {
+    await garantirAmbiente(conexao)
+    planos = await montarPlano(conexao, pedido)
+    const raiz = planos[0]
+    if (!raiz) throw new Error('Não foi possível instrumentar a rotina.')
+
+    for (const ativa of sessoesInterativas.values()) {
+      if (!ativa.ativa) continue
+      const emUso = new Set(
+        ativa.planos.map((plano) => plano.modulo.toLowerCase())
+      )
+      for (const plano of planos) {
+        if (emUso.has(plano.modulo.toLowerCase())) {
+          throw new Error(
+            `A rotina ${plano.modulo} já está em uso por outra sessão de debug.`
+          )
+        }
+      }
+    }
+
+    const parametros: ParametroDebug[] = raiz.instrumentada.parametros.map(
+      (parametro) => ({
+        nome: parametro.nome,
+        modo: parametro.modo,
+        tipo: parametro.tipo
+      })
+    )
+    const argumentos = parametros.map(
+      (_parametro, indice) => `@ohmy_dbg_arg${indice}`
+    )
+    const valores = parametros.map((parametro) => {
+      if (parametro.modo === 'OUT') return null
+      const valor = pedido.valores?.[parametro.nome]
+      return valor === undefined ? null : valor
+    })
+
+    await conexao.query(
+      `INSERT INTO ${SCHEMA}.sessions
+         (id, conexao_id, profile_id, thread_id, process_id, schema_name,
+          routine_name, routine_type, app_version, status, started_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'PROCEDURE', ?, 'running', NOW(6))`,
+      [
+        sessaoId,
+        conexaoId,
+        pedido.perfilId,
+        conexao.threadId ?? null,
+        process.pid,
+        pedido.banco,
+        pedido.rotina,
+        app.getVersion()
+      ]
+    )
+    await conexao.query(
+      `INSERT INTO ${SCHEMA}.frames
+         (id, session_id, parent_id, module_name, depth, created_at)
+       VALUES (?, ?, NULL, ?, 0, NOW(6))`,
+      [frameId, sessaoId, `${pedido.banco}.${pedido.rotina}`]
+    )
+
+    for (const plano of planos) {
+      await conexao.query(
+        `INSERT INTO ${SCHEMA}.routines
+           (id, session_id, schema_name, routine_name, original_ddl,
+            original_hash, instrumented_ddl, instrumented_hash, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6))`,
+        [
+          randomUUID(),
+          sessaoId,
+          plano.banco,
+          plano.rotina,
+          plano.original,
+          hash(plano.original),
+          plano.instrumentada.ddl,
+          hash(plano.instrumentada.ddl)
+        ]
+      )
+    }
+
+    for (const plano of planos) {
+      await aplicarPlano(conexao, plano)
+    }
+
+    await conexao.query(
+      `INSERT INTO ${SCHEMA}.control
+         (session_id, action, cursor_stmt, cursor_line, cursor_module,
+          breakpoints, status, start_depth, updated_at)
+       VALUES (?, 'step_in', NULL, NULL, NULL, ?, 'running', 0, NOW(6))`,
+      [sessaoId, serializarBreakpoints(pedido.breakpoints ?? [])]
+    )
+
+    const sessao: SessaoInterativa = {
+      pedido,
+      conexaoId,
+      conexao,
+      sessaoId,
+      frameId,
+      planos,
+      pontos: raiz.instrumentada.pontos,
+      parametros,
+      variaveis: raiz.instrumentada.variaveis,
+      argumentos,
+      valores,
+      parametrosFinais: null,
+      ativa: true,
+      status: 'running',
+      restaurada: false
+    }
+    sessoesInterativas.set(sessaoId, sessao)
+    void rodarSessao(sessao)
+
+    return {
+      sessaoId,
+      pontos: raiz.instrumentada.pontos,
+      variaveis: raiz.instrumentada.variaveis,
+      parametros,
+      frameRaiz: frameId,
+      modulos: planos.map((plano) => plano.modulo)
+    }
+  } catch (falha) {
+    if (planos.some((plano) => plano.aplicada)) {
+      const erroRestauracao = await restaurarPlanos(conexao, planos).catch(
+        (erro) => mensagemDe(erro)
+      )
+      await fecharConexaoAba(pedido.perfilId, conexaoId).catch(() => undefined)
+      if (erroRestauracao) {
+        throw new Error(
+          `${mensagemDe(falha)} — falha ao restaurar a rotina: ${erroRestauracao}`
+        )
+      }
+    } else {
+      await fecharConexaoAba(pedido.perfilId, conexaoId).catch(() => undefined)
+    }
+    throw falha
+  }
+}
+
+export async function estadoTrace(
+  sessaoId: string,
+  depoisDe = 0
+): Promise<EstadoDebug> {
+  const sessao = sessoesInterativas.get(sessaoId)
+  if (!sessao) throw new Error('Sessão de debug não encontrada.')
+
+  const meta = obterMeta(sessao.pedido.perfilId)
+  const [controle] = await meta.query(
+    `SELECT status, action, current_stmt, current_line, current_module,
+            current_frame, cursor_stmt, cursor_line, cursor_module
+       FROM ${SCHEMA}.control
+      WHERE session_id = ?`,
+    [sessaoId]
+  )
+  const linha = (controle as Array<Record<string, unknown>>)[0]
+  const eventos = await lerEventos(meta, sessaoId, depoisDe)
+
+  const [quadros] = await meta.query(
+    `SELECT id, module_name, depth, parent_id
+       FROM ${SCHEMA}.frames
+      WHERE session_id = ?
+      ORDER BY depth, created_at`,
+    [sessaoId]
+  )
+  const todosFrames: FrameDebug[] = (
+    quadros as Array<Record<string, unknown>>
+  ).map((quadro) => ({
+    id: String(quadro.id),
+    modulo: String(quadro.module_name),
+    profundidade: Number(quadro.depth),
+    paiId: quadro.parent_id ? String(quadro.parent_id) : null
+  }))
+  const porId = new Map(todosFrames.map((frame) => [frame.id, frame]))
+
+  let status: EstadoSessaoDebug = sessao.status
+  if (sessao.ativa) {
+    if (linha?.status === 'paused') status = 'paused'
+    else if (sessao.status === 'error' || sessao.status === 'cancelled') {
+      status = sessao.status
+    } else status = 'running'
+  }
+
+  const frameAtual = linha?.current_frame
+    ? String(linha.current_frame)
+    : sessao.frameId
+
+  // A pilha é a cadeia de pais do frame atual; frames já retornados ficam de
+  // fora, mesmo permanecendo na tabela para o histórico.
+  const frames: FrameDebug[] = []
+  let cursorFrame: string | null = frameAtual
+  while (cursorFrame) {
+    const frame = porId.get(cursorFrame)
+    if (!frame) break
+    frames.push(frame)
+    cursorFrame = frame.paiId
+  }
+  frames.reverse()
+  let variaveis: Record<string, string | null> | null = null
+
+  if (frameAtual) {
+    const [ultimos] = await meta.query(
+      `SELECT variables_json
+         FROM ${SCHEMA}.events
+        WHERE session_id = ? AND frame_id = ? AND variables_json IS NOT NULL
+        ORDER BY id DESC
+        LIMIT 1`,
+      [sessaoId, frameAtual]
+    )
+    const ultimo = (ultimos as Array<Record<string, unknown>>)[0]
+    variaveis = lerJson(
+      ultimo?.variables_json === undefined || ultimo?.variables_json === null
+        ? null
+        : String(ultimo.variables_json)
+    )
+  }
+
+  return {
+    sessaoId,
+    status,
+    eventos,
+    linhaAtual:
+      linha?.current_line === null || linha?.current_line === undefined
+        ? null
+        : Number(linha.current_line),
+    instrucaoAtual:
+      linha?.current_stmt === null || linha?.current_stmt === undefined
+        ? null
+        : Number(linha.current_stmt),
+    moduloAtual: linha?.current_module ? String(linha.current_module) : null,
+    frameAtual,
+    frames,
+    variaveis,
+    parametrosFinais: sessao.parametrosFinais,
+    restaurada: sessao.restaurada,
+    erro: sessao.erro,
+    erroRestauracao: sessao.erroRestauracao
+  }
+}
+
+export async function comandoTrace(
+  sessaoId: string,
+  acao: AcaoDebug,
+  linha?: number
+): Promise<null> {
+  const sessao = sessoesInterativas.get(sessaoId)
+  if (!sessao) throw new Error('Sessão de debug não encontrada.')
+
+  if (!sessao.ativa) return null
+
+  let acaoBanco: string = acao
+  let cursorStmt: number | null = null
+  let cursorLine: number | null = null
+  let cursorModule: string | null = null
+
+  if (acao === 'step') acaoBanco = 'step_in'
+  if (acao === 'run_cursor') {
+    const moduloRaiz = `${sessao.pedido.banco}.${sessao.pedido.rotina}`
+    const alvoLinha = linha ?? 0
+    const ponto =
+      sessao.pontos.find((item) => item.linha >= alvoLinha) ??
+      sessao.pontos[sessao.pontos.length - 1]
+    if (!ponto) throw new Error('A rotina não possui instruções executáveis.')
+    acaoBanco = 'run_cursor'
+    cursorStmt = ponto.id
+    cursorLine = ponto.linha
+    cursorModule = moduloRaiz
+  }
+
+  const meta = obterMeta(sessao.pedido.perfilId)
+  await meta.query(
+    `UPDATE ${SCHEMA}.control
+        SET action = ?, cursor_stmt = ?, cursor_line = ?, cursor_module = ?,
+            status = CASE WHEN ? = 'stop' THEN status ELSE 'running' END,
+            updated_at = NOW(6)
+      WHERE session_id = ?`,
+    [acaoBanco, cursorStmt, cursorLine, cursorModule, acao, sessaoId]
+  )
+
+  if (acao === 'stop') {
+    await cancelarAba(sessao.pedido.perfilId, sessao.conexaoId).catch(
+      () => undefined
+    )
+  }
+
+  return null
+}
+
+export async function atualizarBreakpoints(
+  sessaoId: string,
+  breakpoints: BreakpointDebug[]
+): Promise<null> {
+  const sessao = sessoesInterativas.get(sessaoId)
+  if (!sessao) throw new Error('Sessão de debug não encontrada.')
+
+  if (sessao.ativa) {
+    await obterMeta(sessao.pedido.perfilId).query(
+      `UPDATE ${SCHEMA}.control
+          SET breakpoints = ?, updated_at = NOW(6)
+        WHERE session_id = ?`,
+      [serializarBreakpoints(breakpoints), sessaoId]
+    )
+  }
+
+  return null
+}
+
+export async function encerrarTrace(sessaoId: string): Promise<null> {
+  const sessao = sessoesInterativas.get(sessaoId)
+  if (!sessao) return null
+
+  if (sessao.ativa) {
+    await obterMeta(sessao.pedido.perfilId)
+      .query(
+        `UPDATE ${SCHEMA}.control
+            SET action = 'stop', updated_at = NOW(6)
+          WHERE session_id = ?`,
+        [sessaoId]
+      )
+      .catch(() => undefined)
+    await cancelarAba(sessao.pedido.perfilId, sessao.conexaoId).catch(
+      () => undefined
+    )
+  } else {
+    sessoesInterativas.delete(sessaoId)
+  }
+
+  return null
 }

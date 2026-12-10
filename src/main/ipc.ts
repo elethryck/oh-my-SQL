@@ -36,6 +36,9 @@ import type {
   PedidoConsulta,
   PedidoEdicaoSegura,
   PedidoTrace,
+  PedidoInicioDebug,
+  AcaoDebug,
+  BreakpointDebug,
   PedidoSalvarArquivo,
   PedidoCopiarBanco,
   PedidoDumpBanco,
@@ -199,6 +202,32 @@ export function registrarIpc(): void {
 
   ipcMain.handle('debug:executar', (_evento, pedido: PedidoTrace) =>
     responder(() => debug.executarTrace(pedido))
+  )
+
+  ipcMain.handle('debug:iniciar', (_evento, pedido: PedidoInicioDebug) =>
+    responder(() => debug.iniciarTraceInterativo(pedido))
+  )
+
+  ipcMain.handle(
+    'debug:estado',
+    (_evento, sessaoId: string, depoisDe = 0) =>
+      responder(() => debug.estadoTrace(sessaoId, depoisDe))
+  )
+
+  ipcMain.handle(
+    'debug:comando',
+    (_evento, sessaoId: string, acao: AcaoDebug, linha?: number) =>
+      responder(() => debug.comandoTrace(sessaoId, acao, linha))
+  )
+
+  ipcMain.handle(
+    'debug:breakpoints',
+    (_evento, sessaoId: string, breakpoints: BreakpointDebug[]) =>
+      responder(() => debug.atualizarBreakpoints(sessaoId, breakpoints))
+  )
+
+  ipcMain.handle('debug:encerrar', (_evento, sessaoId: string) =>
+    responder(() => debug.encerrarTrace(sessaoId))
   )
 
   ipcMain.handle('consulta:executar', (_evento, pedido: PedidoConsulta) =>

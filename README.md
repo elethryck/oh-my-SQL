@@ -72,6 +72,19 @@ cabeçalho e CRLF), pronta para Excel/Sheets. Bom para conferir o antes/depois d
 um `UPDATE`, comparar registros parecidos ou descobrir exatamente qual campo
 mudou.
 
+### Debug de procedures
+
+O menu de contexto de uma procedure na árvore tem **Trace procedure**. O painel
+mostra o código original com **breakpoints** no gutter, parâmetros `IN`/`OUT`/
+`INOUT` e a execução pausada no primeiro passo. Use **F7** (step in), **F8**
+(step out), **F9** (continuar até o próximo breakpoint) e **F10** (executar até
+o cursor); os mesmos comandos têm botões. O **watcher** mostra as variáveis do
+frame atual ao vivo, a pilha de chamadas acompanha `CALL`s instrumentados e os
+valores finais de `OUT`/`INOUT` aparecem ao terminar. A rotina é restaurada ao
+final (inclusive em erro/stop) e sessões órfãs de uma queda do app são
+recuperadas na próxima inicialização. Use somente em um servidor de testes: a
+procedure fica temporariamente instrumentada.
+
 ### Workspace com controle fino
 
 O workspace fica em `workspace.json` com conexões, banco selecionado, abas,

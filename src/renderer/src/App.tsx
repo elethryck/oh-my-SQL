@@ -2462,6 +2462,10 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
+      // O painel de debug captura F7–F10; enquanto ele estiver aberto, os
+      // atalhos globais do editor não podem disparar consultas por engano.
+      if (debugObjeto) return
+
       if (evento.key === 'F1') {
         evento.preventDefault()
         setTelaAjuda((valor) => !valor)
@@ -2506,7 +2510,7 @@ export default function App(): JSX.Element {
 
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [executarAtivo, fecharAba, novaConsulta])
+  }, [debugObjeto, executarAtivo, fecharAba, novaConsulta])
 
   const temSelecao = contexto.selecao.trim().length > 0
   const temDeclaracao = contexto.declaracao.trim().length > 0

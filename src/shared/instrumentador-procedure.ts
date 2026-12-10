@@ -1,234 +1,1089 @@
 /**
- * Instrumentador mínimo de procedures para o POC de trace.
+ * Parser/instrumentador de procedures para o debugger de trace.
  *
- * Suporta procedures sem parâmetros com corpo plano: DECLARE, SET, DML,
- * SELECT ... INTO, CALL e SIGNAL. Blocos IF/WHILE/LOOP/CASE, cursores,
- * handlers e SQL dinâmico são recusados com mensagem clara.
+ * Suporta o subconjunto do POC: parâmetros IN/OUT/INOUT, blocos BEGIN...END
+ * aninhados, DECLARE de variáveis, instruções simples (SET/SELECT INTO/DML/CALL/
+ * SIGNAL/LEAVE/ITERATE) e os controles IF/ELSEIF/ELSE, CASE, WHILE, REPEAT e
+ * LOOP com labels. Cursores, handlers e SQL dinâmico são recusados.
+ *
+ * A instrumentação preserva as linhas originais: cada checkpoint recebe a linha
+ * do código original, que é o que a interface usa.
  */
+
+export type ModoParametro = 'IN' | 'OUT' | 'INOUT'
+
+export interface ParametroProcedure {
+  nome: string
+  modo: ModoParametro
+  tipo: string
+}
+
+export type TipoPonto =
+  | 'simple'
+  | 'if'
+  | 'case'
+  | 'while'
+  | 'repeat'
+  | 'loop'
+  | 'block'
+  | 'call'
+
+export interface PontoInstrumentacao {
+  /** ID sequencial da instrução no módulo (1-based). */
+  id: number
+  linha: number
+  modulo: string
+  texto: string
+  tipo: TipoPonto
+}
+
+export interface ChamadaProcedure {
+  banco: string
+  rotina: string
+  modulo: string
+  linha: number
+}
+
+export interface OpcoesInstrumentacao {
+  /**
+   * Módulos (`banco.rotina`) que também serão instrumentados. Quando um CALL
+   * aponta para um deles, o instrumentador abre/fecha um frame ao redor.
+   */
+  instrumentadas?: string[]
+}
 
 export interface ProcedureInstrumentada {
   ddl: string
   variaveis: string[]
+  parametros: ParametroProcedure[]
   instrucoes: number
+  pontos: PontoInstrumentacao[]
+  chamadas: ChamadaProcedure[]
 }
 
-interface DeclaracaoCorpo {
-  texto: string
+interface Token {
+  valor: string
+  palavra: string
   inicio: number
+  fim: number
 }
+
+const TIPOS_SQL = new Set([
+  'BIT',
+  'TINYINT',
+  'SMALLINT',
+  'MEDIUMINT',
+  'INT',
+  'INTEGER',
+  'BIGINT',
+  'DECIMAL',
+  'NUMERIC',
+  'FLOAT',
+  'DOUBLE',
+  'REAL',
+  'BOOL',
+  'BOOLEAN',
+  'CHAR',
+  'NCHAR',
+  'VARCHAR',
+  'NVARCHAR',
+  'BINARY',
+  'VARBINARY',
+  'TINYTEXT',
+  'TEXT',
+  'MEDIUMTEXT',
+  'LONGTEXT',
+  'TINYBLOB',
+  'BLOB',
+  'MEDIUMBLOB',
+  'LONGBLOB',
+  'DATE',
+  'TIME',
+  'DATETIME',
+  'TIMESTAMP',
+  'YEAR',
+  'JSON',
+  'ENUM',
+  'SET',
+  'GEOMETRY',
+  'POINT',
+  'LINESTRING',
+  'POLYGON',
+  'MULTIPOINT',
+  'MULTILINESTRING',
+  'MULTIPOLYGON',
+  'GEOMETRYCOLLECTION'
+])
 
 function erro(mensagem: string): Error {
   return new Error(mensagem)
 }
 
-function fimTexto(texto: string, inicio: number, aspas: string): number {
-  let i = inicio + 1
-  while (i < texto.length) {
-    if (texto[i] === '\\') {
-      i += 2
-      continue
-    }
-    if (texto[i] === aspas) {
-      if (aspas !== '`' && texto[i + 1] === aspas) {
-        i += 2
-        continue
-      }
-      return i + 1
-    }
-    i++
-  }
-  return texto.length
+function escaparString(valor: string): string {
+  return valor.replace(/'/g, "''")
 }
 
-function fimLinha(texto: string, inicio: number): number {
-  const quebra = texto.indexOf('\n', inicio)
-  return quebra === -1 ? texto.length : quebra + 1
+function identificador(valor: string): string {
+  return `\`${valor.replace(/`/g, '``')}\``
 }
 
-function fimComentarioBloco(texto: string, inicio: number): number {
-  const fim = texto.indexOf('*/', inicio + 2)
-  return fim === -1 ? texto.length : fim + 2
-}
-
-/** Divide o corpo em instruções por `;`, respeitando strings/comentários. */
-function dividirCorpo(texto: string): DeclaracaoCorpo[] {
-  const declaracoes: DeclaracaoCorpo[] = []
-  let inicio = 0
+function tokenizar(texto: string): Token[] {
+  const tokens: Token[] = []
   let i = 0
 
   while (i < texto.length) {
     const atual = texto[i]
 
-    if (atual === "'" || atual === '"' || atual === '`') {
-      i = fimTexto(texto, i, atual)
+    if (/\s/.test(atual)) {
+      i++
       continue
     }
+
     if (atual === '-' && texto[i + 1] === '-') {
-      i = fimLinha(texto, i)
+      const quebra = texto.indexOf('\n', i)
+      i = quebra === -1 ? texto.length : quebra + 1
       continue
     }
     if (atual === '#') {
-      i = fimLinha(texto, i)
+      const quebra = texto.indexOf('\n', i)
+      i = quebra === -1 ? texto.length : quebra + 1
       continue
     }
     if (atual === '/' && texto[i + 1] === '*') {
-      i = fimComentarioBloco(texto, i)
+      const fim = texto.indexOf('*/', i + 2)
+      i = fim === -1 ? texto.length : fim + 2
       continue
     }
-    if (atual === ';') {
-      const trecho = texto.slice(inicio, i).trim()
-      if (trecho) declaracoes.push({ texto: trecho, inicio })
+
+    if (atual === "'" || atual === '"') {
+      const inicio = i
       i++
-      inicio = i
+      while (i < texto.length) {
+        if (texto[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (texto[i] === atual) {
+          if (texto[i + 1] === atual) {
+            i += 2
+            continue
+          }
+          i++
+          break
+        }
+        i++
+      }
+      tokens.push({
+        valor: texto.slice(inicio, i),
+        palavra: '',
+        inicio,
+        fim: i
+      })
       continue
     }
+
+    if (atual === '`') {
+      const inicio = i
+      i++
+      while (i < texto.length) {
+        if (texto[i] === '`') {
+          if (texto[i + 1] === '`') {
+            i += 2
+            continue
+          }
+          i++
+          break
+        }
+        i++
+      }
+      tokens.push({
+        valor: texto.slice(inicio, i),
+        palavra: '',
+        inicio,
+        fim: i
+      })
+      continue
+    }
+
+    if (/[A-Za-z0-9_$]/.test(atual)) {
+      const inicio = i
+      while (i < texto.length && /[A-Za-z0-9_$]/.test(texto[i])) i++
+      const valor = texto.slice(inicio, i)
+      tokens.push({
+        valor,
+        palavra: valor.toUpperCase(),
+        inicio,
+        fim: i
+      })
+      continue
+    }
+
+    tokens.push({ valor: atual, palavra: '', inicio: i, fim: i + 1 })
     i++
   }
 
-  const resto = texto.slice(inicio).trim()
-  if (resto) declaracoes.push({ texto: resto, inicio })
-  return declaracoes
+  return tokens
 }
 
-function contarLinha(texto: string, posicao: number): number {
-  let linha = 1
-  for (let i = 0; i < posicao && i < texto.length; i++) {
-    if (texto[i] === '\n') linha++
-  }
-  return linha
-}
+class Instrumentador {
+  private readonly tokens: Token[]
+  private readonly linhas: number[] = []
+  private readonly pontos: PontoInstrumentacao[] = []
+  private readonly chamadas: ChamadaProcedure[] = []
+  private readonly instrumentadas: Set<string>
+  private readonly modulo: string
+  private readonly banco: string
+  private readonly saida: string[] = []
+  private proximoId = 1
+  private instrucoes = 0
 
-function nomeDeclaracao(instrucao: string): string | null {
-  const encontrado = /^DECLARE\s+([A-Za-z0-9_$]+)/i.exec(instrucao)
-  return encontrado?.[1] ?? null
-}
+  constructor(
+    private readonly texto: string,
+    banco: string,
+    rotina: string,
+    opcoes: OpcoesInstrumentacao
+  ) {
+    this.tokens = tokenizar(texto)
+    this.banco = banco
+    this.modulo = `${banco}.${rotina}`
+    this.instrumentadas = new Set(
+      (opcoes.instrumentadas ?? [this.modulo]).map((modulo) => modulo.toLowerCase())
+    )
 
-function jsonVariaveis(variaveis: string[]): string {
-  if (variaveis.length === 0) return 'NULL'
-  return `JSON_OBJECT(${variaveis
-    .map((nome) => `'${nome.replace(/'/g, "''")}', \`${nome}\``)
-    .join(', ')})`
-}
-
-function dml(instrucao: string): boolean {
-  return /^(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(instrucao)
-}
-
-export function instrumentarProcedure(
-  banco: string,
-  rotina: string,
-  ddl: string
-): ProcedureInstrumentada {
-  const texto = ddl.trim().replace(/;+$/, '')
-  const procedure = /\bPROCEDURE\s+[^\s(]+\s*\(([^)]*)\)/i.exec(texto)
-  if (!procedure) throw erro('Não foi possível localizar o cabeçalho da procedure.')
-
-  if (procedure[1].trim()) {
-    throw erro('O POC ainda não suporta procedures com parâmetros.')
+    let posicao = -1
+    while ((posicao = texto.indexOf('\n', posicao + 1)) !== -1) {
+      this.linhas.push(posicao)
+    }
   }
 
-  const abre = /\bBEGIN\b/i.exec(texto)
-  if (!abre) throw erro('A procedure não possui um bloco BEGIN...END.')
+  instrumentar(): {
+    ddl: string
+    variaveis: string[]
+    parametros: ParametroProcedure[]
+    instrucoes: number
+    pontos: PontoInstrumentacao[]
+    chamadas: ChamadaProcedure[]
+  } {
+    const parametros = this.lerParametros()
+    const corpo = this.localizarCorpo()
+    const inicioCorpo = corpo.inicio
+    const fimCorpo = corpo.fim
 
-  const fecha = /\bEND\b/i.exec(texto.slice(abre.index + abre[0].length))
-  if (!fecha) throw erro('O bloco BEGIN...END da procedure não foi fechado.')
+    const raiz = this.coletarDeclaracoes(inicioCorpo + 1, fimCorpo)
+    const escopoRaiz = [...parametros.map((parametro) => parametro.nome), ...raiz.nomes]
 
-  const inicioCorpo = abre.index + abre[0].length
-  const fimCorpo = abre.index + abre[0].length + fecha.index
-  const corpo = texto.slice(inicioCorpo, fimCorpo)
-  const declaracoes = dividirCorpo(corpo)
+    for (const declaracao of raiz.textos) {
+      this.emitir(declaracao, 1)
+    }
 
-  if (declaracoes.length === 0) throw erro('A procedure não possui instruções.')
+    const linhaEntrada = raiz.proximo < fimCorpo
+      ? this.linha(this.tokens[raiz.proximo].inicio)
+      : this.linha(this.tokens[fimCorpo].inicio)
 
-  const variaveis: string[] = []
-  const declaracoesDdl: string[] = []
-  const instrucoes: Array<{ texto: string; linha: number }> = []
-  let viuExecutavel = false
+    this.emitir(
+      `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${linhaEntrada}, NULL, ${this.jsonVariaveis(
+        escopoRaiz
+      )}, NULL);`,
+      1
+    )
 
-  for (const declaracao of declaracoes) {
-    const instrucao = declaracao.texto
-    const nome = nomeDeclaracao(instrucao)
+    this.gerarInstrucoes(raiz.proximo, fimCorpo, escopoRaiz, 1)
+    this.instrucoes = this.pontos.length
 
-    if (nome) {
-      if (viuExecutavel) {
-        throw erro('DECLARE precisa vir antes das instruções executáveis.')
+    this.emitir(
+      `CALL ohmy_dbg.trace('exit', '${escaparString(this.modulo)}', 0, ${this.linha(
+        this.tokens[fimCorpo].inicio
+      )}, NULL, ${this.jsonVariaveis(escopoRaiz)}, NULL);`,
+      1
+    )
+
+    const cabecalho = this.texto.slice(0, this.tokens[inicioCorpo].inicio).trimEnd()
+    const rodape = this.texto.slice(this.tokens[fimCorpo].inicio).trim()
+
+    return {
+      ddl: `${cabecalho}\nBEGIN\n${this.saida.join('\n')}\n${rodape}`,
+      variaveis: escopoRaiz,
+      parametros,
+      instrucoes: this.instrucoes,
+      pontos: this.pontos,
+      chamadas: this.chamadas
+    }
+  }
+
+  private lerParametros(): ParametroProcedure[] {
+    const indiceProcedure = this.tokens.findIndex(
+      (token) => token.palavra === 'PROCEDURE'
+    )
+    if (indiceProcedure === -1) throw erro('Não foi possível localizar a procedure.')
+
+    let abre = -1
+    for (let i = indiceProcedure + 1; i < this.tokens.length; i++) {
+      if (this.tokens[i].valor === '(') {
+        abre = i
+        break
       }
-      variaveis.push(nome)
-      declaracoesDdl.push(instrucao)
-      continue
     }
+    if (abre === -1) throw erro('Não foi possível localizar a lista de parâmetros.')
 
-    if (
-      /^(IF|CASE|WHILE|LOOP|REPEAT|BEGIN)\b/i.test(instrucao) ||
-      /^DECLARE\s+(CURSOR|CONTINUE|EXIT|UNDO)\b/i.test(instrucao) ||
-      /^(PREPARE|EXECUTE|DEALLOCATE|HANDLER)\b/i.test(instrucao)
-    ) {
-      throw erro(
-        'Constructo fora do escopo do POC (IF/LOOP/CASE/cursor/handler/SQL dinâmico).'
-      )
+    let profundidade = 0
+    let fecha = -1
+    for (let i = abre; i < this.tokens.length; i++) {
+      if (this.tokens[i].valor === '(') profundidade++
+      else if (this.tokens[i].valor === ')') {
+        profundidade--
+        if (profundidade === 0) {
+          fecha = i
+          break
+        }
+      }
     }
+    if (fecha === -1) throw erro('A lista de parâmetros não foi fechada.')
 
-    if (!/^(SET|SELECT|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN)\b/i.test(instrucao)) {
-      throw erro(`Instrução ainda não suportada: ${instrucao.slice(0, 80)}`)
+    const trecho = this.texto.slice(
+      this.tokens[abre].fim,
+      this.tokens[fecha].inicio
+    )
+    if (!trecho.trim()) return []
+
+    const partes: string[] = []
+    let inicio = 0
+    let nivel = 0
+    let aspas: string | null = null
+    for (let i = 0; i < trecho.length; i++) {
+      const atual = trecho[i]
+      if (aspas) {
+        if (atual === aspas) aspas = null
+        continue
+      }
+      if (atual === "'" || atual === '"' || atual === '`') {
+        aspas = atual
+        continue
+      }
+      if (atual === '(') nivel++
+      else if (atual === ')') nivel--
+      else if (atual === ',' && nivel === 0) {
+        partes.push(trecho.slice(inicio, i).trim())
+        inicio = i + 1
+      }
     }
+    partes.push(trecho.slice(inicio).trim())
 
-    viuExecutavel = true
-    instrucoes.push({
-      texto: instrucao,
-      linha: contarLinha(texto, inicioCorpo + declaracao.inicio)
+    return partes.filter(Boolean).map((parte) => {
+      const encontrado =
+        /^(?:(IN|OUT|INOUT)\s+)?(?:`([^`]+)`|([A-Za-z0-9_$]+))\s+([\s\S]+)$/i.exec(
+          parte
+        )
+      if (!encontrado) throw erro(`Parâmetro não reconhecido: ${parte}`)
+      return {
+        modo: (encontrado[1]?.toUpperCase() as ModoParametro) || 'IN',
+        nome: encontrado[2] ?? encontrado[3],
+        tipo: encontrado[4].trim()
+      }
     })
   }
 
-  const modulo = `${banco}.${rotina}`
-  const moduloEscapado = modulo.replace(/'/g, "''")
-  const linhas: string[] = []
-  const vars = jsonVariaveis(variaveis)
+  private localizarCorpo(): { inicio: number; fim: number } {
+    const indiceProcedure = this.tokens.findIndex(
+      (token) => token.palavra === 'PROCEDURE'
+    )
+    let inicio = -1
+    for (let i = indiceProcedure + 1; i < this.tokens.length; i++) {
+      if (this.tokens[i].palavra === 'BEGIN') {
+        inicio = i
+        break
+      }
+    }
+    if (inicio === -1) {
+      throw erro('A procedure não possui um bloco BEGIN...END.')
+    }
 
-  for (const declaracao of declaracoesDdl) {
-    linhas.push(...declaracao.split('\n').map((linha) => `  ${linha}`))
-    if (!linhas[linhas.length - 1].trimEnd().endsWith(';')) {
-      linhas[linhas.length - 1] += ';'
+    const fim = this.encontrarFimBloco(inicio)
+    return { inicio, fim }
+  }
+
+  private encontrarFimBloco(indiceBegin: number): number {
+    // A pilha distingue blocos BEGIN de CASEs (expressão ou instrução). Um
+    // `END` sem qualificador fecha o BEGIN do topo; `END CASE` fecha o CASE.
+    // Assim um BEGIN aninhado dentro de um CASE não é confundido com o fim da
+    // expressão CASE.
+    const pilha: Array<'begin' | 'case'> = ['begin']
+
+    for (let i = indiceBegin + 1; i < this.tokens.length; i++) {
+      const palavra = this.tokens[i].palavra
+      if (!palavra) continue
+
+      if (palavra === 'BEGIN') {
+        pilha.push('begin')
+        continue
+      }
+      if (palavra === 'CASE') {
+        pilha.push('case')
+        continue
+      }
+      if (palavra !== 'END') continue
+
+      const proxima = this.tokens[i + 1]?.palavra ?? ''
+      if (proxima === 'CASE') {
+        if (pilha.pop() !== 'case') {
+          throw erro('END CASE sem CASE correspondente.')
+        }
+        i++
+        continue
+      }
+      if (
+        proxima === 'IF' ||
+        proxima === 'LOOP' ||
+        proxima === 'WHILE' ||
+        proxima === 'REPEAT'
+      ) {
+        i++
+        continue
+      }
+
+      const topo = pilha.pop()
+      if (!topo) throw erro('END sem bloco correspondente.')
+      if (topo === 'begin' && pilha.length === 0) return i
+    }
+
+    throw erro('O bloco BEGIN...END da procedure não foi fechado.')
+  }
+
+  private coletarDeclaracoes(
+    inicio: number,
+    fim: number
+  ): { proximo: number; textos: string[]; nomes: string[] } {
+    const textos: string[] = []
+    const nomes: string[] = []
+    let i = inicio
+
+    while (i < fim && this.tokens[i].palavra === 'DECLARE') {
+      const pontoVirgula = this.encontrarSimbolo(i, fim, ';')
+      if (pontoVirgula === -1) throw erro('DECLARE sem ponto e vírgula.')
+
+      const texto = this.texto
+        .slice(this.tokens[i].inicio, this.tokens[pontoVirgula].inicio)
+        .trim()
+      nomes.push(...this.nomesDaDeclaracao(texto))
+      textos.push(`${texto};`)
+      i = pontoVirgula + 1
+    }
+
+    return { proximo: i, textos, nomes }
+  }
+
+  private nomesDaDeclaracao(texto: string): string[] {
+    const semDeclare = texto.replace(/^DECLARE\s+/i, '').trim()
+
+    if (/^(CONTINUE|EXIT|UNDO)\s+HANDLER\b/i.test(semDeclare)) {
+      throw erro('DECLARE HANDLER ainda não é suportado pelo debugger.')
+    }
+    if (/\bCURSOR\s+FOR\b/i.test(semDeclare)) {
+      throw erro('Cursores ainda não são suportados pelo debugger.')
+    }
+    if (/^CONDITION\b/i.test(semDeclare)) {
+      throw erro('DECLARE CONDITION ainda não é suportado pelo debugger.')
+    }
+
+    const palavras = semDeclare.split(/\s+/)
+    let inicioTipo = -1
+    for (let i = 0; i < palavras.length; i++) {
+      const base = palavras[i].replace(/[(),]/g, '').toUpperCase()
+      if (['NATIONAL', 'CHARACTER', 'LONG'].includes(base)) {
+        inicioTipo = i + 1
+        break
+      }
+      if (TIPOS_SQL.has(base)) {
+        inicioTipo = i
+        break
+      }
+    }
+    if (inicioTipo <= 0) {
+      throw erro(`Tipo da variável não reconhecido em: ${texto}`)
+    }
+
+    const trechoNomes = palavras.slice(0, inicioTipo).join(' ')
+    return trechoNomes
+      .split(',')
+      .map((nome) => nome.trim().replace(/^`|`$/g, ''))
+      .filter(Boolean)
+  }
+
+  private gerarInstrucoes(
+    inicio: number,
+    fim: number,
+    escopo: string[],
+    nivel: number
+  ): number {
+    let i = inicio
+    let executou = false
+
+    while (i < fim) {
+      const palavra = this.tokens[i].palavra
+
+      if (!palavra) {
+        if (this.tokens[i].valor === ';') {
+          i++
+          continue
+        }
+        throw erro(`Token inesperado: ${this.tokens[i].valor}`)
+      }
+
+      if (
+        palavra === 'END' ||
+        palavra === 'ELSE' ||
+        palavra === 'ELSEIF' ||
+        palavra === 'UNTIL' ||
+        palavra === 'WHEN'
+      ) {
+        break
+      }
+
+      if (palavra === 'DECLARE') {
+        if (executou) {
+          throw erro('DECLARE precisa vir antes das instruções executáveis.')
+        }
+        throw erro('Declarações internas devem ficar em um bloco BEGIN...END.')
+      }
+
+      executou = true
+      i = this.gerarInstrucao(i, fim, escopo, nivel)
+    }
+
+    return i
+  }
+
+  private gerarInstrucao(
+    inicio: number,
+    fim: number,
+    escopo: string[],
+    nivel: number
+  ): number {
+    let i = inicio
+    let rotulo: string | null = null
+
+    if (
+      this.tokens[i].palavra &&
+      this.tokens[i + 1]?.valor === ':' &&
+      ['LOOP', 'WHILE', 'REPEAT', 'BEGIN'].includes(this.tokens[i + 2]?.palavra)
+    ) {
+      rotulo = this.tokens[i].valor
+      i += 2
+    }
+
+    const palavra = this.tokens[i].palavra
+    switch (palavra) {
+      case 'BEGIN':
+        return this.gerarBloco(i, escopo, nivel, rotulo)
+      case 'IF':
+        return this.gerarIf(i, fim, escopo, nivel)
+      case 'WHILE':
+        return this.gerarWhile(i, fim, escopo, nivel, rotulo)
+      case 'REPEAT':
+        return this.gerarRepeat(i, fim, escopo, nivel, rotulo)
+      case 'LOOP':
+        return this.gerarLoop(i, fim, escopo, nivel, rotulo)
+      case 'CASE':
+        return this.gerarCase(i, fim, escopo, nivel)
+      default:
+        return this.gerarSimples(i, fim, escopo, nivel)
     }
   }
 
-  linhas.push(
-    `  CALL ohmy_dbg.trace('enter', '${moduloEscapado}', 0, 1, NULL, ${vars}, NULL);`
-  )
-  linhas.push('')
+  private gerarBloco(
+    indiceBegin: number,
+    escopoPai: string[],
+    nivel: number,
+    rotulo: string | null
+  ): number {
+    const fim = this.encontrarFimBloco(indiceBegin)
+    const declaracoes = this.coletarDeclaracoes(indiceBegin + 1, fim)
+    const escopo = [...escopoPai, ...declaracoes.nomes]
 
-  instrucoes.forEach((instrucao, indice) => {
-    const id = indice + 1
-    linhas.push(
-      `  CALL ohmy_dbg.trace('before', '${moduloEscapado}', ${id}, ${instrucao.linha}, NULL, ${vars}, NULL);`
+    this.emitir(`${rotulo ? `${rotulo}: ` : ''}BEGIN`, nivel)
+    for (const texto of declaracoes.textos) this.emitir(texto, nivel + 1)
+
+    this.emitir(
+      `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${this.linha(
+        this.tokens[indiceBegin].inicio
+      )}, NULL, ${this.jsonVariaveis(escopo)}, NULL);`,
+      nivel + 1
     )
-    const corpoInstrucao = instrucao.texto
-      .split('\n')
-      .map((linha) => `  ${linha}`)
-    if (!corpoInstrucao[corpoInstrucao.length - 1].trimEnd().endsWith(';')) {
-      corpoInstrucao[corpoInstrucao.length - 1] += ';'
+
+    this.gerarInstrucoes(declaracoes.proximo, fim, escopo, nivel + 1)
+    this.emitir(`END${rotulo ? ` ${rotulo}` : ''};`, nivel)
+    return this.consumirRotulo(fim + 1, rotulo)
+  }
+
+  private gerarIf(
+    indiceIf: number,
+    fim: number,
+    escopo: string[],
+    nivel: number
+  ): number {
+    const id = this.novoPonto(indiceIf, 'if', this.texto.slice(
+      this.tokens[indiceIf].inicio,
+      this.tokens[indiceIf].fim
+    ))
+    const linha = this.linha(this.tokens[indiceIf].inicio)
+
+    this.emitirCheckpoint(id, linha, escopo, nivel)
+    let i = indiceIf + 1
+    const then = this.encontrarPalavra(i, fim, 'THEN')
+    if (then === -1) throw erro('IF sem THEN.')
+
+    this.emitir(
+      `IF ${this.trecho(i, then)} THEN`,
+      nivel
+    )
+    i = then + 1
+
+    while (i < fim) {
+      const palavra = this.tokens[i].palavra
+      if (palavra === 'ELSEIF') {
+        const proximoThen = this.encontrarPalavra(i + 1, fim, 'THEN')
+        if (proximoThen === -1) throw erro('ELSEIF sem THEN.')
+        this.emitir(`ELSEIF ${this.trecho(i + 1, proximoThen)} THEN`, nivel)
+        i = proximoThen + 1
+        continue
+      }
+      if (palavra === 'ELSE') {
+        this.emitir('ELSE', nivel)
+        i++
+        continue
+      }
+      if (palavra === 'END' && this.tokens[i + 1]?.palavra === 'IF') {
+        this.emitir('END IF;', nivel)
+        i = this.consumirPontoVirgula(i + 2)
+        break
+      }
+      i = this.gerarInstrucao(i, fim, escopo, nivel + 1)
     }
-    linhas.push(...corpoInstrucao)
-    linhas.push(
-      `  CALL ohmy_dbg.trace('after', '${moduloEscapado}', ${id}, ${instrucao.linha}, ${
-        dml(instrucao.texto) ? 'ROW_COUNT()' : 'NULL'
-      }, ${vars}, NULL);`
+
+    this.emitirTrace('after', id, linha, escopo, null, nivel)
+    return i
+  }
+
+  private gerarWhile(
+    indiceWhile: number,
+    fim: number,
+    escopo: string[],
+    nivel: number,
+    rotulo: string | null
+  ): number {
+    const id = this.novoPonto(indiceWhile, 'while', 'WHILE')
+    const linha = this.linha(this.tokens[indiceWhile].inicio)
+    const fazer = this.encontrarPalavra(indiceWhile + 1, fim, 'DO')
+    if (fazer === -1) throw erro('WHILE sem DO.')
+
+    this.emitirCheckpoint(id, linha, escopo, nivel)
+    this.emitir(`WHILE ${this.trecho(indiceWhile + 1, fazer)} DO`, nivel)
+
+    let i = fazer + 1
+    while (i < fim) {
+      if (
+        this.tokens[i].palavra === 'END' &&
+        this.tokens[i + 1]?.palavra === 'WHILE'
+      ) {
+        this.emitir(`END WHILE${rotulo ? ` ${rotulo}` : ''};`, nivel)
+        i = this.consumirRotulo(i + 2, rotulo)
+        break
+      }
+      i = this.gerarInstrucao(i, fim, escopo, nivel + 1)
+    }
+
+    this.emitirTrace('after', id, linha, escopo, null, nivel)
+    return i
+  }
+
+  private gerarRepeat(
+    indiceRepeat: number,
+    fim: number,
+    escopo: string[],
+    nivel: number,
+    rotulo: string | null
+  ): number {
+    const id = this.novoPonto(indiceRepeat, 'repeat', 'REPEAT')
+    const linha = this.linha(this.tokens[indiceRepeat].inicio)
+
+    this.emitir(`${rotulo ? `${rotulo}: ` : ''}REPEAT`, nivel)
+    let i = indiceRepeat + 1
+    this.emitirCheckpoint(id, linha, escopo, nivel + 1)
+
+    while (i < fim) {
+      if (this.tokens[i].palavra === 'UNTIL') break
+      i = this.gerarInstrucao(i, fim, escopo, nivel + 1)
+    }
+
+    const ate = i
+    if (this.tokens[ate]?.palavra !== 'UNTIL') {
+      throw erro('REPEAT sem UNTIL.')
+    }
+    const fimRepetir = this.encontrarPalavra(ate + 1, fim, 'END')
+    if (fimRepetir === -1 || this.tokens[fimRepetir + 1]?.palavra !== 'REPEAT') {
+      throw erro('REPEAT sem END REPEAT.')
+    }
+
+    this.emitir(`UNTIL ${this.trecho(ate + 1, fimRepetir)}`, nivel)
+    this.emitir(`END REPEAT${rotulo ? ` ${rotulo}` : ''};`, nivel)
+    i = this.consumirRotulo(fimRepetir + 2, rotulo)
+
+    this.emitirTrace('after', id, linha, escopo, null, nivel)
+    return i
+  }
+
+  private gerarLoop(
+    indiceLoop: number,
+    fim: number,
+    escopo: string[],
+    nivel: number,
+    rotulo: string | null
+  ): number {
+    const id = this.novoPonto(indiceLoop, 'loop', 'LOOP')
+    const linha = this.linha(this.tokens[indiceLoop].inicio)
+
+    this.emitir(`${rotulo ? `${rotulo}: ` : ''}LOOP`, nivel)
+    let i = indiceLoop + 1
+    this.emitirCheckpoint(id, linha, escopo, nivel + 1)
+
+    while (i < fim) {
+      if (
+        this.tokens[i].palavra === 'END' &&
+        this.tokens[i + 1]?.palavra === 'LOOP'
+      ) {
+        this.emitir(`END LOOP${rotulo ? ` ${rotulo}` : ''};`, nivel)
+        i = this.consumirRotulo(i + 2, rotulo)
+        break
+      }
+      i = this.gerarInstrucao(i, fim, escopo, nivel + 1)
+    }
+
+    this.emitirTrace('after', id, linha, escopo, null, nivel)
+    return i
+  }
+
+  private gerarCase(
+    indiceCase: number,
+    fim: number,
+    escopo: string[],
+    nivel: number
+  ): number {
+    const id = this.novoPonto(indiceCase, 'case', 'CASE')
+    const linha = this.linha(this.tokens[indiceCase].inicio)
+    const primeiroWhen = this.encontrarPalavraEntre(
+      indiceCase + 1,
+      fim,
+      ['WHEN', 'ELSE', 'END']
     )
-    linhas.push('')
-  })
+    if (primeiroWhen === -1) throw erro('CASE sem WHEN.')
 
-  linhas.push(
-    `  CALL ohmy_dbg.trace('exit', '${moduloEscapado}', 0, ${contarLinha(
-      texto,
-      fimCorpo
-    )}, NULL, ${vars}, NULL);`
-  )
+    this.emitirCheckpoint(id, linha, escopo, nivel)
+    const expressao = this.trecho(indiceCase + 1, primeiroWhen)
+    this.emitir(expressao ? `CASE ${expressao}` : 'CASE', nivel)
 
-  // Mantém exatamente o cabeçalho (incluindo DEFINER/opções) e o END original.
-  const cabecalho = texto.slice(0, inicioCorpo)
-  const rodape = texto.slice(fimCorpo)
+    let i = primeiroWhen
+    while (i < fim) {
+      const palavra = this.tokens[i].palavra
+      if (palavra === 'WHEN') {
+        const then = this.encontrarPalavra(i + 1, fim, 'THEN')
+        if (then === -1) throw erro('WHEN sem THEN.')
+        this.emitir(`WHEN ${this.trecho(i + 1, then)} THEN`, nivel)
+        i = then + 1
+        while (i < fim) {
+          const proxima = this.tokens[i].palavra
+          if (proxima === 'WHEN' || proxima === 'ELSE' || proxima === 'END') break
+          i = this.gerarInstrucao(i, fim, escopo, nivel + 1)
+        }
+        continue
+      }
+      if (palavra === 'ELSE') {
+        this.emitir('ELSE', nivel)
+        i++
+        while (i < fim) {
+          if (this.tokens[i].palavra === 'END') break
+          i = this.gerarInstrucao(i, fim, escopo, nivel + 1)
+        }
+        continue
+      }
+      if (palavra === 'END' && this.tokens[i + 1]?.palavra === 'CASE') {
+        this.emitir('END CASE;', nivel)
+        i = this.consumirPontoVirgula(i + 2)
+        break
+      }
+      throw erro(`CASE com token inesperado: ${this.tokens[i].valor}`)
+    }
+
+    this.emitirTrace('after', id, linha, escopo, null, nivel)
+    return i
+  }
+
+  private gerarSimples(
+    inicio: number,
+    fim: number,
+    escopo: string[],
+    nivel: number
+  ): number {
+    const pontoVirgula = this.encontrarSimbolo(inicio, fim, ';')
+    if (pontoVirgula === -1) {
+      throw erro('Instrução sem ponto e vírgula antes do fim do bloco.')
+    }
+
+    const texto = this.texto
+      .slice(this.tokens[inicio].inicio, this.tokens[pontoVirgula].inicio)
+      .trim()
+
+    if (
+      /^(IF|CASE|WHILE|LOOP|REPEAT|BEGIN)\b/i.test(texto) ||
+      /^(PREPARE|EXECUTE|DEALLOCATE)\b/i.test(texto)
+    ) {
+      throw erro('Constructo fora do escopo do debugger.')
+    }
+
+    if (
+      !/^(SET|SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN|LEAVE|ITERATE|DO|GET|RESIGNAL)\b/i.test(
+        texto
+      )
+    ) {
+      throw erro(`Instrução ainda não suportada: ${texto.slice(0, 80)}`)
+    }
+
+    const chamada = this.lerChamada(texto, inicio)
+    const tipo: TipoPonto = chamada ? 'call' : 'simple'
+    const id = this.novoPonto(inicio, tipo, texto)
+    const linha = this.linha(this.tokens[inicio].inicio)
+
+    this.emitirCheckpoint(id, linha, escopo, nivel)
+
+    if (chamada && this.instrumentadas.has(chamada.modulo.toLowerCase())) {
+      this.emitir(
+        `CALL ohmy_dbg.enter_frame('${escaparString(chamada.modulo)}', ${linha}, ${this.jsonVariaveis(
+          escopo
+        )});`,
+        nivel
+      )
+      this.emitir(`${texto};`, nivel)
+      this.emitir('CALL ohmy_dbg.leave_frame();', nivel)
+    } else {
+      this.emitir(`${texto};`, nivel)
+    }
+
+    const linhaContagem = /^(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(texto)
+      ? 'ROW_COUNT()'
+      : 'NULL'
+    this.emitirTrace('after', id, linha, escopo, linhaContagem, nivel)
+
+    return this.consumirPontoVirgula(pontoVirgula + 1)
+  }
+
+  private lerChamada(texto: string, indice: number): ChamadaProcedure | null {
+    const encontrado = /^CALL\s+(`[^`]+`|[A-Za-z0-9_$]+)(?:\s*\.\s*(`[^`]+`|[A-Za-z0-9_$]+))?\s*\(/i.exec(
+      texto
+    )
+    if (!encontrado) return null
+
+    const primeiro = encontrado[1].replace(/`/g, '')
+    const segundo = encontrado[2]?.replace(/`/g, '')
+    const banco = segundo ? primeiro : this.banco
+    const rotina = segundo ?? primeiro
+    if (banco === 'ohmy_dbg') return null
+
+    const chamada: ChamadaProcedure = {
+      banco,
+      rotina,
+      modulo: `${banco}.${rotina}`,
+      linha: this.linha(this.tokens[indice].inicio)
+    }
+    if (!this.chamadas.some((item) => item.modulo === chamada.modulo)) {
+      this.chamadas.push(chamada)
+    }
+    return chamada
+  }
+
+  private novoPonto(indice: number, tipo: TipoPonto, texto: string): number {
+    const id = this.proximoId++
+    this.pontos.push({
+      id,
+      linha: this.linha(this.tokens[indice].inicio),
+      modulo: this.modulo,
+      texto: texto.replace(/\s+/g, ' ').trim().slice(0, 140),
+      tipo
+    })
+    return id
+  }
+
+  private emitirCheckpoint(
+    id: number,
+    linha: number,
+    escopo: string[],
+    nivel: number
+  ): void {
+    this.emitir(
+      `CALL ohmy_dbg.checkpoint('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.jsonVariaveis(
+        escopo
+      )});`,
+      nivel
+    )
+  }
+
+  private emitirTrace(
+    evento: 'after' | 'enter' | 'exit',
+    id: number,
+    linha: number,
+    escopo: string[],
+    contagem: string | null,
+    nivel: number
+  ): void {
+    this.emitir(
+      `CALL ohmy_dbg.trace('${evento}', '${escaparString(this.modulo)}', ${id}, ${linha}, ${contagem}, ${this.jsonVariaveis(
+        escopo
+      )}, NULL);`,
+      nivel
+    )
+  }
+
+  private jsonVariaveis(escopo: string[]): string {
+    const nomes = [...new Set(escopo)]
+    if (nomes.length === 0) return 'NULL'
+    return `JSON_OBJECT(${nomes
+      .map((nome) => `'${escaparString(nome)}', ${identificador(nome)}`)
+      .join(', ')})`
+  }
+
+  private trecho(inicio: number, fim: number): string {
+    return this.texto
+      .slice(this.tokens[inicio].inicio, this.tokens[fim].inicio)
+      .trim()
+  }
+
+  private encontrarPalavra(
+    inicio: number,
+    fim: number,
+    palavra: string
+  ): number {
+    let parenteses = 0
+    let casos = 0
+
+    for (let i = inicio; i < fim; i++) {
+      const token = this.tokens[i]
+      if (token.valor === '(') {
+        parenteses++
+        continue
+      }
+      if (token.valor === ')') {
+        parenteses--
+        continue
+      }
+      if (parenteses > 0) continue
+
+      if (token.palavra === 'CASE') {
+        casos++
+        continue
+      }
+      if (token.palavra === 'END' && this.tokens[i + 1]?.palavra === 'CASE') {
+        casos = Math.max(0, casos - 1)
+        i++
+        continue
+      }
+      if (token.palavra === palavra && casos === 0) return i
+    }
+
+    return -1
+  }
+
+  private encontrarPalavraEntre(
+    inicio: number,
+    fim: number,
+    palavras: string[]
+  ): number {
+    let parenteses = 0
+    let casos = 0
+
+    for (let i = inicio; i < fim; i++) {
+      const token = this.tokens[i]
+      if (token.valor === '(') {
+        parenteses++
+        continue
+      }
+      if (token.valor === ')') {
+        parenteses--
+        continue
+      }
+      if (parenteses > 0) continue
+
+      if (token.palavra === 'CASE') {
+        casos++
+        continue
+      }
+      if (token.palavra === 'END' && this.tokens[i + 1]?.palavra === 'CASE') {
+        casos = Math.max(0, casos - 1)
+        i++
+        continue
+      }
+      if (casos === 0 && palavras.includes(token.palavra)) return i
+    }
+
+    return -1
+  }
+
+  private encontrarSimbolo(inicio: number, fim: number, simbolo: string): number {
+    for (let i = inicio; i < fim; i++) {
+      if (this.tokens[i].valor === simbolo) return i
+    }
+    return -1
+  }
+
+  private consumirPontoVirgula(indice: number): number {
+    if (this.tokens[indice]?.valor === ';') return indice + 1
+    return indice
+  }
+
+  private consumirRotulo(indice: number, rotulo: string | null): number {
+    let i = indice
+    if (
+      rotulo &&
+      this.tokens[i]?.palavra === rotulo.toUpperCase()
+    ) {
+      i++
+    }
+    return this.consumirPontoVirgula(i)
+  }
+
+  private emitir(linha: string, nivel: number): void {
+    const prefixo = '  '.repeat(nivel)
+    this.saida.push(
+      linha
+        .split('\n')
+        .map((parte) => `${prefixo}${parte}`)
+        .join('\n')
+    )
+  }
+
+  private linha(posicao: number): number {
+    let baixo = 0
+    let alto = this.linhas.length - 1
+    while (baixo <= alto) {
+      const meio = (baixo + alto) >> 1
+      if (this.linhas[meio] < posicao) baixo = meio + 1
+      else alto = meio - 1
+    }
+    return baixo + 1
+  }
+}
+
+/** Instrumenta uma procedure. Lança erro para constructos fora do subconjunto. */
+export function instrumentarProcedure(
+  banco: string,
+  rotina: string,
+  ddl: string,
+  opcoes: OpcoesInstrumentacao = {}
+): ProcedureInstrumentada {
+  const texto = ddl.trim().replace(/;+$/, '')
+  const resultado = new Instrumentador(texto, banco, rotina, opcoes).instrumentar()
   return {
-    ddl: `${cabecalho}\n${linhas.join('\n')}\n${rodape}`,
-    variaveis,
-    instrucoes: instrucoes.length
+    ddl: resultado.ddl,
+    variaveis: resultado.variaveis,
+    parametros: resultado.parametros,
+    instrucoes: resultado.instrucoes,
+    pontos: resultado.pontos,
+    chamadas: resultado.chamadas
   }
 }

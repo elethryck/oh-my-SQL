@@ -14,6 +14,9 @@ import type {
   PedidoConsulta,
   PedidoEdicaoSegura,
   PedidoTrace,
+  PedidoInicioDebug,
+  AcaoDebug,
+  BreakpointDebug,
   PedidoEdicao,
   PedidoExportacao,
   PedidoSalvarArquivo,
@@ -75,7 +78,15 @@ const api: ApiOhMySql = {
   },
   debug: {
     preparar: (perfilId: string) => ipcRenderer.invoke('debug:preparar', perfilId),
-    executar: (pedido: PedidoTrace) => ipcRenderer.invoke('debug:executar', pedido)
+    executar: (pedido: PedidoTrace) => ipcRenderer.invoke('debug:executar', pedido),
+    iniciar: (pedido: PedidoInicioDebug) => ipcRenderer.invoke('debug:iniciar', pedido),
+    estado: (sessaoId: string, depoisDe = 0) =>
+      ipcRenderer.invoke('debug:estado', sessaoId, depoisDe),
+    comando: (sessaoId: string, acao: AcaoDebug, linha?: number) =>
+      ipcRenderer.invoke('debug:comando', sessaoId, acao, linha),
+    breakpoints: (sessaoId: string, breakpoints: BreakpointDebug[]) =>
+      ipcRenderer.invoke('debug:breakpoints', sessaoId, breakpoints),
+    encerrar: (sessaoId: string) => ipcRenderer.invoke('debug:encerrar', sessaoId)
   },
   consulta: {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),
