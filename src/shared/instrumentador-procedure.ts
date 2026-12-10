@@ -1153,6 +1153,149 @@ export function reescreverExpressao(
   return saida
 }
 
+export interface ProcedureExtraida {
+  /** DDL do CREATE PROCEDURE, sem DROP/comandos anteriores. */
+  ddl: string
+  nome: string
+  banco: string | null
+}
+
+function nomeDoToken(token: Token | undefined): string | null {
+  if (!token) return null
+  if (token.valor.startsWith('`')) {
+    return token.valor.slice(1, -1).replace(/``/g, '`')
+  }
+  return token.palavra ? token.valor : null
+}
+
+/** Extrai o CREATE PROCEDURE de um script de edição (DROP + CREATE etc.). */
+export function extrairProcedureDeSql(sql: string): ProcedureExtraida | null {
+  const tokens = tokenizar(sql)
+
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].palavra !== 'PROCEDURE') continue
+
+    let create = -1
+    for (let j = i - 1; j >= 0; j--) {
+      if (tokens[j].valor === ';') break
+      if (tokens[j].palavra === 'CREATE') {
+        create = j
+        break
+      }
+    }
+    if (create === -1) continue
+
+    const primeiro = tokens[i + 1]
+    const primeiroNome = nomeDoToken(primeiro)
+    if (!primeiroNome) continue
+
+    let banco: string | null = null
+    let nome = primeiroNome
+    if (
+      tokens[i + 2]?.valor === '.' &&
+      nomeDoToken(tokens[i + 3]) !== null
+    ) {
+      banco = primeiroNome
+      nome = nomeDoToken(tokens[i + 3]) as string
+    }
+
+    let begin = -1
+    for (let j = i + 1; j < tokens.length; j++) {
+      if (tokens[j].palavra === 'BEGIN') {
+        begin = j
+        break
+      }
+      if (tokens[j].valor === ';') break
+    }
+    if (begin === -1) continue
+
+    const pilha: Array<'begin' | 'case'> = ['begin']
+    let fim = -1
+    for (let j = begin + 1; j < tokens.length; j++) {
+      const palavra = tokens[j].palavra
+      if (palavra === 'BEGIN') {
+        pilha.push('begin')
+        continue
+      }
+      if (palavra === 'CASE') {
+        pilha.push('case')
+        continue
+      }
+      if (palavra !== 'END') continue
+
+      const proxima = tokens[j + 1]?.palavra ?? ''
+      if (proxima === 'CASE') {
+        if (pilha.pop() !== 'case') return null
+        j++
+        continue
+      }
+      if (
+        proxima === 'IF' ||
+        proxima === 'LOOP' ||
+        proxima === 'WHILE' ||
+        proxima === 'REPEAT'
+      ) {
+        j++
+        continue
+      }
+
+      const topo = pilha.pop()
+      if (!topo) return null
+      if (topo === 'begin' && pilha.length === 0) {
+        fim = j
+        break
+      }
+    }
+    if (fim === -1) continue
+
+    let fimChar = tokens[fim].fim
+    if (tokens[fim + 1]?.valor === ';') fimChar = tokens[fim + 1].fim
+
+    return {
+      ddl: sql.slice(tokens[create].inicio, fimChar).trim(),
+      nome,
+      banco
+    }
+  }
+
+  return null
+}
+
+/** Troca o nome da procedure no CREATE, preservando o schema se qualificado. */
+export function renomearProcedure(ddl: string, novoNome: string): string {
+  const tokens = tokenizar(ddl)
+  const indice = tokens.findIndex((token) => token.palavra === 'PROCEDURE')
+  if (indice === -1) throw erro('CREATE PROCEDURE não encontrado.')
+
+  const primeiro = tokens[indice + 1]
+  if (!nomeDoToken(primeiro)) {
+    throw erro('Nome da procedure não encontrado.')
+  }
+
+  const qualificado =
+    tokens[indice + 2]?.valor === '.' && nomeDoToken(tokens[indice + 3])
+  const nomeToken = qualificado ? tokens[indice + 3] : primeiro
+
+  return (
+    ddl.slice(0, nomeToken.inicio) +
+    identificador(novoNome) +
+    ddl.slice(nomeToken.fim)
+  )
+}
+
+/** Nome único para a cópia temporária usada ao depurar o editor. */
+export function gerarNomeTemporario(nome: string): string {
+  const base =
+    nome
+      .replace(/[^A-Za-z0-9_$]/g, '_')
+      .replace(/^_+/, '')
+      .slice(0, 36) || 'proc'
+  const sufixo = `${Date.now().toString(36).slice(-5)}${Math.random()
+    .toString(36)
+    .slice(2, 5)}`
+  return `__ohmy_dbg_${base}_${sufixo}`.slice(0, 64)
+}
+
 const MARCADOR_INSTRUMENTADO =
   /CALL\s+ohmy_dbg\.(checkpoint|enter_frame|leave_frame|trace)\b/i
 

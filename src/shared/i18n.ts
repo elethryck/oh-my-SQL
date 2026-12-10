@@ -410,6 +410,15 @@ const en = {
   'debug.confirmClose': 'Stop debugging and restore the original routine?',
   'debug.alreadyInstrumented':
     'This routine is already instrumented by another debug session. Stop it or restore the routine before continuing.',
+  'debug.debugSql': 'Debug procedure',
+  'debug.noProcedure': 'The active tab does not contain a CREATE PROCEDURE.',
+  'debug.temporaryTitle': 'Debug copy of {nome}',
+  'debug.temporaryBadge': 'temporary copy',
+  'debug.temporaryHint':
+    'The original routine is not modified; the copy is dropped at the end.',
+  'debug.temporaryDropped': 'Temporary copy dropped; original untouched.',
+  'debug.temporaryDropFailed': 'Could not drop the temporary copy.',
+
   'debug.watches': 'Watches',
   'debug.addWatch': 'Pin a variable…',
   'debug.watchHint': 'Pin a variable to follow it in the current frame.',
@@ -1319,6 +1328,15 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.confirmClose': 'Parar o debug e restaurar a rotina original?',
   'debug.alreadyInstrumented':
     'Esta rotina já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.',
+  'debug.debugSql': 'Depurar procedure',
+  'debug.noProcedure': 'A aba ativa não contém um CREATE PROCEDURE.',
+  'debug.temporaryTitle': 'Debug temporário de {nome}',
+  'debug.temporaryBadge': 'cópia temporária',
+  'debug.temporaryHint':
+    'A rotina original não é alterada; a cópia é removida ao final.',
+  'debug.temporaryDropped': 'Cópia temporária removida; original intacta.',
+  'debug.temporaryDropFailed': 'Não foi possível remover a cópia temporária.',
+
   'debug.watches': 'Watches',
   'debug.addWatch': 'Fixar uma variável…',
   'debug.watchHint': 'Fixe uma variável para acompanhá-la no frame atual.',

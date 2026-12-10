@@ -15,6 +15,11 @@
 - O código do painel acompanha o frame atual: ao entrar em uma procedure
   chamada, a fonte dela é exibida (e a pilha permite voltar). Breakpoints são
   por módulo/linha, inclusive nas procedures chamadas.
+- **Debug de cópia temporária pelo editor**: o botão de bug da barra superior
+  extrai o `CREATE PROCEDURE` da aba ativa (mesmo com edições não salvas), cria
+  uma cópia `__ohmy_dbg_...`, instrumenta e executa a cópia, e a dropa no final.
+  A rotina original não é alterada; se o app cair, a limpeza de órfãs remove a
+  cópia.
 - **Watches** fixados pelo usuário, atualizados em tempo real com o frame atual.
 - O código do painel agora usa as **cores de sintaxe do tema**; ao passar o
   mouse sobre uma variável do frame atual, o tooltip mostra o valor corrente.

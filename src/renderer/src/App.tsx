@@ -41,6 +41,11 @@ import {
 import { basesDoPerfil } from '@shared/bancos'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
+import {
+  extrairProcedureDeSql,
+  gerarNomeTemporario,
+  renomearProcedure
+} from '@shared/instrumentador-procedure'
 import type { ChaveI18n } from '@shared/i18n'
 import { useI18n } from './i18n'
 import BarraConexoes from './componentes/BarraConexoes'
@@ -202,11 +207,23 @@ export default function App(): JSX.Element {
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
-  const [debugObjeto, setDebugObjeto] = useState<{
-    perfilId: string
-    banco: string
-    objeto: ObjetoBanco
-  } | null>(null)
+  type AlvoDebug =
+    | {
+        modo: 'arvore'
+        perfilId: string
+        banco: string
+        objeto: ObjetoBanco
+      }
+    | {
+        modo: 'editor'
+        perfilId: string
+        banco: string
+        rotina: string
+        rotulo: string
+        ddl: string
+        fonte: string
+      }
+  const [debugObjeto, setDebugObjeto] = useState<AlvoDebug | null>(null)
   const [dialogoFavorito, setDialogoFavorito] = useState<{
     aberto: boolean
     favoritoId?: string
@@ -2521,6 +2538,43 @@ export default function App(): JSX.Element {
       ? t('query.runStatement')
       : t('query.execute')
 
+  const procedureDaAba = useMemo(
+    () => extrairProcedureDeSql(abaAtiva?.sql ?? ''),
+    [abaAtiva?.sql]
+  )
+  const podeDepurarSql = Boolean(
+    conexaoAtiva?.sessao &&
+      bancoAtivo &&
+      abaAtiva?.tipo === 'consulta' &&
+      procedureDaAba
+  )
+
+  const depurarAbaAtiva = useCallback(() => {
+    if (
+      !conexaoAtiva?.sessao ||
+      !bancoAtivo ||
+      !abaAtiva ||
+      abaAtiva.tipo !== 'consulta' ||
+      !procedureDaAba
+    ) {
+      avisar('erro', t('debug.noProcedure'))
+      return
+    }
+
+    const banco = procedureDaAba.banco ?? bancoAtivo
+    const rotina = gerarNomeTemporario(procedureDaAba.nome)
+    const ddl = renomearProcedure(procedureDaAba.ddl, rotina)
+    setDebugObjeto({
+      modo: 'editor',
+      perfilId: conexaoAtiva.id,
+      banco,
+      rotina,
+      rotulo: procedureDaAba.nome,
+      ddl,
+      fonte: procedureDaAba.ddl
+    })
+  }, [abaAtiva, avisar, bancoAtivo, conexaoAtiva, procedureDaAba, t])
+
   /* --------------------------------- render ---------------------------------- */
 
   return (
@@ -2540,6 +2594,8 @@ export default function App(): JSX.Element {
         aoAjuda={() => setTelaAjuda(true)}
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
+        aoDepurar={depurarAbaAtiva}
+        podeDepurar={podeDepurarSql}
         aoCancelar={() => {
           if (!conexaoAtiva || !abaAtiva) return
           void cancelarAba(conexaoAtiva.id, abaAtiva.id)
@@ -2584,7 +2640,12 @@ export default function App(): JSX.Element {
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoDepurarObjeto={(banco, objeto) => {
             if (!conexaoAtiva?.sessao) return
-            setDebugObjeto({ perfilId: conexaoAtiva.id, banco, objeto })
+            setDebugObjeto({
+              modo: 'arvore',
+              perfilId: conexaoAtiva.id,
+              banco,
+              objeto
+            })
           }}
           aoRecarregarBancos={() => void recarregarBancos()}
           revisaoMetadados={revisaoMetadados}
@@ -2752,10 +2813,28 @@ export default function App(): JSX.Element {
 
       {debugObjeto && (
         <DialogoDebug
-          key={`${debugObjeto.perfilId}:${debugObjeto.banco}:${debugObjeto.objeto.nome}`}
+          key={
+            debugObjeto.modo === 'arvore'
+              ? `arvore:${debugObjeto.perfilId}:${debugObjeto.banco}:${debugObjeto.objeto.nome}`
+              : `editor:${debugObjeto.perfilId}:${debugObjeto.banco}:${debugObjeto.rotina}`
+          }
           perfilId={debugObjeto.perfilId}
           banco={debugObjeto.banco}
-          rotina={debugObjeto.objeto.nome}
+          rotina={
+            debugObjeto.modo === 'arvore'
+              ? debugObjeto.objeto.nome
+              : debugObjeto.rotina
+          }
+          ddlOriginal={
+            debugObjeto.modo === 'editor' ? debugObjeto.ddl : undefined
+          }
+          fonteExibicao={
+            debugObjeto.modo === 'editor' ? debugObjeto.fonte : undefined
+          }
+          temporaria={debugObjeto.modo === 'editor'}
+          rotuloOriginal={
+            debugObjeto.modo === 'editor' ? debugObjeto.rotulo : undefined
+          }
           tema={tema}
           aoFechar={() => setDebugObjeto(null)}
         />

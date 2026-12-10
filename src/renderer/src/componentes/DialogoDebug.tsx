@@ -44,6 +44,12 @@ interface Props {
   banco: string
   rotina: string
   tema: Tema
+  /** DDL da cópia temporária (modo editor); ausente no modo árvore. */
+  ddlOriginal?: string
+  /** Código original exibido no painel (sem o DROP do editor). */
+  fonteExibicao?: string
+  temporaria?: boolean
+  rotuloOriginal?: string
   aoFechar: () => void
 }
 
@@ -384,10 +390,16 @@ export default function DialogoDebug({
   banco,
   rotina,
   tema,
+  ddlOriginal,
+  fonteExibicao,
+  temporaria,
+  rotuloOriginal,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const moduloRaiz = `${banco}.${rotina}`
+  const rotuloModulo = (modulo: string): string =>
+    temporaria && modulo === moduloRaiz ? rotuloOriginal ?? modulo : modulo
 
   const [definicao, setDefinicao] = useState('')
   const [instrumentada, setInstrumentada] = useState<ProcedureInstrumentada | null>(
@@ -444,15 +456,23 @@ export default function DialogoDebug({
         // Limpa sessões órfãs/restaura rotinas antes de ler a definição: uma
         // sessão anterior que caiu pode ter deixado a rotina instrumentada.
         await desembrulhar(window.ohMySql.debug.preparar(perfilId))
-        const texto = await desembrulhar(
-          window.ohMySql.schema.definicao(perfilId, banco, 'procedimento', rotina)
-        )
+        const texto =
+          ddlOriginal ??
+          (await desembrulhar(
+            window.ohMySql.schema.definicao(
+              perfilId,
+              banco,
+              'procedimento',
+              rotina
+            )
+          ))
         if (!ativo) return
         if (ddlPareceInstrumentada(texto)) {
           throw new Error(t('debug.alreadyInstrumented'))
         }
+        const fonte = fonteExibicao ?? texto
         setDefinicao(texto)
-        setFontes({ [moduloRaiz]: texto })
+        setFontes({ [moduloRaiz]: fonte })
         const dados = instrumentarProcedure(banco, rotina, texto)
         setInstrumentada(dados)
         setPontos(dados.pontos)
@@ -471,7 +491,7 @@ export default function DialogoDebug({
     return () => {
       ativo = false
     }
-  }, [banco, perfilId, rotina])
+  }, [banco, ddlOriginal, fonteExibicao, perfilId, rotina, t])
 
   const moduloAnterior = useRef(moduloRaiz)
 
@@ -687,12 +707,16 @@ export default function DialogoDebug({
           banco,
           rotina,
           ddlOriginal: definicao,
+          temporaria: Boolean(temporaria),
           breakpoints: [...breakpoints].map(desmembrarBreakpoint),
           valores: valoresIniciais
         })
       )
       setPontos(dados.pontos)
-      setFontes({ [moduloRaiz]: definicao, ...dados.fontes })
+      setFontes({
+        ...dados.fontes,
+        [moduloRaiz]: fonteExibicao ?? definicao
+      })
       setModuloVisivel(moduloRaiz)
       setSessaoId(dados.sessaoId)
       const primeiro = dados.pontos.find(
@@ -821,7 +845,11 @@ export default function DialogoDebug({
           <Bug size={16} className="shrink-0 text-marca" />
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold">
-              {t('debug.title')} · {moduloRaiz}
+              {temporaria
+                ? t('debug.temporaryTitle', {
+                    nome: rotuloOriginal ?? rotina
+                  })
+                : `${t('debug.title')} · ${moduloRaiz}`}
             </h2>
             {instrumentada && (
               <p className="truncate text-[10px] text-suave">
@@ -832,6 +860,12 @@ export default function DialogoDebug({
               </p>
             )}
           </div>
+
+          {temporaria && (
+            <span className="shrink-0 rounded bg-alerta/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-alerta">
+              {t('debug.temporaryBadge')}
+            </span>
+          )}
 
           {estado && (
             <span
@@ -851,12 +885,14 @@ export default function DialogoDebug({
 
           {estado?.restaurada && (
             <span className="shrink-0 rounded bg-ok/10 px-1.5 py-0.5 text-[9px] text-ok">
-              {t('debug.restored')}
+              {temporaria ? t('debug.temporaryDropped') : t('debug.restored')}
             </span>
           )}
           {estado?.erroRestauracao && (
             <span className="shrink-0 rounded bg-erro/10 px-1.5 py-0.5 text-[9px] text-erro">
-              {t('debug.restoreFailed')}
+              {temporaria
+                ? t('debug.temporaryDropFailed')
+                : t('debug.restoreFailed')}
             </span>
           )}
 
@@ -872,6 +908,12 @@ export default function DialogoDebug({
           </button>
         </header>
 
+        {temporaria && (
+          <p className="mx-4 mt-3 rounded-md border border-alerta/30 bg-alerta/5 px-3 py-2 text-[10px] text-alerta">
+            {t('debug.temporaryHint')}
+          </p>
+        )}
+
         {erro && (
           <pre className="mx-4 mt-3 whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
             {erro}
@@ -886,7 +928,7 @@ export default function DialogoDebug({
                 {t('debug.source')}
               </span>
               <span className="truncate font-mono text-[9px] text-suave/60">
-                {moduloVisivel}
+                {rotuloModulo(moduloVisivel)}
               </span>
               {estado?.linhaAtual !== null && estado?.linhaAtual !== undefined && (
                 <span
@@ -899,7 +941,9 @@ export default function DialogoDebug({
               )}
               {dentroDeOutraRotina && (
                 <span className="ml-auto rounded bg-alerta/10 px-1.5 py-0.5 text-alerta">
-                  {t('debug.insideRoutine', { nome: estado?.moduloAtual ?? '' })}
+                  {t('debug.insideRoutine', {
+                    nome: rotuloModulo(estado?.moduloAtual ?? '')
+                  })}
                 </span>
               )}
             </div>
@@ -1271,14 +1315,16 @@ export default function DialogoDebug({
                               : 'text-suave hover:text-texto'
                         } ${temFonte ? 'cursor-pointer' : 'cursor-default'}`}
                         style={{ paddingLeft: `${frame.profundidade * 8 + 4}px` }}
-                        title={frame.modulo}
+                        title={rotuloModulo(frame.modulo)}
                       >
                         {atual ? (
                           <ChevronRight size={9} />
                         ) : (
                           <Circle size={5} className="opacity-40" />
                         )}
-                        <span className="truncate">{frame.modulo}</span>
+                        <span className="truncate">
+                          {rotuloModulo(frame.modulo)}
+                        </span>
                       </button>
                     )
                   })}
@@ -1335,7 +1381,7 @@ export default function DialogoDebug({
                           </span>
                           <span className="text-suave/80">L{evento.linha ?? '—'}</span>
                           <span className="truncate text-suave/50">
-                            {evento.modulo}
+                            {rotuloModulo(evento.modulo)}
                           </span>
                           {evento.linhas !== null && evento.linhas !== undefined && (
                             <span className="ml-auto shrink-0 text-suave/60">

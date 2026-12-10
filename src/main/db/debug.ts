@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.routines (
   original_hash     CHAR(64)     NOT NULL,
   instrumented_ddl  LONGTEXT     NULL,
   instrumented_hash CHAR(64)     NULL,
+  temporary         TINYINT      NOT NULL DEFAULT 0,
   created_at        DATETIME(6)  NOT NULL,
   INDEX idx_routines_session (session_id)
 ) ENGINE=MyISAM
@@ -472,7 +473,7 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
     }
 
     const [rotinas] = await conexao.query(
-      `SELECT schema_name, routine_name, original_ddl
+      `SELECT schema_name, routine_name, original_ddl, temporary
          FROM ${SCHEMA}.routines
         WHERE session_id = ?`,
       [sessaoId]
@@ -483,7 +484,9 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
       const nome = String(rotina.routine_name)
       try {
         await conexao.query(`DROP PROCEDURE IF EXISTS ${alvo(banco, nome)}`)
-        await conexao.query(qualificarDdl(String(rotina.original_ddl), banco))
+        if (Number(rotina.temporary) !== 1) {
+          await conexao.query(qualificarDdl(String(rotina.original_ddl), banco))
+        }
       } catch {
         // A rotina pode ter sido removida manualmente; segue para as outras.
       }
@@ -522,6 +525,12 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await garantirColuna(conexao, 'sessions', 'profile_id', 'VARCHAR(64) NULL')
   await garantirColuna(conexao, 'sessions', 'thread_id', 'BIGINT NULL')
   await garantirColuna(conexao, 'sessions', 'process_id', 'BIGINT NULL')
+  await garantirColuna(
+    conexao,
+    'routines',
+    'temporary',
+    'TINYINT NOT NULL DEFAULT 0'
+  )
   await garantirColuna(conexao, 'control', 'cursor_stmt', 'INT NULL')
   await garantirColuna(conexao, 'control', 'cursor_module', 'VARCHAR(128) NULL')
   await garantirColuna(conexao, 'control', 'current_module', 'VARCHAR(128) NULL')
@@ -652,6 +661,7 @@ interface PlanoRotina {
   modulo: string
   original: string
   instrumentada: ProcedureInstrumentada
+  temporaria: boolean
   aplicada: boolean
   restaurada: boolean
 }
@@ -705,12 +715,19 @@ async function montarPlano(
 ): Promise<PlanoRotina[]> {
   const vistos = new Set<string>()
   const planos = new Map<string, PlanoRotina>()
-  const fila: Array<{ banco: string; rotina: string; ddl: string; raiz: boolean }> = [
+  const fila: Array<{
+    banco: string
+    rotina: string
+    ddl: string
+    raiz: boolean
+    temporaria: boolean
+  }> = [
     {
       banco: pedido.banco,
       rotina: pedido.rotina,
       ddl: pedido.ddlOriginal,
-      raiz: true
+      raiz: true,
+      temporaria: Boolean(pedido.temporaria)
     }
   ]
 
@@ -741,6 +758,7 @@ async function montarPlano(
       modulo: `${item.banco}.${item.rotina}`,
       original: item.ddl,
       instrumentada,
+      temporaria: item.temporaria,
       aplicada: false,
       restaurada: false
     })
@@ -754,7 +772,8 @@ async function montarPlano(
           banco: chamada.banco,
           rotina: chamada.rotina,
           ddl,
-          raiz: false
+          raiz: false,
+          temporaria: false
         })
       }
     }
@@ -798,7 +817,9 @@ async function restaurarPlanos(
       await conexao.query(
         `DROP PROCEDURE IF EXISTS ${alvo(plano.banco, plano.rotina)}`
       )
-      await conexao.query(qualificarDdl(plano.original, plano.banco))
+      if (!plano.temporaria) {
+        await conexao.query(qualificarDdl(plano.original, plano.banco))
+      }
       plano.restaurada = true
     } catch (falha) {
       erro = `${erro ? `${erro}\n` : ''}${plano.modulo}: ${mensagemDe(falha)}`
@@ -1141,6 +1162,10 @@ export async function iniciarTraceInterativo(
   try {
     await garantirAmbiente(conexao)
 
+    if (pedido.temporaria && !/^__ohmy_dbg_[A-Za-z0-9_$]+$/.test(pedido.rotina)) {
+      throw new Error('Nome inválido para a cópia temporária de debug.')
+    }
+
     // A definição enviada pelo renderer pode ter sido lida antes da limpeza de
     // uma sessão órfã. Relê do servidor para nunca instrumentar uma rotina que
     // já está instrumentada (o que dobraria os CALLs de trace).
@@ -1149,6 +1174,11 @@ export async function iniciarTraceInterativo(
       pedido.banco,
       pedido.rotina
     )
+    if (pedido.temporaria && definicaoAtual) {
+      throw new Error(
+        `O nome temporário ${pedido.rotina} já existe; tente novamente.`
+      )
+    }
     const ddlBase = definicaoAtual ?? pedido.ddlOriginal
     if (ddlPareceInstrumentada(ddlBase)) {
       throw new Error(
@@ -1218,8 +1248,9 @@ export async function iniciarTraceInterativo(
       await conexao.query(
         `INSERT INTO ${SCHEMA}.routines
            (id, session_id, schema_name, routine_name, original_ddl,
-            original_hash, instrumented_ddl, instrumented_hash, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6))`,
+            original_hash, instrumented_ddl, instrumented_hash, temporary,
+            created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))`,
         [
           randomUUID(),
           sessaoId,
@@ -1228,7 +1259,8 @@ export async function iniciarTraceInterativo(
           plano.original,
           hash(plano.original),
           plano.instrumentada.ddl,
-          hash(plano.instrumentada.ddl)
+          hash(plano.instrumentada.ddl),
+          plano.temporaria ? 1 : 0
         ]
       )
     }

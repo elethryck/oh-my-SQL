@@ -257,8 +257,10 @@ export interface PedidoInicioDebug {
   perfilId: string
   banco: string
   rotina: string
-  /** DDL original vinda do SHOW CREATE; o main instrumenta a árvore de CALLs. */
+  /** DDL original vinda do SHOW CREATE (ou a cópia temporária do editor). */
   ddlOriginal: string
+  /** O runner cria uma cópia temporária e a dropa no final. */
+  temporaria?: boolean
   breakpoints: BreakpointDebug[]
   /** Valores iniciais de IN/INOUT; OUT é ignorado. */
   valores?: Record<string, string | null>

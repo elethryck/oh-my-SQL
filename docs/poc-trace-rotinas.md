@@ -2,9 +2,11 @@
 
 **Status:** fases 1–4 implementadas para o subconjunto — motor de trace,
 instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas),
-breakpoints, passo a passo e painel de debug interativo. Faltam functions,
-triggers, cursores, handlers, SQL dinâmico, avaliação/edição de variáveis e
-integração com o gutter do editor principal.
+breakpoints, passo a passo, watches, avaliação de expressões, cópia temporária
+pelo editor e painel de debug interativo. Faltam functions, triggers, cursores,
+handlers, SQL dinâmico, edição de variáveis, result sets e integração com o
+gutter do editor principal. Limites e roadmap em
+`docs/debugger-limites-e-melhorias.md`.
 **Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
 2026-12-10).
 **Objetivo:** depurar stored procedures no servidor de testes com trace,
@@ -267,6 +269,25 @@ CREATE TABLE ohmy_dbg.meta (
 - A versão do engine fica em `ohmy_dbg.meta` (`engine`). Ela evita recriar as
   procedures a cada sessão (o `DROP PROCEDURE` esperaria uma sessão pausada) e
   permite migrar o schema uma vez, depois da limpeza das sessões órfãs.
+
+### Cópia temporária do editor
+
+Para depurar uma procedure em desenvolvimento sem tocar na original:
+
+1. O usuário abre/edita o `CREATE PROCEDURE` na aba do editor.
+2. O botão de bug da barra superior extrai o primeiro `CREATE PROCEDURE` da aba
+   (ignorando `DROP`/comandos anteriores), gera um nome único
+   `__ohmy_dbg_<nome>_<sufixo>` e troca o nome no cabeçalho.
+3. O runner instrumenta/executa essa cópia; a rotina original permanece
+   intacta.
+4. No fim (ou no Stop), a cópia é dropada. A tabela `routines` grava
+   `temporary=1`; a limpeza de órfãs também apenas dropa cópias temporárias.
+5. A UI exibe o nome original e um aviso de cópia temporária; o código do painel
+   é o CREATE original (os números de linha batem com a cópia).
+
+Limitações: só o primeiro CREATE da aba, `DEFINER` do usuário atual quando o
+CREATE não traz um, recursão pelo nome original continua apontando para a
+original e a cópia aparece em `information_schema` com o nome `__ohmy_dbg_...`.
 
 ## 5. Protocolo de trace
 

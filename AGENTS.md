@@ -219,15 +219,20 @@ src/renderer/    React + Tailwind
   espelha o escopo em `@ohmy_dbg_v_<nome>` antes de cada checkpoint; o
   `checkpoint` pausado lê `eval_id`/`eval_expr` de `control`, roda um
   `SELECT <expr> INTO @ohmy_dbg_eval_result` preparado e grava
-  `eval_status`/`eval_result`/`eval_error`. O runner usa uma conexão dedicada,
-  faz `ROLLBACK` por padrão e
-  restaura todas as rotinas em `finally`; `garantirAmbiente` reexecuta a
-  recuperação de sessões órfãs (processo morto) a partir de `routines`. A versão
-  do engine fica em `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar
-  `ENGINE_VERSION` em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`,
-  `debug:estado`, `debug:comando`, `debug:breakpoints` e `debug:encerrar`.
-  Ainda faltam functions/triggers/events, edição/avaliação de variáveis,
-  result sets e breakpoints no editor principal. Especificação em
+  `eval_status`/`eval_result`/`eval_error`. O botão de bug da barra superior
+  extrai o primeiro `CREATE PROCEDURE` da aba ativa (inclusive edições não
+  salvas), gera `__ohmy_dbg_<nome>_<sufixo>`, instrumenta/executa essa cópia e a
+  dropa no final; a rotina original não é alterada. A tabela `routines` marca a
+  cópia com `temporary=1` e a limpeza de órfãs apenas a dropa. O runner usa uma
+  conexão dedicada, faz `ROLLBACK` por padrão e restaura todas as rotinas em
+  `finally`; `garantirAmbiente` reexecuta a recuperação de sessões órfãs
+  (processo morto) a partir de `routines`. A versão do engine fica em
+  `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
+  em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
+  `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
+  Ainda faltam functions/triggers/events, edição de variáveis, result sets e
+  breakpoints no editor principal. Limites/roadmap em
+  `docs/debugger-limites-e-melhorias.md`; especificação em
   `docs/poc-trace-rotinas.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;

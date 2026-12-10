@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import {
+  Bug,
   CircleHelp,
   Copy,
   Database,
@@ -29,6 +30,8 @@ interface Props {
   aoAjuda: () => void
   aoExecutar: () => void
   aoExecutarScript: () => void
+  aoDepurar: () => void
+  podeDepurar: boolean
   aoCancelar: () => void
   tema: Tema
   temasImportados: Tema[]
@@ -57,6 +60,8 @@ export default function BarraSuperior({
   aoAjuda,
   aoExecutar,
   aoExecutarScript,
+  aoDepurar,
+  podeDepurar,
   aoCancelar,
   tema,
   temasImportados,
@@ -115,6 +120,15 @@ export default function BarraSuperior({
         title={`${t('query.runAll')} (Ctrl+Shift+F9)`}
       >
         <List size={14} />
+      </button>
+
+      <button
+        onClick={aoDepurar}
+        disabled={!podeDepurar || executando}
+        className={botao}
+        title={t('debug.debugSql')}
+      >
+        <Bug size={14} />
       </button>
 
       {executando && (

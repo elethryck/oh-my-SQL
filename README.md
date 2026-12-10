@@ -74,7 +74,10 @@ mudou.
 
 ### Debug de procedures
 
-O menu de contexto de uma procedure na árvore tem **Trace procedure**. O painel
+O menu de contexto de uma procedure na árvore tem **Trace procedure**. Na aba
+de edição, o botão de **bug** da barra superior depura o SQL atual criando uma
+**cópia temporária** (`__ohmy_dbg_...`), sem alterar a rotina original; a cópia
+é removida ao final. O painel
 mostra o código original com **breakpoints** no gutter, parâmetros `IN`/`OUT`/
 `INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
