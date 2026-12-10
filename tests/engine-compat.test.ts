@@ -2,6 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { instrumentarProcedure } from '../src/shared/instrumentador-procedure.ts'
+import {
+  CRIAR_CONTROLE,
+  criarCheckpoint,
+  suportaGetDiagnostics
+} from '../src/main/db/debug-sql.ts'
 
 const ENGINE = readFileSync(
   new URL('../src/main/db/debug.ts', import.meta.url),
@@ -36,4 +41,25 @@ END`
 
   assert.doesNotMatch(resultado.ddl, /JSON_OBJECT/i)
   assert.match(resultado.ddl, /CONCAT\('x=', IFNULL\(HEX\(/)
+})
+
+test('escolhe GET DIAGNOSTICS apenas em versões que o suportam', () => {
+  assert.equal(suportaGetDiagnostics('5.1.37-community'), false)
+  assert.equal(suportaGetDiagnostics('5.5.62'), false)
+  assert.equal(suportaGetDiagnostics('5.5.5-10.6.12-MariaDB'), true)
+  assert.equal(suportaGetDiagnostics('5.6.0'), true)
+  assert.equal(suportaGetDiagnostics('8.0.46'), true)
+  assert.equal(suportaGetDiagnostics('10.11.8-MariaDB'), true)
+})
+
+test('checkpoint usa mensagem genérica quando não há GET DIAGNOSTICS', () => {
+  const simples = criarCheckpoint(false)
+  const detalhado = criarCheckpoint(true)
+  assert.match(simples, /SET v_msg = 'Expressao invalida'/)
+  assert.doesNotMatch(simples, /GET DIAGNOSTICS/)
+  assert.match(detalhado, /GET DIAGNOSTICS CONDITION 1 v_msg = MESSAGE_TEXT/)
+})
+
+test('tabela control já nasce com abort_reason', () => {
+  assert.match(CRIAR_CONTROLE, /abort_reason\s+VARCHAR\(64\)/)
 })
