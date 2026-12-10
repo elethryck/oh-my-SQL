@@ -213,7 +213,11 @@ src/renderer/    React + Tailwind
   ícones (estilo Android Studio) com restart, stop, resume, pause (próximo
   checkpoint), step over/in/out, run to cursor e mute de breakpoints, com
   tooltips dos atalhos. A barra aparece desde a abertura, alinhada à esquerda; o
-  play verde inicia a sessão e, quando pausada, continua. O gutter do editor
+  play verde inicia a sessão e, quando pausada, continua. O painel é uma
+  **dock inferior não-modal**, acima da `StatusBar`, com o código à esquerda e
+  abas Locais/Breaks/Watch/Pilha/Trace à direita; a altura é arrastável
+  (220 px–78vh), persiste em `oh-my-sql:debug-dock-altura`, pode ser recolhida
+  e o layout reserva o espaço via `--debug-dock-altura`. O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),

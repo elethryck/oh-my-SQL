@@ -73,8 +73,38 @@ function finalizado(status: string | undefined): boolean {
   return status === 'done' || status === 'error' || status === 'cancelled'
 }
 
+type AbaDock = 'locais' | 'breaks' | 'watch' | 'pilha' | 'trace'
+
 const SEPARADOR_BREAKPOINT = '\u0000'
 const PREFIXO_WATCHES = 'ohmy-sql:debug-watches:'
+const CHAVE_ALTURA_DOCK = 'oh-my-sql:debug-dock-altura'
+const ALTURA_MINIMA_DOCK = 220
+const ALTURA_RECOLHIDA_DOCK = 58
+
+function alturaMaximaDock(): number {
+  return Math.max(
+    ALTURA_MINIMA_DOCK,
+    Math.round((window.innerHeight || 900) * 0.78)
+  )
+}
+
+function carregarAlturaDock(): number {
+  try {
+    const bruto = Number(window.localStorage.getItem(CHAVE_ALTURA_DOCK))
+    if (Number.isFinite(bruto) && bruto > 0) {
+      return Math.min(
+        Math.max(bruto, ALTURA_MINIMA_DOCK),
+        alturaMaximaDock()
+      )
+    }
+  } catch {
+    // localStorage pode estar indisponível.
+  }
+  return Math.min(
+    Math.max(Math.round((window.innerHeight || 900) * 0.46), ALTURA_MINIMA_DOCK),
+    alturaMaximaDock()
+  )
+}
 
 function carregarWatches(modulo: string): string[] {
   try {
@@ -468,11 +498,18 @@ export default function DialogoDebug({
   const [avaliacao, setAvaliacao] = useState<AvaliacaoDebug | null>(null)
   const [expressaoAvaliada, setExpressaoAvaliada] = useState('')
   const [erroAvaliacao, setErroAvaliacao] = useState<string | null>(null)
+  const [alturaDock, setAlturaDock] = useState(carregarAlturaDock)
+  const [dockRecolhido, setDockRecolhido] = useState(false)
+  const [abaDock, setAbaDock] = useState<AbaDock>('locais')
+  const [redimensionandoDock, setRedimensionandoDock] = useState(false)
 
   const breakpointsRef = useRef(breakpoints)
   breakpointsRef.current = breakpoints
 
   const dialogoRef = useRef<HTMLDivElement | null>(null)
+  const alturaDockRef = useRef(alturaDock)
+  alturaDockRef.current = alturaDock
+  const arrasteDockRef = useRef<{ y: number; altura: number } | null>(null)
   const ultimoEventoRef = useRef(0)
   const sessaoRef = useRef<string | null>(null)
   const enviarRef = useRef<(acao: AcaoDebug) => Promise<void>>(async () => undefined)
@@ -671,6 +708,81 @@ export default function DialogoDebug({
       if (atual) void window.ohMySql.debug.encerrar(atual).catch(() => undefined)
     }
   }, [])
+
+  useEffect(() => {
+    const aoRedimensionar = (): void => {
+      setAlturaDock((atual) => Math.min(atual, alturaMaximaDock()))
+    }
+    window.addEventListener('resize', aoRedimensionar)
+    return () => window.removeEventListener('resize', aoRedimensionar)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      '--debug-dock-altura',
+      `${dockRecolhido ? ALTURA_RECOLHIDA_DOCK : alturaDock}px`
+    )
+  }, [alturaDock, dockRecolhido])
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.style.removeProperty('--debug-dock-altura')
+    }
+  }, [])
+
+  function salvarAlturaDock(): void {
+    try {
+      window.localStorage.setItem(
+        CHAVE_ALTURA_DOCK,
+        String(Math.round(alturaDockRef.current))
+      )
+    } catch {
+      // localStorage pode estar indisponível.
+    }
+  }
+
+  function iniciarArrasteDock(
+    evento: React.PointerEvent<HTMLDivElement>
+  ): void {
+    if (evento.button !== 0) return
+    evento.preventDefault()
+    try {
+      evento.currentTarget.setPointerCapture(evento.pointerId)
+    } catch {
+      // Ponteiro sintético/ambiente sem captura: o arraste continua.
+    }
+    arrasteDockRef.current = {
+      y: evento.clientY,
+      altura: dockRecolhido ? ALTURA_RECOLHIDA_DOCK : alturaDock
+    }
+    setRedimensionandoDock(true)
+  }
+
+  function moverArrasteDock(evento: React.PointerEvent<HTMLDivElement>): void {
+    const arraste = arrasteDockRef.current
+    if (!arraste) return
+    const nova = Math.min(
+      Math.max(arraste.altura + arraste.y - evento.clientY, ALTURA_MINIMA_DOCK),
+      alturaMaximaDock()
+    )
+    setDockRecolhido(false)
+    alturaDockRef.current = nova
+    setAlturaDock(nova)
+  }
+
+  function finalizarArrasteDock(
+    evento: React.PointerEvent<HTMLDivElement>
+  ): void {
+    if (!arrasteDockRef.current) return
+    arrasteDockRef.current = null
+    setRedimensionandoDock(false)
+    try {
+      evento.currentTarget.releasePointerCapture(evento.pointerId)
+    } catch {
+      // O ponteiro pode já ter sido liberado.
+    }
+    salvarAlturaDock()
+  }
 
   const fonteVisivel = fontes[moduloVisivel] ?? definicao
   const linhasCodigo = useMemo(
@@ -913,6 +1025,7 @@ export default function DialogoDebug({
     const ponto = breakpoints.get(chave)
     if (!ponto) return
     setBreakpointSelecionado(chave)
+    setAbaDock('breaks')
     setCondicaoBreakpoint(ponto.condicao ?? '')
     setHitBreakpoint(ponto.ignorarAte ? String(ponto.ignorarAte) : '')
     setLogBreakpoint(ponto.log ?? '')
@@ -1089,12 +1202,7 @@ export default function DialogoDebug({
     Boolean(estado?.moduloAtual) && estado?.moduloAtual !== moduloRaiz
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
-      onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget) void fechar()
-      }}
-    >
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center">
       <div
         ref={dialogoRef}
         tabIndex={-1}
@@ -1104,8 +1212,24 @@ export default function DialogoDebug({
           evento.stopPropagation()
           void fechar()
         }}
-        className="flex h-[min(94vh,860px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl outline-none"
+        className={`pointer-events-auto flex w-full flex-col overflow-hidden rounded-t-xl border border-b-0 border-borda bg-painel shadow-2xl outline-none ${
+          redimensionandoDock ? 'select-none' : ''
+        }`}
+        style={{ height: dockRecolhido ? ALTURA_RECOLHIDA_DOCK : alturaDock }}
+        data-debug-dock
       >
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label={t('debug.dockResize')}
+          onPointerDown={iniciarArrasteDock}
+          onPointerMove={moverArrasteDock}
+          onPointerUp={finalizarArrasteDock}
+          onPointerCancel={finalizarArrasteDock}
+          className="group flex h-2.5 shrink-0 touch-none cursor-row-resize items-center justify-center border-b border-borda/50 bg-painel2/40"
+        >
+          <span className="h-1 w-12 rounded-full bg-borda transition group-hover:bg-marca/60" />
+        </div>
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-2.5">
           <Bug size={16} className="shrink-0 text-marca" />
           <div className="min-w-0">
@@ -1165,6 +1289,22 @@ export default function DialogoDebug({
             {t('debug.keyboard')}
           </span>
           <button
+            onClick={() => setDockRecolhido((valor) => !valor)}
+            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            title={
+              dockRecolhido ? t('debug.dockExpand') : t('debug.dockCollapse')
+            }
+            aria-label={
+              dockRecolhido ? t('debug.dockExpand') : t('debug.dockCollapse')
+            }
+            aria-expanded={!dockRecolhido}
+          >
+            <ChevronDown
+              size={16}
+              className={`transition ${dockRecolhido ? 'rotate-180' : ''}`}
+            />
+          </button>
+          <button
             onClick={() => void fechar()}
             className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             aria-label={t('form.close')}
@@ -1173,6 +1313,8 @@ export default function DialogoDebug({
           </button>
         </header>
 
+        {!dockRecolhido && (
+          <>
         {temporaria && (
           <p className="mx-4 mt-3 rounded-md border border-alerta/30 bg-alerta/5 px-3 py-2 text-[10px] text-alerta">
             {t('debug.temporaryHint')}
@@ -1303,7 +1445,31 @@ export default function DialogoDebug({
             </div>
           </section>
 
-          <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-auto">
+          <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-hidden">
+            <div className="flex shrink-0 flex-wrap items-center gap-0.5 rounded-lg border border-borda bg-fundo/40 p-0.5">
+              {([
+                ['locais', 'debug.tab.locals'],
+                ['breaks', 'debug.tab.breaks'],
+                ['watch', 'debug.tab.watch'],
+                ['pilha', 'debug.tab.stack'],
+                ['trace', 'debug.tab.trace']
+              ] as const).map(([aba, chave]) => (
+                <button
+                  key={aba}
+                  type="button"
+                  onClick={() => setAbaDock(aba)}
+                  className={`flex-1 rounded px-1 py-1 text-[9px] font-semibold uppercase tracking-wide transition ${
+                    abaDock === aba
+                      ? 'bg-painel text-texto shadow-sm'
+                      : 'text-suave hover:text-texto'
+                  }`}
+                >
+                  {t(chave)}
+                </button>
+              ))}
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
+            <div className={abaDock === 'locais' ? 'contents' : 'hidden'}>
             <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Layers size={11} className="text-marca" />
@@ -1393,7 +1559,9 @@ export default function DialogoDebug({
                 </div>
               )}
             </section>
+            </div>
 
+            <div className={abaDock === 'breaks' ? 'contents' : 'hidden'}>
             <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Circle size={9} className="text-erro" />
@@ -1523,7 +1691,9 @@ export default function DialogoDebug({
                 </form>
               )}
             </section>
+            </div>
 
+            <div className={abaDock === 'locais' ? 'contents' : 'hidden'}>
             <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Eye size={11} className="text-marca" />
@@ -1555,7 +1725,9 @@ export default function DialogoDebug({
                 </div>
               )}
             </section>
+            </div>
 
+            <div className={abaDock === 'watch' ? 'contents' : 'hidden'}>
             <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Eye size={11} className="text-marca" />
@@ -1700,7 +1872,9 @@ export default function DialogoDebug({
                 </p>
               )}
             </section>
+            </div>
 
+            <div className={abaDock === 'pilha' ? 'contents' : 'hidden'}>
             <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Layers size={11} className="text-marca" />
@@ -1763,7 +1937,9 @@ export default function DialogoDebug({
                 <p className="text-[10px] text-suave/70">{t('debug.noStack')}</p>
               )}
             </section>
+            </div>
 
+            <div className={abaDock === 'trace' ? 'contents' : 'hidden'}>
             <section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
               <button
                 onClick={() => setMostrarEventos((valor) => !valor)}
@@ -1830,6 +2006,8 @@ export default function DialogoDebug({
                 </div>
               )}
             </section>
+            </div>
+            </div>
           </aside>
         </div>
 
@@ -2064,6 +2242,8 @@ export default function DialogoDebug({
             {t('form.close')}
           </button>
         </footer>
+          </>
+        )}
       </div>
     </div>
   )

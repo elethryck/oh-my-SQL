@@ -1,5 +1,8 @@
 # Debugger — dock inferior e editor (plano de UI)
 
+**Status:** Fase 1 implementada (dock não-modal, abas, resize, recolher e
+espaço reservado no layout). A Fase 2 (editor em modo debug) continua pendente.
+
 Este documento registra o próximo passo de UI do debugger. O engine, os
 breakpoints, a cópia temporária, o break on `SIGNAL` e os testes de integração
 já estão fechados; o objetivo aqui é sair do painel modal sem regredir o editor

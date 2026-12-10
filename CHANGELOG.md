@@ -28,6 +28,10 @@
 - **Result sets e warnings** da rotina capturados ao final e exibidos no painel.
 - **Restauração segura**: verificação do `SHOW CREATE` aplicado, botão
   **Restaurar manualmente** e encerramento gracioso que espera a restauração.
+- **Dock inferior não-modal**: o painel de debug agora fica acima da barra de
+  status, com o código à esquerda e abas Locais/Breaks/Watch/Pilha/Trace. A
+  altura é arrastável e persistida, o painel pode ser recolhido e o layout
+  reserva o espaço; o editor e a árvore continuam acessíveis.
 - **Barra de ferramentas de debug** no rodapé do painel, inspirada no Android
   Studio: restart, stop, resume, pause (no próximo checkpoint), step over/in/out,
   run to cursor e mute de breakpoints, com tooltips dos atalhos. A barra

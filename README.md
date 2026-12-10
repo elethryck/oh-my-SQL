@@ -77,9 +77,11 @@ mudou.
 O menu de contexto de uma procedure na árvore tem **Trace procedure**. Na aba
 de edição, o botão de **bug** da barra superior depura o SQL atual criando uma
 **cópia temporária** (`__ohmy_dbg_...`), sem alterar a rotina original; a cópia
-é removida ao final. O painel
-mostra o código original com **breakpoints** no gutter, parâmetros `IN`/`OUT`/
-`INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
+é removida ao final. O painel é uma **dock inferior não-modal**, acima da
+barra de status, com o código original à esquerda e abas
+Locais/Breaks/Watch/Pilha/Trace à direita; a altura é arrastável e o painel
+pode ser recolhido. Ele mostra o código com **breakpoints** no gutter,
+parâmetros `IN`/`OUT`/`INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
 (step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o
 próximo breakpoint) e **F10** (executar até o cursor); os mesmos comandos têm
