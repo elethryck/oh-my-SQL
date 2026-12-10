@@ -9,6 +9,10 @@
   parênteses agora são preservadas inteiras, sem quebra de linha.
   Regressão coberta em `tests/formatador.test.ts` e validada com `EXPLAIN` em
   uma base de teste.
+- Funções desconhecidas e funções reservadas (`LEFT`, `DATE`,
+  `CURRENT_TIMESTAMP`, `DATABASE`, etc.) agora ficam coladas ao parêntese, sem
+  espaço. Apenas palavras de cláusula (`IN`, `VALUES`, `EXISTS`...) mantêm o
+  espaço antes de `(`.
 
 ### Debug
 

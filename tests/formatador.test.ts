@@ -29,3 +29,25 @@ test('não perde o BY na consulta de compra com subconsulta agregada', () => {
   assert.equal(grupos.length, 2)
   assert.doesNotMatch(formatado, /GROUP(?!\s+BY)/)
 })
+
+
+test('não deixa espaço entre funções desconhecidas e parênteses', () => {
+  const formatado = formatarSql(
+    'SELECT minha_funcao (a, b), outra (c), COUNT(*) FROM t WHERE id IN (1, 2) AND nome VALUES (3);'
+  )
+
+  assert.match(formatado, /minha_funcao\(a, b\)/)
+  assert.match(formatado, /outra\(c\)/)
+  assert.match(formatado, /COUNT\(\*\)/)
+  assert.match(formatado, /IN \(1, 2\)/)
+  assert.match(formatado, /VALUES \(3\)/)
+
+  const reservadas = formatarSql(
+    'SELECT CURRENT_TIMESTAMP (6), LEFT (nome, 1), DATE (criado_em) FROM t;'
+  )
+  assert.match(reservadas, /CURRENT_TIMESTAMP\(6\)/)
+  assert.match(reservadas, /LEFT\(nome, 1\)/)
+  assert.match(reservadas, /DATE\(criado_em\)/)
+
+  assert.match(formatarSql('SELECT DATABASE ();'), /DATABASE\(\)/)
+})

@@ -39,7 +39,10 @@ const FUNCOES = new Set(
     'FLOOR CEIL CEILING ABS CAST CONVERT IF GROUP_CONCAT JSON_EXTRACT JSON_UNQUOTE JSON_OBJECT ' +
     'JSON_ARRAY ROW_NUMBER RANK DENSE_RANK LAG LEAD FIRST_VALUE LAST_VALUE NTILE DATE_ADD ' +
     'DATE_SUB DATEDIFF TIMESTAMPDIFF UNIX_TIMESTAMP FROM_UNIXTIME LAST_INSERT_ID FOUND_ROWS ' +
-    'UUID REPLACE LOCATE INSTR LPAD RPAD REVERSE FORMAT'
+    'UUID REPLACE LOCATE INSTR LPAD RPAD REVERSE FORMAT ' +
+    'CURRENT_TIMESTAMP CURRENT_DATE CURRENT_TIME CURRENT_USER LOCALTIME LOCALTIMESTAMP ' +
+    'UTC_TIMESTAMP UTC_DATE UTC_TIME SESSION_USER SYSTEM_USER DATE TIME TIMESTAMP YEAR ' +
+    'CHAR BINARY TRUNCATE INSERT LEFT RIGHT DATABASE SCHEMA'
   ).split(/\s+/)
 )
 
@@ -454,10 +457,14 @@ function formatarConsulta(texto: string): string {
       const valor = token.valor
 
       if (valor === '(') {
-        // Cola só em chamada de função; `INSERT INTO t (a, b)` e `IN (...)` têm espaço.
+        // Funções conhecidas e desconhecidas ficam coladas no parêntese. Palavras
+        // reservadas (`IN`, `VALUES`, `EXISTS`, `ON` etc.) mantêm o espaço.
         const anterior = tokens[i - 1]
+        const nome = anterior?.valor.toUpperCase() ?? ''
         const chamada =
-          anterior?.tipo === 'palavra' && FUNCOES.has(anterior.valor.toUpperCase())
+          anterior?.tipo === 'identificador' ||
+          (anterior?.tipo === 'palavra' &&
+            (FUNCOES.has(nome) || !PALAVRAS.has(nome)))
 
         anexar('(', chamada)
         profundidade++
