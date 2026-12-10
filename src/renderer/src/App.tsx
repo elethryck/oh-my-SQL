@@ -2572,6 +2572,10 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
+      // A tela de debug cobre o app: os atalhos globais não devem abrir
+      // diálogos nem executar consultas por baixo dela.
+      if (debugObjeto) return
+
       if (evento.key === 'F1') {
         evento.preventDefault()
         setTelaAjuda((valor) => !valor)
@@ -2579,9 +2583,6 @@ export default function App(): JSX.Element {
       }
 
       if (evento.key === 'F9' || evento.key === 'F8') {
-        // Com a dock de debug aberta, F8/F9 pertencem ao debugger; a dock
-        // captura F7–F10 quando a sessão está pausada.
-        if (debugObjeto) return
         const alvo = evento.target as HTMLElement | null
         if (alvo?.closest('.cm-editor')) return
 
@@ -2835,10 +2836,7 @@ export default function App(): JSX.Element {
         }}
       />
 
-      <div
-        className="flex min-h-0 flex-1"
-        style={{ paddingBottom: 'var(--debug-dock-altura, 0px)' }}
-      >
+      <div className="flex min-h-0 flex-1">
         <BarraLateral
           conexao={conexaoAtiva}
           aoAbrirTabela={abrirTabela}
@@ -2998,11 +2996,7 @@ export default function App(): JSX.Element {
         </div>
       </div>
 
-      <StatusBar
-        conexao={conexaoAtiva}
-        totalConexoes={conexoes.length}
-        debug={resumoDebug}
-      />
+      <StatusBar conexao={conexaoAtiva} totalConexoes={conexoes.length} />
 
       {conexaoTunel && (
         <DialogoTunel

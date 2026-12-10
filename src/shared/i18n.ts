@@ -408,9 +408,6 @@ const en = {
   'debug.tab.stack': 'Stack',
   'debug.tab.trace': 'Trace',
   'debug.readOnly': 'Read-only during debug',
-  'debug.dockResize': 'Resize debug panel',
-  'debug.dockCollapse': 'Collapse debug panel',
-  'debug.dockExpand': 'Expand debug panel',
   'debug.breakOnSignal': 'Pause before SIGNAL',
   'debug.breakOnSignalHint':
     'Limited break on exception: pauses before SIGNAL/RESIGNAL; runtime errors still stop at the end.',
@@ -1373,9 +1370,6 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.tab.stack': 'Pilha',
   'debug.tab.trace': 'Trace',
   'debug.readOnly': 'Somente leitura durante o debug',
-  'debug.dockResize': 'Redimensionar painel de debug',
-  'debug.dockCollapse': 'Recolher painel de debug',
-  'debug.dockExpand': 'Expandir painel de debug',
   'debug.breakOnSignal': 'Pausar antes de SIGNAL',
   'debug.breakOnSignalHint':
     'Break on exception limitado: pausa antes de SIGNAL/RESIGNAL; erros de execução continuam parando só no final.',

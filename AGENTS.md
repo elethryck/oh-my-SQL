@@ -213,24 +213,15 @@ src/renderer/    React + Tailwind
   ícones (estilo Android Studio) com restart, stop, resume, pause (próximo
   checkpoint), step over/in/out, run to cursor e mute de breakpoints, com
   tooltips dos atalhos. A barra aparece desde a abertura, alinhada à esquerda; o
-  play verde inicia a sessão e, quando pausada, continua. O painel é uma
-  **dock inferior não-modal**, acima da `StatusBar`, com o código à esquerda e
-  abas Locais/Breaks/Watch/Pilha/Trace à direita; a altura é arrastável
-  (220 px–78vh), persiste em `oh-my-sql:debug-dock-altura`, pode ser recolhida
-  e o layout reserva o espaço via `--debug-dock-altura`. A aba **Saída** troca
-  o código pelos result sets/warnings; a linha do tempo tem filtro e as abas
-  mostram contagens; pontos `SIGNAL` ganham marcador no gutter. A `StatusBar`
-  mostra a rotina e o estado do debug (`running`/`paused`/`done`/`error`)
-  enquanto a dock está aberta. No debug iniciado pela aba de edição (ou pela
-  árvore quando a aba da mesma rotina está aberta), o editor principal destaca
-  a linha atual via `linhaDebug`; se o SQL da aba mudar, o
-  destaque é retirado (o mapa de linhas não vale mais). A aba de edição em
-  debug fica `somenteLeitura` (`contenteditable=false`) e bloqueia
-  F9/F8/Ctrl+Enter/Ctrl+S/F12, executar/salvar/abrir/inserir/favoritar; expandir
-  e breakpoints continuam. Ao concluir/errar/cancelar, a edição volta mesmo com
-  a dock aberta e o estado final permanece na StatusBar. Enquanto a dock está aberta, criar banco,
-  backup, importar e copiar banco também ficam desabilitados (inclusive as
-  entradas de dump/cópia da árvore). O gutter do editor
+  play verde inicia a sessão e, quando pausada, continua. O debug abre em
+  **tela cheia** (`z-[60]`), cobrindo o app, com o código à esquerda e abas
+  Locais/Breaks/Watch/Pilha/Trace à direita. A aba **Saída** troca o código
+  pelos result sets/warnings; a linha do tempo tem filtro e as abas mostram
+  contagens; pontos `SIGNAL` ganham marcador no gutter. O editor principal fica
+  coberto; `linhaDebug`/`somenteLeitura` continuam no código como base para uma
+  futura integração no editor, mas não aparecem neste modo. Enquanto a tela de
+  debug está aberta, criar banco, backup, importar e copiar banco ficam
+  desabilitados (inclusive as entradas de dump/cópia da árvore). O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),
@@ -269,8 +260,8 @@ src/renderer/    React + Tailwind
   suíte de integração em `tests/debug-engine.test.ts`.
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
-  `docs/poc-trace-rotinas.md`; plano de dock/editor em
-  `docs/debugger-dock-ui.md`.
+  `docs/poc-trace-rotinas.md`; plano de tela cheia/editor em
+  `docs/debugger-ui.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação

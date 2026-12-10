@@ -152,13 +152,14 @@ Limitações:
 
 ### 2.8 UI e experiência
 
-- Painel **modal**, não dockável; o editor principal tem gutter/persistência de
-  breakpoints, mas a linha atual e o run-to-cursor continuam no painel.
-- Barra de ícones no rodapé do painel (restart, stop, resume, pause, passos,
-  run to cursor, mute), inspirada no Android Studio; aparece desde a abertura e
-  o play verde inicia a sessão.
-- Sem abas Locals/Watch/Call Stack/Breakpoints/Output, busca no trace,
-  exportação/cópia do trace ou duração dos eventos.
+- Painel em **tela cheia**, cobrindo o app; o editor principal mantém o
+  gutter/persistência de breakpoints, mas fica coberto durante o debug.
+- Barra de ícones no rodapé (restart, stop, resume, pause, passos, run to
+  cursor, mute), inspirada no Android Studio; aparece desde a abertura e o play
+  verde inicia a sessão.
+- Abas **Locais/Breaks/Watch/Pilha/Trace**, **Saída** para result sets/warnings,
+  filtro no trace e contadores implementados. Faltam exportação/cópia do trace
+  e duração dos eventos.
 - Sem Debug Console/Immediate Window.
 - Erros do engine em português mesmo no idioma inglês.
 - Sem personalização de atalhos.
@@ -219,8 +220,8 @@ Limitações:
 - [ ] Functions, triggers e events (`trace_fn`, `NEW`/`OLD`, disparo controlado
   de DML/evento).
 - [ ] Breakpoints de dados (parar quando uma variável mudar).
-- [ ] Painel dockável com abas Locals/Watch/Stack/Breakpoints/Output, busca e
-  filtro no trace, copiar/exportar.
+- [x] Painel em tela cheia com abas Locals/Breaks/Watch/Stack/Trace, Saída e
+  filtro no trace. (Falta copiar/exportar o trace.)
 - [ ] Atalhos configuráveis e modo “VS-like” opcional (F5/F10/F11/Shift+F11).
 - [ ] Lock entre instâncias e guard de produção (host allowlist/confirmação).
 - [ ] Registrar/restaurar `sql_mode`, charset/collation e `DEFINER`; avisar

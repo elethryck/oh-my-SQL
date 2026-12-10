@@ -28,27 +28,18 @@
 - **Result sets e warnings** da rotina capturados ao final e exibidos no painel.
 - **Restauração segura**: verificação do `SHOW CREATE` aplicado, botão
   **Restaurar manualmente** e encerramento gracioso que espera a restauração.
-- **Saída, filtro e marcadores na dock**: results/warnings aparecem na aba
-  **Saída** (sem espremer o código), a linha do tempo ganhou filtro e contador,
-  os pontos `SIGNAL` são marcados no gutter e as abas mostram contagens.
-- **Aba em debug somente leitura**: enquanto o debug iniciado pela aba de
-  edição (ou pela árvore com a aba da mesma rotina aberta) está aberto, o
-  editor bloqueia digitação, execução, formatação, salvamento, abrir/inserir
-  arquivo e favoritar; expandir e breakpoints continuam disponíveis. Criar
-  banco, backup, importar e copiar banco também ficam desabilitados enquanto a
-  sessão está ativa. Ao concluir/errar/cancelar, a edição volta mesmo com a
-  dock aberta e o estado final continua na barra de status.
-- **Linha atual no editor**: quando o debug é iniciado pela aba de edição (ou
-  pela árvore com a aba da mesma rotina aberta), o editor principal destaca a
-  linha pausada (inclusive ao dar passos); o destaque some se o SQL da aba for
-  editado, porque o mapa de linhas deixa de valer.
-- **StatusBar de debug**: enquanto a dock está aberta, a barra de status mostra
-  a rotina e o estado atual (executando/pausada/concluída/erro), mesmo com a
-  dock recolhida.
-- **Dock inferior não-modal**: o painel de debug agora fica acima da barra de
-  status, com o código à esquerda e abas Locais/Breaks/Watch/Pilha/Trace. A
-  altura é arrastável e persistida, o painel pode ser recolhido e o layout
-  reserva o espaço; o editor e a árvore continuam acessíveis.
+- **Debug em tela cheia**: o modo debug agora cobre todo o app, com o código
+  à esquerda e abas Locais/Breaks/Watch/Pilha/Trace à direita. A aba **Saída**
+  troca o código pelos result sets/warnings, a linha do tempo tem filtro e
+  contador, os pontos `SIGNAL` são marcados no gutter e as abas mostram
+  contagens. A dock inferior e o redimensionamento foram removidos: manter o
+  editor visível ao mesmo tempo só duplicava o código.
+- **Gerenciamento bloqueado**: criar banco, backup, importar e copiar banco
+  ficam desabilitados enquanto a tela de debug está aberta (inclusive as
+  entradas de dump/cópia da árvore).
+- **Preparação para o editor**: `linhaDebug` e `somenteLeitura` continuam no
+  código para uma futura integração do debug no editor principal; no modo tela
+  cheia o editor fica coberto e esse destaque não aparece.
 - **Barra de ferramentas de debug** no rodapé do painel, inspirada no Android
   Studio: restart, stop, resume, pause (no próximo checkpoint), step over/in/out,
   run to cursor e mute de breakpoints, com tooltips dos atalhos. A barra
