@@ -245,7 +245,8 @@ src/renderer/    React + Tailwind
   em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
   Ainda faltam functions/triggers/events, edição de variáveis, break on
-  exception, GET_LOCK, matriz MySQL 8 e testes automatizados de engine/UI.
+  exception, GET_LOCK, matriz MySQL 8 em CI e testes E2E da UI. O engine tem
+  suíte de integração em `tests/debug-engine.test.ts`.
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
   `docs/poc-trace-rotinas.md`.
@@ -614,12 +615,19 @@ compatibilidade de licença e atribuição.
 npm install
 npm run dev          # desenvolvimento
 npm run typecheck    # tsc nos dois projetos (node e web)
-npm test             # testes do parser/instrumentador (Node strip-types)
+npm test             # parser/instrumentador + compatibilidade estática
+npm run test:debug-engine  # integração real do engine (servidor descartável)
 npm run build        # bundle em out/
 npm run dist:linux   # AppImage + .deb em dist/
 npm run dist:rpm     # .rpm (Fedora/openSUSE) em dist/; precisa de rpmbuild
 npm run dist:win     # NSIS + portable (precisa de Windows ou CI)
 ```
+
+O teste de integração do engine apaga e recria o schema `ohmy_dbg`; rode apenas
+em um servidor descartável, por exemplo:
+`OHMY_DEBUG_TEST_PORT=3308 npm run test:debug-engine` (host/usuário/senha
+opcionais via `OHMY_DEBUG_TEST_HOST`, `OHMY_DEBUG_TEST_USER` e
+`OHMY_DEBUG_TEST_PASSWORD`). Sem `OHMY_DEBUG_TEST_PORT`, ele é pulado.
 
 O `electron-builder.yml` define `electronLanguages: [en-US, pt-BR]`; sem isso o
 Chromium empacota ~50 MB de traduções não usadas (Windows) e ~7,6 MB no Linux.

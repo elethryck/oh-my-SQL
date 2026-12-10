@@ -67,6 +67,10 @@
 - **Recuperação de órfãs mais robusta**: a limpeza de sessões de um processo
   morto agora roda antes do DDL do engine e espera o `KILL` encerrar a thread,
   evitando travar em metadata lock de um checkpoint pausado.
+- **Teste de integração do engine** (`tests/debug-engine.test.ts`): cobre
+  pausa, step, condição/hit/log, breakpoint temporário, run to cursor, timeout,
+  stop e limite de eventos contra um servidor real; roda com
+  `OHMY_DEBUG_TEST_PORT` e é pulado por padrão. Validado em MySQL 5.5 e 8.0.
 - Ainda fora do escopo: functions/triggers/events, cursores, handlers, SQL
   dinâmico, edição de variáveis, break on exception, matriz MySQL 8 e testes
   automatizados de engine/UI.
