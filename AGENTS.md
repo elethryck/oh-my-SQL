@@ -394,7 +394,8 @@ src/renderer/    React + Tailwind
   `EsquemaCompletacao` daquele banco é invalidado.
 - **Scripts .sql seguros**: abas com `arquivo` e DDL usam
   `consulta:executarScriptSeguro` → `consulta.executarScriptSeguro`. A função
-  divide o arquivo com `DivisorSql` (respeitando `DELIMITER`), faz pré-voo dos
+  divide o arquivo com `DivisorSql` quando há `DELIMITER` ou, sem a diretiva,
+  com `dividirDeclaracoes` (que entende `BEGIN...END`); faz pré-voo dos
   `DROP`/`CREATE` de trigger/procedure/function/event/view, guarda `SHOW CREATE`
   dos existentes, executa comando a comando e, em caso de erro, remove objetos
   novos e recria os originais. Tabelas/colunas e dados não são restaurados; o

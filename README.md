@@ -509,7 +509,9 @@ um pré-voo antes de rodar:
 - o app identifica `DROP`/`CREATE` de **triggers, procedures, functions, events
   e views**;
 - captura o `SHOW CREATE` dos objetos existentes;
-- executa os comandos respeitando `DELIMITER`;
+- executa os comandos respeitando `DELIMITER` quando presente; sem a diretiva,
+  o divisor reconhece blocos `BEGIN...END` e mantém os `;` internos da rotina
+  dentro do comando;
 - se algo falhar depois de um `DROP`, remove objetos novos e recria os originais
   a partir do snapshot;
 - se a recuperação falhar, o erro mostra as definições originais para cópia.

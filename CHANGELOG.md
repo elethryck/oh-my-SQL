@@ -16,7 +16,8 @@
 - Scripts `.sql` abertos pelo editor com DDL também ganharam proteção: o app
   captura snapshots de triggers, rotinas, eventos e views antes dos `DROP` e
   restaura os objetos originais se um `CREATE` falhar. A execução respeita
-  `DELIMITER`; tabelas/dados e execuções externas (Delphi) não são cobertos.
+  `DELIMITER` quando presente e também entende blocos `BEGIN...END` sem a
+  diretiva; tabelas/dados e execuções externas (Delphi) não são cobertos.
 - A edição de triggers, rotinas, eventos e views guarda a definição original e
   executa o script instrução por instrução. Se o novo `CREATE` falhar depois do
   `DROP`, o objeto original é restaurado automaticamente; se a restauração

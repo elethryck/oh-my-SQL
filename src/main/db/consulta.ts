@@ -489,6 +489,15 @@ async function definicaoDoObjeto(
 }
 
 function comandosDoScript(sql: string): string[] {
+  // Scripts que usam DELIMITER precisam do divisor incremental. Sem a
+  // diretiva, o divisor de declarações já entende BEGIN...END e mantém os
+  // pontos e vírgulas internos de rotinas/triggers dentro do comando.
+  if (!/^\s*delimiter\b/im.test(sql)) {
+    return dividirDeclaracoes(sql)
+      .map((declaracao) => sql.slice(declaracao.inicio, declaracao.fim).trim())
+      .filter((comando) => temCodigo(comando))
+  }
+
   const divisor = new DivisorSql()
   const comandos = divisor.adicionar(sql)
   const restante = divisor.finalizar()
