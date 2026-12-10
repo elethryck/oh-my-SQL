@@ -74,8 +74,7 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 ## Pendências
 
-- Copiar/exportar a linha do tempo.
-- Duração dos eventos e busca avançada.
-- Persistir tema/idioma ao vivo na janela já aberta (hoje a janela carrega o
-  tema e o idioma no arranque).
-- Testes E2E automatizados da janela e dos dois layouts.
+A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
+copiar/exportar a linha do tempo, duração dos eventos, tema/idioma ao vivo,
+posição/tamanho da janela, testes E2E automatizados, guard de produção e opção
+de análise de dados não confirmados (rollback/READ UNCOMMITTED).

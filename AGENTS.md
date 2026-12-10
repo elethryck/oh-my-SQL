@@ -285,7 +285,8 @@ src/renderer/    React + Tailwind
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
   `docs/poc-trace-rotinas.md`; plano da janela separada/editor em
-  `docs/debugger-ui.md`.
+  `docs/debugger-ui.md`; pendências e guardrails em
+  `docs/debugger-pendencias.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação

@@ -184,6 +184,9 @@ Limitações:
 
 ## 3. Melhorias e ordem sugerida
 
+Pendências priorizadas e guardrails do editor inline:
+`docs/debugger-pendencias.md`.
+
 ### P0 — maturidade básica (maior impacto)
 
 - [x] Cópia temporária a partir do editor, sem alterar a rotina original.
