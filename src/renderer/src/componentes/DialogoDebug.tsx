@@ -384,6 +384,12 @@ export default function DialogoDebug({
       <div
         ref={dialogoRef}
         tabIndex={-1}
+        onKeyDown={(evento) => {
+          if (evento.key !== 'Escape') return
+          evento.preventDefault()
+          evento.stopPropagation()
+          void fechar()
+        }}
         className="flex h-[min(94vh,860px)] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl outline-none"
       >
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-2.5">
@@ -620,7 +626,7 @@ export default function DialogoDebug({
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Eye size={11} className="text-marca" />
                 {t('debug.watch')}
-                {estado?.variaveis && (
+                {ativo && estado?.variaveis && (
                   <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-ok">
                     <span className="size-1.5 animate-pulse rounded-full bg-ok" />
                     {t('debug.live')}
