@@ -310,15 +310,21 @@ src/renderer/    React + Tailwind
   renderer, remove `workspace.json` e o marcador `sessao-ativa`. A remoção é
   enfileirada depois das gravações pendentes; a próxima gravação (workspace
   vazio) ou o fechamento sem salvar não restaura abas.
-- **Cópia de célula**: a grade copia o valor da célula ativa com `Ctrl+C`
-  (célula recebe foco no clique), inclusive em resultados somente leitura.
+- **Cópia e colagem de célula**: a grade copia o valor da célula ativa com
+  `Ctrl+C` (célula recebe foco no clique), inclusive em resultados somente
+  leitura. `Ctrl+V` lê o clipboard do sistema (`area:lerTexto` → `clipboard` no
+  processo principal) e cola uma célula ou um bloco TSV a partir da célula
+  ativa; linhas além do fim viram linhas novas e colunas fora da tabela são
+  ignoradas. O parser TSV fica em `shared/grade-colar.ts`.
 - **Teclado na grade**: cada célula tem `data-celula="posicao:coluna"` e
   `focarCelula` centraliza o foco (rolando via `virtual.scrollToIndex` quando a
   linha ainda não foi renderizada). Setas movem uma célula; `Home`/`End` vão à
   primeira/última coluna; `Ctrl+Home`/`Ctrl+End` ao primeiro/último registro;
   `PageUp`/`PageDown` pulam uma tela; `Tab`/`Shift+Tab` percorrem a grade (e
   saem dela nas pontas, sem prender o foco); `Enter`/`F2`/digitar inicia a
-  edição; `Ctrl+C` copia a célula ativa.
+  edição; `Ctrl+C` copia e `Ctrl+V` cola a célula ativa. Em edição, `↑`/`↓`
+  confirmam e vão para a célula de cima/baixo; clicar de novo dentro da célula
+  em edição mantém o input e posiciona o cursor (não confirma nem sai).
 - **Ordenação da grade**: o título de cada coluna é um botão que alterna
   ascendente → descendente → sem ordenação (`ordenacao` em `GradeResultado`).
   A ordenação é só de exibição: `ordem` reordena as referências existentes e

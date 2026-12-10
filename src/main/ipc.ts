@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain } from 'electron'
+import { app, clipboard, dialog, ipcMain } from 'electron'
 import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
@@ -310,6 +310,8 @@ export function registrarIpc(): void {
   })
 
   ipcMain.handle('arquivo:abrir', () => responder(() => arquivo.abrirArquivo()))
+
+  ipcMain.handle('area:lerTexto', () => clipboard.readText())
 
   ipcMain.handle('arquivo:salvar', (_evento, pedido: PedidoSalvarArquivo) =>
     responder(() => arquivo.salvarArquivo(pedido))

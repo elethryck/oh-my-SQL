@@ -921,6 +921,10 @@ export interface ApiOhMySql {
     abrir: () => Promise<Resposta<ArquivoSql | null>>
     salvar: (pedido: PedidoSalvarArquivo) => Promise<Resposta<ArquivoSalvo | null>>
   }
+  areaTransferencia: {
+    /** Lê o texto da área de transferência para colar na grade. */
+    lerTexto: () => Promise<string>
+  }
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void
     /** Gravação síncrona usada ao fechar a janela. */

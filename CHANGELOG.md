@@ -2,6 +2,16 @@
 
 ## Não lançado
 
+### Grade
+
+- Digitar numa célula já entra em edição (o caractere digitado substitui o
+  valor) e `↑`/`↓` durante a edição confirmam e vão para a célula de cima/baixo.
+- Clicar novamente dentro da célula em edição mantém o input ativo e posiciona
+  o cursor, em vez de confirmar e sair.
+- `Ctrl+V` cola o conteúdo do clipboard na célula ativa; blocos TSV (Excel,
+  LibreOffice e a própria grade) preenchem várias células e criam linhas novas
+  quando passam do fim. O parser fica em `shared/grade-colar.ts`.
+
 ### Editor
 
 - O editor SQL não quebra mais linhas automaticamente; o texto rola

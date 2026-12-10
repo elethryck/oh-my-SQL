@@ -22,6 +22,7 @@ import type {
 } from '@shared/tipos'
 import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { adicionarLimite, limiteDaConsulta } from '@shared/sql'
+import { dividirColar } from '@shared/grade-colar'
 import { useI18n } from '../i18n'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
@@ -459,6 +460,96 @@ export default function GradeResultado({
     )
   }
 
+  /**
+   * Cola o conteúdo da área de transferência a partir da célula ativa. Aceita
+   * uma célula ou um bloco TSV (o formato copiado da própria grade, do Excel e
+   * do LibreOffice); linhas além do fim da grade viram linhas novas.
+   */
+  function colarNaGrade(posicao: number, coluna: number): void {
+    if (previa || !podeEditar || !colunaEditavel(coluna)) return
+
+    void (async () => {
+      let texto = ''
+
+      try {
+        texto = await window.ohMySql.areaTransferencia.lerTexto()
+      } catch {
+        setErroEdicao(t('grid.pasteError'))
+        return
+      }
+
+      const linhas = dividirColar(texto)
+      if (linhas.length === 0) return
+
+    const ultimaColuna = resultado.colunas.length - 1
+    const proximasAlteracoes: Record<number, Record<number, ValorCelula>> = { ...alteracoes }
+    const proximasNovas = novas.map((nova) => ({
+      ...nova,
+      valores: { ...nova.valores }
+    }))
+    let aplicados = 0
+
+    linhas.forEach((valores, deslocamento) => {
+      const destino = posicao + deslocamento
+      const referencia = destino < ordem.length ? ordem[destino] : null
+
+      // Além da última linha visível: cria uma linha nova ao fim para cada
+      // linha colada, preservando a ordem do bloco.
+      if (!referencia) {
+        sequenciaNova += 1
+        const nova: LinhaNova = {
+          id: `nova-${Date.now()}-${sequenciaNova}`,
+          valores: {},
+          apos: null
+        }
+
+        valores.forEach((texto, indice) => {
+          const alvo = coluna + indice
+          if (alvo > ultimaColuna || !colunaEditavel(alvo)) return
+          nova.valores[alvo] = converter(texto, alvo)
+          aplicados++
+        })
+
+        if (Object.keys(nova.valores).length > 0) proximasNovas.push(nova)
+        return
+      }
+
+      valores.forEach((texto, indice) => {
+        const alvo = coluna + indice
+        if (alvo > ultimaColuna || !colunaEditavel(alvo)) return
+
+        const valor = converter(texto, alvo)
+
+        if (referencia.tipo === 'nova') {
+          proximasNovas[referencia.indice].valores[alvo] = valor
+          aplicados++
+          return
+        }
+
+        if (excluidas.has(referencia.indice)) return
+
+        const linha = referencia.indice
+        const original = resultado.linhas[linha]?.[alvo]
+        const pendentes = { ...(proximasAlteracoes[linha] ?? {}) }
+
+        if (original === valor) delete pendentes[alvo]
+        else pendentes[alvo] = valor
+
+        if (Object.keys(pendentes).length > 0) proximasAlteracoes[linha] = pendentes
+        else delete proximasAlteracoes[linha]
+        aplicados++
+      })
+    })
+
+    if (aplicados === 0) return
+
+    setAlteracoes(proximasAlteracoes)
+    setNovas(proximasNovas)
+    setErroEdicao(null)
+    avisarSelecao(t('grid.pasted', { n: aplicados }))
+    })()
+  }
+
   /* ---------------------------------- edição --------------------------------- */
 
   function converter(texto: string, coluna: number): ValorCelula {
@@ -576,6 +667,12 @@ export default function GradeResultado({
       return
     }
 
+    if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'v') {
+      evento.preventDefault()
+      colarNaGrade(posicao, coluna)
+      return
+    }
+
     const ultimaColuna = resultado.colunas.length - 1
     const ultimaLinha = totalLinhas - 1
 
@@ -662,13 +759,38 @@ export default function GradeResultado({
 
     if (evento.key === 'Enter') {
       evento.preventDefault()
+      const posicao = celula?.posicao ?? 0
+      const coluna = celula?.coluna ?? 0
       confirmarEdicao()
+      window.setTimeout(() => focarCelula(posicao, coluna), 0)
+      return
+    }
+
+    if (evento.key === 'ArrowUp' || evento.key === 'ArrowDown') {
+      evento.preventDefault()
+      const posicao = celula?.posicao ?? 0
+      const coluna = celula?.coluna ?? 0
+      const destino = Math.max(
+        0,
+        Math.min(
+          totalLinhas - 1,
+          posicao + (evento.key === 'ArrowDown' ? 1 : -1)
+        )
+      )
+
+      // Confirma o valor e leva o foco para a célula de cima/baixo, como numa
+      // planilha; clicar de novo na mesma célula mantém a edição (ver onClick).
+      confirmarEdicao()
+      window.setTimeout(() => focarCelula(destino, coluna), 0)
       return
     }
 
     if (evento.key === 'Escape') {
       evento.preventDefault()
+      const posicao = celula?.posicao ?? 0
+      const coluna = celula?.coluna ?? 0
       cancelarEdicao()
+      window.setTimeout(() => focarCelula(posicao, coluna), 0)
       return
     }
 
@@ -1564,11 +1686,15 @@ export default function GradeResultado({
                         tabIndex={editavel ? 0 : -1}
                         onClick={(evento) => {
                           evento.stopPropagation()
+                          // Clicar dentro da célula que está em edição não pode
+                          // roubar o foco do input (isso confirmaria e sairia).
+                          if (editandoEsta) return
                           evento.currentTarget.focus()
                           setCelula({ posicao: item.index, coluna: indice })
                         }}
                         onDoubleClick={(evento) => {
                           evento.stopPropagation()
+                          if (editandoEsta) return
                           iniciarEdicao(item.index, indice)
                         }}
                         onKeyDown={(evento) => teclarCelula(evento, item.index, indice)}
@@ -1602,6 +1728,7 @@ export default function GradeResultado({
                             }}
                             onFocus={(evento) => evento.currentTarget.select()}
                             onBlur={confirmarEdicao}
+                            onClick={(evento) => evento.stopPropagation()}
                             onKeyDown={teclarEdicao}
                             className="h-full w-full min-w-0 bg-fundo px-1.5 font-mono text-xs text-texto outline-none"
                           />
@@ -1675,9 +1802,6 @@ export default function GradeResultado({
             >
               <GitCompare size={10} /> {t('grid.compareSelected')}
             </button>
-            {mensagemSelecao && (
-              <span className="text-[10px] text-marca">{mensagemSelecao}</span>
-            )}
             <button
               onClick={() => setSelecionadas(new Set())}
               className="rounded px-1 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto"
@@ -1685,6 +1809,10 @@ export default function GradeResultado({
               {t('grid.clearSelection')}
             </button>
           </>
+        )}
+
+        {mensagemSelecao && (
+          <span className="text-[10px] text-marca">{mensagemSelecao}</span>
         )}
 
         {mostraLimite && (
