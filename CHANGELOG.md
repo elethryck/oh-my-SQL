@@ -1,6 +1,8 @@
 # Changelog
 
-## Não lançado
+## 0.75.0 — 2026-12-09
+
+`Execução segura de scripts e objetos DDL, contadores da árvore mais confiáveis e melhorias no cadastro de favoritos/conexões.`
 
 ### Interface
 

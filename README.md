@@ -26,6 +26,20 @@ arquivos mantendo os nomes. O bloco acima está marcado com
 `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`; veja `docs/prints/README.md`
 para o roteiro de captura.
 
+## Novidades na 0.75.0
+
+- **Execução segura de DDL**: scripts colados ou abertos de arquivo, além das
+  abas de edição de objetos, agora guardam snapshots de triggers, rotinas,
+  eventos e views e restauram os originais se um `CREATE` falhar.
+- O mesmo vale para **edição de triggers/rotinas/eventos/views** pela árvore.
+- **Contadores da árvore** são atualizados após DDL e em **Recarregar
+  metadados**, mesmo quando uma consulta de rotinas/eventos falha.
+- Criação de **pasta nova diretamente no diálogo de favorito**, sem cancelar o
+  cadastro.
+- **Duplo clique na aba de conexão** abre o cadastro do perfil para edição.
+- O banco selecionado na árvore aparece apenas com nome em negrito e na cor da
+  marca.
+
 ## Novidades na 0.74.0
 
 - **Enter na árvore** abre a tabela/view selecionada como o duplo clique; em
@@ -190,7 +204,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.74.2** — atualizado em 09/12/2026 e validado contra um MariaDB
+**Versão 0.75.0** — atualizado em 09/12/2026 e validado contra um MariaDB
 11.8.8 real:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
