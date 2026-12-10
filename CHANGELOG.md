@@ -39,6 +39,10 @@
   breakpoints: os pontos são enviados na abertura e mudanças na janela de debug
   são enviadas por IPC para a janela principal (e gravadas no `localStorage`
   compartilhado), voltando para o gutter do editor.
+- **Acabamento da janela de debug**: o botão textual Close do rodapé foi
+  removido; o aviso da cópia temporária fica ao lado do selo; a abertura mostra
+  um loader no botão de bug e na janela; ao restaurar, a janela usa a altura da
+  janela principal.
 - **Alternância editor ↔ debugger**: a `StatusBar` mostra um chip com a rotina e
   o estado do debug; clicar nele foca a janela de debug. O botão `Monitor` no
   cabeçalho do debugger volta para o editor. Assim dá para consultar dados na

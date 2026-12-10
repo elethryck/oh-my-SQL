@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Bug, Loader2 } from 'lucide-react'
 import type { BreakpointDebug, PedidoJanelaDebug } from '@shared/tipos'
+import { useI18n } from './i18n'
 import { aplicarTema } from './temas'
 import DialogoDebug from './componentes/DialogoDebug'
 
@@ -24,6 +25,7 @@ function salvarBreakpoints(
 }
 
 export default function JanelaDebug(): JSX.Element {
+  const { t } = useI18n()
   const [pedido, setPedido] = useState<PedidoJanelaDebug | null>(null)
 
   useEffect(() => {
@@ -79,10 +81,15 @@ export default function JanelaDebug(): JSX.Element {
   if (!pedido) {
     return (
       <div className="grid h-screen place-items-center bg-fundo text-sm text-suave">
-        <span className="flex items-center gap-2">
-          <Loader2 size={14} className="animate-spin text-marca" />
-          Abrindo debugger…
-        </span>
+        <div className="flex flex-col items-center gap-3">
+          <div className="grid size-14 place-items-center rounded-full bg-marca/10">
+            <Bug size={24} className="animate-pulse text-marca" />
+          </div>
+          <span className="flex items-center gap-2">
+            <Loader2 size={14} className="animate-spin text-marca" />
+            {t('debug.openingWindow')}
+          </span>
+        </div>
       </div>
     )
   }

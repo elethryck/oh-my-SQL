@@ -178,7 +178,8 @@ app.whenReady().then(() => {
       if (janela && !janela.isDestroyed()) {
         janela.webContents.send('debug:janela-status', status)
       }
-    }
+    },
+    obterJanelaPrincipal: () => janela
   })
   montarMenu(idiomaAtual())
   criarSplash()

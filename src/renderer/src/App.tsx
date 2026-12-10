@@ -283,6 +283,7 @@ export default function App(): JSX.Element {
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
   const [debugJanelaStatus, setDebugJanelaStatus] =
     useState<StatusJanelaDebug | null>(null)
+  const [abrindoDebug, setAbrindoDebug] = useState(false)
   const [breakpointsPorRotina, setBreakpointsPorRotina] = useState<
     Record<string, BreakpointDebug[]>
   >(() => carregarBreakpoints())
@@ -2631,6 +2632,10 @@ export default function App(): JSX.Element {
   }, [])
 
   useEffect(() => {
+    if (debugJanelaStatus) setAbrindoDebug(false)
+  }, [debugJanelaStatus])
+
+  useEffect(() => {
     let ativo = true
     const cancelar = window.ohMySql.debug.aoStatusJanela((status) => {
       if (ativo) setDebugJanelaStatus(status)
@@ -2672,6 +2677,7 @@ export default function App(): JSX.Element {
 
   const abrirJanelaDebug = useCallback(
     (pedido: Omit<PedidoJanelaDebug, 'tema'>) => {
+      setAbrindoDebug(true)
       void (async () => {
         try {
           const resposta = await window.ohMySql.debug.abrirJanela({
@@ -2681,6 +2687,8 @@ export default function App(): JSX.Element {
           if (!resposta.ok) avisar('erro', resposta.erro)
         } catch (falha) {
           avisar('erro', mensagemDe(falha))
+        } finally {
+          window.setTimeout(() => setAbrindoDebug(false), 1400)
         }
       })()
     },
@@ -2796,6 +2804,7 @@ export default function App(): JSX.Element {
         aoExecutarScript={() => executarAtivo('script')}
         aoDepurar={depurarAbaAtiva}
         podeDepurar={podeDepurarSql && !debugEmSessao}
+        abrindoDebug={abrindoDebug}
         aoCancelar={() => {
           if (!conexaoAtiva || !abaAtiva) return
           void cancelarAba(conexaoAtiva.id, abaAtiva.id)

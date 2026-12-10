@@ -10,6 +10,7 @@ import { encerrarTrace } from './db/debug'
 interface OpcoesJanelaDebug {
   aoMudarBreakpoints?: (chave: string, breakpoints: unknown[]) => void
   aoStatus?: (status: StatusJanelaDebug | null) => void
+  obterJanelaPrincipal?: () => BrowserWindow | null
 }
 
 let janela: BrowserWindow | null = null
@@ -49,9 +50,16 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     return
   }
 
+  const principal = opcoesAtuais?.obterJanelaPrincipal?.()
+  const alturaPrincipal =
+    principal && !principal.isDestroyed()
+      ? principal.getContentBounds().height
+      : 0
+  const altura = alturaPrincipal > 0 ? alturaPrincipal : 950
+
   janela = new BrowserWindow({
     width: 1500,
-    height: 950,
+    height: altura,
     minWidth: 900,
     minHeight: 600,
     show: false,

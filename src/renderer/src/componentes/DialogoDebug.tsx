@@ -1918,9 +1918,18 @@ export default function DialogoDebug({
           </div>
 
           {temporaria && (
-            <span className="shrink-0 rounded bg-alerta/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-alerta">
-              {t('debug.temporaryBadge')}
-            </span>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 rounded bg-alerta/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-alerta">
+                {t('debug.temporaryBadge')}
+              </span>
+              <span className="shrink-0 text-[9px] text-alerta">·</span>
+              <span
+                className="truncate text-[9px] text-alerta"
+                title={t('debug.temporaryHint')}
+              >
+                {t('debug.temporaryHint')}
+              </span>
+            </div>
           )}
 
           {estado && (
@@ -1996,12 +2005,6 @@ export default function DialogoDebug({
           </button>
         </header>
 
-        {temporaria && (
-          <p className="mx-4 mt-3 rounded-md border border-alerta/30 bg-alerta/5 px-3 py-2 text-[10px] text-alerta">
-            {t('debug.temporaryHint')}
-          </p>
-        )}
-
         {erro && (
           <pre className="mx-4 mt-3 whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
             {erro}
@@ -2009,7 +2012,17 @@ export default function DialogoDebug({
         )}
 
         <div className="flex min-h-0 flex-1 flex-col">
-          {layoutDebug === 'abas' ? (
+          {preparando ? (
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-suave">
+              <div className="grid size-14 place-items-center rounded-full bg-marca/10">
+                <Bug size={24} className="animate-pulse text-marca" />
+              </div>
+              <span className="flex items-center gap-2 text-sm">
+                <Loader2 size={14} className="animate-spin text-marca" />
+                {t('debug.preparing')}
+              </span>
+            </div>
+          ) : layoutDebug === 'abas' ? (
             <div className="flex min-h-0 flex-1 gap-3 p-3">
               {secaoCodigo}
 
@@ -2245,12 +2258,6 @@ export default function DialogoDebug({
             </div>
           )}
 
-          <button
-            onClick={() => void fechar()}
-            className="ml-auto rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
-          >
-            {t('form.close')}
-          </button>
         </footer>
       </div>
     </div>

@@ -32,6 +32,7 @@ interface Props {
   aoExecutarScript: () => void
   aoDepurar: () => void
   podeDepurar: boolean
+  abrindoDebug?: boolean
   aoCancelar: () => void
   tema: Tema
   temasImportados: Tema[]
@@ -62,6 +63,7 @@ export default function BarraSuperior({
   aoExecutarScript,
   aoDepurar,
   podeDepurar,
+  abrindoDebug,
   aoCancelar,
   tema,
   temasImportados,
@@ -124,11 +126,15 @@ export default function BarraSuperior({
 
       <button
         onClick={aoDepurar}
-        disabled={!podeDepurar || executando}
+        disabled={!podeDepurar || executando || abrindoDebug}
         className={botao}
-        title={t('debug.debugSql')}
+        title={abrindoDebug ? t('debug.preparing') : t('debug.debugSql')}
       >
-        <Bug size={14} />
+        {abrindoDebug ? (
+          <Loader2 size={14} className="animate-spin text-marca" />
+        ) : (
+          <Bug size={14} />
+        )}
       </button>
 
       {executando && (
