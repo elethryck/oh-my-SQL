@@ -31,6 +31,7 @@ import {
   CRIAR_ABORTAR,
   suportaGetDiagnostics,
   criarCheckpoint,
+  criarBreakpointsExcecao,
   lerVariaveis
 } from './debug-sql'
 import type {
@@ -1268,25 +1269,9 @@ export async function iniciarTraceInterativo(
       status: 'running',
       restaurada: false
     }
-    const breakpoints = [...(pedido.breakpoints ?? [])]
-    if (pedido.pararEmExcecao) {
-      for (const ponto of sessao.pontos) {
-        if (ponto.tipo !== 'signal') continue
-        if (
-          breakpoints.some(
-            (item) => item.modulo === ponto.modulo && item.linha === ponto.linha
-          )
-        ) {
-          continue
-        }
-        breakpoints.push({
-          modulo: ponto.modulo,
-          linha: ponto.linha,
-          ativo: true,
-          temporario: false
-        })
-      }
-    }
+    const breakpoints = pedido.pararEmExcecao
+      ? criarBreakpointsExcecao(sessao.pontos, pedido.breakpoints ?? [])
+      : [...(pedido.breakpoints ?? [])]
     await gravarBreakpoints(sessao, breakpoints)
     sessoesInterativas.set(sessaoId, sessao)
     void rodarSessao(sessao)

@@ -1,3 +1,5 @@
+import type { BreakpointDebug } from '../../shared/tipos'
+
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
 export const ENGINE_VERSION = '8'
@@ -545,4 +547,30 @@ export function lerVariaveis(
   }
 
   return normalizado
+}
+
+/** Acrescenta breakpoints automáticos nos pontos SIGNAL/RESIGNAL. */
+export function criarBreakpointsExcecao(
+  pontos: Array<{ modulo: string; linha: number; tipo: string }>,
+  atuais: BreakpointDebug[]
+): BreakpointDebug[] {
+  const resultado = [...atuais]
+  const vistos = new Set(
+    atuais.map((ponto) => `${ponto.modulo}:${Math.trunc(ponto.linha)}`)
+  )
+
+  for (const ponto of pontos) {
+    if (ponto.tipo !== 'signal') continue
+    const chave = `${ponto.modulo}:${ponto.linha}`
+    if (vistos.has(chave)) continue
+    vistos.add(chave)
+    resultado.push({
+      modulo: ponto.modulo,
+      linha: ponto.linha,
+      ativo: true,
+      temporario: false
+    })
+  }
+
+  return resultado
 }
