@@ -227,7 +227,9 @@ src/renderer/    React + Tailwind
   destaque é retirado (o mapa de linhas não vale mais). A aba de edição em
   debug fica `somenteLeitura` (`contenteditable=false`) e bloqueia
   F9/F8/Ctrl+Enter/Ctrl+S/F12, executar/salvar/abrir/inserir/favoritar; expandir
-  e breakpoints continuam. O gutter do editor
+  e breakpoints continuam. Enquanto a dock está aberta, criar banco,
+  backup, importar e copiar banco também ficam desabilitados (inclusive as
+  entradas de dump/cópia da árvore). O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),

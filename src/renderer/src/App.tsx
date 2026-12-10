@@ -2808,7 +2808,7 @@ export default function App(): JSX.Element {
         aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
         aoRemoverTema={(id) => void removerTema(id)}
         aoEditarTema={abrirEditorTema}
-        podeGerenciar={Boolean(conexaoAtiva?.sessao)}
+        podeGerenciar={Boolean(conexaoAtiva?.sessao) && !debugObjeto}
         temBanco={Boolean(bancoAtivo)}
         aoCriarBanco={() => {
           if (!conexaoAtiva?.sessao) return
@@ -2870,14 +2870,14 @@ export default function App(): JSX.Element {
           aoAbrirConexoes={() => setTelaConexoes(true)}
           aoCriar={criarObjeto}
           aoNovaConsultaEm={novaConsultaEm}
-          aoDumpBanco={(banco) =>
-            conexaoAtiva &&
+          aoDumpBanco={(banco) => {
+            if (!conexaoAtiva || debugObjeto) return
             setDumpBanco({ perfilId: conexaoAtiva.id, banco })
-          }
-          aoCopiarBanco={(banco) =>
-            conexaoAtiva &&
+          }}
+          aoCopiarBanco={(banco) => {
+            if (!conexaoAtiva || debugObjeto) return
             setCopiarBanco({ perfilId: conexaoAtiva.id, banco })
-          }
+          }}
           aoCriarTabela={(banco) =>
             conexaoAtiva?.sessao &&
             setDesignerTabela({

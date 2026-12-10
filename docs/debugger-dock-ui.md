@@ -5,8 +5,8 @@ espaço reservado no layout). A Fase 2 começou pelo debug iniciado na aba de
 edição ou pela árvore com a aba da mesma rotina aberta: linha atual destacada,
 aba somente leitura e atalhos de execução/salvamento/formatação bloqueados.
 Faltam frames de `CALL` no editor, abertura automática de aba para debug pela
-árvore e o restante do checklist de proteções (fechar aba/conexão, dump/cópia,
-workspace).
+árvore e o restante do checklist (fechar aba/conexão e workspace; dump/cópia já
+ficam bloqueados enquanto a dock está aberta).
 
 Este documento registra o próximo passo de UI do debugger. O engine, os
 breakpoints, a cópia temporária, o break on `SIGNAL` e os testes de integração

@@ -83,7 +83,8 @@ Locais/Breaks/Watch/Pilha/Trace à direita; a altura é arrastável e o painel
 pode ser recolhido. A barra de status mostra a rotina e o estado do debug
 enquanto a dock está aberta. No debug iniciado pela aba de edição — ou pela
 árvore quando a aba da mesma rotina está aberta — o editor principal também
-destaca a linha pausada e fica somente leitura enquanto o debug está aberto. Ele mostra o código com **breakpoints** no gutter,
+destaca a linha pausada e fica somente leitura enquanto o debug está aberto;
+criar banco, backup, importar e copiar banco ficam desabilitados nesse período. Ele mostra o código com **breakpoints** no gutter,
 parâmetros `IN`/`OUT`/`INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
 (step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o
