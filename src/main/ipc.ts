@@ -34,7 +34,6 @@ import type {
   EntradaFavorito,
   EntradaPastaFavorito,
   PedidoConsulta,
-  PedidoEdicaoSegura,
   PedidoTrace,
   PedidoInicioDebug,
   AcaoDebug,
@@ -258,21 +257,6 @@ export function registrarIpc(): void {
         banco: pedido.banco,
         abaId: pedido.abaId
       })
-    )
-  )
-
-  ipcMain.handle('consulta:executarEdicao', (_evento, pedido: PedidoEdicaoSegura) =>
-    responder(() =>
-      consulta.executarEdicaoSegura(
-        pedido.perfilId,
-        pedido.sql,
-        {
-          limite: pedido.limite,
-          banco: pedido.banco,
-          abaId: pedido.abaId
-        },
-        pedido.seguranca
-      )
     )
   )
 

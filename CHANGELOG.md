@@ -2,6 +2,21 @@
 
 ## Não lançado
 
+### Edição de objetos
+
+- A aba criada por **Editar objeto** não guarda mais a definição/referência
+  original do objeto (`AbaConsulta.seguranca`). Toda execução com DDL, inclusive
+  a edição de procedures/funções/triggers/events/views, passa pelo executor
+  seguro por script.
+- O pré-voo agora recupera o alvo real de cada `DROP`/`CREATE` (inclusive
+  `banco.nome` diferente do banco da aba). Se o usuário trocar o banco apenas no
+  `DROP` e o `CREATE` falhar, a recuperação recria o objeto que foi realmente
+  removido, em vez de usar a referência antiga da aba.
+- A recriação faz `USE` no schema do alvo antes do `CREATE`, porque o
+  `SHOW CREATE` devolve o nome sem schema; sem isso a recuperação caía no banco
+  atual. `shared/restauracao-script.ts` e `tests/restauracao-script.test.ts`
+  cobrem a sequência.
+
 ### SSH
 
 - O cadastro da conexão ganhou **Iniciar túnel exposto ao conectar**, com

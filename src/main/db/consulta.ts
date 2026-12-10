@@ -7,11 +7,15 @@ import {
   temCodigo
 } from '../../shared/sql'
 import { traduzir } from '../../shared/i18n'
+import {
+  comandosRestauracao,
+  identificadorDdl,
+  VERBO_DDL
+} from '../../shared/restauracao-script'
 import { idiomaAtual } from '../config'
 import type {
   ColunaResultado,
   ResultadoConsulta,
-  SegurancaEdicao,
   TipoObjeto,
   ValorCelula
 } from '../../shared/tipos'
@@ -234,130 +238,10 @@ export async function executar(
   }
 }
 
-const VERBO_DDL: Record<SegurancaEdicao['tipo'], string> = {
-  tabela: 'TABLE',
-  view: 'VIEW',
-  procedimento: 'PROCEDURE',
-  funcao: 'FUNCTION',
-  trigger: 'TRIGGER',
-  evento: 'EVENT'
-}
-
-function alvoDdl(seguranca: SegurancaEdicao): string {
-  const banco = seguranca.banco.replace(/`/g, '``')
-  const nome = seguranca.nome.replace(/`/g, '``')
-  return `\`${banco}\`.\`${nome}\``
-}
-
-/**
- * Executa uma edição de objeto instrução por instrução e usa a definição
- * original como rede de segurança. DDL tem commit implícito, então não há
- * transação abrangendo DROP + CREATE; a recuperação é compensatória.
- */
-export async function executarEdicaoSegura(
-  perfilId: string,
-  sql: string,
-  opcoes: OpcoesConsulta,
-  seguranca: SegurancaEdicao
-): Promise<ResultadoConsulta> {
-  const conexao = opcoes.abaId
-    ? await conexaoDaAba(perfilId, opcoes.abaId, opcoes.banco)
-    : obter(perfilId).conexao
-
-  if (!opcoes.abaId && opcoes.banco) {
-    const identificador = `\`${opcoes.banco.replace(/`/g, '``')}\``
-    await conexao.query(`USE ${identificador}`)
-  }
-
-  const inicio = performance.now()
-  const declaracoes = dividirDeclaracoes(sql)
-  let dropExecutado = false
-  let createExecutado = false
-  let comandos = 0
-
-  try {
-    for (const declaracao of declaracoes) {
-      const trecho = sql.slice(declaracao.inicio, declaracao.fim).trim()
-      if (!temCodigo(trecho)) continue
-
-      const semComentario = trecho.replace(
-        /^\s*(?:(?:--[^\n]*|#[^\n]*)\s*)*/,
-        ''
-      )
-      const tipo = /^drop\b/i.test(semComentario)
-        ? 'drop'
-        : /^create\b/i.test(semComentario)
-          ? 'create'
-          : null
-
-      await conexao.query({ sql: trecho, rowsAsArray: true })
-      comandos++
-
-      if (tipo === 'drop') dropExecutado = true
-      if (tipo === 'create') createExecutado = true
-    }
-  } catch (falha) {
-    if (ehFalhaDeConexao(falha)) marcarPerdida(perfilId, falha)
-
-    // Nada foi removido/criado: a definição original continua intacta e o
-    // erro original basta.
-    if (!dropExecutado && !createExecutado) throw falha
-
-    let restaurado = false
-    let erroRestauracao = ''
-
-    try {
-      // Se o CREATE novo chegou a ser aplicado, remove antes de recolocar o
-      // original. Para views, o CREATE OR REPLACE pode ter sobrescrito.
-      if (createExecutado) {
-        await conexao.query(
-          `DROP ${VERBO_DDL[seguranca.tipo]} IF EXISTS ${alvoDdl(seguranca)}`
-        )
-      }
-
-      await conexao.query(`${seguranca.definicao};`)
-      restaurado = true
-    } catch (erro) {
-      erroRestauracao = erro instanceof Error ? erro.message : String(erro)
-    }
-
-    const detalhe = falha instanceof Error ? falha.message : String(falha)
-    const cabecalho = restaurado
-      ? traduzir(idiomaAtual(), 'edition.safeRestored')
-      : traduzir(idiomaAtual(), 'edition.safeRestoreFailed')
-    const restauracao = erroRestauracao
-      ? `\n\n${traduzir(idiomaAtual(), 'edition.safeRestoreError')}: ${erroRestauracao}`
-      : ''
-
-    throw new Error(
-      `${cabecalho}\n\n${detalhe}${restauracao}\n\n` +
-        `${traduzir(idiomaAtual(), 'edition.safeBackup')}\n${seguranca.definicao};`
-    )
-  }
-
-  return {
-    colunas: [],
-    linhas: [],
-    linhasAfetadas: null,
-    aviso:
-      comandos > 1
-        ? traduzir(idiomaAtual(), 'query.commandsNoRows', { n: comandos })
-        : undefined,
-    tempoMs: Math.round(performance.now() - inicio),
-    comandos,
-    truncado: false
-  }
-}
-
-
 interface AlvoDdl {
   tipo: TipoObjeto
   banco: string
   nome: string
-}
-
-function identificadorDdl(banco: string, nome: string): string {
-  return `\`${banco.replace(/`/g, '``')}\`.\`${nome.replace(/`/g, '``')}\``
 }
 
 /** Lê `nome` ou `banco.nome`, com identificadores entre crases. */
@@ -529,6 +413,7 @@ export async function executarScriptSeguro(
 
   const comandos = comandosDoScript(sql)
   let bancoAtual = opcoes.banco ?? (await lerBancoAtual(conexao))
+  const bancoInicial = bancoAtual
   const snapshots = new Map<string, { alvo: AlvoDdl; definicao: string }>()
   const alvos = new Map<string, AlvoDdl>()
 
@@ -585,11 +470,10 @@ export async function executarScriptSeguro(
       const snapshot = snapshots.get(chave)
 
       try {
-        await conexao.query(
-          `DROP ${VERBO_DDL[alvo.tipo]} IF EXISTS ${identificadorDdl(alvo.banco, alvo.nome)}`
-        )
+        for (const comando of comandosRestauracao(alvo, snapshot?.definicao)) {
+          await conexao.query(comando)
+        }
         if (snapshot) {
-          await conexao.query(`${snapshot.definicao};`)
           restaurados.push(`${alvo.tipo} ${alvo.banco}.${alvo.nome}`)
         }
       } catch (erro) {
@@ -598,6 +482,15 @@ export async function executarScriptSeguro(
             erro instanceof Error ? erro.message : String(erro)
           }`
         )
+      }
+    }
+
+    // Devolve a conexão ao banco de contexto da aba depois da recuperação.
+    if (bancoInicial) {
+      try {
+        await conexao.query(`USE \`${bancoInicial.replace(/`/g, '``')}\``)
+      } catch {
+        // A conexão pode ter caído durante o erro; nada a restaurar.
       }
     }
 

@@ -1181,7 +1181,6 @@ export default function App(): JSX.Element {
       const banco = aba?.banco ?? bancosDaConexao ?? undefined
       const ddl = contemDdl(sql)
       const mexeScheduler = alteraEventScheduler(sql)
-      const segurancaEdicao = aba?.seguranca
       // Scripts colados também passam pelo executor seguro quando há DDL.
       // Scripts com DELIMITER não são reconhecidos por contemDdl, então a
       // diretiva também força o caminho seguro.
@@ -1189,36 +1188,25 @@ export default function App(): JSX.Element {
       const inicioExecucao = performance.now()
 
       try {
-        const resultado = segurancaEdicao
+        const resultado = scriptSeguro
           ? await desembrulhar(
-              window.ohMySql.consulta.executarEdicao({
+              window.ohMySql.consulta.executarScriptSeguro({
                 perfilId,
                 abaId,
                 sql,
                 limite: preferencias.limiteResultados,
-                banco,
-                seguranca: segurancaEdicao
+                banco
               })
             )
-          : scriptSeguro
-            ? await desembrulhar(
-                window.ohMySql.consulta.executarScriptSeguro({
-                  perfilId,
-                  abaId,
-                  sql,
-                  limite: preferencias.limiteResultados,
-                  banco
-                })
-              )
-            : await desembrulhar(
-                window.ohMySql.consulta.executar({
-                  perfilId,
-                  abaId,
-                  sql,
-                  limite: preferencias.limiteResultados,
-                  banco
-                })
-              )
+          : await desembrulhar(
+              window.ohMySql.consulta.executar({
+                perfilId,
+                abaId,
+                sql,
+                limite: preferencias.limiteResultados,
+                banco
+              })
+            )
         if (!execucaoAtual(perfilId, abaId, token)) return
 
         atualizarAba(perfilId, abaId, {
@@ -1588,12 +1576,6 @@ export default function App(): JSX.Element {
           titulo: `${t('ctx.edit')} · ${banco}.${objeto.nome}`,
           sql: script,
           banco,
-          seguranca: {
-            banco,
-            tipo: objeto.tipo,
-            nome: objeto.nome,
-            definicao: texto
-          },
           executando: false
         }
 
@@ -2767,12 +2749,8 @@ export default function App(): JSX.Element {
   const rotinaAba = useMemo(() => {
     if (!abaAtiva || abaAtiva.tipo !== 'consulta' || !procedureDaAba) return null
     return {
-      banco:
-        abaAtiva.seguranca?.banco ??
-        procedureDaAba.banco ??
-        bancoAtivo ??
-        '',
-      nome: abaAtiva.seguranca?.nome ?? procedureDaAba.nome,
+      banco: procedureDaAba.banco ?? abaAtiva.banco ?? bancoAtivo ?? '',
+      nome: procedureDaAba.nome,
       inicioLinha: procedureDaAba.inicioLinha
     }
   }, [abaAtiva, bancoAtivo, procedureDaAba])

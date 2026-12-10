@@ -909,12 +909,6 @@ const en = {
   'edition.cancel': 'Cancel changes',
   'edition.refresh': 'Reload table structure',
   'edition.saved': 'Applied: {updated} updated, {inserted} inserted, {deleted} deleted.',
-  'edition.safeRestored':
-    'Failed to apply the edit. The original definition was restored automatically.',
-  'edition.safeRestoreFailed':
-    'Failed to apply the edit and could not restore the original definition.',
-  'edition.safeRestoreError': 'Error restoring the original definition',
-  'edition.safeBackup': 'Original definition (backup):',
   'script.safeRestored':
     'Script failed. The original metadata objects were restored automatically.',
   'script.safeRestoreFailed':
@@ -1890,12 +1884,6 @@ const ptBR: Record<ChaveI18n, string> = {
   'edition.cancel': 'Cancelar alterações',
   'edition.refresh': 'Recarregar estrutura da tabela',
   'edition.saved': 'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s).',
-  'edition.safeRestored':
-    'Falha ao aplicar a edição. A definição original foi restaurada automaticamente.',
-  'edition.safeRestoreFailed':
-    'Falha ao aplicar a edição e não foi possível restaurar a definição original.',
-  'edition.safeRestoreError': 'Erro ao restaurar a definição original',
-  'edition.safeBackup': 'Definição original (backup):',
   'script.safeRestored':
     'O script falhou. Os objetos de metadados originais foram restaurados automaticamente.',
   'script.safeRestoreFailed':

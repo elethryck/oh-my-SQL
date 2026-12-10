@@ -503,23 +503,27 @@ src/renderer/    React + Tailwind
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
   `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
   `EsquemaCompletacao` daquele banco é invalidado.
-- **Scripts .sql seguros**: toda execução com DDL (arquivo aberto ou script
-  colado no editor) usa `consulta:executarScriptSeguro` →
-  `consulta.executarScriptSeguro`. A função
+- **Scripts .sql seguros**: toda execução com DDL (arquivo aberto, script
+  colado no editor ou aba de edição de objeto) usa
+  `consulta:executarScriptSeguro` → `consulta.executarScriptSeguro`. A função
   divide o arquivo com `DivisorSql` quando há `DELIMITER` ou, sem a diretiva,
   com `dividirDeclaracoes` (que entende `BEGIN...END`); faz pré-voo dos
-  `DROP`/`CREATE` de trigger/procedure/function/event/view, guarda `SHOW CREATE`
-  dos existentes, executa comando a comando e, em caso de erro, remove objetos
-  novos e recria os originais. Tabelas/colunas e dados não são restaurados; o
-  processo automático externo (Delphi) não passa por esse caminho.
-- **Edição segura de objeto**: `abrirEdicao` guarda `AbaConsulta.seguranca`
-  (banco, tipo, nome e definição original do `SHOW CREATE`). Ao executar uma aba
-  com esse campo, o `App` usa `consulta:executarEdicao` →
-  `consulta.executarEdicaoSegura`, que divide o script com
-  `dividirDeclaracoes`, executa instrução por instrução e, se houver erro depois
-  de um `DROP`/`CREATE`, remove o objeto novo e recria o original. DDL tem
-  commit implícito, então isso é recuperação compensatória, não transação. Se a
-  recuperação falhar, o erro inclui a definição original para cópia manual.
+  `DROP`/`CREATE` de trigger/procedure/function/event/view usando o banco da
+  aba/`USE` e nomes qualificados, guarda `SHOW CREATE` dos existentes, executa
+  comando a comando e, em caso de erro, remove objetos novos e recria os
+  originais. Tabelas/colunas e dados não são restaurados; o processo automático
+  externo (Delphi) não passa por esse caminho.
+- **Edição de objeto**: `abrirEdicao` abre uma aba com `DROP` + `CREATE`, mas
+  **não guarda a definição original na aba**. A execução segue o mesmo caminho
+  seguro acima; o pré-voo lê o alvo real de cada `DROP`/`CREATE` (inclusive um
+  `banco.nome` diferente do banco da aba), então a recuperação usa o objeto que
+  foi realmente removido. No restore, `shared/restauracao-script.ts` faz `USE`
+  no schema do alvo antes do `CREATE`, porque o `SHOW CREATE` devolve o nome
+  sem schema; ao final a conexão volta ao banco de contexto da aba. Isso cobre
+  o caso de o usuário trocar o banco apenas no `DROP`: a referência antiga da
+  aba não é usada. DDL tem commit implícito, então é recuperação compensatória,
+  não transação; se o `SHOW CREATE` não estiver disponível ou a recriação
+  falhar, o erro lista os backups possíveis.
 - **Árvore**: o objeto clicado fica destacado (`objetoSelecionado`); o filtro
   do topo (`filtro`) filtra **apenas bancos** (`tree.filterDatabases`). Cada
   grupo — **Tables**, **Views**, **Procedures**, **Functions**, **Triggers** e
