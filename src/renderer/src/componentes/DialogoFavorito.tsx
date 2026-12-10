@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Plus, Star, Trash2, X } from 'lucide-react'
+import { Loader2, Plus, Save, Star, Trash2, X } from 'lucide-react'
 import type { PastaFavorito } from '@shared/tipos'
 import { useI18n } from '../i18n'
 
@@ -231,9 +231,15 @@ export default function DialogoFavorito({
                     type="button"
                     onClick={() => void criarPasta()}
                     disabled={salvandoPasta}
-                    className="rounded-md bg-marca px-3 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+                    className="grid size-9 shrink-0 place-items-center rounded-md bg-marca text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+                    title={t('favorites.createFolder')}
+                    aria-label={t('favorites.createFolder')}
                   >
-                    {salvandoPasta ? t('form.saving') : t('favorites.createFolder')}
+                    {salvandoPasta ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Save size={13} />
+                    )}
                   </button>
                 </div>
                 {erroPasta && (

@@ -468,7 +468,7 @@ const en = {
   'favorites.all': 'All',
   'favorites.noFolder': 'No folder',
   'favorites.newFolder': 'New folder',
-  'favorites.createFolder': 'Create',
+  'favorites.createFolder': 'Create folder',
   'favorites.renameFolder': 'Rename folder',
   'favorites.deleteFolder': 'Delete folder',
   'favorites.deleteFolderConfirm':
@@ -1306,7 +1306,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'favorites.all': 'Todas',
   'favorites.noFolder': 'Sem pasta',
   'favorites.newFolder': 'Nova pasta',
-  'favorites.createFolder': 'Criar',
+  'favorites.createFolder': 'Criar pasta',
   'favorites.renameFolder': 'Renomear pasta',
   'favorites.deleteFolder': 'Excluir pasta',
   'favorites.deleteFolderConfirm':
