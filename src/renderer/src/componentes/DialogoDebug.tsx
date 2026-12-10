@@ -672,6 +672,11 @@ export default function DialogoDebug({
   const pausado = estado?.status === 'paused'
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
   const encerrado = Boolean(estado) && finalizado(estado?.status)
+  const podeIniciar =
+    !sessaoId && Boolean(instrumentada) && !preparando && !iniciando
+  const podeContinuar =
+    Boolean(sessaoId) && pausado && !parando && !reiniciando
+  const playAtivo = podeIniciar || podeContinuar
 
   const listaBreakpoints = useMemo(
     () =>
@@ -790,6 +795,14 @@ export default function DialogoDebug({
     } finally {
       setIniciando(false)
     }
+  }
+
+  async function iniciarOuContinuar(): Promise<void> {
+    if (!sessaoId) {
+      await iniciar()
+      return
+    }
+    if (pausado) await enviar('continue')
   }
 
   async function enviar(acao: AcaoDebug): Promise<void> {
@@ -1816,15 +1829,147 @@ export default function DialogoDebug({
             </div>
           )}
 
-        <footer className="flex flex-wrap items-center gap-1.5 border-t border-borda bg-painel2/50 px-4 py-2.5">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-borda bg-painel2/50 px-4 py-2.5">
+          <div className="flex items-center gap-0.5 rounded-md border border-borda bg-painel/60 px-1 py-0.5">
+            <IconeBarra
+              rotulo={t('debug.restart')}
+              ativo={Boolean(sessaoId) && !reiniciando}
+              onClick={() => void reiniciar()}
+            >
+              {reiniciando ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <RefreshCw size={13} />
+              )}
+            </IconeBarra>
+
+            <IconeBarra
+              rotulo={t('debug.stop')}
+              ativo={ativo && !parando && !reiniciando}
+              onClick={() => void enviar('stop')}
+            >
+              <Square size={12} className="fill-erro text-erro" />
+            </IconeBarra>
+
+            <span className="mx-0.5 h-4 w-px bg-borda" />
+
+            <IconeBarra
+              rotulo={sessaoId ? t('debug.continue') : t('debug.start')}
+              atalho={sessaoId ? 'F9' : undefined}
+              ativo={playAtivo && !parando && !reiniciando}
+              onClick={() => void iniciarOuContinuar()}
+            >
+              {iniciando ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Play size={13} className="fill-ok text-ok" />
+              )}
+            </IconeBarra>
+
+            <IconeBarra
+              rotulo={t('debug.pause')}
+              ativo={
+                estado?.status === 'running' &&
+                ativo &&
+                !parando &&
+                !reiniciando
+              }
+              onClick={() => void pausear()}
+            >
+              <Pause size={13} />
+            </IconeBarra>
+
+            <span className="mx-0.5 h-4 w-px bg-borda" />
+
+            <IconeBarra
+              rotulo={t('debug.stepOver')}
+              atalho="F8"
+              ativo={pausado && !parando && !reiniciando}
+              onClick={() => void enviar('step_over')}
+            >
+              <Redo2 size={13} />
+            </IconeBarra>
+
+            <IconeBarra
+              rotulo={t('debug.stepIn')}
+              atalho="F7"
+              ativo={pausado && !parando && !reiniciando}
+              onClick={() => void enviar('step')}
+            >
+              <ArrowDownToLine size={13} />
+            </IconeBarra>
+
+            <IconeBarra
+              rotulo={t('debug.stepOut')}
+              atalho="Shift+F8"
+              ativo={pausado && !parando && !reiniciando}
+              onClick={() => void enviar('step_out')}
+            >
+              <ArrowUpFromLine size={13} />
+            </IconeBarra>
+
+            <span className="mx-0.5 h-4 w-px bg-borda" />
+
+            <IconeBarra
+              rotulo={
+                pontoCursor
+                  ? t('debug.runToLine', { n: pontoCursor.linha })
+                  : t('debug.runCursor')
+              }
+              atalho="F10"
+              ativo={
+                pausado && !parando && !reiniciando && Boolean(pontoCursor)
+              }
+              onClick={() => void enviar('run_cursor')}
+            >
+              <MousePointer2 size={13} />
+            </IconeBarra>
+
+            <IconeBarra
+              rotulo={
+                breakpointsMudos
+                  ? t('debug.unmuteBreakpoints')
+                  : t('debug.muteBreakpoints')
+              }
+              ativo={
+                Boolean(instrumentada) && !preparando && !reiniciando
+              }
+              onClick={() => void alternarMudoBreakpoints()}
+              className={breakpointsMudos ? 'text-erro' : ''}
+            >
+              <CircleSlash2 size={13} />
+            </IconeBarra>
+          </div>
+
+          {mensagemRestauracao && (
+            <span className="text-[10px] text-ok">{mensagemRestauracao}</span>
+          )}
+
+          {(estado?.erroRestauracao ||
+            (encerrado && estado && !estado.restaurada)) && (
+            <button
+              onClick={() => void restaurarManual()}
+              disabled={restaurandoManual}
+              className="flex items-center gap-1.5 rounded-md border border-alerta/40 px-2.5 py-1.5 text-xs text-alerta transition hover:bg-alerta/10 disabled:opacity-40"
+              title={t('debug.restoreManual')}
+            >
+              {restaurandoManual ? (
+                <Loader2 size={11} className="animate-spin" />
+              ) : (
+                <RotateCcw size={11} />
+              )}
+              {t('debug.restoreManual')}
+            </button>
+          )}
+
           {estado?.erro && (
-            <div className="mr-auto flex min-w-0 items-start gap-1.5 text-[10px] text-erro">
+            <div className="flex min-w-0 flex-1 items-start gap-1.5 text-[10px] text-erro">
               <AlertTriangle size={11} className="mt-0.5 shrink-0" />
               <span className="line-clamp-2 break-words">{estado.erro}</span>
             </div>
           )}
           {estado?.erroRestauracao && (
-            <div className="mr-auto flex min-w-0 items-start gap-1.5 text-[10px] text-erro">
+            <div className="flex min-w-0 flex-1 items-start gap-1.5 text-[10px] text-erro">
               <AlertTriangle size={11} className="mt-0.5 shrink-0" />
               <span className="line-clamp-2 break-words">
                 {estado.erroRestauracao}
@@ -1832,156 +1977,12 @@ export default function DialogoDebug({
             </div>
           )}
 
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            {mensagemRestauracao && (
-              <span className="text-[10px] text-ok">{mensagemRestauracao}</span>
-            )}
-            {(estado?.erroRestauracao ||
-              (encerrado && estado && !estado.restaurada)) && (
-              <button
-                onClick={() => void restaurarManual()}
-                disabled={restaurandoManual}
-                className="flex items-center gap-1.5 rounded-md border border-alerta/40 px-2.5 py-1.5 text-xs text-alerta transition hover:bg-alerta/10 disabled:opacity-40"
-                title={t('debug.restoreManual')}
-              >
-                {restaurandoManual ? (
-                  <Loader2 size={11} className="animate-spin" />
-                ) : (
-                  <RotateCcw size={11} />
-                )}
-                {t('debug.restoreManual')}
-              </button>
-            )}
-            {!sessaoId ? (
-              <button
-                onClick={() => void iniciar()}
-                disabled={!instrumentada || preparando || iniciando}
-                className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
-              >
-                {iniciando ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  <Play size={12} />
-                )}
-                {t('debug.start')}
-              </button>
-            ) : (
-              <div className="flex items-center gap-0.5 rounded-md border border-borda bg-painel/60 px-1 py-0.5">
-                <IconeBarra
-                  rotulo={t('debug.restart')}
-                  ativo={Boolean(sessaoId) && !reiniciando}
-                  onClick={() => void reiniciar()}
-                >
-                  {reiniciando ? (
-                    <Loader2 size={13} className="animate-spin" />
-                  ) : (
-                    <RefreshCw size={13} />
-                  )}
-                </IconeBarra>
-
-                <IconeBarra
-                  rotulo={t('debug.stop')}
-                  ativo={ativo && !parando && !reiniciando}
-                  onClick={() => void enviar('stop')}
-                >
-                  <Square size={12} className="fill-erro text-erro" />
-                </IconeBarra>
-
-                <span className="mx-0.5 h-4 w-px bg-borda" />
-
-                <IconeBarra
-                  rotulo={t('debug.continue')}
-                  atalho="F9"
-                  ativo={pausado && !parando && !reiniciando}
-                  onClick={() => void enviar('continue')}
-                >
-                  <Play size={13} className="fill-ok text-ok" />
-                </IconeBarra>
-
-                <IconeBarra
-                  rotulo={t('debug.pause')}
-                  ativo={
-                    estado?.status === 'running' &&
-                    ativo &&
-                    !parando &&
-                    !reiniciando
-                  }
-                  onClick={() => void pausear()}
-                >
-                  <Pause size={13} />
-                </IconeBarra>
-
-                <span className="mx-0.5 h-4 w-px bg-borda" />
-
-                <IconeBarra
-                  rotulo={t('debug.stepOver')}
-                  atalho="F8"
-                  ativo={pausado && !parando && !reiniciando}
-                  onClick={() => void enviar('step_over')}
-                >
-                  <Redo2 size={13} />
-                </IconeBarra>
-
-                <IconeBarra
-                  rotulo={t('debug.stepIn')}
-                  atalho="F7"
-                  ativo={pausado && !parando && !reiniciando}
-                  onClick={() => void enviar('step')}
-                >
-                  <ArrowDownToLine size={13} />
-                </IconeBarra>
-
-                <IconeBarra
-                  rotulo={t('debug.stepOut')}
-                  atalho="Shift+F8"
-                  ativo={pausado && !parando && !reiniciando}
-                  onClick={() => void enviar('step_out')}
-                >
-                  <ArrowUpFromLine size={13} />
-                </IconeBarra>
-
-                <span className="mx-0.5 h-4 w-px bg-borda" />
-
-                <IconeBarra
-                  rotulo={
-                    pontoCursor
-                      ? t('debug.runToLine', { n: pontoCursor.linha })
-                      : t('debug.runCursor')
-                  }
-                  atalho="F10"
-                  ativo={
-                    pausado &&
-                    !parando &&
-                    !reiniciando &&
-                    Boolean(pontoCursor)
-                  }
-                  onClick={() => void enviar('run_cursor')}
-                >
-                  <MousePointer2 size={13} />
-                </IconeBarra>
-
-                <IconeBarra
-                  rotulo={
-                    breakpointsMudos
-                      ? t('debug.unmuteBreakpoints')
-                      : t('debug.muteBreakpoints')
-                  }
-                  ativo={Boolean(sessaoId) && !reiniciando}
-                  onClick={() => void alternarMudoBreakpoints()}
-                  className={breakpointsMudos ? 'text-erro' : ''}
-                >
-                  <CircleSlash2 size={13} />
-                </IconeBarra>
-              </div>
-            )}
-
-            <button
-              onClick={() => void fechar()}
-              className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
-            >
-              {t('form.close')}
-            </button>
-          </div>
+          <button
+            onClick={() => void fechar()}
+            className="ml-auto rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
+          >
+            {t('form.close')}
+          </button>
         </footer>
       </div>
     </div>

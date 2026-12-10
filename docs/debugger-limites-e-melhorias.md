@@ -150,7 +150,8 @@ Limitações:
 - Painel **modal**, não dockável; o editor principal tem gutter/persistência de
   breakpoints, mas a linha atual e o run-to-cursor continuam no painel.
 - Barra de ícones no rodapé do painel (restart, stop, resume, pause, passos,
-  run to cursor, mute), inspirada no Android Studio.
+  run to cursor, mute), inspirada no Android Studio; aparece desde a abertura e
+  o play verde inicia a sessão.
 - Sem abas Locals/Watch/Call Stack/Breakpoints/Output, busca no trace,
   exportação/cópia do trace ou duração dos eventos.
 - Sem Debug Console/Immediate Window.

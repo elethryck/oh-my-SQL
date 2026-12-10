@@ -212,8 +212,9 @@ src/renderer/    React + Tailwind
   sets/warnings, pilha e `OUT`/`INOUT`. O rodapé do painel tem uma barra de
   ícones (estilo Android Studio) com restart, stop, resume, pause (próximo
   checkpoint), step over/in/out, run to cursor e mute de breakpoints, com
-  tooltips dos atalhos. O gutter do editor principal também
-  alterna breakpoints, persistidos em localStorage por
+  tooltips dos atalhos. A barra aparece desde a abertura, alinhada à esquerda; o
+  play verde inicia a sessão e, quando pausada, continua. O gutter do editor
+  principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count e logpoint. O
   código acompanha o frame atual (ao entrar numa procedure chamada, mostra a
   fonte dela), usa as cores de sintaxe do tema e mostra o valor atual da

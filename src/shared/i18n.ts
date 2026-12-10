@@ -364,7 +364,7 @@ const en = {
   'ctx.refresh': 'Refresh',
   'debug.title': 'Debug routine',
   'debug.preparing': 'Preparing the trace…',
-  'debug.start': 'Start trace',
+  'debug.start': 'Start',
   'debug.running': 'Running…',
   'debug.summary': '{n} statement(s) · variables: {vars}',
   'debug.scope':
@@ -1308,7 +1308,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'ctx.refresh': 'Atualizar',
   'debug.title': 'Depurar rotina',
   'debug.preparing': 'Preparando o trace…',
-  'debug.start': 'Iniciar trace',
+  'debug.start': 'Iniciar',
   'debug.running': 'Executando…',
   'debug.summary': '{n} instrução(ões) · variáveis: {vars}',
   'debug.scope':
