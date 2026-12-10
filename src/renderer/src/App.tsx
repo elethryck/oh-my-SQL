@@ -59,6 +59,7 @@ import DialogoDesignerTabela from './componentes/DialogoDesignerTabela'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
+import DialogoDebug from './componentes/DialogoDebug'
 import DialogoBackup from './componentes/DialogoBackup'
 import DialogoAjuda from './componentes/DialogoAjuda'
 import DialogoEditorTema from './componentes/DialogoEditorTema'
@@ -201,6 +202,11 @@ export default function App(): JSX.Element {
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
+  const [debugObjeto, setDebugObjeto] = useState<{
+    perfilId: string
+    banco: string
+    objeto: ObjetoBanco
+  } | null>(null)
   const [dialogoFavorito, setDialogoFavorito] = useState<{
     aberto: boolean
     favoritoId?: string
@@ -2572,6 +2578,10 @@ export default function App(): JSX.Element {
           aoSelecionarBanco={selecionarBanco}
           aoAbrirDefinicao={abrirDefinicao}
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
+          aoDepurarObjeto={(banco, objeto) => {
+            if (!conexaoAtiva?.sessao) return
+            setDebugObjeto({ perfilId: conexaoAtiva.id, banco, objeto })
+          }}
           aoRecarregarBancos={() => void recarregarBancos()}
           revisaoMetadados={revisaoMetadados}
           revisaoEventScheduler={revisaoEventScheduler}
@@ -2733,6 +2743,15 @@ export default function App(): JSX.Element {
           aoRemoverPasta={removerPastaFavorito}
           aoMoverFavorito={moverFavorito}
           aoFechar={() => setTelaFavoritos(false)}
+        />
+      )}
+
+      {debugObjeto && (
+        <DialogoDebug
+          perfilId={debugObjeto.perfilId}
+          banco={debugObjeto.banco}
+          rotina={debugObjeto.objeto.nome}
+          aoFechar={() => setDebugObjeto(null)}
         />
       )}
 

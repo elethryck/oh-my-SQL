@@ -194,10 +194,13 @@ src/renderer/    React + Tailwind
   o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
   atual).
 - **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
-  (sessões, frames, eventos e a procedure `trace` em MyISAM) e executa uma
-  procedure já instrumentada em conexão dedicada, coleta os eventos e restaura
-  a definição original. IPC `debug:preparar`/`debug:executar`; o parser,
-  instrumentador automático e painel de UI ainda não existem. Especificação em
+  (sessões, frames, eventos e a procedure `trace` em MyISAM), executa uma
+  procedure instrumentada em conexão dedicada, coleta os eventos e restaura a
+  definição original. `shared/instrumentador-procedure.ts` instrumenta
+  procedures sem parâmetros com corpo plano (DECLARE/SET/DML/SELECT INTO/CALL);
+  `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e mostra a
+  timeline. IPC `debug:preparar`/`debug:executar`. Ainda faltam parâmetros,
+  IF/loops, functions/triggers, breakpoints e UI de editor. Especificação em
   `docs/poc-trace-rotinas.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;

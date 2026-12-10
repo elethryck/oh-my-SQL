@@ -11,6 +11,7 @@ import {
 } from 'react'
 import {
   Braces,
+  Bug,
   CalendarClock,
   Check,
   ChevronDown,
@@ -56,6 +57,7 @@ interface Props {
   aoAbrirTabela: (banco: string, tabela: string) => void
   aoAbrirDefinicao: (banco: string, objeto: ObjetoBanco) => void
   aoEditarObjeto: (banco: string, objeto: ObjetoBanco) => void
+  aoDepurarObjeto: (banco: string, objeto: ObjetoBanco) => void
   aoRecarregarBancos: () => void
   /** Versão da recarga de metadados por conexão. */
   revisaoMetadados: Record<string, number>
@@ -185,6 +187,7 @@ export default function ArvoreObjetos({
   aoAbrirTabela,
   aoAbrirDefinicao,
   aoEditarObjeto,
+  aoDepurarObjeto,
   aoRecarregarBancos,
   revisaoMetadados,
   revisaoEventScheduler,
@@ -1135,6 +1138,16 @@ export default function ArvoreObjetos({
               rotulo: t('ctx.edit'),
               icone: Pencil,
               aoClicar: () => aoEditarObjeto(alvo.banco, alvo.objeto)
+            }
+          ]
+        : []),
+      ...(alvo.objeto.tipo === 'procedimento'
+        ? [
+            {
+              rotulo: t('ctx.traceRoutine'),
+              icone: Bug,
+              separadorAntes: true,
+              aoClicar: () => aoDepurarObjeto(alvo.banco, alvo.objeto)
             }
           ]
         : []),

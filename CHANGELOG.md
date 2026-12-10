@@ -4,10 +4,13 @@
 
 ### Debug
 
-- Início do motor do trace de procedures: schema `ohmy_dbg`, tabelas de
+- Motor inicial de trace de procedures: schema `ohmy_dbg`, tabelas de
   sessões/frames/eventos, procedure `trace`, execução em conexão dedicada e
-  restauração automática da rotina original. Parser, instrumentador e UI ainda
-  estão pendentes.
+  restauração automática da rotina original.
+- Primeiro instrumentador automático para procedures **sem parâmetros e corpo
+  plano** (`DECLARE`, `SET`, DML, `SELECT INTO` e `CALL`) e diálogo **Trace
+  procedure** com timeline de eventos e variáveis. Parâmetros, IF/loops,
+  functions/triggers e breakpoints ainda estão pendentes.
 
 ## 0.75.0 — 2026-12-09
 
