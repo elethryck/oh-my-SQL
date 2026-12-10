@@ -30,9 +30,8 @@ import type {
 } from '../../shared/tipos'
 
 const SCHEMA = 'ohmy_dbg'
-const ENGINE_VERSION = '6'
+const ENGINE_VERSION = '7'
 const MAX_MODULOS = 24
-const TEMPO_MAXIMO_PAUSA = 6000 // ~5 min em passos de 50 ms
 const RETENCAO_DIAS = 7
 
 const CRIAR_SESSOES = `
@@ -98,6 +97,10 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.control (
   current_module VARCHAR(128) NULL,
   current_frame  CHAR(36)     NULL,
   start_depth    INT          NULL,
+  sleep_ms       INT          NOT NULL DEFAULT 20,
+  pause_timeout_ms INT        NOT NULL DEFAULT 300000,
+  event_count    INT          NOT NULL DEFAULT 0,
+  max_events     INT          NOT NULL DEFAULT 100000,
   eval_id        BIGINT       NOT NULL DEFAULT 0,
   eval_expr      TEXT         NULL,
   eval_status    VARCHAR(16)  NULL,
@@ -124,6 +127,7 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.breakpoints (
   ignorar_ate INT          NULL,
   log_message TEXT         NULL,
   enabled     TINYINT      NOT NULL DEFAULT 1,
+  temporary   TINYINT      NOT NULL DEFAULT 0,
   hits        INT          NOT NULL DEFAULT 0,
   PRIMARY KEY (session_id, module_name, line_no)
 ) ENGINE=MyISAM
@@ -157,17 +161,30 @@ CREATE PROCEDURE ${SCHEMA}.trace(
 )
 SQL SECURITY DEFINER
 BEGIN
-  DECLARE v_session CHAR(36) DEFAULT NULL;
+  DECLARE v_session     CHAR(36) DEFAULT NULL;
+  DECLARE v_event_count INT DEFAULT 0;
+  DECLARE v_max_events  INT DEFAULT 100000;
 
   SET v_session = @ohmy_dbg_session;
 
   IF v_session IS NOT NULL THEN
-    INSERT INTO ${SCHEMA}.events
-      (session_id, frame_id, event, module_name, stmt_id, line_no,
-       row_count, variables_json, message, occurred_at)
-    VALUES
-      (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-       p_row_count, p_vars, p_message, NOW(6));
+    SELECT event_count, max_events
+      INTO v_event_count, v_max_events
+      FROM ${SCHEMA}.control
+     WHERE session_id = v_session;
+
+    IF v_event_count < v_max_events THEN
+      INSERT INTO ${SCHEMA}.events
+        (session_id, frame_id, event, module_name, stmt_id, line_no,
+         row_count, variables_json, message, occurred_at)
+      VALUES
+        (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
+         p_row_count, p_vars, p_message, NOW(6));
+
+      UPDATE ${SCHEMA}.control
+         SET event_count = event_count + 1
+       WHERE session_id = v_session;
+    END IF;
   END IF;
 END
 `
@@ -189,7 +206,13 @@ BEGIN
   DECLARE v_start_depth   INT          DEFAULT NULL;
   DECLARE v_depth         INT          DEFAULT 0;
   DECLARE v_pausar        INT          DEFAULT 0;
-  DECLARE v_espera        INT          DEFAULT 0;
+  DECLARE v_sleep_ms      INT          DEFAULT 20;
+  DECLARE v_timeout_ms    INT          DEFAULT 300000;
+  DECLARE v_inicio        DATETIME(6)  DEFAULT NULL;
+  DECLARE v_event_count   INT          DEFAULT 0;
+  DECLARE v_max_events    INT          DEFAULT 100000;
+  DECLARE v_evento_inserido INT        DEFAULT 0;
+  DECLARE v_bp_temp       INT          DEFAULT 0;
   DECLARE v_eval_id       BIGINT       DEFAULT 0;
   DECLARE v_ultimo_eval   BIGINT       DEFAULT 0;
   DECLARE v_eval_expr     TEXT         DEFAULT NULL;
@@ -206,12 +229,25 @@ BEGIN
   SET v_session = @ohmy_dbg_session;
 
   IF v_session IS NOT NULL THEN
-    INSERT INTO ${SCHEMA}.events
-      (session_id, frame_id, event, module_name, stmt_id, line_no,
-       row_count, variables_json, message, occurred_at)
-    VALUES
-      (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-       NULL, p_vars, NULL, NOW(6));
+    SELECT event_count, max_events
+      INTO v_event_count, v_max_events
+      FROM ${SCHEMA}.control
+     WHERE session_id = v_session;
+
+    IF v_event_count < v_max_events THEN
+      INSERT INTO ${SCHEMA}.events
+        (session_id, frame_id, event, module_name, stmt_id, line_no,
+         row_count, variables_json, message, occurred_at)
+      VALUES
+        (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
+         NULL, p_vars, NULL, NOW(6));
+
+      SET v_evento_inserido = 1;
+
+      UPDATE ${SCHEMA}.control
+         SET event_count = event_count + 1
+       WHERE session_id = v_session;
+    END IF;
 
     IF p_event = 'before' THEN
       UPDATE ${SCHEMA}.control
@@ -245,9 +281,11 @@ BEGIN
         SET v_bp_ignore = NULL;
         SET v_bp_log = NULL;
         SET v_bp_hits = 0;
+        SET v_bp_temp = 0;
 
-        SELECT condicao, ignorar_ate, log_message, enabled, hits
-          INTO v_bp_cond, v_bp_ignore, v_bp_log, v_bp_enabled, v_bp_hits
+        SELECT condicao, ignorar_ate, log_message, enabled, hits, temporary
+          INTO v_bp_cond, v_bp_ignore, v_bp_log, v_bp_enabled, v_bp_hits,
+               v_bp_temp
           FROM ${SCHEMA}.breakpoints
          WHERE session_id = v_session
            AND module_name = p_module
@@ -262,9 +300,19 @@ BEGIN
              AND line_no = p_line;
 
           IF v_bp_log IS NOT NULL AND v_bp_log <> '' THEN
-            UPDATE ${SCHEMA}.events
-               SET message = v_bp_log
-             WHERE id = LAST_INSERT_ID();
+            IF v_evento_inserido = 1 THEN
+              UPDATE ${SCHEMA}.events
+                 SET message = v_bp_log
+               WHERE id = LAST_INSERT_ID();
+            END IF;
+
+            IF v_bp_temp = 1 THEN
+              DELETE FROM ${SCHEMA}.breakpoints
+               WHERE session_id = v_session
+                 AND module_name = p_module
+                 AND line_no = p_line;
+            END IF;
+
             SET v_pausar = 0;
           ELSEIF v_bp_ignore IS NOT NULL AND v_bp_hits < v_bp_ignore THEN
             SET v_pausar = 0;
@@ -307,6 +355,13 @@ BEGIN
       END IF;
 
       IF v_pausar = 1 THEN
+        IF v_bp_temp = 1 THEN
+          DELETE FROM ${SCHEMA}.breakpoints
+           WHERE session_id = v_session
+             AND module_name = p_module
+             AND line_no = p_line;
+        END IF;
+
         UPDATE ${SCHEMA}.control
            SET status = 'paused', action = 'pause',
                current_stmt = p_stmt, current_line = p_line,
@@ -314,7 +369,7 @@ BEGIN
                start_depth = v_depth, updated_at = NOW(6)
          WHERE session_id = v_session;
 
-        SET v_espera = 0;
+        SET v_inicio = NOW(6);
         pausa: WHILE v_pausar = 1 DO
           SELECT eval_id, eval_expr, eval_status
             INTO v_eval_id, v_eval_expr, v_eval_status
@@ -358,7 +413,8 @@ BEGIN
             END IF;
           END IF;
 
-          SELECT action INTO v_action
+          SELECT action, sleep_ms, pause_timeout_ms
+            INTO v_action, v_sleep_ms, v_timeout_ms
             FROM ${SCHEMA}.control
            WHERE session_id = v_session;
 
@@ -367,14 +423,17 @@ BEGIN
           ELSEIF v_action <> 'pause' THEN
             SET v_pausar = 0;
           ELSE
-            SET v_espera = v_espera + 1;
-            IF v_espera > ${TEMPO_MAXIMO_PAUSA} THEN
+            IF v_timeout_ms IS NOT NULL
+               AND v_timeout_ms > 0
+               AND TIMESTAMPDIFF(MICROSECOND, v_inicio, NOW(6))
+                   > v_timeout_ms * 1000 THEN
               UPDATE ${SCHEMA}.control
                  SET status = 'cancelled', action = 'stop', updated_at = NOW(6)
                WHERE session_id = v_session;
               SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Debug timeout';
             END IF;
-            DO SLEEP(0.05);
+
+            DO SLEEP(IFNULL(v_sleep_ms, 20) / 1000);
           END IF;
         END WHILE pausa;
 
@@ -621,6 +680,21 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await garantirColuna(conexao, 'control', 'current_module', 'VARCHAR(128) NULL')
   await garantirColuna(conexao, 'control', 'current_frame', 'CHAR(36) NULL')
   await garantirColuna(conexao, 'control', 'start_depth', 'INT NULL')
+  await garantirColuna(conexao, 'control', 'sleep_ms', 'INT NOT NULL DEFAULT 20')
+  await garantirColuna(
+    conexao,
+    'control',
+    'pause_timeout_ms',
+    'INT NOT NULL DEFAULT 300000'
+  )
+  await garantirColuna(conexao, 'control', 'event_count', 'INT NOT NULL DEFAULT 0')
+  await garantirColuna(conexao, 'control', 'max_events', 'INT NOT NULL DEFAULT 100000')
+  await garantirColuna(
+    conexao,
+    'breakpoints',
+    'temporary',
+    'TINYINT NOT NULL DEFAULT 0'
+  )
   await garantirColuna(
     conexao,
     'control',
@@ -1289,9 +1363,18 @@ async function gravarBreakpoints(
     await meta.query(
       `INSERT INTO ${SCHEMA}.breakpoints
          (session_id, module_name, line_no, condicao, ignorar_ate,
-          log_message, enabled, hits)
-       VALUES (?, ?, ?, ?, ?, ?, 1, 0)`,
-      [sessao.sessaoId, ponto.modulo, linha, condicao, ignorarAte, log]
+          log_message, enabled, temporary, hits)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      [
+        sessao.sessaoId,
+        ponto.modulo,
+        linha,
+        condicao,
+        ignorarAte,
+        log,
+        ponto.ativo === false ? 0 : 1,
+        ponto.temporario ? 1 : 0
+      ]
     )
   }
 }

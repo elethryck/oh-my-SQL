@@ -441,6 +441,8 @@ export default function DialogoDebug({
   const [condicaoBreakpoint, setCondicaoBreakpoint] = useState('')
   const [hitBreakpoint, setHitBreakpoint] = useState('')
   const [logBreakpoint, setLogBreakpoint] = useState('')
+  const [ativoBreakpoint, setAtivoBreakpoint] = useState(true)
+  const [temporarioBreakpoint, setTemporarioBreakpoint] = useState(false)
   const [valores, setValores] = useState<Record<string, string>>({})
   const [linhaCursor, setLinhaCursor] = useState<{
     modulo: string
@@ -465,6 +467,9 @@ export default function DialogoDebug({
   const [avaliacao, setAvaliacao] = useState<AvaliacaoDebug | null>(null)
   const [expressaoAvaliada, setExpressaoAvaliada] = useState('')
   const [erroAvaliacao, setErroAvaliacao] = useState<string | null>(null)
+
+  const breakpointsRef = useRef(breakpoints)
+  breakpointsRef.current = breakpoints
 
   const dialogoRef = useRef<HTMLDivElement | null>(null)
   const ultimoEventoRef = useRef(0)
@@ -566,7 +571,7 @@ export default function DialogoDebug({
       } catch (falha) {
         if (ativo) setErro(mensagemDe(falha))
       }
-      if (ativo) timer = window.setTimeout(() => void poll(), 200)
+      if (ativo) timer = window.setTimeout(() => void poll(), 150)
     }
 
     void poll()
@@ -604,6 +609,27 @@ export default function DialogoDebug({
   const variaveisVisiveis = frameNoAtual
     ? estado?.variaveis ?? null
     : variaveisFrameSelecionado
+
+  useEffect(() => {
+    const linha = estado?.linhaAtual
+    if (
+      estado?.status !== 'paused' ||
+      estado.moduloAtual !== moduloRaiz ||
+      linha === null ||
+      linha === undefined
+    ) {
+      return
+    }
+
+    const chave = chaveBreakpoint(moduloRaiz, linha)
+    const ponto = breakpointsRef.current.get(chave)
+    if (!ponto?.temporario) return
+
+    const proximo = new Map(breakpointsRef.current)
+    proximo.delete(chave)
+    setBreakpoints(proximo)
+    publicarBreakpoints(proximo)
+  }, [estado?.linhaAtual, estado?.moduloAtual, estado?.status])
 
   useEffect(() => {
     const atual = variaveisVisiveis
@@ -688,6 +714,8 @@ export default function DialogoDebug({
 
   const resumoBreakpoint = (ponto: BreakpointDebug): string => {
     const partes: string[] = []
+    if (ponto.ativo === false) partes.push(t('debug.breakpointDisabled'))
+    if (ponto.temporario) partes.push(t('debug.breakpointTemporaryShort'))
     if (ponto.condicao) partes.push(`if ${ponto.condicao}`)
     if (ponto.ignorarAte) partes.push(`hit ${ponto.ignorarAte}`)
     if (ponto.log) partes.push('log')
@@ -871,7 +899,9 @@ export default function DialogoDebug({
         linha,
         condicao: null,
         ignorarAte: null,
-        log: null
+        log: null,
+        ativo: true,
+        temporario: false
       })
     }
     aplicarBreakpoints(proximo)
@@ -884,6 +914,8 @@ export default function DialogoDebug({
     setCondicaoBreakpoint(ponto.condicao ?? '')
     setHitBreakpoint(ponto.ignorarAte ? String(ponto.ignorarAte) : '')
     setLogBreakpoint(ponto.log ?? '')
+    setAtivoBreakpoint(ponto.ativo !== false)
+    setTemporarioBreakpoint(ponto.temporario === true)
   }
 
   function gravarBreakpointSelecionado(): void {
@@ -898,7 +930,9 @@ export default function DialogoDebug({
       condicao: condicaoBreakpoint.trim() || null,
       ignorarAte:
         Number.isFinite(ignorar) && ignorar > 0 ? Math.trunc(ignorar) : null,
-      log: logBreakpoint.trim() || null
+      log: logBreakpoint.trim() || null,
+      ativo: ativoBreakpoint,
+      temporario: temporarioBreakpoint
     })
     aplicarBreakpoints(proximo)
   }
@@ -1190,9 +1224,9 @@ export default function DialogoDebug({
                 linhasCodigo.map((texto, indice) => {
                   const numero = indice + 1
                   const ponto = pontosPorLinha.get(numero)
-                  const marcado = breakpoints.has(
-                    chaveBreakpoint(moduloVisivel, numero)
-                  )
+                  const chavePonto = chaveBreakpoint(moduloVisivel, numero)
+                  const marcado = breakpoints.has(chavePonto)
+                  const detalheBreakpoint = breakpoints.get(chavePonto)
                   const atual =
                     pausado &&
                     estado?.moduloAtual === moduloVisivel &&
@@ -1234,7 +1268,10 @@ export default function DialogoDebug({
                           <span
                             data-breakpoint="true"
                             className={`size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)] ${
-                              breakpointsMudos ? 'opacity-40' : ''
+                              breakpointsMudos ||
+                              detalheBreakpoint?.ativo === false
+                                ? 'opacity-40'
+                                : ''
                             }`}
                           />
                         ) : ponto ? (
@@ -1371,7 +1408,9 @@ export default function DialogoDebug({
                       >
                         <span
                           className={`size-2 shrink-0 rounded-full bg-erro ${
-                            breakpointsMudos ? 'opacity-40' : ''
+                            breakpointsMudos || ponto.ativo === false
+                              ? 'opacity-40'
+                              : ''
                           }`}
                         />
                         <span className="w-7 shrink-0 text-suave">
@@ -1421,6 +1460,30 @@ export default function DialogoDebug({
                       placeholder={t('debug.breakpointLogPlaceholder')}
                       className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
                     />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-[9px] text-suave">
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="checkbox"
+                        checked={ativoBreakpoint}
+                        onChange={(evento) =>
+                          setAtivoBreakpoint(evento.target.checked)
+                        }
+                        className="size-3 accent-[var(--marca)]"
+                      />
+                      {t('debug.breakpointEnabled')}
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="checkbox"
+                        checked={temporarioBreakpoint}
+                        onChange={(evento) =>
+                          setTemporarioBreakpoint(evento.target.checked)
+                        }
+                        className="size-3 accent-[var(--marca)]"
+                      />
+                      {t('debug.breakpointTemporary')}
+                    </label>
                   </div>
                   <div className="flex items-center gap-1">
                     <button

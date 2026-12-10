@@ -244,6 +244,10 @@ export interface BreakpointDebug {
   ignorarAte?: number | null
   /** Logpoint: grava a mensagem no evento e não pausa. */
   log?: string | null
+  /** Breakpoint desativado (não pausa). */
+  ativo?: boolean
+  /** Remove o breakpoint depois da primeira vez que ele para. */
+  temporario?: boolean
 }
 
 export interface ParametroDebug {

@@ -212,7 +212,9 @@ function normalizarBreakpoint(
         ? Math.trunc(item.ignorarAte)
         : null,
     log:
-      typeof item.log === 'string' && item.log.trim() ? item.log : null
+      typeof item.log === 'string' && item.log.trim() ? item.log : null,
+    ativo: item.ativo === false ? false : true,
+    temporario: item.temporario === true
   }
 }
 
@@ -2676,7 +2678,9 @@ export default function App(): JSX.Element {
               ...atuais,
               {
                 modulo: `${rotinaAba.banco}.${rotinaAba.nome}`,
-                linha
+                linha,
+                ativo: true,
+                temporario: false
               }
             ].sort((a, b) => a.linha - b.linha)
         return { ...mapa, [chaveRotinaAba]: proximos }

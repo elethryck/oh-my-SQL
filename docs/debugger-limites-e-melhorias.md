@@ -58,11 +58,13 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - Breakpoints por linha no editor e no painel, persistidos por rotina.
 - Condição, hit count e logpoint implementados. O logpoint é uma mensagem
   estática (sem interpolação de variáveis); o hit count pausa a partir da
-  N-ésima execução.
+  N-ésima execução. Breakpoints podem ser ativados/desativados e temporários
+  (somem após a primeira pausa).
 - Ainda não há breakpoint temporário, “break on exception”, “break when
   variable changes” nem breakpoint no gutter com linha atual no editor durante
   a sessão (o painel continua sendo a superfície de debug).
-- Não há **Pause** de uma rotina em execução; Stop cancela e restaura.
+- **Pause** pausa no próximo checkpoint (não no meio de uma instrução); Stop
+  cancela e restaura.
 - O passo a passo só acontece **entre instruções** (checkpoints). Não dá para
   pausar no meio de um `UPDATE`/`SELECT` longo.
 - Sem step back, “set next statement” ou “jump to line”.
@@ -139,10 +141,11 @@ Limitações:
   user variables.
 - Loops longos geram muitos eventos e ficam lentos; a UI mostra só os últimos
   600, mas o banco cresce sem retenção.
-- A pausa usa polling de `SLEEP(0.05)` — latência de até ~50 ms por comando.
+- A pausa usa polling de `SLEEP(0.02)` (configurável em `control.sleep_ms`) —
+  latência de até ~20 ms no engine; a UI consulta o estado a cada 150 ms.
 - O JSON do watcher é truncado em 8 KB por variável; result sets em 200 linhas.
-- Retenção automática de 7 dias para eventos/sessões antigas; não há limite por
-  sessão para loops que geram milhões de eventos.
+- Retenção automática de 7 dias para eventos/sessões antigas e limite de 100k
+  eventos por sessão (`control.max_events`).
 - Tabelas em MyISAM; sem compactação automática além da retenção.
 
 ### 2.8 UI e experiência
@@ -175,8 +178,8 @@ Limitações:
 - [x] Cópia temporária a partir do editor, sem alterar a rotina original.
 - [x] **Gutter de breakpoints no editor principal** e persistência por rotina.
   (Linha atual/run-to-cursor no editor continuam no painel.)
-- [x] **Breakpoints avançados**: condição, hit count e logpoint.
-  (Faltam temporário/enable/disable/break on exception.)
+- [x] **Breakpoints avançados**: condição, hit count, logpoint,
+  ativar/desativar e temporário. (Falta break on exception.)
 - [x] **Locals por frame**: snapshots por frame e seleção na pilha; Evaluate
   simples em frame externo, expressões no frame atual.
 - [x] **Result sets e warnings**: captura do `CALL` e `SHOW WARNINGS`.
@@ -185,10 +188,12 @@ Limitações:
   “Restaurar manualmente”.
 - [x] **Encerramento gracioso**: no `before-quit`, para sessões, restaura e só
   então fecha.
-- [~] **Limites e retenção**: truncamento de variáveis (8 KB), result sets
-  (200 linhas) e retenção de 7 dias; faltam limite por sessão, timeout
-  configurável e `GET_LOCK`.
-- [ ] **Baixa latência**: trocar o polling por `GET_LOCK`/`RELEASE_LOCK`.
+- [x] **Limites e retenção**: truncamento de variáveis (8 KB), result sets
+  (200 linhas), retenção de 7 dias, limite de 100k eventos/sessão e timeout de
+  pausa configurável em `control`.
+- [x] **Baixa latência**: polling reduzido para 20 ms (configurável); `GET_LOCK`
+  não foi adotado porque o lock nomeado pertence à sessão e não pode ser
+  liberado pela conexão de comando.
 - [ ] **Otimizar**: só espelhar variáveis em user variables quando
   watch/eval estiverem habilitados; batching de eventos.
 - [~] **Testes**: `npm test` cobre parser/instrumentador com fixtures; testes

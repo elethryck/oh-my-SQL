@@ -215,7 +215,10 @@ src/renderer/    React + Tailwind
   tooltips dos atalhos. A barra aparece desde a abertura, alinhada à esquerda; o
   play verde inicia a sessão e, quando pausada, continua. O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
-  `perfil:banco:rotina`; o painel permite condição, hit count e logpoint. O
+  `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
+  ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),
+  `pause_timeout_ms` (5 min), `event_count`/`max_events` (100k); o timeout é por
+  tempo de parede e não por contagem de iterações. O
   código acompanha o frame atual (ao entrar numa procedure chamada, mostra a
   fonte dela), usa as cores de sintaxe do tema e mostra o valor atual da
   variável no tooltip ao passar o mouse; a pilha permite alternar; breakpoints

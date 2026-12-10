@@ -227,6 +227,10 @@ CREATE TABLE ohmy_dbg.control (
   current_module VARCHAR(128) NULL,
   current_frame  CHAR(36)     NULL,
   start_depth    INT          NULL,
+  sleep_ms       INT          NOT NULL DEFAULT 20,
+  pause_timeout_ms INT        NOT NULL DEFAULT 300000,
+  event_count    INT          NOT NULL DEFAULT 0,
+  max_events     INT          NOT NULL DEFAULT 100000,
   eval_id        BIGINT       NOT NULL DEFAULT 0,
   eval_expr      TEXT         NULL,
   eval_status    VARCHAR(16)  NULL,
@@ -239,6 +243,19 @@ CREATE TABLE ohmy_dbg.meta (
   chave VARCHAR(64)  NOT NULL PRIMARY KEY,
   valor VARCHAR(255) NOT NULL
 ) ENGINE=MyISAM;
+
+CREATE TABLE ohmy_dbg.breakpoints (
+  session_id  CHAR(36)     NOT NULL,
+  module_name VARCHAR(128) NOT NULL,
+  line_no     INT          NOT NULL,
+  condicao    TEXT         NULL,
+  ignorar_ate INT          NULL,
+  log_message TEXT         NULL,
+  enabled     TINYINT      NOT NULL DEFAULT 1,
+  temporary   TINYINT      NOT NULL DEFAULT 0,
+  hits        INT          NOT NULL DEFAULT 0,
+  PRIMARY KEY (session_id, module_name, line_no)
+) ENGINE=MyISAM;
 ```
 
 - `checkpoint('before', modulo, stmt, linha, variaveis)` insere o evento
@@ -249,13 +266,17 @@ CREATE TABLE ohmy_dbg.meta (
     igual a `start_depth` (executa a chamada inteira e para na próxima linha);
   - `step_out` (Shift+F8): pausa quando o frame atual fica mais raso que
     `start_depth`;
-  - `continue` (F9): pausa quando `modulo:linha` está em `breakpoints`;
+  - `continue` (F9): consulta `ohmy_dbg.breakpoints` para `modulo:linha`;
+    respeita `enabled`, condição SQL, hit count e logpoint; um breakpoint
+    temporário é removido depois da primeira pausa;
   - `run_cursor` (F10): pausa no primeiro `stmt >= cursor_stmt` do módulo do
     cursor;
   - `stop`: `SIGNAL SQLSTATE '45000'` (a sessão é marcada como `cancelled`).
 - Quando pausa, grava `status='paused'` e fica em
-  `WHILE ... DO SLEEP(0.05)` até a conexão leitora trocar `action`. Há timeout
-  de aproximadamente 5 minutos para não deixar a thread presa.
+  `WHILE ... DO SLEEP(sleep_ms/1000)` (20 ms configurável) até a conexão
+  leitora trocar `action`. O timeout é por tempo de parede
+  (`pause_timeout_ms`, padrão 5 min) e cada sessão tem um limite de eventos
+  (`max_events`, padrão 100k).
 - `enter_frame(modulo, linha, variaveis)` cria um frame filho (`parent_id`),
   atualiza `@ohmy_dbg_frame` e grava o evento `call`; `leave_frame()` restaura
   o frame pai. O instrumentador cerca cada `CALL` de uma procedure que também

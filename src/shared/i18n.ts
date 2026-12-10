@@ -437,6 +437,10 @@ const en = {
   'debug.breakpointConditionPlaceholder': 'Condition (e.g. v > 10)',
   'debug.breakpointHitPlaceholder': 'Hit count (e.g. 3)',
   'debug.breakpointLogPlaceholder': 'Logpoint message (does not pause)',
+  'debug.breakpointEnabled': 'Enabled',
+  'debug.breakpointTemporary': 'Temporary',
+  'debug.breakpointTemporaryShort': 'temp',
+  'debug.breakpointDisabled': 'disabled',
   'debug.breakpointApply': 'Apply',
   'debug.breakpointRemove': 'Remove',
   'debug.breakpointHint':
@@ -1381,6 +1385,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.breakpointConditionPlaceholder': 'Condição (ex.: v > 10)',
   'debug.breakpointHitPlaceholder': 'Hit count (ex.: 3)',
   'debug.breakpointLogPlaceholder': 'Mensagem de logpoint (não pausa)',
+  'debug.breakpointEnabled': 'Ativo',
+  'debug.breakpointTemporary': 'Temporário',
+  'debug.breakpointTemporaryShort': 'temp',
+  'debug.breakpointDisabled': 'desativado',
   'debug.breakpointApply': 'Aplicar',
   'debug.breakpointRemove': 'Remover',
   'debug.breakpointHint':
