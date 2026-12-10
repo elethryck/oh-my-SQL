@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado
+
+### Interface
+
+- O diálogo de salvar/editar favorito agora permite **criar uma pasta nova**
+  pelo botão **+** ao lado do seletor, sem cancelar o cadastro; a pasta criada já
+  fica selecionada para o favorito.
+
 ## 0.74.2 — 2026-12-09
 
 `Instalação da atualização com progresso visível, sem parecer travada.`

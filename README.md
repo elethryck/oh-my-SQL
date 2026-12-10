@@ -907,7 +907,9 @@ na hora.
 Quando a aba já está vinculada a um favorito, clicar na estrela abre o diálogo
 em **modo de edição**, com título, observações e pasta preenchidos; salvar
 atualiza o mesmo registro. O botão **Excluir favorito**, alinhado à esquerda no
-diálogo, aparece só nesse modo, pede confirmação e desvincula a aba.
+diálogo, aparece só nesse modo, pede confirmação e desvincula a aba. No próprio
+diálogo, o botão **+** ao lado da pasta cria uma pasta nova na hora e já a
+seleciona para o favorito.
 
 Os favoritos podem ser organizados em **pastas**: a lista lateral mostra
 **Todas**, **Sem pasta** e as pastas com contagem; **Nova pasta**, renomear e

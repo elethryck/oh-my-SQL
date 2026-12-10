@@ -185,7 +185,9 @@ src/renderer/    React + Tailwind
   preenchidos) e salva com o mesmo `id`; sem vínculo, cria um favorito novo.
   Em edição, o rodapé do diálogo mostra **Excluir favorito** à esquerda
   (`excluirFavoritoDoDialogo`), que confirma, remove o registro, limpa o
-  `favoritoId` da aba e recarrega a lista. O `EditorSQL` tem um efeito que troca
+  `favoritoId` da aba e recarrega a lista. O botão **+** ao lado do seletor de
+  pasta (`aoCriarPasta` → `criarPastaFavorito`) cria a pasta sem fechar o
+  diálogo, valida nome vazio/duplicado e já seleciona a nova pasta. O `EditorSQL` tem um efeito que troca
   o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
   atual).
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com

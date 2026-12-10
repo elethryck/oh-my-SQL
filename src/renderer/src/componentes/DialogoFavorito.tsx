@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Star, Trash2, X } from 'lucide-react'
+import { Plus, Star, Trash2, X } from 'lucide-react'
 import type { PastaFavorito } from '@shared/tipos'
 import { useI18n } from '../i18n'
 
@@ -15,6 +15,7 @@ interface Props {
     observacoes: string,
     pastaId: string | null
   ) => Promise<void>
+  aoCriarPasta: (nome: string) => Promise<PastaFavorito>
   aoExcluir?: () => Promise<void>
   aoFechar: () => void
 }
@@ -27,6 +28,7 @@ export default function DialogoFavorito({
   pastas,
   editando,
   aoSalvar,
+  aoCriarPasta,
   aoExcluir,
   aoFechar
 }: Props): JSX.Element {
@@ -37,6 +39,10 @@ export default function DialogoFavorito({
   const [salvando, setSalvando] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [criandoPasta, setCriandoPasta] = useState(false)
+  const [nomePasta, setNomePasta] = useState('')
+  const [salvandoPasta, setSalvandoPasta] = useState(false)
+  const [erroPasta, setErroPasta] = useState<string | null>(null)
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -60,6 +66,38 @@ export default function DialogoFavorito({
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha))
       setSalvando(false)
+    }
+  }
+
+  function nomePastaDuplicado(nome: string): boolean {
+    return pastas.some(
+      (pasta) => pasta.nome.toLowerCase() === nome.trim().toLowerCase()
+    )
+  }
+
+  async function criarPasta(): Promise<void> {
+    const nome = nomePasta.trim()
+    if (!nome) {
+      setErroPasta(t('favorites.folderNamePlaceholder'))
+      return
+    }
+    if (nomePastaDuplicado(nome)) {
+      setErroPasta(t('favorites.folderDuplicate'))
+      return
+    }
+
+    setSalvandoPasta(true)
+    setErroPasta(null)
+
+    try {
+      const pasta = await aoCriarPasta(nome)
+      setPastaId(pasta.id)
+      setCriandoPasta(false)
+      setNomePasta('')
+    } catch (falha) {
+      setErroPasta(falha instanceof Error ? falha.message : String(falha))
+    } finally {
+      setSalvandoPasta(false)
     }
   }
 
@@ -137,19 +175,72 @@ export default function DialogoFavorito({
             <label className={rotulo} htmlFor="favorito-pasta">
               {t('favorites.folder')}
             </label>
-            <select
-              id="favorito-pasta"
-              className={campo}
-              value={pastaId}
-              onChange={(evento) => setPastaId(evento.target.value)}
-            >
-              <option value="">{t('favorites.noFolder')}</option>
-              {pastas.map((pasta) => (
-                <option key={pasta.id} value={pasta.id}>
-                  {pasta.nome}
-                </option>
-              ))}
-            </select>
+            <div className="flex gap-2">
+              <select
+                id="favorito-pasta"
+                className={campo}
+                value={pastaId}
+                onChange={(evento) => setPastaId(evento.target.value)}
+              >
+                <option value="">{t('favorites.noFolder')}</option>
+                {pastas.map((pasta) => (
+                  <option key={pasta.id} value={pasta.id}>
+                    {pasta.nome}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setCriandoPasta((valor) => !valor)
+                  setNomePasta('')
+                  setErroPasta(null)
+                }}
+                className="grid size-9 shrink-0 place-items-center rounded-md border border-borda text-suave transition hover:border-marca hover:text-texto"
+                title={t('favorites.newFolder')}
+                aria-label={t('favorites.newFolder')}
+              >
+                <Plus size={13} />
+              </button>
+            </div>
+
+            {criandoPasta && (
+              <div className="mt-2 space-y-1">
+                <div className="flex gap-2">
+                  <input
+                    autoFocus
+                    value={nomePasta}
+                    onChange={(evento) => setNomePasta(evento.target.value)}
+                    onKeyDown={(evento) => {
+                      if (evento.key === 'Enter') {
+                        evento.preventDefault()
+                        void criarPasta()
+                      }
+                      if (evento.key === 'Escape') {
+                        evento.preventDefault()
+                        evento.stopPropagation()
+                        setCriandoPasta(false)
+                        setNomePasta('')
+                        setErroPasta(null)
+                      }
+                    }}
+                    placeholder={t('favorites.folderNamePlaceholder')}
+                    className="h-9 min-w-0 flex-1 rounded-md border border-marca bg-fundo px-2.5 text-sm text-texto outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void criarPasta()}
+                    disabled={salvandoPasta}
+                    className="rounded-md bg-marca px-3 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
+                  >
+                    {salvandoPasta ? t('form.saving') : t('favorites.createFolder')}
+                  </button>
+                </div>
+                {erroPasta && (
+                  <p className="text-[10px] text-erro">{erroPasta}</p>
+                )}
+              </div>
+            )}
           </div>
 
           <div>

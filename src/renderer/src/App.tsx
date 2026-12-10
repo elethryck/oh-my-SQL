@@ -2075,6 +2075,17 @@ export default function App(): JSX.Element {
     [recarregarFavoritos]
   )
 
+  const criarPastaFavorito = useCallback(
+    async (nome: string): Promise<PastaFavorito> => {
+      const pasta = await desembrulhar(
+        window.ohMySql.favoritos.salvarPasta({ nome })
+      )
+      await recarregarFavoritos()
+      return pasta
+    },
+    [recarregarFavoritos]
+  )
+
   const removerPastaFavorito = useCallback(
     async (id: string): Promise<void> => {
       await desembrulhar(window.ohMySql.favoritos.removerPasta(id))
@@ -2699,6 +2710,7 @@ export default function App(): JSX.Element {
           pastas={pastasFavoritos}
           editando={Boolean(dialogoFavorito.favoritoId)}
           aoSalvar={salvarFavorito}
+          aoCriarPasta={criarPastaFavorito}
           aoExcluir={
             dialogoFavorito.favoritoId ? excluirFavoritoDoDialogo : undefined
           }
