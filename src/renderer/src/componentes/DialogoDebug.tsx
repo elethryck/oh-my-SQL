@@ -13,7 +13,14 @@ import {
   Square,
   X
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type JSX
+} from 'react'
 import type {
   AcaoDebug,
   AvaliacaoDebug,
@@ -28,6 +35,7 @@ import {
   type PontoInstrumentacao,
   type ProcedureInstrumentada
 } from '@shared/instrumentador-procedure'
+import type { Tema } from '@shared/temas'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 
@@ -35,6 +43,7 @@ interface Props {
   perfilId: string
   banco: string
   rotina: string
+  tema: Tema
   aoFechar: () => void
 }
 
@@ -76,6 +85,285 @@ function desmembrarBreakpoint(chave: string): BreakpointDebug {
   }
 }
 
+type TipoTokenSql =
+  | 'texto'
+  | 'palavraChave'
+  | 'string'
+  | 'numero'
+  | 'comentario'
+  | 'funcao'
+  | 'tipo'
+  | 'identificador'
+  | 'operador'
+
+interface TokenSql {
+  texto: string
+  tipo: TipoTokenSql
+  palavra?: string
+}
+
+const PALAVRAS_CHAVE = new Set([
+  'ADD', 'ALTER', 'AND', 'AS', 'ASC', 'BEFORE', 'BEGIN', 'BETWEEN', 'BOTH',
+  'BY', 'CALL', 'CASE', 'CHANGE', 'CHARACTER', 'CHECK', 'COLLATE', 'COLUMN',
+  'COMMENT', 'COMMIT', 'CONDITION', 'CONSTRAINT', 'CONTAINS', 'CONTINUE',
+  'CREATE', 'CURSOR', 'DATA', 'DECLARE', 'DEFAULT', 'DEFINER', 'DELETE',
+  'DESC', 'DETERMINISTIC', 'DIAGNOSTICS', 'DISTINCT', 'DO', 'DROP', 'EACH',
+  'ELSE', 'ELSEIF', 'END', 'ESCAPED', 'EVENT', 'EXISTS', 'EXIT', 'FETCH',
+  'FOR', 'FOREIGN', 'FROM', 'FULLTEXT', 'FUNCTION', 'GET', 'GROUP', 'HANDLER',
+  'HAVING', 'IF', 'IN', 'INDEX', 'INNER', 'INOUT', 'INSERT', 'INTO',
+  'INVOKER', 'IS', 'ITERATE', 'JOIN', 'KEY', 'LANGUAGE', 'LEAVE', 'LEFT',
+  'LIKE', 'LIMIT', 'LOOP', 'MATCH', 'MODIFIES', 'NOT', 'ON', 'OPEN', 'OR',
+  'ORDER', 'OUT', 'OUTER', 'PRIMARY', 'PROCEDURE', 'READS', 'REFERENCES',
+  'REPEAT', 'REPLACE', 'RESIGNAL', 'RETURN', 'RETURNS', 'RIGHT', 'ROLLBACK',
+  'SECURITY', 'SELECT', 'SET', 'SIGNAL', 'SPATIAL', 'SQL', 'SQLSTATE',
+  'START', 'TABLE', 'THEN', 'TO', 'TRANSACTION', 'TRIGGER', 'UNDO', 'UNION',
+  'UNIQUE', 'UNTIL', 'UPDATE', 'USING', 'VALUES', 'VIEW', 'WHEN', 'WHERE',
+  'WHILE', 'WITH'
+])
+
+const TIPOS_SQL_DEBUG = new Set([
+  'BIGINT', 'BINARY', 'BIT', 'BLOB', 'BOOL', 'BOOLEAN', 'CHAR', 'DATE',
+  'DATETIME', 'DECIMAL', 'DOUBLE', 'ENUM', 'FLOAT', 'GEOMETRY', 'INT',
+  'INTEGER', 'JSON', 'LONGBLOB', 'LONGTEXT', 'MEDIUMBLOB', 'MEDIUMINT',
+  'MEDIUMTEXT', 'NUMERIC', 'REAL', 'SMALLINT', 'TEXT', 'TIME', 'TIMESTAMP',
+  'TINYBLOB', 'TINYINT', 'TINYTEXT', 'VARBINARY', 'VARCHAR', 'YEAR'
+])
+
+function proximoNaoEspaco(texto: string, indice: number): string {
+  let i = indice
+  while (i < texto.length && /\s/.test(texto[i])) i++
+  return texto[i] ?? ''
+}
+
+function tokenizarLinhaSql(
+  linha: string,
+  comentarioAberto: boolean
+): { tokens: TokenSql[]; comentarioAberto: boolean } {
+  const tokens: TokenSql[] = []
+  let i = 0
+  let aberto = comentarioAberto
+
+  const adicionar = (
+    texto: string,
+    tipo: TipoTokenSql,
+    palavra?: string
+  ): void => {
+    if (texto) tokens.push({ texto, tipo, palavra })
+  }
+
+  while (i < linha.length) {
+    if (aberto) {
+      const fim = linha.indexOf('*/', i)
+      if (fim === -1) {
+        adicionar(linha.slice(i), 'comentario')
+        return { tokens, comentarioAberto: true }
+      }
+      adicionar(linha.slice(i, fim + 2), 'comentario')
+      i = fim + 2
+      aberto = false
+      continue
+    }
+
+    const atual = linha[i]
+
+    if (atual === '-' && linha[i + 1] === '-') {
+      adicionar(linha.slice(i), 'comentario')
+      break
+    }
+    if (atual === '#') {
+      adicionar(linha.slice(i), 'comentario')
+      break
+    }
+    if (atual === '/' && linha[i + 1] === '*') {
+      const fim = linha.indexOf('*/', i + 2)
+      if (fim === -1) {
+        adicionar(linha.slice(i), 'comentario')
+        return { tokens, comentarioAberto: true }
+      }
+      adicionar(linha.slice(i, fim + 2), 'comentario')
+      i = fim + 2
+      continue
+    }
+
+    if (atual === "'" || atual === '"') {
+      const inicio = i
+      const aspas = atual
+      i++
+      while (i < linha.length) {
+        if (linha[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (linha[i] === aspas) {
+          if (linha[i + 1] === aspas) {
+            i += 2
+            continue
+          }
+          i++
+          break
+        }
+        i++
+      }
+      adicionar(linha.slice(inicio, i), 'string')
+      continue
+    }
+
+    if (atual === '`') {
+      const inicio = i
+      i++
+      while (i < linha.length) {
+        if (linha[i] === '`') {
+          if (linha[i + 1] === '`') {
+            i += 2
+            continue
+          }
+          i++
+          break
+        }
+        i++
+      }
+      const texto = linha.slice(inicio, i)
+      adicionar(
+        texto,
+        'identificador',
+        texto.slice(1, -1).replace(/``/g, '`')
+      )
+      continue
+    }
+
+    if (atual === '@') {
+      const inicio = i
+      i++
+      while (i < linha.length && /[A-Za-z0-9_$.]/.test(linha[i])) i++
+      adicionar(linha.slice(inicio, i), 'identificador')
+      continue
+    }
+
+    if (/[0-9]/.test(atual)) {
+      const inicio = i
+      while (i < linha.length && /[0-9A-Fa-fxX.]/.test(linha[i])) i++
+      adicionar(linha.slice(inicio, i), 'numero')
+      continue
+    }
+
+    if (/[A-Za-z_$]/.test(atual)) {
+      const inicio = i
+      while (i < linha.length && /[A-Za-z0-9_$]/.test(linha[i])) i++
+      const palavra = linha.slice(inicio, i)
+      const maiuscula = palavra.toUpperCase()
+      const seguinte = proximoNaoEspaco(linha, i)
+
+      if (maiuscula === 'NULL' || maiuscula === 'TRUE' || maiuscula === 'FALSE') {
+        adicionar(palavra, 'numero')
+      } else if (PALAVRAS_CHAVE.has(maiuscula)) {
+        adicionar(palavra, 'palavraChave')
+      } else if (TIPOS_SQL_DEBUG.has(maiuscula)) {
+        adicionar(palavra, 'tipo')
+      } else if (seguinte === '(') {
+        adicionar(palavra, 'funcao')
+      } else {
+        adicionar(palavra, 'identificador', palavra)
+      }
+      continue
+    }
+
+    if (/\s/.test(atual)) {
+      const inicio = i
+      while (i < linha.length && /\s/.test(linha[i])) i++
+      adicionar(linha.slice(inicio, i), 'texto')
+      continue
+    }
+
+    const inicio = i
+    while (i < linha.length) {
+      const caractere = linha[i]
+      if (/[A-Za-z0-9_$@'"`#\s]/.test(caractere)) break
+      if (caractere === '-' && linha[i + 1] === '-') break
+      if (caractere === '/' && linha[i + 1] === '*') break
+      i++
+    }
+    if (i === inicio) i++
+    adicionar(linha.slice(inicio, i), 'operador')
+  }
+
+  return { tokens, comentarioAberto: aberto }
+}
+
+function estiloToken(tipo: TipoTokenSql, tema: Tema): CSSProperties {
+  switch (tipo) {
+    case 'palavraChave':
+      return { color: tema.editor.palavraChave }
+    case 'string':
+      return { color: tema.editor.textoString }
+    case 'numero':
+      return { color: tema.editor.numero }
+    case 'comentario':
+      return { color: tema.editor.comentario, fontStyle: 'italic' }
+    case 'funcao':
+      return { color: tema.editor.funcao }
+    case 'tipo':
+      return { color: tema.editor.tipo }
+    case 'operador':
+      return { color: tema.editor.operador }
+    case 'identificador':
+      return { color: tema.editor.variavel }
+    default:
+      return {}
+  }
+}
+
+function LinhaCodigo({
+  tokens,
+  tema,
+  variaveis
+}: {
+  tokens: TokenSql[]
+  tema: Tema
+  variaveis: Record<string, string | null> | null
+}): JSX.Element {
+  return (
+    <>
+      {tokens.map((token, indice) => {
+        const palavra = token.palavra
+        const temValor =
+          token.tipo === 'identificador' &&
+          palavra !== undefined &&
+          variaveis !== null &&
+          Object.prototype.hasOwnProperty.call(variaveis, palavra)
+
+        if (temValor) {
+          const valor = variaveis?.[palavra] ?? null
+          return (
+            <span
+              key={indice}
+              data-tipo="variavel"
+              data-variavel={palavra}
+              className="cursor-help"
+              style={{
+                color: tema.editor.variavel,
+                borderBottom: `1px dotted ${tema.editor.variavel}80`
+              }}
+              title={`${palavra} = ${formatarValor(valor)}`}
+            >
+              {token.texto}
+            </span>
+          )
+        }
+
+        return (
+          <span
+            key={indice}
+            data-tipo={token.tipo}
+            style={estiloToken(token.tipo, tema)}
+          >
+            {token.texto}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
 function corEvento(evento: string): string {
   switch (evento) {
     case 'before':
@@ -95,6 +383,7 @@ export default function DialogoDebug({
   perfilId,
   banco,
   rotina,
+  tema,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -295,6 +584,15 @@ export default function DialogoDebug({
     [fonteVisivel]
   )
 
+  const linhasTokenizadas = useMemo(() => {
+    let comentarioAberto = false
+    return linhasCodigo.map((linha) => {
+      const resultado = tokenizarLinhaSql(linha, comentarioAberto)
+      comentarioAberto = resultado.comentarioAberto
+      return resultado.tokens
+    })
+  }, [linhasCodigo])
+
   const pontosPorLinha = useMemo(() => {
     const mapa = new Map<number, PontoInstrumentacao>()
     for (const ponto of pontos) {
@@ -307,6 +605,8 @@ export default function DialogoDebug({
   const pausado = estado?.status === 'paused'
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
   const encerrado = Boolean(estado) && finalizado(estado?.status)
+  const variaveisVisiveis =
+    estado?.moduloAtual === moduloVisivel ? estado.variaveis : null
 
   const pontoCursor = useMemo(() => {
     if (linhaCursor === null) return null
@@ -669,7 +969,15 @@ export default function DialogoDebug({
                           atual ? 'font-semibold text-texto' : 'text-texto/90'
                         }`}
                       >
-                        {texto || ' '}
+                        {linhasTokenizadas[indice].length === 0 ? (
+                          ' '
+                        ) : (
+                          <LinhaCodigo
+                            tokens={linhasTokenizadas[indice]}
+                            tema={tema}
+                            variaveis={variaveisVisiveis}
+                          />
+                        )}
                       </pre>
                     </div>
                   )

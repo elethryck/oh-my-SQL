@@ -80,7 +80,8 @@ mostra o código original com **breakpoints** no gutter, parâmetros `IN`/`OUT`/
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
 (step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o
 próximo breakpoint) e **F10** (executar até o cursor); os mesmos comandos têm
-botões. O **watcher** mostra as variáveis do frame atual ao vivo; é possível
+botões. O código usa as cores de sintaxe do tema e, ao passar o mouse sobre uma
+variável do frame atual, o tooltip mostra o valor dela. O **watcher** mostra as variáveis do frame atual ao vivo; é possível
 fixar variáveis em **Watches** e avaliar expressões SQL no frame pausado. A
 pilha acompanha `CALL`s instrumentados e os valores finais de `OUT`/`INOUT`
 aparecem ao terminar. A rotina é restaurada ao

@@ -16,6 +16,8 @@
   chamada, a fonte dela é exibida (e a pilha permite voltar). Breakpoints são
   por módulo/linha, inclusive nas procedures chamadas.
 - **Watches** fixados pelo usuário, atualizados em tempo real com o frame atual.
+- O código do painel agora usa as **cores de sintaxe do tema**; ao passar o
+  mouse sobre uma variável do frame atual, o tooltip mostra o valor corrente.
 - **Evaluate** de expressões SQL no frame pausado: o instrumentador espelha as
   variáveis em `@ohmy_dbg_v_<nome>` e o `checkpoint` executa um `SELECT`
   preparado, devolvendo o resultado ou o erro sem despausar a rotina.

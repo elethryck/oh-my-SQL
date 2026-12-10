@@ -487,7 +487,9 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
   durante a sessão). A linha atual fica destacada e há um badge
   “Linha atual: N”. O código acompanha o frame atual: ao entrar em uma
   procedure chamada, a fonte dela é exibida; clicar na pilha volta ao frame
-  externo. Breakpoints são por módulo/linha.
+  externo. Breakpoints são por módulo/linha. O código é colorido com as cores de
+  sintaxe do tema e cada variável do frame atual tem um tooltip com o valor
+  corrente (sublinhado pontilhado).
 - Parâmetros `IN`/`OUT`/`INOUT`: valores de `IN`/`INOUT` são digitados no
   painel; `OUT` mostra o tipo durante a execução e o valor final depois. Em
   branco = `NULL`.
@@ -495,6 +497,8 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
   continuar, **F10** até o cursor e **Stop**; os atalhos são capturados no
   painel e não executam a consulta do editor.
 - **Watches**: variáveis fixadas pelo usuário, atualizadas a cada evento.
+- **Hover**: passar o mouse em uma variável do frame exibido mostra
+  `nome = valor` no tooltip; fora do frame atual não há valor para mostrar.
 - **Evaluate**: avalia uma expressão SQL no frame pausado, usando as variáveis
   espelhadas em `@ohmy_dbg_v_<nome>`; o resultado (ou o erro) aparece no
   painel.

@@ -2756,6 +2756,7 @@ export default function App(): JSX.Element {
           perfilId={debugObjeto.perfilId}
           banco={debugObjeto.banco}
           rotina={debugObjeto.objeto.nome}
+          tema={tema}
           aoFechar={() => setDebugObjeto(null)}
         />
       )}

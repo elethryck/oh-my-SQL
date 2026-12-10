@@ -210,7 +210,9 @@ src/renderer/    React + Tailwind
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
   vivo, watches fixados, avaliação de expressão, pilha e `OUT`/`INOUT`. O
   código acompanha o frame atual (ao entrar numa procedure chamada, mostra a
-  fonte dela) e a pilha permite alternar; breakpoints são por
+  fonte dela), usa as cores de sintaxe do tema e mostra o valor atual da
+  variável no tooltip ao passar o mouse; a pilha permite alternar; breakpoints
+  são por
   `modulo:linha`. Antes de ler a definição e de iniciar, o app chama
   `debug:preparar` e o main relê o `SHOW CREATE` depois da limpeza de órfãs,
   para nunca instrumentar uma rotina que ficou instrumentada. O instrumentador
