@@ -152,8 +152,10 @@ Limitações:
 
 ### 2.8 UI e experiência
 
-- Painel em **tela cheia**, cobrindo o app; o editor principal mantém o
-  gutter/persistência de breakpoints, mas fica coberto durante o debug.
+- Debug em **janela separada** (maximizada); o editor principal continua
+  editável e mantém o gutter/persistência de breakpoints. Em janelas largas há
+  layout em **colunas** (parâmetros/breakpoints à esquerda, código no centro,
+  locals/watches à direita) com dock inferior retrátil do trace.
 - Barra de ícones no rodapé (restart, stop, resume, pause, passos, run to
   cursor, mute), inspirada no Android Studio; aparece desde a abertura e o play
   verde inicia a sessão.
@@ -220,8 +222,8 @@ Limitações:
 - [ ] Functions, triggers e events (`trace_fn`, `NEW`/`OLD`, disparo controlado
   de DML/evento).
 - [ ] Breakpoints de dados (parar quando uma variável mudar).
-- [x] Painel em tela cheia com abas Locals/Breaks/Watch/Stack/Trace, Saída e
-  filtro no trace. (Falta copiar/exportar o trace.)
+- [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no
+  trace. (Falta copiar/exportar o trace.)
 - [ ] Atalhos configuráveis e modo “VS-like” opcional (F5/F10/F11/Shift+F11).
 - [ ] Lock entre instâncias e guard de produção (host allowlist/confirmação).
 - [ ] Registrar/restaurar `sql_mode`, charset/collation e `DEFINER`; avisar

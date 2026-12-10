@@ -10,6 +10,7 @@ import {
   temSessoesDebugAtivas
 } from './db/debug'
 import { iniciarAtualizacoes } from './atualizacoes'
+import { destruirJanelaDebug, registrarJanelaDebug } from './janela-debug'
 
 let janela: BrowserWindow | null = null
 let splash: BrowserWindow | null = null
@@ -164,6 +165,16 @@ app.whenReady().then(() => {
   inicioAbertura = Date.now()
   iniciarSessao()
   registrarIpc()
+  registrarJanelaDebug({
+    aoMudarBreakpoints: (chave, breakpoints) => {
+      if (janela && !janela.isDestroyed()) {
+        janela.webContents.send('debug:breakpoints-atualizados', {
+          chave,
+          breakpoints
+        })
+      }
+    }
+  })
   montarMenu(idiomaAtual())
   criarSplash()
   criarJanela()
@@ -185,6 +196,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', (evento) => {
   gravarAgora()
+  destruirJanelaDebug()
 
   if (!encerrandoDebug && temSessoesDebugAtivas()) {
     evento.preventDefault()
@@ -201,5 +213,6 @@ app.on('before-quit', (evento) => {
 
 app.on('will-quit', () => {
   gravarAgora()
+  destruirJanelaDebug()
   encerrarSessao()
 })

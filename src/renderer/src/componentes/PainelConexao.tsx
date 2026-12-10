@@ -3,7 +3,6 @@ import {
   FileInput,
   FolderOpen,
   Loader2,
-  Lock,
   Maximize2,
   Minimize2,
   Plus,
@@ -81,10 +80,6 @@ interface Props {
   linhasBreakpoint?: number[]
   aoAlternarBreakpoint?: (linha: number) => void
   mostrarBreakpoints?: boolean
-  /** Linha atual do debug no documento do editor (1-based). */
-  linhaDebug?: number | null
-  /** Aba de edição em debug: bloqueia edição/execução/salvamento. */
-  debugAtivo?: boolean
 }
 
 const ALTURA_INICIAL = 300
@@ -131,9 +126,7 @@ export default function PainelConexao({
   aoAplicarEdicao,
   linhasBreakpoint,
   aoAlternarBreakpoint,
-  mostrarBreakpoints,
-  linhaDebug,
-  debugAtivo
+  mostrarBreakpoints
 }: Props): JSX.Element {
   const { t } = useI18n()
   const editorRef = useRef<EditorSQLHandle>(null)
@@ -375,15 +368,13 @@ export default function PainelConexao({
               linhasBreakpoint={linhasBreakpoint}
               aoAlternarBreakpoint={aoAlternarBreakpoint}
               mostrarBreakpoints={mostrarBreakpoints}
-              linhaDebug={linhaDebug}
-              somenteLeitura={debugAtivo}
             />
           </div>
 
           <div className="flex h-8 shrink-0 items-center gap-0.5 border-t border-borda bg-painel px-1.5">
             <button
               onClick={aoFavoritar}
-              disabled={debugAtivo || !aba.sql.trim()}
+              disabled={!aba.sql.trim()}
               className={`${botaoRodape} relative ${
                 favorito
                   ? favoritoModificado
@@ -406,7 +397,7 @@ export default function PainelConexao({
 
             <button
               onClick={aoAbrirArquivo}
-              disabled={debugAtivo || !conexao.sessao}
+              disabled={!conexao.sessao}
               className={botaoRodape}
               title={t('file.open')}
               aria-label={t('file.open')}
@@ -416,7 +407,6 @@ export default function PainelConexao({
 
             <button
               onClick={() => aoSalvarArquivo(aba.id)}
-              disabled={debugAtivo}
               className={botaoRodape}
               title={t('file.save')}
               aria-label={t('file.save')}
@@ -426,7 +416,6 @@ export default function PainelConexao({
 
             <button
               onClick={() => void inserirArquivo()}
-              disabled={debugAtivo}
               className={botaoRodape}
               title={t('file.insert')}
               aria-label={t('file.insert')}
@@ -434,21 +423,12 @@ export default function PainelConexao({
               <FileInput size={12} />
             </button>
 
-            {debugAtivo && (
-              <span
-                className="ml-auto flex items-center gap-1 text-[10px] text-alerta"
-                title={t('debug.readOnly')}
-              >
-                <Lock size={11} /> {t('debug.readOnly')}
-              </span>
-            )}
-
             <button
               onClick={() => {
                 setEditorExpandido((valor) => !valor)
                 window.requestAnimationFrame(() => editorRef.current?.focar())
               }}
-              className={`${botaoRodape} ${debugAtivo ? '' : 'ml-auto'}`}
+              className={`${botaoRodape} ml-auto`}
               title={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
               aria-label={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
               aria-pressed={editorExpandido}

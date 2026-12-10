@@ -77,12 +77,15 @@ mudou.
 O menu de contexto de uma procedure na árvore tem **Trace procedure**. Na aba
 de edição, o botão de **bug** da barra superior depura o SQL atual criando uma
 **cópia temporária** (`__ohmy_dbg_...`), sem alterar a rotina original; a cópia
-é removida ao final. O debug abre em **tela cheia**, cobrindo o app, com o
-código original à esquerda e abas Locais/Breaks/Watch/Pilha/Trace à direita.
-A aba **Saída** mostra result sets/warnings, a linha do tempo tem filtro e
-contador e os pontos `SIGNAL` são marcados no gutter. Criar banco, backup,
-importar e copiar banco ficam desabilitados enquanto a tela de debug está
-aberta. Ele mostra o código com **breakpoints** no gutter,
+é removida ao final. O debug abre em uma **janela separada**, maximizada, com o
+código no centro e abas Locais/Breaks/Watch/Pilha/Trace à direita. Em janelas
+largas, o layout alterna para **colunas**: Parâmetros/Breakpoints à esquerda,
+código no centro, Locals/Watches/Evaluate/Pilha à direita e uma dock inferior
+retrátil com o trace completo. A aba **Saída** mostra result sets/warnings, a
+linha do tempo tem filtro e contador e os pontos `SIGNAL` são marcados no
+gutter. O editor principal e os outros bancos continuam livres; os breakpoints
+do gutter são enviados para a janela e as mudanças feitas nela voltam para o
+editor. Ele mostra o código com **breakpoints** no gutter,
 parâmetros `IN`/`OUT`/`INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
 (step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o

@@ -1,67 +1,65 @@
-# Debugger — tela cheia e integração futura no editor
+# Debugger — janela separada e layouts
 
-**Status:** o debug agora abre em **tela cheia**, cobrindo todo o app. A dock
-inferior foi descartada: como o debug ainda precisa do seu próprio visualizador
-de código, manter o editor principal visível ao mesmo tempo só duplicava o
-código e reduzia a área útil. A infraestrutura de `linhaDebug`/`somenteLeitura`
-continua no código como base para uma futura integração no editor, mas fica
-coberta no modo atual.
+**Status:** o debugger abre em uma **janela própria**, maximizada. A janela
+principal continua livre para editar SQL, trocar de banco, usar dump/backup e
+demais recursos; a única integração é o gutter de breakpoints. Em janelas
+largas há um layout em **colunas**; em janelas menores, o layout em **abas**.
+A escolha alterna por um botão no cabeçalho e persiste em
+`oh-my-sql:debug-layout`.
 
-## Por que tela cheia
+## Por que uma janela separada
 
-- O debug tem um visualizador próprio, com gutter, tokens do tema, linha atual
-  e breakpoints; ele precisa de espaço.
-- O editor principal não é a superfície de debug hoje. Mostrá-lo atrás da dock
-  não acrescentava controle: a edição ficava bloqueada e o mesmo código
-  aparecia duas vezes.
-- Em tela cheia, o código, as abas, a saída e a barra de ferramentas ganham a
-  altura toda do app, sem competir com a grade ou com o editor.
-- O contexto da árvore/abas não é perdido: ao fechar o debug, o app volta
-  exatamente como estava.
+- Ganha espaço e foco: o código e os painéis ocupam a janela inteira.
+- Não é preciso bloquear edição, execução, abertura de bancos nem dump/cópia na
+  janela principal.
+- O editor principal não precisa ser coberto nem virar superfície de debug.
+- O debugger pode ficar aberto em outro monitor enquanto o app segue em uso.
 
-## Layout atual
+## Layouts
 
-- Overlay `fixed inset-0 z-[60]`, com fundo do tema; cobre inclusive a
-  `StatusBar`.
-- Cabeçalho: bug, rotina, resumo, status, dica de atalhos e fechar.
-- Corpo:
-  - esquerda: código com gutter, breakpoints, linha atual e marcador `SIGNAL`;
-  - direita: abas **Locais / Breaks / Watch / Pilha / Trace**.
-- Aba **Saída** dentro do painel de código: troca o código por result sets e
-  warnings.
+### Abas (padrão em janelas estreitas)
+
+- Código no centro/esquerda.
+- Abas à direita: **Locais / Breaks / Watch / Pilha / Trace**.
+- **Saída** troca o código por result sets/warnings.
 - Linha do tempo com filtro, contador e limpeza.
-- Rodapé: barra de ícones (restart, stop, resume, pause, passos, run to cursor,
-  mute) e **Fechar**.
-- `Esc` fecha; com sessão ativa, pede confirmação e restaura a rotina.
+
+### Colunas (padrão em janelas >= 1400 px)
+
+- Esquerda: **Parâmetros** e **Breakpoints**.
+- Centro: **Código** (com Código/Saída).
+- Direita: **Locals/Watcher**, **Watches**, **Evaluate** e **Pilha**.
+- Rodapé: dock retrátil com a **linha do tempo completa**; o cabeçalho
+  recolhe/expande a dock.
+
+O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
+`localStorage` compartilhado e vale para as próximas aberturas.
+
+## Breakpoints e o editor principal
+
+- O gutter de breakpoints continua no editor principal.
+- Ao abrir o debugger, os pontos da rotina vão no payload da janela.
+- Breakpoints criados/alterados na janela de debug são enviados por IPC para a
+  janela principal e gravados na mesma chave `oh-my-sql:debug-breakpoints` do
+  `localStorage`; a janela principal atualiza o gutter.
+- Não há bloqueio de edição, salvamento, formatação, execução nem gerenciamento
+  de banco na janela principal.
 
 ## Ciclo de vida
 
-- Abrir pela árvore ou pelo botão de bug cobre o app; fechar volta ao estado
-  anterior.
-- Trocar de aba/consulta por baixo não é possível enquanto a tela cobre o app;
-  a sessão continua viva até o fechamento.
-- Criar banco, backup, importar e copiar banco ficam desabilitados enquanto a
-  tela de debug está aberta.
-- O workspace não persiste a sessão de debug; a limpeza de órfãs e a
-  restauração continuam no engine.
+- Abrir pela árvore ou pelo botão de bug cria/reaproveita a janela de debug.
+- Uma sessão ativa por vez: tentar abrir outro debug mostra um aviso; feche a
+  janela atual antes.
+- Fechar a janela com sessão pausada pede confirmação no main e restaura a
+  rotina antes de destruir a janela.
+- Fechar a janela principal não encerra o debug; a janela de debug continua
+  independente (o app só encerra quando todas fecham).
+- No quit do app, `encerrarTodasSessoesDebug` restaura as rotinas.
 
-## Base para a futura integração no editor
+## Pendências
 
-O código já tem:
-
-- `linhaDebug` no `EditorSQL`, com decoração de linha e scroll;
-- `somenteLeitura` na aba de edição, bloqueando digitação, `F8`/`F9`,
-  `Ctrl+Enter`, `Ctrl+S`, `F12` e os botões de execução/salvamento;
-- mapa de linha pelo `CREATE PROCEDURE` da aba e invalidação quando o SQL muda;
-- associação da aba de edição ao debug aberto pela árvore quando a rotina já
-  está aberta.
-
-Isso não aparece no modo tela cheia. Se o debug for levado para o editor
-principal, os pontos pendentes são:
-
-1. Abrir automaticamente a aba da rotina quando o debug vier da árvore.
-2. Levar frames de `CALL` para o editor.
-3. Definir a estratégia de edição durante a pausa (read-only permanente ou
-   edição com remapeamento).
-4. Proteger fechamento de aba/conexão e dump/cópia/importação.
-5. Testes E2E do fluxo no editor.
+- Copiar/exportar a linha do tempo.
+- Duração dos eventos e busca avançada.
+- Persistir tema/idioma ao vivo na janela já aberta (hoje a janela carrega o
+  tema e o idioma no arranque).
+- Testes E2E automatizados da janela e dos dois layouts.

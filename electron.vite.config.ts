@@ -33,6 +33,7 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
+          debug: resolve(__dirname, 'src/renderer/debug.html'),
           splash: resolve(__dirname, 'src/renderer/splash.html')
         }
       }

@@ -213,15 +213,20 @@ src/renderer/    React + Tailwind
   ícones (estilo Android Studio) com restart, stop, resume, pause (próximo
   checkpoint), step over/in/out, run to cursor e mute de breakpoints, com
   tooltips dos atalhos. A barra aparece desde a abertura, alinhada à esquerda; o
-  play verde inicia a sessão e, quando pausada, continua. O debug abre em
-  **tela cheia** (`z-[60]`), cobrindo o app, com o código à esquerda e abas
-  Locais/Breaks/Watch/Pilha/Trace à direita. A aba **Saída** troca o código
-  pelos result sets/warnings; a linha do tempo tem filtro e as abas mostram
-  contagens; pontos `SIGNAL` ganham marcador no gutter. O editor principal fica
-  coberto; `linhaDebug`/`somenteLeitura` continuam no código como base para uma
-  futura integração no editor, mas não aparecem neste modo. Enquanto a tela de
-  debug está aberta, criar banco, backup, importar e copiar banco ficam
-  desabilitados (inclusive as entradas de dump/cópia da árvore). O gutter do editor
+  play verde inicia a sessão e, quando pausada, continua. O debug abre em uma
+  **janela separada** (BrowserWindow própria, maximizada), com o código no
+  centro e abas Locais/Breaks/Watch/Pilha/Trace à direita. Em janelas largas, o
+  botão de layout alterna para **colunas**: Parâmetros/Breakpoints à esquerda,
+  código no centro, Locals/Watches/Evaluate/Pilha à direita e uma dock inferior
+  retrátil com o trace completo; a escolha persiste em `oh-my-sql:debug-layout`.
+  A aba **Saída** troca o código pelos result sets/warnings; a linha do tempo
+  tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
+  gutter. A janela informa a sessão ativa ao main; fechar com sessão pausada
+  pede confirmação e restaura a rotina. O editor principal, outros bancos e os
+  comandos de gerenciamento continuam livres. A integração com o editor é só o
+  gutter de breakpoints: os pontos vão no payload e mudanças feitas na janela
+  de debug voltam para a janela principal via IPC (e para o `localStorage`
+  compartilhado). O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),
@@ -260,7 +265,7 @@ src/renderer/    React + Tailwind
   suíte de integração em `tests/debug-engine.test.ts`.
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
-  `docs/poc-trace-rotinas.md`; plano de tela cheia/editor em
+  `docs/poc-trace-rotinas.md`; plano da janela separada/editor em
   `docs/debugger-ui.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;

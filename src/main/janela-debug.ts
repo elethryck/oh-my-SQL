@@ -1,0 +1,153 @@
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { join } from 'node:path'
+import type { PedidoJanelaDebug, Resposta } from '../shared/tipos'
+import { encerrarTrace } from './db/debug'
+
+interface OpcoesJanelaDebug {
+  aoMudarBreakpoints?: (chave: string, breakpoints: unknown[]) => void
+}
+
+let janela: BrowserWindow | null = null
+let pedido: PedidoJanelaDebug | null = null
+let sessao: string | null = null
+let fechando = false
+
+function responder<T>(dados: T): Resposta<T> {
+  return { ok: true, dados }
+}
+
+function falha(erro: unknown): Resposta<null> {
+  return {
+    ok: false,
+    erro: erro instanceof Error ? erro.message : String(erro)
+  }
+}
+
+function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
+  if (janela && !janela.isDestroyed() && sessao) {
+    throw new Error(
+      'Já existe um debug ativo na janela de debug. Encerre-o antes de iniciar outro.'
+    )
+  }
+
+  pedido = dados
+
+  if (janela && !janela.isDestroyed()) {
+    janela.webContents.send('debug:janela-pedido', dados)
+    if (janela.isMinimized()) janela.restore()
+    janela.show()
+    janela.focus()
+    return
+  }
+
+  janela = new BrowserWindow({
+    width: 1500,
+    height: 950,
+    minWidth: 900,
+    minHeight: 600,
+    show: false,
+    title: 'oh-my-SQL — Debug',
+    icon: join(app.getAppPath(), 'build', 'icon.png'),
+    backgroundColor: dados.tema.paleta.fundo,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+
+  janela.once('ready-to-show', () => {
+    if (!janela) return
+    janela.maximize()
+    janela.show()
+  })
+
+  janela.on('closed', () => {
+    janela = null
+    pedido = null
+    sessao = null
+    fechando = false
+  })
+
+  janela.on('close', (evento) => {
+    if (fechando || !sessao || !janela) return
+    evento.preventDefault()
+
+    const escolha = dialog.showMessageBoxSync(janela, {
+      type: 'warning',
+      buttons: ['Cancelar', 'Encerrar e fechar'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Encerrar debug',
+      message: 'Encerrar a sessão de debug?',
+      detail:
+        'A rotina original será restaurada antes de fechar a janela. ' +
+        'A janela principal do oh-my-SQL continua aberta.'
+    })
+    if (escolha !== 1) return
+
+    const alvo = sessao
+    sessao = null
+    fechando = true
+    void encerrarTrace(alvo).finally(() => {
+      fechando = false
+      janela?.destroy()
+    })
+  })
+
+  janela.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void janela.loadURL(`${process.env.ELECTRON_RENDERER_URL}/debug.html`)
+  } else {
+    void janela.loadFile(join(__dirname, '../renderer/debug.html'))
+  }
+}
+
+/** Fecha/destrói a janela sem pedir confirmação (usado no quit). */
+export function destruirJanelaDebug(): void {
+  fechando = true
+  janela?.destroy()
+  janela = null
+  pedido = null
+  sessao = null
+}
+
+export function registrarJanelaDebug(opcoes: OpcoesJanelaDebug = {}): void {
+  ipcMain.handle('debug:abrirJanela', (_evento, dados: PedidoJanelaDebug) => {
+    try {
+      abrirJanelaDebug(dados)
+      return responder(null)
+    } catch (erro) {
+      return falha(erro)
+    }
+  })
+
+  ipcMain.handle('debug:pedidoJanela', (evento) => {
+    if (!janela || evento.sender.id !== janela.webContents.id) {
+      return responder(null)
+    }
+    return responder(pedido)
+  })
+
+  ipcMain.on('debug:janelaSessao', (evento, sessaoId: string | null) => {
+    if (!janela || evento.sender.id !== janela.webContents.id) return
+    sessao = sessaoId && sessaoId.trim() ? sessaoId : null
+  })
+
+  ipcMain.on(
+    'debug:breakpointsJanela',
+    (evento, chave: string, breakpoints: unknown[]) => {
+      if (!janela || evento.sender.id !== janela.webContents.id) return
+      if (typeof chave !== 'string' || !chave || !Array.isArray(breakpoints)) {
+        return
+      }
+      opcoes.aoMudarBreakpoints?.(chave, breakpoints)
+    }
+  )
+}

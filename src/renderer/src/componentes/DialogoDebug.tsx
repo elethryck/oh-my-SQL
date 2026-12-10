@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  Columns3,
   CircleSlash2,
   CornerDownRight,
   Eye,
@@ -17,6 +18,7 @@ import {
   Play,
   Redo2,
   RefreshCw,
+  Rows3,
   RotateCcw,
   Square,
   X
@@ -34,8 +36,7 @@ import type {
   AvaliacaoDebug,
   BreakpointDebug,
   EstadoDebug,
-  EventoTrace,
-  ResumoDebug
+  EventoTrace
 } from '@shared/tipos'
 import {
   ddlPareceInstrumentada,
@@ -61,7 +62,6 @@ interface Props {
   rotuloOriginal?: string
   breakpointsIniciais?: BreakpointDebug[]
   aoMudarBreakpoints?: (breakpoints: BreakpointDebug[]) => void
-  aoMudarResumo?: (resumo: ResumoDebug | null) => void
   aoFechar: () => void
 }
 
@@ -76,6 +76,19 @@ function finalizado(status: string | undefined): boolean {
 }
 
 type AbaDock = 'locais' | 'breaks' | 'watch' | 'pilha' | 'trace'
+type LayoutDebug = 'abas' | 'colunas'
+
+const CHAVE_LAYOUT_DEBUG = 'oh-my-sql:debug-layout'
+
+function carregarLayoutDebug(): LayoutDebug {
+  try {
+    const salvo = window.localStorage.getItem(CHAVE_LAYOUT_DEBUG)
+    if (salvo === 'abas' || salvo === 'colunas') return salvo
+  } catch {
+    // localStorage pode estar indisponível.
+  }
+  return (window.innerWidth || 1200) >= 1400 ? 'colunas' : 'abas'
+}
 
 const SEPARADOR_BREAKPOINT = '\u0000'
 const PREFIXO_WATCHES = 'ohmy-sql:debug-watches:'
@@ -402,7 +415,6 @@ export default function DialogoDebug({
   rotuloOriginal,
   breakpointsIniciais,
   aoMudarBreakpoints,
-  aoMudarResumo,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -477,6 +489,7 @@ export default function DialogoDebug({
   const [expressaoAvaliada, setExpressaoAvaliada] = useState('')
   const [erroAvaliacao, setErroAvaliacao] = useState<string | null>(null)
   const [abaDock, setAbaDock] = useState<AbaDock>('locais')
+  const [layoutDebug, setLayoutDebug] = useState<LayoutDebug>(carregarLayoutDebug)
 
   const breakpointsRef = useRef(breakpoints)
   breakpointsRef.current = breakpoints
@@ -494,29 +507,12 @@ export default function DialogoDebug({
   }, [sessaoId])
 
   useEffect(() => {
-    if (!estado) {
-      aoMudarResumo?.(null)
-      return
+    try {
+      window.localStorage.setItem(CHAVE_LAYOUT_DEBUG, layoutDebug)
+    } catch {
+      // localStorage pode estar indisponível.
     }
-    aoMudarResumo?.({
-      rotulo: rotuloModulo(estado.moduloAtual ?? moduloVisivel),
-      status: estado.status,
-      perfilId,
-      modulo: estado.moduloAtual ?? moduloVisivel,
-      linha: estado.status === 'paused' ? estado.linhaAtual ?? null : null
-    })
-  }, [
-    estado?.status,
-    estado?.moduloAtual,
-    estado?.linhaAtual,
-    moduloVisivel,
-    perfilId,
-    aoMudarResumo
-  ])
-
-  useEffect(() => {
-    return () => aoMudarResumo?.(null)
-  }, [aoMudarResumo])
+  }, [layoutDebug])
 
   useEffect(() => {
     let ativo = true
@@ -599,6 +595,7 @@ export default function DialogoDebug({
         if (finalizado(dados.status)) {
           // Libera a sessão no processo principal e volta ao botão Start; o
           // estado final (watcher/OUT) continua visível até iniciar de novo.
+          window.ohMySql.debug.janelaSessao(null)
           void window.ohMySql.debug.encerrar(sessaoId!).catch(() => undefined)
           if (ativo) setSessaoId(null)
           return
@@ -702,7 +699,10 @@ export default function DialogoDebug({
   useEffect(() => {
     return () => {
       const atual = sessaoRef.current
-      if (atual) void window.ohMySql.debug.encerrar(atual).catch(() => undefined)
+      if (atual) {
+        window.ohMySql.debug.janelaSessao(null)
+        void window.ohMySql.debug.encerrar(atual).catch(() => undefined)
+      }
     }
   }, [])
 
@@ -865,6 +865,7 @@ export default function DialogoDebug({
       })
       setModuloVisivel(moduloRaiz)
       setSessaoId(dados.sessaoId)
+      window.ohMySql.debug.janelaSessao(dados.sessaoId)
       const primeiro = dados.pontos.find(
         (ponto) => ponto.modulo === moduloRaiz
       )
@@ -1120,6 +1121,7 @@ export default function DialogoDebug({
     if (ativo && !window.confirm(t('debug.confirmClose'))) return
     if (sessaoId) {
       await window.ohMySql.debug.encerrar(sessaoId).catch(() => undefined)
+      window.ohMySql.debug.janelaSessao(null)
     }
     aoFechar()
   }
@@ -1138,101 +1140,8 @@ export default function DialogoDebug({
   const dentroDeOutraRotina =
     Boolean(estado?.moduloAtual) && estado?.moduloAtual !== moduloRaiz
 
-  return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-fundo">
-      <div
-        ref={dialogoRef}
-        tabIndex={-1}
-        onKeyDown={(evento) => {
-          if (evento.key !== 'Escape') return
-          evento.preventDefault()
-          evento.stopPropagation()
-          void fechar()
-        }}
-        className="flex h-full w-full flex-col overflow-hidden bg-painel outline-none"
-        data-debug-tela
-      >
-        <header className="flex items-center gap-2.5 border-b border-borda px-4 py-2.5">
-          <Bug size={16} className="shrink-0 text-marca" />
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold">
-              {temporaria
-                ? t('debug.temporaryTitle', {
-                    nome: rotuloOriginal ?? rotina
-                  })
-                : `${t('debug.title')} · ${moduloRaiz}`}
-            </h2>
-            {instrumentada && (
-              <p className="truncate text-[10px] text-suave">
-                {t('debug.summary', {
-                  n: instrumentada.instrucoes,
-                  vars: instrumentada.variaveis.join(', ') || '—'
-                })}
-              </p>
-            )}
-          </div>
-
-          {temporaria && (
-            <span className="shrink-0 rounded bg-alerta/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-alerta">
-              {t('debug.temporaryBadge')}
-            </span>
-          )}
-
-          {estado && (
-            <span
-              className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
-                estado.status === 'paused'
-                  ? 'bg-alerta/15 text-alerta'
-                  : estado.status === 'running'
-                    ? 'bg-marca/15 text-marca'
-                    : estado.status === 'done'
-                      ? 'bg-ok/15 text-ok'
-                      : 'bg-erro/15 text-erro'
-              }`}
-            >
-              {t(`debug.status.${estado.status}` as Parameters<typeof t>[0])}
-            </span>
-          )}
-
-          {estado?.restaurada && (
-            <span className="shrink-0 rounded bg-ok/10 px-1.5 py-0.5 text-[9px] text-ok">
-              {temporaria ? t('debug.temporaryDropped') : t('debug.restored')}
-            </span>
-          )}
-          {estado?.erroRestauracao && (
-            <span className="shrink-0 rounded bg-erro/10 px-1.5 py-0.5 text-[9px] text-erro">
-              {temporaria
-                ? t('debug.temporaryDropFailed')
-                : t('debug.restoreFailed')}
-            </span>
-          )}
-
-          <span className="ml-auto hidden shrink-0 text-[10px] text-suave/70 lg:block">
-            {t('debug.keyboard')}
-          </span>
-          <button
-            onClick={() => void fechar()}
-            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
-            aria-label={t('form.close')}
-          >
-            <X size={16} />
-          </button>
-        </header>
-
-        {temporaria && (
-          <p className="mx-4 mt-3 rounded-md border border-alerta/30 bg-alerta/5 px-3 py-2 text-[10px] text-alerta">
-            {t('debug.temporaryHint')}
-          </p>
-        )}
-
-        {erro && (
-          <pre className="mx-4 mt-3 whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
-            {erro}
-          </pre>
-        )}
-
-        <div className="flex min-h-0 flex-1 gap-3 p-3">
-          <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-borda bg-fundo/40">
+  const secaoCodigo = (
+<section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-borda bg-fundo/40">
             <div className="flex items-center gap-2 border-b border-borda/70 px-3 py-1.5 text-[10px] text-suave">
               <Braces size={12} className="text-marca" />
               <span className="font-semibold uppercase tracking-wider">
@@ -1389,43 +1298,10 @@ export default function DialogoDebug({
             </div>
             )}
           </section>
+  )
 
-          <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-hidden">
-            <div className="flex shrink-0 flex-wrap items-center gap-0.5 rounded-lg border border-borda bg-fundo/40 p-0.5">
-              {([
-                ['locais', 'debug.tab.locals'],
-                ['breaks', 'debug.tab.breaks'],
-                ['watch', 'debug.tab.watch'],
-                ['pilha', 'debug.tab.stack'],
-                ['trace', 'debug.tab.trace']
-              ] as const).map(([aba, chave]) => (
-                <button
-                  key={aba}
-                  type="button"
-                  onClick={() => setAbaDock(aba)}
-                  className={`flex-1 rounded px-1 py-1 text-[9px] font-semibold uppercase tracking-wide transition ${
-                    abaDock === aba
-                      ? 'bg-painel text-texto shadow-sm'
-                      : 'text-suave hover:text-texto'
-                  }`}
-                >
-                  {t(chave)}
-                  {aba === 'breaks' && listaBreakpoints.length > 0 && (
-                    <span className="ml-1 font-mono text-[8px] opacity-70">
-                      {listaBreakpoints.length}
-                    </span>
-                  )}
-                  {aba === 'trace' && eventos.length > 0 && (
-                    <span className="ml-1 font-mono text-[8px] opacity-70">
-                      {eventosVisiveis.length}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
-            <div className={abaDock === 'locais' ? 'contents' : 'hidden'}>
-            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+  const secaoParametros = (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Layers size={11} className="text-marca" />
                 {t('debug.parameters')}
@@ -1514,10 +1390,10 @@ export default function DialogoDebug({
                 </div>
               )}
             </section>
-            </div>
+  )
 
-            <div className={abaDock === 'breaks' ? 'contents' : 'hidden'}>
-            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+  const secaoBreakpoints = (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Circle size={9} className="text-erro" />
                 {t('debug.breakpoints')}
@@ -1646,10 +1522,10 @@ export default function DialogoDebug({
                 </form>
               )}
             </section>
-            </div>
+  )
 
-            <div className={abaDock === 'locais' ? 'contents' : 'hidden'}>
-            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+  const secaoLocais = (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Eye size={11} className="text-marca" />
                 {t('debug.watch')}
@@ -1680,10 +1556,10 @@ export default function DialogoDebug({
                 </div>
               )}
             </section>
-            </div>
+  )
 
-            <div className={abaDock === 'watch' ? 'contents' : 'hidden'}>
-            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+  const secaoWatches = (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Eye size={11} className="text-marca" />
                 {t('debug.watches')}
@@ -1763,8 +1639,10 @@ export default function DialogoDebug({
                 </div>
               )}
             </section>
+  )
 
-            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+  const secaoAvaliacao = (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Braces size={11} className="text-marca" />
                 {t('debug.evaluate')}
@@ -1827,10 +1705,10 @@ export default function DialogoDebug({
                 </p>
               )}
             </section>
-            </div>
+  )
 
-            <div className={abaDock === 'pilha' ? 'contents' : 'hidden'}>
-            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+  const secaoPilha = (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Layers size={11} className="text-marca" />
                 {t('debug.stack')}
@@ -1892,10 +1770,10 @@ export default function DialogoDebug({
                 <p className="text-[10px] text-suave/70">{t('debug.noStack')}</p>
               )}
             </section>
-            </div>
+  )
 
-            <div className={abaDock === 'trace' ? 'contents' : 'hidden'}>
-            <section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
+  const secaoTrace = (
+<section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
               <button
                 onClick={() => setMostrarEventos((valor) => !valor)}
                 className="flex items-center gap-1.5 border-b border-borda/60 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80 hover:text-texto"
@@ -1988,9 +1866,212 @@ export default function DialogoDebug({
                 </div>
               )}
             </section>
+  )
+
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col bg-fundo">
+      <div
+        ref={dialogoRef}
+        tabIndex={-1}
+        onKeyDown={(evento) => {
+          if (evento.key !== 'Escape') return
+          evento.preventDefault()
+          evento.stopPropagation()
+          void fechar()
+        }}
+        className="flex h-full w-full flex-col overflow-hidden bg-painel outline-none"
+        data-debug-tela
+      >
+        <header className="flex items-center gap-2.5 border-b border-borda px-4 py-2.5">
+          <Bug size={16} className="shrink-0 text-marca" />
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold">
+              {temporaria
+                ? t('debug.temporaryTitle', {
+                    nome: rotuloOriginal ?? rotina
+                  })
+                : `${t('debug.title')} · ${moduloRaiz}`}
+            </h2>
+            {instrumentada && (
+              <p className="truncate text-[10px] text-suave">
+                {t('debug.summary', {
+                  n: instrumentada.instrucoes,
+                  vars: instrumentada.variaveis.join(', ') || '—'
+                })}
+              </p>
+            )}
+          </div>
+
+          {temporaria && (
+            <span className="shrink-0 rounded bg-alerta/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-alerta">
+              {t('debug.temporaryBadge')}
+            </span>
+          )}
+
+          {estado && (
+            <span
+              className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                estado.status === 'paused'
+                  ? 'bg-alerta/15 text-alerta'
+                  : estado.status === 'running'
+                    ? 'bg-marca/15 text-marca'
+                    : estado.status === 'done'
+                      ? 'bg-ok/15 text-ok'
+                      : 'bg-erro/15 text-erro'
+              }`}
+            >
+              {t(`debug.status.${estado.status}` as Parameters<typeof t>[0])}
+            </span>
+          )}
+
+          {estado?.restaurada && (
+            <span className="shrink-0 rounded bg-ok/10 px-1.5 py-0.5 text-[9px] text-ok">
+              {temporaria ? t('debug.temporaryDropped') : t('debug.restored')}
+            </span>
+          )}
+          {estado?.erroRestauracao && (
+            <span className="shrink-0 rounded bg-erro/10 px-1.5 py-0.5 text-[9px] text-erro">
+              {temporaria
+                ? t('debug.temporaryDropFailed')
+                : t('debug.restoreFailed')}
+            </span>
+          )}
+
+          <span className="ml-auto hidden shrink-0 text-[10px] text-suave/70 lg:block">
+            {t('debug.keyboard')}
+          </span>
+          <button
+            onClick={() =>
+              setLayoutDebug((atual) =>
+                atual === 'abas' ? 'colunas' : 'abas'
+              )
+            }
+            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            title={
+              layoutDebug === 'abas'
+                ? t('debug.layoutColumns')
+                : t('debug.layoutTabs')
+            }
+            aria-label={
+              layoutDebug === 'abas'
+                ? t('debug.layoutColumns')
+                : t('debug.layoutTabs')
+            }
+          >
+            {layoutDebug === 'abas' ? (
+              <Columns3 size={16} />
+            ) : (
+              <Rows3 size={16} />
+            )}
+          </button>
+          <button
+            onClick={() => void fechar()}
+            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            aria-label={t('form.close')}
+          >
+            <X size={16} />
+          </button>
+        </header>
+
+        {temporaria && (
+          <p className="mx-4 mt-3 rounded-md border border-alerta/30 bg-alerta/5 px-3 py-2 text-[10px] text-alerta">
+            {t('debug.temporaryHint')}
+          </p>
+        )}
+
+        {erro && (
+          <pre className="mx-4 mt-3 whitespace-pre-wrap rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
+            {erro}
+          </pre>
+        )}
+
+        <div className="flex min-h-0 flex-1 flex-col">
+          {layoutDebug === 'abas' ? (
+            <div className="flex min-h-0 flex-1 gap-3 p-3">
+              {secaoCodigo}
+
+              <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-hidden">
+                <div className="flex shrink-0 flex-wrap items-center gap-0.5 rounded-lg border border-borda bg-fundo/40 p-0.5">
+                  {([
+                    ['locais', 'debug.tab.locals'],
+                    ['breaks', 'debug.tab.breaks'],
+                    ['watch', 'debug.tab.watch'],
+                    ['pilha', 'debug.tab.stack'],
+                    ['trace', 'debug.tab.trace']
+                  ] as const).map(([aba, chave]) => (
+                    <button
+                      key={aba}
+                      type="button"
+                      onClick={() => setAbaDock(aba)}
+                      className={`flex-1 rounded px-1 py-1 text-[9px] font-semibold uppercase tracking-wide transition ${
+                        abaDock === aba
+                          ? 'bg-painel text-texto shadow-sm'
+                          : 'text-suave hover:text-texto'
+                      }`}
+                    >
+                      {t(chave)}
+                      {aba === 'breaks' && listaBreakpoints.length > 0 && (
+                        <span className="ml-1 font-mono text-[8px] opacity-70">
+                          {listaBreakpoints.length}
+                        </span>
+                      )}
+                      {aba === 'trace' && eventos.length > 0 && (
+                        <span className="ml-1 font-mono text-[8px] opacity-70">
+                          {eventosVisiveis.length}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
+                  {abaDock === 'locais' && (
+                    <>
+                      {secaoParametros}
+                      {secaoLocais}
+                    </>
+                  )}
+                  {abaDock === 'breaks' && secaoBreakpoints}
+                  {abaDock === 'watch' && (
+                    <>
+                      {secaoWatches}
+                      {secaoAvaliacao}
+                    </>
+                  )}
+                  {abaDock === 'pilha' && secaoPilha}
+                  {abaDock === 'trace' && secaoTrace}
+                </div>
+              </aside>
             </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 flex-1 gap-3 p-3">
+                <aside className="flex w-[18rem] shrink-0 flex-col gap-2 overflow-auto">
+                  {secaoParametros}
+                  {secaoBreakpoints}
+                </aside>
+
+                {secaoCodigo}
+
+                <aside className="flex w-[20rem] shrink-0 flex-col gap-2 overflow-auto">
+                  {secaoLocais}
+                  {secaoWatches}
+                  {secaoAvaliacao}
+                  {secaoPilha}
+                </aside>
+              </div>
+
+              <div
+                className={`flex shrink-0 flex-col overflow-hidden border-t border-borda bg-fundo/40 ${
+                  mostrarEventos
+                    ? 'max-h-52 min-h-[120px]'
+                    : 'h-9'
+                }`}
+              >
+                {secaoTrace}
+              </div>
             </div>
-          </aside>
+          )}
         </div>
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-borda bg-painel2/50 px-4 py-2.5">

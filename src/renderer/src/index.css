@@ -149,11 +149,6 @@
   height: 8px;
 }
 
-/* Linha atual do debuger no editor principal. */
-.cm-editor .cm-linha-debug {
-  background: color-mix(in srgb, var(--alerta) 14%, transparent);
-  box-shadow: inset 3px 0 0 var(--alerta);
-}
 
 /* Autocomplete com as cores do tema atual, em vez do padrão do CodeMirror. */
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete {

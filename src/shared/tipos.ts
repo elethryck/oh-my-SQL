@@ -235,14 +235,6 @@ export type AcaoDebug =
   | 'stop'
 export type EstadoSessaoDebug = 'running' | 'paused' | 'done' | 'error' | 'cancelled'
 
-/** Resumo exibido na StatusBar enquanto a dock de debug está aberta. */
-export interface ResumoDebug {
-  rotulo: string
-  status: EstadoSessaoDebug
-  perfilId?: string
-  modulo?: string | null
-  linha?: number | null
-}
 
 export interface BreakpointDebug {
   modulo: string
@@ -270,6 +262,22 @@ export interface FrameDebug {
   modulo: string
   profundidade: number
   paiId: string | null
+}
+
+/** Pedido para abrir a janela separada do debugger. */
+export interface PedidoJanelaDebug {
+  perfilId: string
+  banco: string
+  rotina: string
+  /** DDL já renomeada da cópia temporária; ausente no modo árvore. */
+  ddlOriginal?: string
+  /** Fonte original exibida no painel (sem o DROP do editor). */
+  fonteExibicao?: string
+  temporaria?: boolean
+  rotuloOriginal?: string
+  chaveBreakpoints: string
+  breakpoints: BreakpointDebug[]
+  tema: Tema
 }
 
 export interface PedidoInicioDebug {
@@ -777,6 +785,26 @@ export interface ApiOhMySql {
       rotina: string
     ) => Promise<Resposta<ResultadoRestauracaoDebug>>
     encerrar: (sessaoId: string) => Promise<Resposta<null>>
+    /** Abre (ou reaproveita) a janela separada do debugger. */
+    abrirJanela: (pedido: PedidoJanelaDebug) => Promise<Resposta<null>>
+    /** Pedido pendente da janela de debug (chamado no arranque da janela). */
+    pedidoJanela: () => Promise<Resposta<PedidoJanelaDebug | null>>
+    /** Atualiza a janela quando outra rotina é aberta no mesmo processo. */
+    aoPedidoJanela: (ouvinte: (pedido: PedidoJanelaDebug) => void) => () => void
+    /** Informa ao main qual sessão está ativa na janela (para fechar com segurança). */
+    janelaSessao: (sessaoId: string | null) => void
+    /** Envia breakpoints alterados na janela para a janela principal. */
+    salvarBreakpointsJanela: (
+      chave: string,
+      breakpoints: BreakpointDebug[]
+    ) => void
+    /** Recebe, na janela principal, os breakpoints alterados na janela de debug. */
+    aoBreakpointsJanela: (
+      ouvinte: (dados: {
+        chave: string
+        breakpoints: BreakpointDebug[]
+      }) => void
+    ) => () => void
   }
   consulta: {
     executar: (pedido: PedidoConsulta) => Promise<Resposta<ResultadoConsulta>>

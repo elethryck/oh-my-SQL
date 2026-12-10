@@ -8,11 +8,11 @@ import type {
   BreakpointDebug,
   ObjetoBanco,
   PedidoEdicao,
+  PedidoJanelaDebug,
   Perfil,
   PerfilPublico,
   Preferencias,
   ResultadoEdicao,
-  ResumoDebug,
   SessaoInfo,
   SshConfig,
   SshConfigPublico,
@@ -66,7 +66,6 @@ import DialogoDesignerTabela from './componentes/DialogoDesignerTabela'
 import DialogoDumpBanco from './componentes/DialogoDumpBanco'
 import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
-import DialogoDebug from './componentes/DialogoDebug'
 import DialogoBackup from './componentes/DialogoBackup'
 import DialogoAjuda from './componentes/DialogoAjuda'
 import DialogoEditorTema from './componentes/DialogoEditorTema'
@@ -281,31 +280,6 @@ export default function App(): JSX.Element {
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
-  type AlvoDebug =
-    | {
-        modo: 'arvore'
-        perfilId: string
-        banco: string
-        objeto: ObjetoBanco
-        chaveBreakpoints: string
-        /** Aba de edição da mesma rotina, quando já está aberta. */
-        abaId?: string
-        sqlSnapshot?: string
-      }
-    | {
-        modo: 'editor'
-        perfilId: string
-        banco: string
-        rotina: string
-        rotulo: string
-        ddl: string
-        fonte: string
-        chaveBreakpoints: string
-        abaId: string
-        sqlSnapshot: string
-      }
-  const [debugObjeto, setDebugObjeto] = useState<AlvoDebug | null>(null)
-  const [resumoDebug, setResumoDebug] = useState<ResumoDebug | null>(null)
   const [breakpointsPorRotina, setBreakpointsPorRotina] = useState<
     Record<string, BreakpointDebug[]>
   >(() => carregarBreakpoints())
@@ -2572,10 +2546,6 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      // A tela de debug cobre o app: os atalhos globais não devem abrir
-      // diálogos nem executar consultas por baixo dela.
-      if (debugObjeto) return
-
       if (evento.key === 'F1') {
         evento.preventDefault()
         setTelaAjuda((valor) => !valor)
@@ -2620,12 +2590,7 @@ export default function App(): JSX.Element {
 
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [debugObjeto, executarAtivo, fecharAba, novaConsulta])
-
-  const atualizarResumoDebug = useCallback(
-    (resumo: ResumoDebug | null) => setResumoDebug(resumo),
-    []
-  )
+  }, [executarAtivo, fecharAba, novaConsulta])
 
   const temSelecao = contexto.selecao.trim().length > 0
   const temDeclaracao = contexto.declaracao.trim().length > 0
@@ -2640,6 +2605,27 @@ export default function App(): JSX.Element {
       // localStorage indisponível: breakpoints valem só nesta execução.
     }
   }, [breakpointsPorRotina])
+
+  // A janela de debug pode editar breakpoints; além do localStorage, o main
+  // encaminha as mudanças por IPC (funciona também com origens file://).
+  useEffect(() => {
+    function aoMudar(evento: StorageEvent): void {
+      if (evento.key !== CHAVE_BREAKPOINTS) return
+      setBreakpointsPorRotina(carregarBreakpoints())
+    }
+    const cancelar = window.ohMySql.debug.aoBreakpointsJanela(
+      ({ chave, breakpoints }) =>
+        setBreakpointsPorRotina((mapa) => ({
+          ...mapa,
+          [chave]: breakpoints
+        }))
+    )
+    window.addEventListener('storage', aoMudar)
+    return () => {
+      cancelar()
+      window.removeEventListener('storage', aoMudar)
+    }
+  }, [])
 
   const rotuloExecutar = temSelecao
     ? t('query.runSelection')
@@ -2658,14 +2644,21 @@ export default function App(): JSX.Element {
       procedureDaAba
   )
 
-  const debugFinalizado = resumoDebug
-    ? ['done', 'error', 'cancelled'].includes(resumoDebug.status)
-    : false
-  const depurandoAbaAtiva = Boolean(
-    debugObjeto?.abaId &&
-      debugObjeto.perfilId === conexaoAtivaId &&
-      abaAtiva?.id === debugObjeto.abaId &&
-      !debugFinalizado
+  const abrirJanelaDebug = useCallback(
+    (pedido: Omit<PedidoJanelaDebug, 'tema'>) => {
+      void (async () => {
+        try {
+          const resposta = await window.ohMySql.debug.abrirJanela({
+            ...pedido,
+            tema
+          })
+          if (!resposta.ok) avisar('erro', resposta.erro)
+        } catch (falha) {
+          avisar('erro', mensagemDe(falha))
+        }
+      })()
+    },
+    [avisar, tema]
   )
 
   const rotinaAba = useMemo(() => {
@@ -2733,51 +2726,28 @@ export default function App(): JSX.Element {
 
     const banco = procedureDaAba.banco ?? bancoAtivo
     const rotina = gerarNomeTemporario(procedureDaAba.nome)
-    const ddl = renomearProcedure(procedureDaAba.ddl, rotina)
-    setDebugObjeto({
-      modo: 'editor',
+    const chave = `${conexaoAtiva.perfil.id}:${banco}:${procedureDaAba.nome}`
+    abrirJanelaDebug({
       perfilId: conexaoAtiva.id,
       banco,
       rotina,
-      rotulo: procedureDaAba.nome,
-      ddl,
-      fonte: procedureDaAba.ddl,
-      chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${procedureDaAba.nome}`,
-      abaId: abaAtiva.id,
-      sqlSnapshot: abaAtiva.sql
+      ddlOriginal: renomearProcedure(procedureDaAba.ddl, rotina),
+      fonteExibicao: procedureDaAba.ddl,
+      temporaria: true,
+      rotuloOriginal: procedureDaAba.nome,
+      chaveBreakpoints: chave,
+      breakpoints: breakpointsPorRotina[chave] ?? []
     })
-  }, [abaAtiva, avisar, bancoAtivo, conexaoAtiva, procedureDaAba, t])
-
-  const linhaDebugEditor = useMemo(() => {
-    if (!debugObjeto || !resumoDebug) return null
-    if (
-      resumoDebug.perfilId &&
-      resumoDebug.perfilId !== debugObjeto.perfilId
-    ) {
-      return null
-    }
-    if (debugObjeto.perfilId !== conexaoAtivaId || !abaAtiva) return null
-    if (!debugObjeto.abaId || abaAtiva.id !== debugObjeto.abaId) return null
-    if (!debugObjeto.sqlSnapshot || abaAtiva.sql !== debugObjeto.sqlSnapshot) {
-      // Se o usuário editou a aba, o mapa de linhas deixou de valer.
-      return null
-    }
-    if (!resumoDebug.linha || resumoDebug.linha < 1) return null
-
-    const moduloAlvo =
-      debugObjeto.modo === 'editor'
-        ? `${debugObjeto.banco}.${debugObjeto.rotina}`
-        : `${debugObjeto.banco}.${debugObjeto.objeto.nome}`
-    if (resumoDebug.modulo !== moduloAlvo) return null
-
-    const linhas = abaAtiva.sql.split('\n')
-    const indice = linhas.findIndex(
-      (linha) => /^\s*CREATE\b/i.test(linha) && /\bPROCEDURE\b/i.test(linha)
-    )
-    if (indice < 0) return null
-    const linha = indice + resumoDebug.linha
-    return linha >= 1 && linha <= linhas.length ? linha : null
-  }, [abaAtiva, conexaoAtivaId, debugObjeto, resumoDebug])
+  }, [
+    abaAtiva,
+    abrirJanelaDebug,
+    avisar,
+    bancoAtivo,
+    breakpointsPorRotina,
+    conexaoAtiva,
+    procedureDaAba,
+    t
+  ])
 
   /* --------------------------------- render ---------------------------------- */
 
@@ -2788,8 +2758,7 @@ export default function App(): JSX.Element {
         podeExecutar={Boolean(
           conexaoAtiva?.estado === 'conectada' &&
             abaAtiva &&
-            abaAtiva.tipo !== 'historico' &&
-            !depurandoAbaAtiva
+            abaAtiva.tipo !== 'historico'
         )}
         executando={abaAtiva?.executando ?? false}
         aoConexoes={() => setTelaConexoes(true)}
@@ -2800,7 +2769,7 @@ export default function App(): JSX.Element {
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
         aoDepurar={depurarAbaAtiva}
-        podeDepurar={podeDepurarSql && !depurandoAbaAtiva}
+        podeDepurar={podeDepurarSql}
         aoCancelar={() => {
           if (!conexaoAtiva || !abaAtiva) return
           void cancelarAba(conexaoAtiva.id, abaAtiva.id)
@@ -2813,7 +2782,7 @@ export default function App(): JSX.Element {
         aoCarregarTemaEncontrado={(encontrado) => void carregarTemaEncontrado(encontrado)}
         aoRemoverTema={(id) => void removerTema(id)}
         aoEditarTema={abrirEditorTema}
-        podeGerenciar={Boolean(conexaoAtiva?.sessao) && !debugObjeto}
+        podeGerenciar={Boolean(conexaoAtiva?.sessao)}
         temBanco={Boolean(bancoAtivo)}
         aoCriarBanco={() => {
           if (!conexaoAtiva?.sessao) return
@@ -2845,23 +2814,13 @@ export default function App(): JSX.Element {
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoDepurarObjeto={(banco, objeto) => {
             if (!conexaoAtiva?.sessao) return
-            const bancoDaAba = abaAtiva?.banco ?? bancoAtivo
-            const mesmaAba = Boolean(
-              abaAtiva &&
-                procedureDaAba?.nome === objeto.nome &&
-                (procedureDaAba.banco ?? bancoDaAba) === banco
-            )
-            const abaDebug =
-              mesmaAba && abaAtiva
-                ? { abaId: abaAtiva.id, sqlSnapshot: abaAtiva.sql }
-                : {}
-            setDebugObjeto({
-              modo: 'arvore',
+            const chave = `${conexaoAtiva.perfil.id}:${banco}:${objeto.nome}`
+            abrirJanelaDebug({
               perfilId: conexaoAtiva.id,
               banco,
-              objeto,
-              chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${objeto.nome}`,
-              ...abaDebug
+              rotina: objeto.nome,
+              chaveBreakpoints: chave,
+              breakpoints: breakpointsPorRotina[chave] ?? []
             })
           }}
           aoRecarregarBancos={() => void recarregarBancos()}
@@ -2872,14 +2831,14 @@ export default function App(): JSX.Element {
           aoAbrirConexoes={() => setTelaConexoes(true)}
           aoCriar={criarObjeto}
           aoNovaConsultaEm={novaConsultaEm}
-          aoDumpBanco={(banco) => {
-            if (!conexaoAtiva || debugObjeto) return
+          aoDumpBanco={(banco) =>
+            conexaoAtiva &&
             setDumpBanco({ perfilId: conexaoAtiva.id, banco })
-          }}
-          aoCopiarBanco={(banco) => {
-            if (!conexaoAtiva || debugObjeto) return
+          }
+          aoCopiarBanco={(banco) =>
+            conexaoAtiva &&
             setCopiarBanco({ perfilId: conexaoAtiva.id, banco })
-          }}
+          }
           aoCriarTabela={(banco) =>
             conexaoAtiva?.sessao &&
             setDesignerTabela({
@@ -2975,8 +2934,6 @@ export default function App(): JSX.Element {
               linhasBreakpoint={breakpointsEditor}
               aoAlternarBreakpoint={alternarBreakpointAba}
               mostrarBreakpoints={Boolean(rotinaAba)}
-              linhaDebug={linhaDebugEditor}
-              debugAtivo={depurandoAbaAtiva}
             />
           ) : (
             <TelaInicial
@@ -3035,45 +2992,6 @@ export default function App(): JSX.Element {
           aoRemoverPasta={removerPastaFavorito}
           aoMoverFavorito={moverFavorito}
           aoFechar={() => setTelaFavoritos(false)}
-        />
-      )}
-
-      {debugObjeto && (
-        <DialogoDebug
-          key={
-            debugObjeto.modo === 'arvore'
-              ? `arvore:${debugObjeto.perfilId}:${debugObjeto.banco}:${debugObjeto.objeto.nome}`
-              : `editor:${debugObjeto.perfilId}:${debugObjeto.banco}:${debugObjeto.rotina}`
-          }
-          perfilId={debugObjeto.perfilId}
-          banco={debugObjeto.banco}
-          rotina={
-            debugObjeto.modo === 'arvore'
-              ? debugObjeto.objeto.nome
-              : debugObjeto.rotina
-          }
-          ddlOriginal={
-            debugObjeto.modo === 'editor' ? debugObjeto.ddl : undefined
-          }
-          fonteExibicao={
-            debugObjeto.modo === 'editor' ? debugObjeto.fonte : undefined
-          }
-          temporaria={debugObjeto.modo === 'editor'}
-          rotuloOriginal={
-            debugObjeto.modo === 'editor' ? debugObjeto.rotulo : undefined
-          }
-          breakpointsIniciais={
-            breakpointsPorRotina[debugObjeto.chaveBreakpoints] ?? []
-          }
-          aoMudarBreakpoints={(linhas: BreakpointDebug[]) =>
-            setBreakpointsPorRotina((mapa) => ({
-              ...mapa,
-              [debugObjeto.chaveBreakpoints]: linhas
-            }))
-          }
-          tema={tema}
-          aoMudarResumo={atualizarResumoDebug}
-          aoFechar={() => setDebugObjeto(null)}
         />
       )}
 

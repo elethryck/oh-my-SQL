@@ -94,7 +94,30 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('debug:avaliar', sessaoId, expressao),
     restaurar: (perfilId: string, banco: string, rotina: string) =>
       ipcRenderer.invoke('debug:restaurar', perfilId, banco, rotina),
-    encerrar: (sessaoId: string) => ipcRenderer.invoke('debug:encerrar', sessaoId)
+    encerrar: (sessaoId: string) => ipcRenderer.invoke('debug:encerrar', sessaoId),
+    abrirJanela: (pedido) => ipcRenderer.invoke('debug:abrirJanela', pedido),
+    pedidoJanela: () => ipcRenderer.invoke('debug:pedidoJanela'),
+    aoPedidoJanela: (ouvinte) => {
+      const manipulador = (
+        _evento: IpcRendererEvent,
+        pedido: import('../shared/tipos').PedidoJanelaDebug
+      ): void => ouvinte(pedido)
+      ipcRenderer.on('debug:janela-pedido', manipulador)
+      return () => ipcRenderer.removeListener('debug:janela-pedido', manipulador)
+    },
+    janelaSessao: (sessaoId) =>
+      ipcRenderer.send('debug:janelaSessao', sessaoId),
+    salvarBreakpointsJanela: (chave, breakpoints) =>
+      ipcRenderer.send('debug:breakpointsJanela', chave, breakpoints),
+    aoBreakpointsJanela: (ouvinte) => {
+      const manipulador = (
+        _evento: IpcRendererEvent,
+        dados: { chave: string; breakpoints: import('../shared/tipos').BreakpointDebug[] }
+      ): void => ouvinte(dados)
+      ipcRenderer.on('debug:breakpoints-atualizados', manipulador)
+      return () =>
+        ipcRenderer.removeListener('debug:breakpoints-atualizados', manipulador)
+    }
   },
   consulta: {
     executar: (pedido: PedidoConsulta) => ipcRenderer.invoke('consulta:executar', pedido),

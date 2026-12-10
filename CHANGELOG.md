@@ -28,18 +28,20 @@
 - **Result sets e warnings** da rotina capturados ao final e exibidos no painel.
 - **Restauração segura**: verificação do `SHOW CREATE` aplicado, botão
   **Restaurar manualmente** e encerramento gracioso que espera a restauração.
-- **Debug em tela cheia**: o modo debug agora cobre todo o app, com o código
-  à esquerda e abas Locais/Breaks/Watch/Pilha/Trace à direita. A aba **Saída**
-  troca o código pelos result sets/warnings, a linha do tempo tem filtro e
-  contador, os pontos `SIGNAL` são marcados no gutter e as abas mostram
-  contagens. A dock inferior e o redimensionamento foram removidos: manter o
-  editor visível ao mesmo tempo só duplicava o código.
-- **Gerenciamento bloqueado**: criar banco, backup, importar e copiar banco
-  ficam desabilitados enquanto a tela de debug está aberta (inclusive as
-  entradas de dump/cópia da árvore).
-- **Preparação para o editor**: `linhaDebug` e `somenteLeitura` continuam no
-  código para uma futura integração do debug no editor principal; no modo tela
-  cheia o editor fica coberto e esse destaque não aparece.
+- **Debug em janela separada**: o debugger abre em uma janela própria,
+  maximizada, com o código no centro e abas Locais/Breaks/Watch/Pilha/Trace à
+  direita. Em janelas largas, o layout alterna para **colunas**: Parâmetros/
+  Breakpoints à esquerda, código no centro, Locals/Watches/Evaluate/Pilha à
+  direita e uma dock inferior retrátil com o trace completo. A escolha do
+  layout persiste em `oh-my-sql:debug-layout`.
+- **Editor principal livre**: a janela de debug não bloqueia edição, outros
+  bancos, dump, backup, importação ou cópia. A integração é só o gutter de
+  breakpoints: os pontos são enviados na abertura e mudanças na janela de debug
+  são enviadas por IPC para a janela principal (e gravadas no `localStorage`
+  compartilhado), voltando para o gutter do editor.
+- **Saída, filtro e marcadores**: a aba **Saída** mostra result sets/warnings, a
+  linha do tempo tem filtro e contador, os pontos `SIGNAL` são marcados no
+  gutter e as abas mostram contagens.
 - **Barra de ferramentas de debug** no rodapé do painel, inspirada no Android
   Studio: restart, stop, resume, pause (no próximo checkpoint), step over/in/out,
   run to cursor e mute de breakpoints, com tooltips dos atalhos. A barra

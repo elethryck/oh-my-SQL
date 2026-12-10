@@ -672,7 +672,7 @@ funções/triggers) é um projeto de vários meses.
 5. Rollback padrão ou manter alterações por padrão.
 6. Limite de eventos/tamanho de variáveis e retenção das sessões.
 7. Suporte inicial a functions/triggers ou só procedures.
-8. Local do painel: dock inferior (como resultados) ou lateral.
+8. Local do painel: janela separada do debugger (implementado), com layout em abas ou colunas.
 9. Estratégia de parser: scanner próprio para o subconjunto vs. gramática ANTLR
    de MySQL (mais completa, mais pesada).
 
