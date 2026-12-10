@@ -2,6 +2,11 @@
 
 ## Não lançado
 
+### Editor
+
+- O editor SQL não quebra mais linhas automaticamente; o texto rola
+  horizontalmente, preservando o alinhamento e a leitura de consultas longas.
+
 ### Formatação
 
 - Corrige a perda do `BY` em `GROUP BY`/`ORDER BY` dentro de subconsultas, que

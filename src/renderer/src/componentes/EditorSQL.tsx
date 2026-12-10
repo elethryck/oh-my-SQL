@@ -391,7 +391,6 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             ? [campoBreakpoints, faixaBreakpoints(alternarBreakpointRef)]
             : []
         ),
-        EditorView.lineWrapping,
         EditorView.inputHandler.of((view, from, to, texto) =>
           maiusculizarDelimitador(view, from, to, texto)
         ),

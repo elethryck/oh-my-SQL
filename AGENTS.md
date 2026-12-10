@@ -156,6 +156,8 @@ src/renderer/    React + Tailwind
   desconhecidas e reservadas (`LEFT`, `DATE`, `CURRENT_TIMESTAMP`, `DATABASE`)
   ficam coladas ao `(`; palavras de cláusula (`IN`, `VALUES`, `EXISTS`) mantêm
   o espaço.
+- **Sem quebra automática**: o editor não usa `EditorView.lineWrapping`; linhas
+  longas rolam horizontalmente e mantêm o alinhamento.
 - **Tab no editor**: `indentWithTab` com `indentUnit` de 4 espaços; `Tab` recua
   a seleção e `Shift+Tab` remove o recuo.
 - **Zoom do editor**: `Ctrl`/`Cmd` + roda sobre o editor chama
