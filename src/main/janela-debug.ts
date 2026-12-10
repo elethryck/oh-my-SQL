@@ -58,13 +58,21 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     }
   })
 
+  const prazoExibir = setTimeout(() => {
+    if (!janela || janela.isDestroyed() || janela.isVisible()) return
+    janela.maximize()
+    janela.show()
+  }, 2500)
+
   janela.once('ready-to-show', () => {
+    clearTimeout(prazoExibir)
     if (!janela) return
     janela.maximize()
     janela.show()
   })
 
   janela.on('closed', () => {
+    clearTimeout(prazoExibir)
     janela = null
     pedido = null
     sessao = null
