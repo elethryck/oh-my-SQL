@@ -250,9 +250,14 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
       throw new Error(traduzir(idiomaAtual(), 'error.sshTunnelPort', { porta: String(porta) }))
     }
 
-    await pararExposicao()
+    // Reaplicar o mesmo endereço é idempotente; não derruba o túnel à toa.
+    if (exposto && exposto.host === enderecoHost && exposto.porta === enderecoPorta) {
+      return exposto
+    }
 
     try {
+      // Abre a nova porta antes de fechar a antiga: se o bind falhar, o túnel
+      // atual continua ativo e a interface não fica dizendo que ele caiu.
       const servidor = await criarServidor(
         final,
         destino,
@@ -261,8 +266,10 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
         registrarFalha
       )
       const local = servidor.address() as net.AddressInfo
+      const anterior = externo
       externo = servidor
       exposto = { host: enderecoHost, porta: local.port }
+      if (anterior) await fecharServidor(anterior)
       return exposto
     } catch (erro) {
       const mensagem = erro instanceof Error ? erro.message : String(erro)

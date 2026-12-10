@@ -3,6 +3,7 @@ import type { Perfil, ResultadoCancelamento, SessaoInfo } from '../../shared/tip
 import { traduzir } from '../../shared/i18n'
 import { authOldPassword } from './auth-old-password'
 import { basesDoPerfil } from '../../shared/bancos'
+import { opcoesTunel } from '../../shared/tunel'
 import { idiomaAtual } from '../config'
 import { abrirTunelSsh, type TunelSsh } from './ssh'
 
@@ -308,7 +309,8 @@ function comPrazo<T>(promessa: Promise<T>, ms: number, mensagem: string): Promis
 
 export async function abrir(
   perfil: Perfil,
-  conexaoId = perfil.id
+  conexaoId = perfil.id,
+  opcoes: { expor?: boolean } = {}
 ): Promise<SessaoInfo> {
   await fechar(conexaoId)
 
@@ -425,6 +427,24 @@ export async function abrir(
     destinoLocal,
     charset
   })
+
+  // O perfil pode pedir a porta exposta já na conexão. Se ela estiver ocupada
+  // ou o endereço não existir, a sessão do banco continua funcionando; o erro
+  // fica na info para a interface mostrar o cabo quebrado e deixar trocar a
+  // porta pelo diálogo do túnel.
+  if (opcoes.expor !== false && tunel && perfil.ssh?.exporAoConectar) {
+    const exposto = opcoesTunel(perfil.ssh)
+
+    try {
+      info.encaminhamentoLocal = await tunel.iniciarExposicao(
+        exposto.host,
+        exposto.porta
+      )
+    } catch (erro) {
+      info.encaminhamentoErro = erro instanceof Error ? erro.message : String(erro)
+    }
+  }
+
   return info
 }
 

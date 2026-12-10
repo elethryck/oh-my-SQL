@@ -86,7 +86,9 @@ export function registrarIpc(): void {
   ipcMain.handle('conexoes:testar', (_evento, perfil: Perfil) =>
     responder(async () => {
       const alvo = exigirSenha(perfil)
-      const info = await sessoes.abrir({ ...alvo, id: `teste:${alvo.id}` })
+      const info = await sessoes.abrir({ ...alvo, id: `teste:${alvo.id}` }, undefined, {
+        expor: false
+      })
       await sessoes.fechar(`teste:${alvo.id}`)
       return info
     })
@@ -97,7 +99,9 @@ export function registrarIpc(): void {
       const alvo = exigirSenha(perfil)
       const id = `bancos:${alvo.id}:${randomUUID()}`
 
-      await sessoes.abrir({ ...alvo, id, base: undefined })
+      await sessoes.abrir({ ...alvo, id, base: undefined }, undefined, {
+        expor: false
+      })
       try {
         const bancos = await metadados.listarBancos(id)
         return bancos.sort((a, b) => a.localeCompare(b))

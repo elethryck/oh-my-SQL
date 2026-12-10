@@ -21,6 +21,9 @@ interface SshArmazenado {
   senhaCifrada?: string
   chaveCifrada?: string
   passphraseCifrada?: string
+  exporAoConectar?: boolean
+  exposicaoHost?: string
+  exposicaoPorta?: number
   jump?: SshArmazenado
 }
 
@@ -155,6 +158,9 @@ function sshPublico(ssh?: SshArmazenado): SshConfigPublico | undefined {
     temSenha: Boolean(ssh.senhaCifrada),
     temChave: Boolean(ssh.chaveCifrada),
     temPassphrase: Boolean(ssh.passphraseCifrada),
+    exporAoConectar: ssh.exporAoConectar === true,
+    exposicaoHost: ssh.exposicaoHost,
+    exposicaoPorta: ssh.exposicaoPorta,
     jump: sshPublico(ssh.jump)
   }
 }
@@ -171,6 +177,9 @@ function sshComSegredos(ssh?: SshArmazenado): SshConfig | undefined {
     senha: decifrarSegredo(ssh.senhaCifrada),
     chave: decifrarSegredo(ssh.chaveCifrada),
     passphrase: decifrarSegredo(ssh.passphraseCifrada),
+    exporAoConectar: ssh.exporAoConectar,
+    exposicaoHost: ssh.exposicaoHost,
+    exposicaoPorta: ssh.exposicaoPorta,
     jump: sshComSegredos(ssh.jump)
   }
 }
@@ -220,6 +229,10 @@ function sshParaArmazenado(
     senhaCifrada: cifrarSegredo(senha),
     chaveCifrada: cifrarSegredo(chave),
     passphraseCifrada: cifrarSegredo(passphrase),
+    exporAoConectar: entrada.exporAoConectar === true,
+    exposicaoHost: limpar(entrada.exposicaoHost) || existente?.exposicaoHost,
+    exposicaoPorta:
+      Number(entrada.exposicaoPorta) || existente?.exposicaoPorta,
     jump
   }
 }
@@ -242,6 +255,13 @@ function combinarSsh(atual: SshConfig, salvo?: SshConfig): SshConfig {
     senha: atual.senha !== undefined ? atual.senha : salvo?.senha,
     chave: atual.chave !== undefined ? atual.chave : salvo?.chave,
     passphrase: atual.passphrase !== undefined ? atual.passphrase : salvo?.passphrase,
+    exporAoConectar:
+      atual.exporAoConectar !== undefined
+        ? atual.exporAoConectar
+        : salvo?.exporAoConectar,
+    exposicaoHost: limpar(atual.exposicaoHost) || salvo?.exposicaoHost,
+    exposicaoPorta:
+      Number(atual.exposicaoPorta) || salvo?.exposicaoPorta,
     jump
   }
 }

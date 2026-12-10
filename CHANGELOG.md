@@ -2,6 +2,19 @@
 
 ## Não lançado
 
+### SSH
+
+- O cadastro da conexão ganhou **Iniciar túnel exposto ao conectar**, com
+  endereço de escuta e porta (padrão `0.0.0.0:13306`). A porta é exposta
+  automaticamente após a conexão SSH.
+- Se o bind falhar (porta ocupada, IP inexistente) ou o mesmo perfil for aberto
+  duas vezes na mesma porta, a sessão do banco continua funcionando: o cabo
+  fica cinza com a corrente quebrada e o diálogo do túnel abre com o motivo,
+  permitindo trocar a porta.
+- `conexoes:testar`/`conexoes:bancos` não expõem a porta em conexões
+  auxiliares. Normalização em `shared/tunel.ts`, coberta por
+  `tests/tunel.test.ts`.
+
 ### Grade
 
 - Digitar numa célula já entra em edição (o caractere digitado substitui o

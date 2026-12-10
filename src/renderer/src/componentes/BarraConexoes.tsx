@@ -12,6 +12,7 @@ interface Props {
   aoAbrirTela: () => void
   aoAbrirTunel: (conexaoId: string) => void
   tuneis: Record<string, { host: string; porta: number }>
+  tuneisErros: Record<string, string>
 }
 
 export default function BarraConexoes({
@@ -22,7 +23,8 @@ export default function BarraConexoes({
   aoFechar,
   aoAbrirTela,
   aoAbrirTunel,
-  tuneis
+  tuneis,
+  tuneisErros
 }: Props): JSX.Element {
   const { t } = useI18n()
 
@@ -94,14 +96,22 @@ export default function BarraConexoes({
                         host: tuneis[conexao.id].host,
                         porta: tuneis[conexao.id].porta
                       })
-                    : t('ssh.openTunnel')
+                    : tuneisErros[conexao.id]
+                      ? t('ssh.tunnelInactiveHint', {
+                          motivo: tuneisErros[conexao.id]
+                        })
+                      : t('ssh.openTunnel')
                 }
                 aria-label={t('ssh.openTunnel')}
               >
-                <Cable
-                  size={11}
-                  className={tuneis[conexao.id] ? 'text-ok' : 'text-suave/60'}
-                />
+                {tuneisErros[conexao.id] ? (
+                  <Unlink size={11} className="text-suave/60" />
+                ) : (
+                  <Cable
+                    size={11}
+                    className={tuneis[conexao.id] ? 'text-ok' : 'text-suave/60'}
+                  />
+                )}
               </button>
             )}
 

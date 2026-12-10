@@ -10,6 +10,12 @@ export interface SshConfig {
   porta: number
   usuario: string
   autenticacao: SshAutenticacao
+  /** Abre a porta exposta automaticamente ao conectar (só no SSH principal). */
+  exporAoConectar?: boolean
+  /** Endereço de escuta da porta exposta; ausente usa 0.0.0.0. */
+  exposicaoHost?: string
+  /** Porta exposta; ausente usa 13306. */
+  exposicaoPorta?: number
   /** Jump host (ProxyJump); o app conecta nele primeiro e dele no SSH host. */
   jump?: SshConfig
   /** Usado só pelo formulário: indica que o jump foi desligado. */
@@ -32,6 +38,10 @@ export interface SshConfigPublico {
   temSenha: boolean
   temChave: boolean
   temPassphrase: boolean
+  /** Abre a porta exposta automaticamente ao conectar. */
+  exporAoConectar?: boolean
+  exposicaoHost?: string
+  exposicaoPorta?: number
   jump?: SshConfigPublico
 }
 
@@ -70,6 +80,8 @@ export interface SessaoInfo {
   caracteres: string
   /** Porta local exposta pelo túnel SSH, quando ativa. */
   encaminhamentoLocal?: { host: string; porta: number }
+  /** Motivo quando o túnel automático não pôde expor a porta (a sessão segue viva). */
+  encaminhamentoErro?: string
 }
 
 /** Evento emitido quando a sessão cai por rede/túnel fechado. */

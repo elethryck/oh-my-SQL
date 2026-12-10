@@ -42,6 +42,7 @@ import {
   tipoDoDdl
 } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
+import { opcoesTunel } from '@shared/tunel'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import {
@@ -323,6 +324,7 @@ export default function App(): JSX.Element {
   const [tuneisAtivos, setTuneisAtivos] = useState<
     Record<string, { host: string; porta: number }>
   >({})
+  const [tuneisErros, setTuneisErros] = useState<Record<string, string>>({})
   const [tunelDialogo, setTunelDialogo] = useState<string | null>(null)
   const [pronto, setPronto] = useState(false)
   const [contexto, setContexto] = useState<ContextoEditor>({
@@ -436,6 +438,13 @@ export default function App(): JSX.Element {
         return proximo
       })
 
+      setTuneisErros((atual) => {
+        if (!(conexaoId in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[conexaoId]
+        return proximo
+      })
+
       avisar('erro', t('conn.lost', { name: conexao.perfil.nome }))
     })
   }, [avisar, t])
@@ -506,6 +515,55 @@ export default function App(): JSX.Element {
     }
   }, [])
 
+  /** Reflete na interface o túnel que o processo principal abriu (ou tentou). */
+  const aplicarTunelDaSessao = useCallback(
+    (conexaoId: string, sessao: SessaoInfo): void => {
+      if (sessao.encaminhamentoLocal) {
+        setTuneisAtivos((atual) => ({
+          ...atual,
+          [conexaoId]: sessao.encaminhamentoLocal!
+        }))
+        setTuneisErros((atual) => {
+          if (!(conexaoId in atual)) return atual
+          const proximo = { ...atual }
+          delete proximo[conexaoId]
+          return proximo
+        })
+        avisar(
+          'info',
+          t('ssh.tunnelReady', {
+            host: sessao.encaminhamentoLocal.host,
+            porta: sessao.encaminhamentoLocal.porta
+          })
+        )
+        return
+      }
+
+      setTuneisAtivos((atual) => {
+        if (!(conexaoId in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[conexaoId]
+        return proximo
+      })
+      setTuneisErros((atual) => {
+        if (sessao.encaminhamentoErro) {
+          return { ...atual, [conexaoId]: sessao.encaminhamentoErro }
+        }
+        if (!(conexaoId in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[conexaoId]
+        return proximo
+      })
+      if (sessao.encaminhamentoErro) {
+        avisar(
+          'alerta',
+          t('ssh.tunnelAutoFailed', { motivo: sessao.encaminhamentoErro })
+        )
+      }
+    },
+    [avisar, t]
+  )
+
   const conectarPerfil = useCallback(
     async (
       perfil: PerfilPublico,
@@ -571,15 +629,7 @@ export default function App(): JSX.Element {
           [conexaoId]: (atual[conexaoId] ?? 0) + 1
         }))
 
-        if (sessao.encaminhamentoLocal) {
-          avisar(
-            'info',
-            t('ssh.tunnelReady', {
-              host: sessao.encaminhamentoLocal.host,
-              porta: sessao.encaminhamentoLocal.porta
-            })
-          )
-        }
+        aplicarTunelDaSessao(conexaoId, sessao)
 
         return true
       } catch (falha) {
@@ -592,7 +642,7 @@ export default function App(): JSX.Element {
         return false
       }
     },
-    [avisar, t]
+    [aplicarTunelDaSessao, avisar, t]
   )
 
   const restaurarWorkspace = useCallback(
@@ -771,18 +821,9 @@ export default function App(): JSX.Element {
         }
       ])
       setConexaoAtivaId(conexaoId)
-
-      if (sessao.encaminhamentoLocal) {
-        avisar(
-          'info',
-          t('ssh.tunnelReady', {
-            host: sessao.encaminhamentoLocal.host,
-            porta: sessao.encaminhamentoLocal.porta
-          })
-        )
-      }
+      aplicarTunelDaSessao(conexaoId, sessao)
     },
-    [avisar, t]
+    [aplicarTunelDaSessao, t]
   )
 
   const abrirConexao = useCallback(
@@ -1907,6 +1948,20 @@ export default function App(): JSX.Element {
       return mudou ? proximo : atual
     })
 
+    setTuneisErros((atual) => {
+      const proximo = { ...atual }
+      let mudou = false
+
+      for (const id of Object.keys(proximo)) {
+        if (!conexoes.some((conexao) => conexao.id === id && conexao.sessao)) {
+          delete proximo[id]
+          mudou = true
+        }
+      }
+
+      return mudou ? proximo : atual
+    })
+
     if (tunelDialogo && !conexoes.some((conexao) => conexao.id === tunelDialogo)) {
       setTunelDialogo(null)
     }
@@ -1923,6 +1978,13 @@ export default function App(): JSX.Element {
         const proximo = { ...atual }
         if (endpoint) proximo[conexaoId] = endpoint
         else delete proximo[conexaoId]
+        return proximo
+      })
+
+      setTuneisErros((atual) => {
+        if (!(conexaoId in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[conexaoId]
         return proximo
       })
     },
@@ -2050,6 +2112,7 @@ export default function App(): JSX.Element {
       setRevisaoEventScheduler({})
       setRevisaoArvore(null)
       setTuneisAtivos({})
+      setTuneisErros({})
       setContexto({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
       execucoes.current.clear()
       canceladas.current.clear()
@@ -2917,6 +2980,7 @@ export default function App(): JSX.Element {
               aoAbrirTela={() => setTelaConexoes(true)}
               aoAbrirTunel={abrirTunel}
               tuneis={tuneisAtivos}
+              tuneisErros={tuneisErros}
             />
           )}
 
@@ -3006,6 +3070,8 @@ export default function App(): JSX.Element {
           key={conexaoTunel.id}
           conexaoId={conexaoTunel.id}
           perfilId={conexaoTunel.perfil.id}
+          padrao={opcoesTunel(conexaoTunel.perfil.ssh)}
+          erroInicial={tuneisErros[conexaoTunel.id]}
           aoFechar={() => setTunelDialogo(null)}
           aoMudar={(endpoint) => mudarTunel(conexaoTunel.id, endpoint)}
         />

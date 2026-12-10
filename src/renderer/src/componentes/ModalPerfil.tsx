@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react'
 import { Check, Database, Loader2, Search, X } from 'lucide-react'
 import type { Perfil, PerfilPublico, SshConfig, SshConfigPublico } from '@shared/tipos'
 import { basesDoPerfil, normalizarBases } from '@shared/bancos'
+import { opcoesTunel } from '@shared/tunel'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
@@ -48,6 +49,12 @@ export default function ModalPerfil({
   const [ssh, setSsh] = useState<SshHopForm>(() => hopDe(sshInicial))
   const [jumpAtivo, setJumpAtivo] = useState(Boolean(sshInicial?.jump))
   const [jump, setJump] = useState<SshHopForm>(() => hopDe(sshInicial?.jump))
+  const tunelInicial = opcoesTunel(sshInicial)
+  const [exporAoConectar, setExporAoConectar] = useState(
+    sshInicial?.exporAoConectar === true
+  )
+  const [exposicaoHost, setExposicaoHost] = useState(tunelInicial.host)
+  const [exposicaoPorta, setExposicaoPorta] = useState(String(tunelInicial.porta))
   const [teste, setTeste] = useState<EstadoTeste>({ tipo: 'ocioso' })
   const [salvando, setSalvando] = useState(false)
   const [confirmarSalvar, setConfirmarSalvar] = useState(false)
@@ -102,6 +109,9 @@ export default function ModalPerfil({
 
     return {
       ...hopParaConfig(ssh),
+      exporAoConectar,
+      exposicaoHost: exposicaoHost.trim() || undefined,
+      exposicaoPorta: Number(exposicaoPorta) || undefined,
       jumpAtivo,
       jump: jumpAtivo ? hopParaConfig(jump) : undefined
     }
@@ -180,6 +190,15 @@ export default function ModalPerfil({
     if (sshAtivo) {
       const problema = validarHop(ssh)
       if (problema) return problema
+
+      if (exporAoConectar) {
+        if (!exposicaoHost.trim()) return t('form.err.exposeHost')
+        const numero = Number(exposicaoPorta)
+        if (!Number.isInteger(numero) || numero < 1 || numero > 65535) {
+          return t('form.err.exposePort')
+        }
+      }
+
       if (jumpAtivo) {
         const problemaJump = validarHop(jump)
         if (problemaJump) return problemaJump
@@ -244,6 +263,11 @@ export default function ModalPerfil({
       Boolean(atual.senha) ||
       sshAtivo !== Boolean(perfil.ssh) ||
       (sshAtivo && hopMudou(ssh, perfil.ssh)) ||
+      (sshAtivo && exporAoConectar !== Boolean(perfil.ssh?.exporAoConectar)) ||
+      (sshAtivo &&
+        exporAoConectar &&
+        (exposicaoHost.trim() !== (perfil.ssh?.exposicaoHost ?? '') ||
+          Number(exposicaoPorta) !== (perfil.ssh?.exposicaoPorta ?? 0))) ||
       (sshAtivo && jumpAtivo !== Boolean(perfil.ssh?.jump)) ||
       (sshAtivo && jumpAtivo && hopMudou(jump, perfil.ssh?.jump))
     )
@@ -466,6 +490,45 @@ export default function ModalPerfil({
                   aoMudar={setSsh}
                   aoEscolherChave={() => void escolherChave('ssh')}
                 />
+
+                <div className="space-y-2 rounded-md border border-borda/60 bg-fundo/40 p-2.5">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
+                    <input
+                      type="checkbox"
+                      checked={exporAoConectar}
+                      onChange={(evento) => setExporAoConectar(evento.target.checked)}
+                      className="size-3.5 accent-[var(--marca)]"
+                    />
+                    {t('form.exposeTunnel')}
+                  </label>
+
+                  {exporAoConectar && (
+                    <>
+                      <div className="grid grid-cols-[1fr_110px] gap-2">
+                        <div>
+                          <label className={rotulo}>{t('form.exposeHost')}</label>
+                          <input
+                            className={campo}
+                            value={exposicaoHost}
+                            onChange={(evento) => setExposicaoHost(evento.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <label className={rotulo}>{t('form.exposePort')}</label>
+                          <input
+                            className={campo}
+                            value={exposicaoPorta}
+                            inputMode="numeric"
+                            onChange={(evento) => setExposicaoPorta(evento.target.value)}
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[10px] leading-relaxed text-suave/80">
+                        {t('form.exposeHint')}
+                      </p>
+                    </>
+                  )}
+                </div>
 
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
                   <input

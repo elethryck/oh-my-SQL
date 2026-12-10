@@ -1,11 +1,16 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Cable, Check, Copy, Loader2, X } from 'lucide-react'
 import { desembrulhar, mensagemDe } from '../lib/api'
+import { TUNEL_HOST_PADRAO, TUNEL_PORTA_PADRAO } from '@shared/tunel'
 import { useI18n } from '../i18n'
 
 interface Props {
   conexaoId: string
   perfilId: string
+  /** Endereço/porta configurados no perfil para a exposição automática. */
+  padrao?: Endpoint
+  /** Motivo da falha ao expor automaticamente; o diálogo abre com ele visível. */
+  erroInicial?: string
   aoFechar: () => void
   aoMudar: (endpoint: { host: string; porta: number } | null) => void
 }
@@ -18,6 +23,8 @@ interface Endpoint {
 export default function DialogoTunel({
   conexaoId,
   perfilId,
+  padrao,
+  erroInicial,
   aoFechar,
   aoMudar
 }: Props): JSX.Element {
@@ -31,8 +38,11 @@ export default function DialogoTunel({
     }
   })()
 
-  const [host, setHost] = useState(salvo?.host ?? '127.0.0.1')
-  const [porta, setPorta] = useState(String(salvo?.porta ?? 13306))
+  // Sem falha, mantém o último endereço usado manualmente; com falha, começa
+  // pelo que está no perfil para o usuário só ajustar a porta.
+  const inicial = erroInicial ? (padrao ?? salvo) : (salvo ?? padrao)
+  const [host, setHost] = useState(inicial?.host ?? TUNEL_HOST_PADRAO)
+  const [porta, setPorta] = useState(String(inicial?.porta ?? TUNEL_PORTA_PADRAO))
   const [ativo, setAtivo] = useState<Endpoint | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
@@ -191,6 +201,12 @@ export default function DialogoTunel({
           {erro && (
             <p className="rounded-md border border-erro/40 bg-erro/10 p-2 text-erro">
               {erro}
+            </p>
+          )}
+
+          {erroInicial && !ativo && !erro && (
+            <p className="rounded-md border border-erro/40 bg-erro/10 p-2 text-erro">
+              {t('ssh.tunnelInactive', { motivo: erroInicial })}
             </p>
           )}
         </div>
