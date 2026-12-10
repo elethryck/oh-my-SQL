@@ -4,6 +4,8 @@
 
 ### Interface
 
+- O banco selecionado na árvore agora é indicado apenas pelo nome em **negrito**
+  e na cor da marca, sem faixa/fundo de seleção.
 - **Duplo clique na aba de conexão** abre o cadastro do perfil para edição.
 - O diálogo de salvar/editar favorito agora permite **criar uma pasta nova**
   pelo botão **+** ao lado do seletor, sem cancelar o cadastro; a pasta criada já

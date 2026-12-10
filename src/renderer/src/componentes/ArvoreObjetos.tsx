@@ -1238,11 +1238,7 @@ export default function ArvoreObjetos({
           return (
             <div key={banco}>
               <div
-                className={`group flex items-center border-l-2 transition ${
-                  bancoSelecionado === banco
-                    ? 'border-l-marca bg-selecao'
-                    : 'border-l-transparent hover:bg-painel2'
-                }`}
+                className="group flex items-center transition hover:bg-painel2"
                 data-arvore-linha
                 onContextMenu={(evento) => abrirMenu(evento, { tipo: 'banco', banco })}
               >
@@ -1270,8 +1266,12 @@ export default function ArvoreObjetos({
                     className={sistema ? 'shrink-0 text-suave/60' : 'shrink-0 text-marca'}
                   />
                   <span
-                    className={`truncate ${sistema ? 'text-suave/80' : ''} ${
-                      bancoSelecionado === banco ? 'font-medium' : ''
+                    className={`truncate ${
+                      bancoSelecionado === banco
+                        ? 'font-semibold text-marca'
+                        : sistema
+                          ? 'text-suave/80'
+                          : ''
                     }`}
                   >
                     {banco}
