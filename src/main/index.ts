@@ -173,6 +173,11 @@ app.whenReady().then(() => {
           breakpoints
         })
       }
+    },
+    aoStatus: (status) => {
+      if (janela && !janela.isDestroyed()) {
+        janela.webContents.send('debug:janela-status', status)
+      }
     }
   })
   montarMenu(idiomaAtual())
@@ -183,6 +188,12 @@ app.whenReady().then(() => {
   // A splash fica até o renderer terminar de restaurar o workspace.
   ipcMain.on('app:pronto', () => fecharSplash())
   ipcMain.on('ui:zoom', (_evento, tamanho: number) => aplicarZoomInterface(tamanho))
+  ipcMain.on('debug:focarPrincipal', () => {
+    if (!janela || janela.isDestroyed()) return
+    if (janela.isMinimized()) janela.restore()
+    janela.show()
+    janela.focus()
+  })
   setTimeout(fecharSplash, 25_000)
 
   app.on('activate', () => {

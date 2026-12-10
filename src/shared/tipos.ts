@@ -265,6 +265,14 @@ export interface FrameDebug {
 }
 
 /** Pedido para abrir a janela separada do debugger. */
+/** Estado exibido na janela principal enquanto o debugger está aberto. */
+export interface StatusJanelaDebug {
+  rotulo: string
+  status: EstadoSessaoDebug | 'idle'
+  perfilId?: string
+  modulo?: string | null
+}
+
 export interface PedidoJanelaDebug {
   perfilId: string
   banco: string
@@ -795,6 +803,18 @@ export interface ApiOhMySql {
     janelaSessao: (sessaoId: string | null) => void
     /** Fecha a janela de debug depois que o renderer já encerrou a sessão. */
     fecharJanela: () => void
+    /** Traz a janela principal para frente (alternar para o editor). */
+    focarPrincipal: () => void
+    /** Traz a janela de debug para frente (alternar para o debugger). */
+    focarJanela: () => void
+    /** Atualiza o estado mostrado na janela principal (debug window). */
+    janelaStatus: (status: StatusJanelaDebug | null) => void
+    /** Consulta o estado atual ao carregar a janela principal. */
+    statusJanela: () => Promise<Resposta<StatusJanelaDebug | null>>
+    /** Recebe mudanças de estado da janela de debug. */
+    aoStatusJanela: (
+      ouvinte: (status: StatusJanelaDebug | null) => void
+    ) => () => void
     /** Envia breakpoints alterados na janela para a janela principal. */
     salvarBreakpointsJanela: (
       chave: string,

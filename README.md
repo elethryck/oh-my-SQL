@@ -83,9 +83,11 @@ largas, o layout alterna para **colunas**: Parâmetros/Breakpoints à esquerda,
 código no centro, Locals/Watches/Evaluate/Pilha à direita e uma dock inferior
 retrátil com o trace completo. A aba **Saída** mostra result sets/warnings, a
 linha do tempo tem filtro e contador e os pontos `SIGNAL` são marcados no
-gutter. O editor principal e os outros bancos continuam livres; os breakpoints
-do gutter são enviados para a janela e as mudanças feitas nela voltam para o
-editor. Ele mostra o código com **breakpoints** no gutter,
+gutter. O editor principal e os outros bancos continuam livres: a barra de
+status mostra um chip com a rotina/estado e leva de volta ao debugger, e o
+botão Monitor do debugger volta para o editor. Assim dá para consultar dados
+enquanto a rotina está pausada. Os breakpoints do gutter são enviados para a
+janela e as mudanças feitas nela voltam para o editor. Ele mostra o código com **breakpoints** no gutter,
 parâmetros `IN`/`OUT`/`INOUT` e a execução pausada no primeiro passo. Ao entrar em uma procedure
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
 (step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o

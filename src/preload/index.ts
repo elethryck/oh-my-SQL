@@ -108,6 +108,19 @@ const api: ApiOhMySql = {
     janelaSessao: (sessaoId) =>
       ipcRenderer.send('debug:janelaSessao', sessaoId),
     fecharJanela: () => ipcRenderer.send('debug:fecharJanela'),
+    focarPrincipal: () => ipcRenderer.send('debug:focarPrincipal'),
+    focarJanela: () => ipcRenderer.send('debug:focarJanela'),
+    janelaStatus: (status) => ipcRenderer.send('debug:janelaStatus', status),
+    statusJanela: () => ipcRenderer.invoke('debug:statusJanela'),
+    aoStatusJanela: (ouvinte) => {
+      const manipulador = (
+        _evento: IpcRendererEvent,
+        status: import('../shared/tipos').StatusJanelaDebug | null
+      ): void => ouvinte(status)
+      ipcRenderer.on('debug:janela-status', manipulador)
+      return () =>
+        ipcRenderer.removeListener('debug:janela-status', manipulador)
+    },
     salvarBreakpointsJanela: (chave, breakpoints) =>
       ipcRenderer.send('debug:breakpointsJanela', chave, breakpoints),
     aoBreakpointsJanela: (ouvinte) => {

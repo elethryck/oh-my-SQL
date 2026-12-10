@@ -1,15 +1,33 @@
 import type { JSX } from 'react'
-import { Loader2, Unlink } from 'lucide-react'
+import { Bug, Loader2, Unlink } from 'lucide-react'
+import type { StatusJanelaDebug } from '@shared/tipos'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
 interface Props {
   conexao: ConexaoAberta | null
   totalConexoes: number
+  debug?: StatusJanelaDebug | null
+  aoFocarDebug?: () => void
 }
 
-export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Element {
+export default function StatusBar({
+  conexao,
+  totalConexoes,
+  debug,
+  aoFocarDebug
+}: Props): JSX.Element {
   const { t } = useI18n()
+  const corDebug =
+    debug?.status === 'paused'
+      ? 'text-alerta'
+      : debug?.status === 'running'
+        ? 'text-marca'
+        : debug?.status === 'done'
+          ? 'text-ok'
+          : debug?.status === 'error' || debug?.status === 'cancelled'
+            ? 'text-erro'
+            : 'text-suave'
 
   return (
     <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-borda bg-painel px-3 text-[10.5px] text-suave">
@@ -58,6 +76,28 @@ export default function StatusBar({ conexao, totalConexoes }: Props): JSX.Elemen
           <span className="size-1.5 rounded-full bg-suave/50" />
           {t('status.disconnected')}
         </span>
+      )}
+
+      {debug && (
+        <>
+          <span>·</span>
+          <button
+            type="button"
+            onClick={aoFocarDebug}
+            className={`flex min-w-0 items-center gap-1 rounded px-1 py-px transition hover:bg-painel2 ${corDebug}`}
+            title={t('debug.focusDebug')}
+          >
+            <Bug size={10} className="shrink-0" />
+            <span className="max-w-[18rem] truncate font-mono text-[10px]">
+              {debug.rotulo}
+            </span>
+            <span className="shrink-0 rounded bg-painel2 px-1 py-px text-[9px] font-semibold uppercase tracking-wide">
+              {t(
+                `debug.status.${debug.status}` as Parameters<typeof t>[0]
+              )}
+            </span>
+          </button>
+        </>
       )}
 
       <span className="ml-auto">

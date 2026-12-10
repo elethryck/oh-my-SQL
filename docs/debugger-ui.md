@@ -35,6 +35,20 @@ A escolha alterna por um botão no cabeçalho e persiste em
 O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 `localStorage` compartilhado e vale para as próximas aberturas.
 
+## Alternância e análise de dados
+
+- A `StatusBar` da janela principal mostra um chip clicável com a rotina e o
+  estado (`Aguardando`, `Pausada`, `Executando`, `Concluída`, `Erro`).
+  - Clicar no chip foca a janela de debug.
+- No cabeçalho da janela de debug, o botão **Monitor** alterna para o editor.
+- Com a sessão pausada, o editor principal continua disponível para consultas
+  (`SELECT`), inspeção de dados, triggers, tabelas etc. em outra conexão/aba.
+- Com status `running`/`paused`, o botão de depurar da janela principal fica
+  desabilitado; só uma janela/sessão fica ativa por vez.
+- O engine verifica o hash da DDL instrumentada antes de restaurar; se a rotina
+  tiver sido alterada na janela principal, a restauração não sobrescreve
+  silenciosamente e reporta o conflito.
+
 ## Breakpoints e o editor principal
 
 - O gutter de breakpoints continua no editor principal.

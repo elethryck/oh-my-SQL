@@ -1,15 +1,22 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
-import type { PedidoJanelaDebug, Resposta } from '../shared/tipos'
+import type {
+  PedidoJanelaDebug,
+  Resposta,
+  StatusJanelaDebug
+} from '../shared/tipos'
 import { encerrarTrace } from './db/debug'
 
 interface OpcoesJanelaDebug {
   aoMudarBreakpoints?: (chave: string, breakpoints: unknown[]) => void
+  aoStatus?: (status: StatusJanelaDebug | null) => void
 }
 
 let janela: BrowserWindow | null = null
+let opcoesAtuais: OpcoesJanelaDebug | null = null
 let pedido: PedidoJanelaDebug | null = null
 let sessao: string | null = null
+let status: StatusJanelaDebug | null = null
 let fechando = false
 
 function responder<T>(dados: T): Resposta<T> {
@@ -31,6 +38,8 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
   }
 
   pedido = dados
+  status = null
+  opcoesAtuais?.aoStatus?.(null)
 
   if (janela && !janela.isDestroyed()) {
     janela.webContents.send('debug:janela-pedido', dados)
@@ -76,7 +85,9 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     janela = null
     pedido = null
     sessao = null
+    status = null
     fechando = false
+    opcoesAtuais?.aoStatus?.(null)
   })
 
   janela.on('close', (evento) => {
@@ -127,6 +138,7 @@ export function destruirJanelaDebug(): void {
 }
 
 export function registrarJanelaDebug(opcoes: OpcoesJanelaDebug = {}): void {
+  opcoesAtuais = opcoes
   ipcMain.handle('debug:abrirJanela', (_evento, dados: PedidoJanelaDebug) => {
     try {
       abrirJanelaDebug(dados)
@@ -147,6 +159,24 @@ export function registrarJanelaDebug(opcoes: OpcoesJanelaDebug = {}): void {
     if (!janela || evento.sender.id !== janela.webContents.id) return
     sessao = sessaoId && sessaoId.trim() ? sessaoId : null
   })
+
+  ipcMain.on('debug:focarJanela', () => {
+    if (!janela || janela.isDestroyed()) return
+    if (janela.isMinimized()) janela.restore()
+    janela.show()
+    janela.focus()
+  })
+
+  ipcMain.on(
+    'debug:janelaStatus',
+    (evento, novo: StatusJanelaDebug | null) => {
+      if (!janela || evento.sender.id !== janela.webContents.id) return
+      status = novo
+      opcoesAtuais?.aoStatus?.(novo)
+    }
+  )
+
+  ipcMain.handle('debug:statusJanela', () => responder(status))
 
   ipcMain.on('debug:fecharJanela', (evento) => {
     if (!janela || evento.sender.id !== janela.webContents.id) return

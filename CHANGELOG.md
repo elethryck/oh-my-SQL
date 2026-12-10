@@ -39,6 +39,12 @@
   breakpoints: os pontos são enviados na abertura e mudanças na janela de debug
   são enviadas por IPC para a janela principal (e gravadas no `localStorage`
   compartilhado), voltando para o gutter do editor.
+- **Alternância editor ↔ debugger**: a `StatusBar` mostra um chip com a rotina e
+  o estado do debug; clicar nele foca a janela de debug. O botão `Monitor` no
+  cabeçalho do debugger volta para o editor. Assim dá para consultar dados na
+  janela principal enquanto a rotina está pausada.
+- **Uma sessão por vez**: com status `running`/`paused`, o botão de depurar
+  fica desabilitado; a janela existente é reutilizada/focada.
 - **Saída, filtro e marcadores**: a aba **Saída** mostra result sets/warnings, a
   linha do tempo tem filtro e contador, os pontos `SIGNAL` são marcados no
   gutter e as abas mostram contagens.

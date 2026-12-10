@@ -13,6 +13,7 @@ import {
   Eye,
   Layers,
   Loader2,
+  Monitor,
   MousePointer2,
   Pause,
   Play,
@@ -513,6 +514,20 @@ export default function DialogoDebug({
       // localStorage pode estar indisponível.
     }
   }, [layoutDebug])
+
+  useEffect(() => {
+    window.ohMySql.debug.janelaStatus({
+      rotulo: rotuloModulo(estado?.moduloAtual ?? moduloVisivel),
+      status: estado?.status ?? 'idle',
+      modulo: estado?.moduloAtual ?? moduloVisivel
+    })
+  }, [estado?.status, estado?.moduloAtual, moduloVisivel, temporaria, rotuloOriginal])
+
+  useEffect(() => {
+    return () => {
+      window.ohMySql.debug.janelaStatus(null)
+    }
+  }, [])
 
   useEffect(() => {
     let ativo = true
@@ -1940,6 +1955,14 @@ export default function DialogoDebug({
           <span className="ml-auto hidden shrink-0 text-[10px] text-suave/70 lg:block">
             {t('debug.keyboard')}
           </span>
+          <button
+            onClick={() => window.ohMySql.debug.focarPrincipal()}
+            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            title={t('debug.focusMain')}
+            aria-label={t('debug.focusMain')}
+          >
+            <Monitor size={16} />
+          </button>
           <button
             onClick={() =>
               setLayoutDebug((atual) =>

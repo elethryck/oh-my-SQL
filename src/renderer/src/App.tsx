@@ -14,6 +14,7 @@ import type {
   Preferencias,
   ResultadoEdicao,
   SessaoInfo,
+  StatusJanelaDebug,
   SshConfig,
   SshConfigPublico,
   TipoObjeto,
@@ -280,6 +281,8 @@ export default function App(): JSX.Element {
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
+  const [debugJanelaStatus, setDebugJanelaStatus] =
+    useState<StatusJanelaDebug | null>(null)
   const [breakpointsPorRotina, setBreakpointsPorRotina] = useState<
     Record<string, BreakpointDebug[]>
   >(() => carregarBreakpoints())
@@ -2627,6 +2630,25 @@ export default function App(): JSX.Element {
     }
   }, [])
 
+  useEffect(() => {
+    let ativo = true
+    const cancelar = window.ohMySql.debug.aoStatusJanela((status) => {
+      if (ativo) setDebugJanelaStatus(status)
+    })
+    void (async () => {
+      try {
+        const resposta = await window.ohMySql.debug.statusJanela()
+        if (ativo && resposta.ok) setDebugJanelaStatus(resposta.dados)
+      } catch {
+        // Sem status até a janela de debug avisar.
+      }
+    })()
+    return () => {
+      ativo = false
+      cancelar()
+    }
+  }, [])
+
   const rotuloExecutar = temSelecao
     ? t('query.runSelection')
     : temDeclaracao
@@ -2642,6 +2664,10 @@ export default function App(): JSX.Element {
       bancoAtivo &&
       abaAtiva?.tipo === 'consulta' &&
       procedureDaAba
+  )
+  const debugEmSessao = Boolean(
+    debugJanelaStatus &&
+      !['idle', 'done', 'error', 'cancelled'].includes(debugJanelaStatus.status)
   )
 
   const abrirJanelaDebug = useCallback(
@@ -2769,7 +2795,7 @@ export default function App(): JSX.Element {
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
         aoDepurar={depurarAbaAtiva}
-        podeDepurar={podeDepurarSql}
+        podeDepurar={podeDepurarSql && !debugEmSessao}
         aoCancelar={() => {
           if (!conexaoAtiva || !abaAtiva) return
           void cancelarAba(conexaoAtiva.id, abaAtiva.id)
@@ -2953,7 +2979,12 @@ export default function App(): JSX.Element {
         </div>
       </div>
 
-      <StatusBar conexao={conexaoAtiva} totalConexoes={conexoes.length} />
+      <StatusBar
+        conexao={conexaoAtiva}
+        totalConexoes={conexoes.length}
+        debug={debugJanelaStatus}
+        aoFocarDebug={() => window.ohMySql.debug.focarJanela()}
+      />
 
       {conexaoTunel && (
         <DialogoTunel

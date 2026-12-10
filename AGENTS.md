@@ -223,10 +223,14 @@ src/renderer/    React + Tailwind
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. A janela informa a sessão ativa ao main; fechar com sessão pausada
   pede confirmação e restaura a rotina. O editor principal, outros bancos e os
-  comandos de gerenciamento continuam livres. A integração com o editor é só o
-  gutter de breakpoints: os pontos vão no payload e mudanças feitas na janela
-  de debug voltam para a janela principal via IPC (e para o `localStorage`
-  compartilhado). O gutter do editor
+  comandos de gerenciamento continuam livres, então dá para consultar dados
+  enquanto a rotina está pausada. A `StatusBar` mostra um chip clicável com a
+  rotina/estado e leva de volta ao debugger; o botão `Monitor` no cabeçalho do
+  debugger leva ao editor. Só uma janela/sessão ativa por vez: com
+  `running`/`paused`, o botão de depurar fica desabilitado. A integração com o
+  editor é só o gutter de breakpoints: os pontos vão no payload e mudanças
+  feitas na janela de debug voltam para a janela principal via IPC (e para o
+  `localStorage` compartilhado). O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),
