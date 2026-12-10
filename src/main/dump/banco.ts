@@ -141,12 +141,22 @@ export async function exportarBanco(
       versao = escreverLinha((linhas as Array<{ versao: unknown }>)[0]?.versao)
     }
 
+    const [caracteres] = await conexao.query(
+      'SELECT @@character_set_connection AS cs'
+    )
+    const charset =
+      String((caracteres as Array<{ cs?: string }>)[0]?.cs ?? '').startsWith(
+        'utf8mb4'
+      )
+        ? 'utf8mb4'
+        : 'utf8'
+
     await escritor.escrever('-- oh-my-SQL SQL dump\n')
     await escritor.escrever(`-- Banco: ${pedido.banco}\n`)
     if (versao) await escritor.escrever(`-- Servidor: ${versao}\n`)
     await escritor.escrever(`-- Gerado em: ${new Date().toISOString()}\n`)
     await escritor.escrever('--\n\n')
-    await escritor.escrever('SET NAMES utf8mb4;\n')
+    await escritor.escrever(`SET NAMES ${charset};\n`)
 
     if (pedido.opcoes.maxAllowedPacketMb && pedido.opcoes.maxAllowedPacketMb > 0) {
       const bytes = Math.round(pedido.opcoes.maxAllowedPacketMb * 1024 * 1024)

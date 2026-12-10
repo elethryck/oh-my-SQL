@@ -328,6 +328,7 @@ export default function App(): JSX.Element {
     banco: string
     tabela?: string
     opcoes?: OpcoesDesignerTabela
+    charsetPadrao?: string
   } | null>(null)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
@@ -1494,7 +1495,14 @@ export default function App(): JSX.Element {
       const sql =
         tipo === 'trigger' && tabela
           ? modeloTriggerTabela(banco, tabela)
-          : modeloCriacao(tipo, banco)
+          : modeloCriacao(
+              tipo,
+              banco,
+              conexoesRef.current.find((item) => item.id === alvo)?.sessao
+                ?.caracteres === 'utf8'
+                ? 'utf8'
+                : 'utf8mb4'
+            )
       const contexto = tipo === 'trigger' && tabela ? `${banco}.${tabela}` : banco
       const aba: AbaConsulta = {
         id: novoId(),
@@ -2807,7 +2815,12 @@ export default function App(): JSX.Element {
           }
           aoCriarTabela={(banco) =>
             conexaoAtiva?.sessao &&
-            setDesignerTabela({ perfilId: conexaoAtiva.id, banco })
+            setDesignerTabela({
+              perfilId: conexaoAtiva.id,
+              banco,
+              charsetPadrao:
+                conexaoAtiva.sessao.caracteres === 'utf8' ? 'utf8' : 'utf8mb4'
+            })
           }
           aoEditarTabela={(banco, tabela, opcoes) =>
             conexaoAtiva?.sessao &&
@@ -3048,6 +3061,7 @@ export default function App(): JSX.Element {
           banco={designerTabela.banco}
           tabela={designerTabela.tabela}
           opcoes={designerTabela.opcoes}
+          charsetPadrao={designerTabela.charsetPadrao}
           aoConcluir={(tabela) =>
             tabelaAplicada(designerTabela.perfilId, designerTabela.banco, tabela)
           }

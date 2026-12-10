@@ -123,8 +123,8 @@ CREATE TABLE IF NOT EXISTS ohmy_dbg.sessions (
   app_version  VARCHAR(32)  NULL,
   server_info  VARCHAR(255) NULL,
   status       VARCHAR(16)  NOT NULL DEFAULT 'running', -- running|done|error|cancelled
-  started_at   DATETIME(6)  NOT NULL,
-  finished_at  DATETIME(6)  NULL,
+  started_at   DATETIME  NOT NULL,
+  finished_at  DATETIME  NULL,
   error_text   TEXT         NULL
 ) ENGINE=MyISAM;
 
@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS ohmy_dbg.routines (
   original_hash  CHAR(64)     NOT NULL,
   instrumented_ddl LONGTEXT   NULL,
   instrumented_hash CHAR(64)  NULL,
-  created_at     DATETIME(6)  NOT NULL
+  created_at     DATETIME  NOT NULL
 ) ENGINE=MyISAM;
 
 CREATE TABLE IF NOT EXISTS ohmy_dbg.frames (
@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS ohmy_dbg.frames (
   parent_id   CHAR(36)     NULL,
   module_name VARCHAR(128) NOT NULL,
   depth       INT          NOT NULL DEFAULT 0,
-  created_at  DATETIME(6)  NOT NULL
+  created_at  DATETIME  NOT NULL
 ) ENGINE=MyISAM;
 
 CREATE TABLE IF NOT EXISTS ohmy_dbg.events (
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS ohmy_dbg.events (
   row_count     BIGINT       NULL,
   variables_json LONGTEXT    NULL,
   message       TEXT         NULL,
-  occurred_at   DATETIME(6)  NOT NULL
+  occurred_at   DATETIME  NOT NULL
 ) ENGINE=MyISAM;
 
 CREATE INDEX idx_events_session ON ohmy_dbg.events (session_id, id);
@@ -193,7 +193,7 @@ BEGIN
        row_count, variables_json, message, occurred_at)
     VALUES
       (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-       p_row_count, p_vars, p_message, NOW(6));
+       p_row_count, p_vars, p_message, NOW());
   END IF;
 END;
 ```
@@ -236,7 +236,7 @@ CREATE TABLE ohmy_dbg.control (
   eval_status    VARCHAR(16)  NULL,
   eval_result    LONGTEXT     NULL,
   eval_error     TEXT         NULL,
-  updated_at     DATETIME(6)  NOT NULL
+  updated_at     DATETIME  NOT NULL
 ) ENGINE=MyISAM;
 
 CREATE TABLE ohmy_dbg.meta (
@@ -271,7 +271,9 @@ CREATE TABLE ohmy_dbg.breakpoints (
     temporário é removido depois da primeira pausa;
   - `run_cursor` (F10): pausa no primeiro `stmt >= cursor_stmt` do módulo do
     cursor;
-  - `stop`: `SIGNAL SQLSTATE '45000'` (a sessão é marcada como `cancelled`).
+  - `stop`: `CALL ohmy_dbg.abortar('Debug stopped')` (a sessão é marcada como
+    `cancelled`). O procedure `abortar` grava o motivo em `control.abort_reason`
+    e força um erro de tabela inexistente; MySQL 5.1 não tem `SIGNAL`.
 - Quando pausa, grava `status='paused'` e fica em
   `WHILE ... DO SLEEP(sleep_ms/1000)` (20 ms configurável) até a conexão
   leitora trocar `action`. O timeout é por tempo de parede
@@ -347,20 +349,23 @@ profiling de precisão.
 
 ### Variáveis
 
-O instrumentador gera, para cada evento, um `JSON_OBJECT` com os nomes e valores
-disponíveis no escopo:
+O instrumentador serializa os nomes e valores do escopo em texto
+`nome=HEX(valor);...`, com `~` para `NULL`. O formato não usa `JSON_OBJECT`,
+que não existe no MySQL 5.1:
 
 ```sql
 CALL ohmy_dbg.trace(
   'before', 'demo.p', 12, 34, NULL,
-  JSON_OBJECT('x', x, 'v', v, 'y', y),
+  CONCAT('x=', IFNULL(HEX(LEFT(CAST(x AS CHAR), 8000)), '~'),
+         ';v=', IFNULL(HEX(LEFT(CAST(v AS CHAR), 8000)), '~'),
+         ';y=', IFNULL(HEX(LEFT(CAST(y AS CHAR), 8000)), '~')),
   NULL
 );
 ```
 
 Cuidados:
 
-- `NULL` é preservado pelo `JSON_OBJECT`.
+- `NULL` vira `~`; strings são lidas de volta como UTF-8 a partir do HEX.
 - `DECIMAL`/`BIGINT` devem ser tratados como texto na leitura (mysql2 com
   `decimalNumbers: false`/`supportBigNumbers`).
 - `BLOB`/`BINARY` podem exigir `HEX()`; o POC pode omiti-los ou tratá-los como
@@ -394,32 +399,32 @@ CREATE PROCEDURE demo.p(IN x INT, OUT y INT)
 BEGIN
   DECLARE v INT DEFAULT 0;
   CALL ohmy_dbg.trace('enter', 'demo.p', 1, 1, NULL,
-    JSON_OBJECT('x', x), NULL);
+    CONCAT('x=', IFNULL(HEX(x), '~')), NULL);
 
   CALL ohmy_dbg.trace('before', 'demo.p', 2, 4, NULL,
-    JSON_OBJECT('x', x, 'v', v), NULL);
+    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~')), NULL);
   SET v = x + 1;
   CALL ohmy_dbg.trace('after', 'demo.p', 2, 4, NULL,
-    JSON_OBJECT('x', x, 'v', v), NULL);
+    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~')), NULL);
 
   CALL ohmy_dbg.trace('before', 'demo.p', 3, 5, NULL,
-    JSON_OBJECT('x', x, 'v', v, 'y', y), NULL);
+    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
   IF v > 10 THEN
     CALL ohmy_dbg.trace('before', 'demo.p', 4, 6, NULL,
-      JSON_OBJECT('x', x, 'v', v, 'y', y), NULL);
+      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
     SET y = v;
     CALL ohmy_dbg.trace('after', 'demo.p', 4, 6, NULL,
-      JSON_OBJECT('x', x, 'v', v, 'y', y), NULL);
+      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
   ELSE
     CALL ohmy_dbg.trace('before', 'demo.p', 5, 8, NULL,
-      JSON_OBJECT('x', x, 'v', v, 'y', y), NULL);
+      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
     SET y = 0;
     CALL ohmy_dbg.trace('after', 'demo.p', 5, 8, NULL,
-      JSON_OBJECT('x', x, 'v', v, 'y', y), NULL);
+      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
   END IF;
 
   CALL ohmy_dbg.trace('exit', 'demo.p', 6, 10, NULL,
-    JSON_OBJECT('x', x, 'v', v, 'y', y), NULL);
+    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
 END
 ```
 
@@ -587,7 +592,7 @@ Cuidados:
   mostrar o host.
 - O SQL da rotina é dado não confiável; o instrumentador deve gerar SQL apenas
   a partir de um parser validado, nunca concatenar texto sem escaping. O trace
-  call usa parâmetros e JSON_OBJECT; nomes de rotina/variáveis são validados.
+  call usa parâmetros e serialização HEX; nomes de rotina/variáveis são validados.
 
 ## 11. Limitações do POC
 
@@ -638,7 +643,8 @@ Cuidados:
 - A rotina original é restaurada ao final e após cancelamento/queda simulada.
 - O schema `ohmy_dbg` não fica com sessão `running` órfã após restauração.
 - Nenhum objeto é criado na base do cliente (por construção; validar host).
-- O trace funciona em MySQL 8 e MariaDB 11 do servidor de testes.
+- O trace funciona em MySQL 5.5 (SQL compatível com 5.1), MySQL 8 e MariaDB 11
+  do servidor de testes.
 - Cursor/handler/dynamic SQL são recusados com mensagem clara.
 
 ## 13. Fases e esforço (ordem de grandeza)
@@ -699,7 +705,7 @@ Próximos passos:
 
 - Devart/dbForge: debug engine `cr_debug`, “Compile for Debugging”, trace calls,
   privilégios e limitações (documentação pública).
-- MySQL Reference Manual: `SHOW CREATE PROCEDURE`, `JSON_OBJECT`, `ROW_COUNT`,
+- MySQL Reference Manual: `SHOW CREATE PROCEDURE`, `ROW_COUNT`,
   `GET DIAGNOSTICS`, compound statements, `SQL SECURITY`, `DEFINER`.
 - MariaDB Knowledge Base: `SHOW CREATE PROCEDURE`, `Aria`, `GET DIAGNOSTICS`,
   `SQL SECURITY`.

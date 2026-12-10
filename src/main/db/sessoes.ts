@@ -17,6 +17,8 @@ interface Sessao {
   tunel?: TunelSsh
   /** Endpoint local privado usado pelo mysql2 (quando há túnel). */
   destinoLocal?: { host: string; porta: number }
+  /** utf8mb4 quando o servidor suporta; utf8 no MySQL 5.1. */
+  charset: string
 }
 
 const sessoes = new Map<string, Sessao>()
@@ -102,7 +104,8 @@ function destruirConexoesDaSessao(conexaoId: string): void {
 
 export function opcoesDeConexao(
   perfil: Perfil,
-  destino?: { host: string; porta: number }
+  destino?: { host: string; porta: number },
+  charset = 'utf8mb4'
 ): ConnectionOptions {
   const limpar = (valor: string | undefined): string =>
     (valor ?? '').replace(/\0/g, '').trim()
@@ -121,7 +124,7 @@ export function opcoesDeConexao(
     // A conexão usa o primeiro banco como contexto inicial; os demais ficam
     // disponíveis na lista de bancos do perfil e são enviados via USE.
     database: bases[0],
-    charset: 'utf8mb4',
+    charset,
     connectTimeout: 10_000,
     multipleStatements: true,
     dateStrings: true,
@@ -169,7 +172,7 @@ export async function conexaoDaAba(
 
   if (!execucao) {
     const conexao = await mysql.createConnection(
-      opcoesDeConexao(sessao.perfil, sessao.destinoLocal)
+      opcoesDeConexao(sessao.perfil, sessao.destinoLocal, sessao.charset)
     )
     // O erro da conexão da aba também pode chegar como evento (sem consulta
     // pendente); sem ouvinte, o EventEmitter derrubaria o processo.
@@ -227,7 +230,11 @@ export async function cancelarAba(
   try {
     auxiliar = await comPrazo(
       mysql.createConnection({
-        ...opcoesDeConexao(sessao.perfil, sessao.destinoLocal),
+        ...opcoesDeConexao(
+          sessao.perfil,
+          sessao.destinoLocal,
+          sessao.charset
+        ),
         connectTimeout: 2500
       }),
       3500,
@@ -317,7 +324,11 @@ export async function abrir(
     destinoLocal = { host: tunel.host, porta: tunel.porta }
   }
 
-  const promessa = mysql.createConnection(opcoesDeConexao(perfil, destinoLocal))
+  // Começa em utf8 (existe desde o MySQL 4.1) e sobe para utf8mb4 quando o
+  // servidor suportar; no 5.1 o SET NAMES utf8mb4 falha e a sessão fica em utf8.
+  const promessa = mysql.createConnection(
+    opcoesDeConexao(perfil, destinoLocal, 'utf8')
+  )
   let estourou = false
 
   // Se a conexão chegar depois do prazo, fecha para não vazar socket.
@@ -372,8 +383,10 @@ export async function abrir(
     versao: 'desconhecida',
     bancoAtual: perfil.base || null,
     threadId: conexao.threadId ?? 0,
-    caracteres: 'utf8mb4'
+    caracteres: 'utf8'
   }
+
+  let charset = 'utf8'
 
   try {
     const [linhas] = await conexao.query('SELECT VERSION() AS versao, DATABASE() AS banco, @@character_set_connection AS cs')
@@ -381,8 +394,15 @@ export async function abrir(
     if (registro) {
       info.versao = registro.versao ?? info.versao
       info.bancoAtual = registro.banco ?? info.bancoAtual
-      info.caracteres = registro.cs ?? info.caracteres
     }
+
+    try {
+      await conexao.query('SET NAMES utf8mb4')
+      charset = 'utf8mb4'
+    } catch {
+      await conexao.query('SET NAMES utf8')
+    }
+    info.caracteres = charset
   } catch (erro) {
     await conexao.end().catch(() => undefined)
     await tunel?.fechar().catch(() => undefined)
@@ -390,13 +410,21 @@ export async function abrir(
   }
 
   const meta = mysql.createPool({
-    ...opcoesDeConexao(perfil, destinoLocal),
+    ...opcoesDeConexao(perfil, destinoLocal, charset),
     // Quatro conexões para a árvore e o designer de tabelas não ficarem em fila.
     connectionLimit: 4,
     waitForConnections: true
   })
 
-  sessoes.set(conexaoId, { conexao, meta, info, perfil, tunel, destinoLocal })
+  sessoes.set(conexaoId, {
+    conexao,
+    meta,
+    info,
+    perfil,
+    tunel,
+    destinoLocal,
+    charset
+  })
   return info
 }
 
@@ -468,7 +496,11 @@ export async function cancelar(conexaoId: string): Promise<ResultadoCancelamento
     // Tempo curto: cancelar não pode travar a interface esperando a rede.
     auxiliar = await comPrazo(
       mysql.createConnection({
-        ...opcoesDeConexao(sessao.perfil, sessao.destinoLocal),
+        ...opcoesDeConexao(
+          sessao.perfil,
+          sessao.destinoLocal,
+          sessao.charset
+        ),
         connectTimeout: 2500
       }),
       3500,

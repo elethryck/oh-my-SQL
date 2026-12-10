@@ -30,7 +30,7 @@ import type {
 } from '../../shared/tipos'
 
 const SCHEMA = 'ohmy_dbg'
-const ENGINE_VERSION = '7'
+const ENGINE_VERSION = '8'
 const MAX_MODULOS = 24
 const RETENCAO_DIAS = 7
 
@@ -47,8 +47,8 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.sessions (
   app_version  VARCHAR(32)  NULL,
   server_info  VARCHAR(255) NULL,
   status       VARCHAR(16)  NOT NULL DEFAULT 'running',
-  started_at   DATETIME(6)  NOT NULL,
-  finished_at  DATETIME(6)  NULL,
+  started_at   DATETIME  NOT NULL,
+  finished_at  DATETIME  NULL,
   error_text   TEXT         NULL,
   INDEX idx_sessions_status (status, started_at)
 ) ENGINE=MyISAM
@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.frames (
   parent_id   CHAR(36)     NULL,
   module_name VARCHAR(128) NOT NULL,
   depth       INT          NOT NULL DEFAULT 0,
-  created_at  DATETIME(6)  NOT NULL,
+  created_at  DATETIME  NOT NULL,
   INDEX idx_frames_session (session_id)
 ) ENGINE=MyISAM
 `
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.events (
   row_count      BIGINT       NULL,
   variables_json LONGTEXT     NULL,
   message        TEXT         NULL,
-  occurred_at    DATETIME(6)  NOT NULL,
+  occurred_at    DATETIME  NOT NULL,
   INDEX idx_events_session (session_id, id)
 ) ENGINE=MyISAM
 `
@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.control (
   eval_status    VARCHAR(16)  NULL,
   eval_result    LONGTEXT     NULL,
   eval_error     TEXT         NULL,
-  updated_at     DATETIME(6)  NOT NULL,
+  updated_at     DATETIME  NOT NULL,
   INDEX idx_control_status (status)
 ) ENGINE=MyISAM
 `
@@ -144,7 +144,7 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.routines (
   instrumented_ddl  LONGTEXT     NULL,
   instrumented_hash CHAR(64)     NULL,
   temporary         TINYINT      NOT NULL DEFAULT 0,
-  created_at        DATETIME(6)  NOT NULL,
+  created_at        DATETIME  NOT NULL,
   INDEX idx_routines_session (session_id)
 ) ENGINE=MyISAM
 `
@@ -179,7 +179,7 @@ BEGIN
          row_count, variables_json, message, occurred_at)
       VALUES
         (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-         p_row_count, p_vars, p_message, NOW(6));
+         p_row_count, p_vars, p_message, NOW());
 
       UPDATE ${SCHEMA}.control
          SET event_count = event_count + 1
@@ -208,7 +208,7 @@ BEGIN
   DECLARE v_pausar        INT          DEFAULT 0;
   DECLARE v_sleep_ms      INT          DEFAULT 20;
   DECLARE v_timeout_ms    INT          DEFAULT 300000;
-  DECLARE v_inicio        DATETIME(6)  DEFAULT NULL;
+  DECLARE v_inicio        DATETIME  DEFAULT NULL;
   DECLARE v_event_count   INT          DEFAULT 0;
   DECLARE v_max_events    INT          DEFAULT 100000;
   DECLARE v_evento_inserido INT        DEFAULT 0;
@@ -240,7 +240,7 @@ BEGIN
          row_count, variables_json, message, occurred_at)
       VALUES
         (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-         NULL, p_vars, NULL, NOW(6));
+         NULL, p_vars, NULL, NOW());
 
       SET v_evento_inserido = 1;
 
@@ -253,7 +253,7 @@ BEGIN
       UPDATE ${SCHEMA}.control
          SET current_stmt = p_stmt, current_line = p_line,
              current_module = p_module, current_frame = @ohmy_dbg_frame,
-             updated_at = NOW(6)
+             updated_at = NOW()
        WHERE session_id = v_session;
 
       SELECT action, cursor_stmt, cursor_module, start_depth
@@ -326,7 +326,7 @@ BEGIN
               END;
 
               SET @ohmy_dbg_bp_result = NULL;
-              SET v_sql = CONCAT(
+              SET @ohmy_dbg_bp_sql = CONCAT(
                 'SELECT (', v_bp_cond, ') INTO @ohmy_dbg_bp_result'
               );
 
@@ -335,7 +335,7 @@ BEGIN
                 DEALLOCATE PREPARE ohmy_dbg_bp_stmt;
               END;
 
-              PREPARE ohmy_dbg_bp_stmt FROM v_sql;
+              PREPARE ohmy_dbg_bp_stmt FROM @ohmy_dbg_bp_sql;
               EXECUTE ohmy_dbg_bp_stmt;
               DEALLOCATE PREPARE ohmy_dbg_bp_stmt;
 
@@ -366,10 +366,10 @@ BEGIN
            SET status = 'paused', action = 'pause',
                current_stmt = p_stmt, current_line = p_line,
                current_module = p_module, current_frame = @ohmy_dbg_frame,
-               start_depth = v_depth, updated_at = NOW(6)
+               start_depth = v_depth, updated_at = NOW()
          WHERE session_id = v_session;
 
-        SET v_inicio = NOW(6);
+        SET v_inicio = NOW();
         pausa: WHILE v_pausar = 1 DO
           SELECT eval_id, eval_expr, eval_status
             INTO v_eval_id, v_eval_expr, v_eval_status
@@ -383,15 +383,15 @@ BEGIN
               BEGIN
                 DECLARE EXIT HANDLER FOR SQLEXCEPTION
                 BEGIN
-                  GET DIAGNOSTICS CONDITION 1 v_msg = MESSAGE_TEXT;
+                  __CAPTURA_ERRO__
                   UPDATE ${SCHEMA}.control
                      SET eval_status = 'error', eval_error = v_msg,
-                         eval_result = NULL, updated_at = NOW(6)
+                         eval_result = NULL, updated_at = NOW()
                    WHERE session_id = v_session;
                 END;
 
                 SET @ohmy_dbg_eval_result = NULL;
-                SET v_sql = CONCAT(
+                SET @ohmy_dbg_eval_sql = CONCAT(
                   'SELECT ', v_eval_expr, ' INTO @ohmy_dbg_eval_result'
                 );
 
@@ -400,14 +400,14 @@ BEGIN
                   DEALLOCATE PREPARE ohmy_dbg_eval_stmt;
                 END;
 
-                PREPARE ohmy_dbg_eval_stmt FROM v_sql;
+                PREPARE ohmy_dbg_eval_stmt FROM @ohmy_dbg_eval_sql;
                 EXECUTE ohmy_dbg_eval_stmt;
                 DEALLOCATE PREPARE ohmy_dbg_eval_stmt;
 
                 UPDATE ${SCHEMA}.control
                    SET eval_status = 'done',
                        eval_result = CAST(@ohmy_dbg_eval_result AS CHAR),
-                       eval_error = NULL, updated_at = NOW(6)
+                       eval_error = NULL, updated_at = NOW()
                  WHERE session_id = v_session;
               END;
             END IF;
@@ -419,18 +419,19 @@ BEGIN
            WHERE session_id = v_session;
 
           IF v_action = 'stop' THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Debug stopped';
+            CALL ${SCHEMA}.abortar('Debug stopped');
           ELSEIF v_action <> 'pause' THEN
             SET v_pausar = 0;
           ELSE
             IF v_timeout_ms IS NOT NULL
                AND v_timeout_ms > 0
-               AND TIMESTAMPDIFF(MICROSECOND, v_inicio, NOW(6))
-                   > v_timeout_ms * 1000 THEN
+               AND TIMESTAMPDIFF(SECOND, v_inicio, NOW()) * 1000
+                   > v_timeout_ms THEN
               UPDATE ${SCHEMA}.control
-                 SET status = 'cancelled', action = 'stop', updated_at = NOW(6)
+                 SET status = 'cancelled', action = 'stop',
+                     abort_reason = 'Debug timeout', updated_at = NOW()
                WHERE session_id = v_session;
-              SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Debug timeout';
+              CALL ${SCHEMA}.abortar('Debug timeout');
             END IF;
 
             DO SLEEP(IFNULL(v_sleep_ms, 20) / 1000);
@@ -438,7 +439,7 @@ BEGIN
         END WHILE pausa;
 
         UPDATE ${SCHEMA}.control
-           SET status = 'running', updated_at = NOW(6)
+           SET status = 'running', updated_at = NOW()
          WHERE session_id = v_session;
       END IF;
     END IF;
@@ -472,7 +473,7 @@ BEGIN
     INSERT INTO ${SCHEMA}.frames
       (id, session_id, parent_id, module_name, depth, created_at)
     VALUES
-      (v_novo, v_session, v_parent, p_module, v_depth, NOW(6));
+      (v_novo, v_session, v_parent, p_module, v_depth, NOW());
 
     SET @ohmy_dbg_frame = v_novo;
 
@@ -481,7 +482,7 @@ BEGIN
        row_count, variables_json, message, occurred_at)
     VALUES
       (v_session, v_novo, 'call', p_module, 0, p_line,
-       NULL, p_vars, NULL, NOW(6));
+       NULL, p_vars, NULL, NOW());
   END IF;
 END
 `
@@ -499,6 +500,22 @@ BEGIN
 
     SET @ohmy_dbg_frame = v_pai;
   END IF;
+END
+`
+
+const CRIAR_ABORTAR = `
+CREATE PROCEDURE ${SCHEMA}.abortar(IN p_motivo VARCHAR(64))
+SQL SECURITY DEFINER
+BEGIN
+  IF @ohmy_dbg_session IS NOT NULL THEN
+    UPDATE ${SCHEMA}.control
+       SET abort_reason = p_motivo
+     WHERE session_id = @ohmy_dbg_session;
+  END IF;
+
+  -- MySQL 5.1 nao tem SIGNAL: o erro de tabela inexistente aborta a rotina
+  -- instrumentada e o runner traduz o motivo lido de control.abort_reason.
+  SELECT 1 FROM ${SCHEMA}.__abortar_inexistente;
 END
 `
 
@@ -608,7 +625,10 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
         info.includes('ohmy_dbg') ||
         bancoThread === SCHEMA
       ) {
-        await conexao.query(`KILL ${Math.trunc(threadId)}`).catch(() => undefined)
+        await conexao
+          .query(`KILL ${Math.trunc(threadId)}`)
+          .then(() => esperarThreadEncerrar(conexao, threadId))
+          .catch(() => undefined)
       }
     }
 
@@ -635,7 +655,7 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
     await conexao
       .query(
         `UPDATE ${SCHEMA}.sessions
-            SET status = 'error', finished_at = NOW(6),
+            SET status = 'error', finished_at = NOW(),
                 error_text = 'Sessão órfã encerrada na inicialização'
           WHERE id = ?`,
         [sessaoId]
@@ -644,7 +664,7 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
     await conexao
       .query(
         `UPDATE ${SCHEMA}.control
-            SET status = 'cancelled', action = 'stop', updated_at = NOW(6)
+            SET status = 'cancelled', action = 'stop', updated_at = NOW()
           WHERE session_id = ?`,
         [sessaoId]
       )
@@ -655,17 +675,64 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
   }
 }
 
-async function garantirAmbiente(conexao: Connection): Promise<void> {
-  await conexao.query(`CREATE DATABASE IF NOT EXISTS ${identificador(SCHEMA)}`)
-  await conexao.query(CRIAR_SESSOES)
-  await conexao.query(CRIAR_FRAMES)
-  await conexao.query(CRIAR_EVENTS)
-  await conexao.query(CRIAR_CONTROLE)
-  await conexao.query(CRIAR_BREAKPOINTS)
-  await conexao.query(CRIAR_ROTINAS)
-  await conexao.query(CRIAR_META)
+/** GET DIAGNOSTICS so existe a partir do MySQL 5.6/MariaDB 10. */
+function suportaGetDiagnostics(versao: string): boolean {
+  const limpa = versao.replace(/^5\.5\.5-/, '')
+  const encontrado = /(\d+)\.(\d+)\.(\d+)/.exec(limpa)
+  if (!encontrado) return false
+  const maior = Number(encontrado[1])
+  const menor = Number(encontrado[2])
+  return maior > 5 || (maior === 5 && menor >= 6)
+}
 
-  // Migra tabelas criadas por versões anteriores do POC.
+function criarCheckpoint(detalhado: boolean): string {
+  return CRIAR_CHECKPOINT.replace(
+    '__CAPTURA_ERRO__',
+    detalhado
+      ? 'GET DIAGNOSTICS CONDITION 1 v_msg = MESSAGE_TEXT;'
+      : "SET v_msg = 'Expressao invalida';"
+  )
+}
+
+/** KILL e assincrono; espera a thread sumir antes de recriar rotinas. */
+async function esperarThreadEncerrar(
+  conexao: Connection,
+  threadId: number
+): Promise<void> {
+  for (let i = 0; i < 50; i++) {
+    const [threads] = await conexao
+      .query('SELECT 1 FROM information_schema.PROCESSLIST WHERE ID = ?', [
+        Math.trunc(threadId)
+      ])
+      .catch(() => [[], []])
+    if ((threads as unknown[]).length === 0) return
+    await new Promise((resolver) => setTimeout(resolver, 100))
+  }
+}
+
+async function garantirAmbiente(conexao: Connection): Promise<void> {
+  // Evita travar para sempre atrás de um metadata lock de uma sessão órfã.
+  // MySQL 5.5+; no 5.1 (sem metadata locks) o comando simplesmente falha.
+  await conexao.query('SET SESSION lock_wait_timeout = 15').catch(() => undefined)
+
+  const [caracteres] = await conexao.query(
+    'SELECT @@character_set_connection AS cs'
+  )
+  const charset =
+    String((caracteres as Array<{ cs?: string }>)[0]?.cs ?? '') === 'utf8mb4'
+      ? 'utf8mb4'
+      : 'utf8'
+
+  await conexao.query(
+    `CREATE DATABASE IF NOT EXISTS ${identificador(
+      SCHEMA
+    )} DEFAULT CHARACTER SET ${charset}`
+  )
+
+  // Só o necessário para localizar e encerrar sessões órfãs antes de qualquer
+  // DDL que possa estar bloqueado pelos locks dessas sessões.
+  await conexao.query(CRIAR_SESSOES)
+  await conexao.query(CRIAR_ROTINAS)
   await garantirColuna(conexao, 'sessions', 'profile_id', 'VARCHAR(64) NULL')
   await garantirColuna(conexao, 'sessions', 'thread_id', 'BIGINT NULL')
   await garantirColuna(conexao, 'sessions', 'process_id', 'BIGINT NULL')
@@ -675,6 +742,16 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
     'temporary',
     'TINYINT NOT NULL DEFAULT 0'
   )
+
+  await limparSessoesOrfas(conexao)
+
+  await conexao.query(CRIAR_FRAMES)
+  await conexao.query(CRIAR_EVENTS)
+  await conexao.query(CRIAR_CONTROLE)
+  await conexao.query(CRIAR_BREAKPOINTS)
+  await conexao.query(CRIAR_META)
+
+  // Migra tabelas criadas por versões anteriores do POC.
   await garantirColuna(conexao, 'control', 'cursor_stmt', 'INT NULL')
   await garantirColuna(conexao, 'control', 'cursor_module', 'VARCHAR(128) NULL')
   await garantirColuna(conexao, 'control', 'current_module', 'VARCHAR(128) NULL')
@@ -705,8 +782,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await garantirColuna(conexao, 'control', 'eval_status', 'VARCHAR(16) NULL')
   await garantirColuna(conexao, 'control', 'eval_result', 'LONGTEXT NULL')
   await garantirColuna(conexao, 'control', 'eval_error', 'TEXT NULL')
-
-  await limparSessoesOrfas(conexao)
+  await garantirColuna(conexao, 'control', 'abort_reason', 'VARCHAR(64) NULL')
 
   const [versao] = await conexao.query(
     `SELECT valor FROM ${SCHEMA}.meta WHERE chave = 'engine'`
@@ -724,11 +800,17 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
     }
   }
 
+  const [versaoLinhas] = await conexao.query('SELECT VERSION() AS versao')
+  const versaoServidor = String(
+    (versaoLinhas as Array<{ versao?: string }>)[0]?.versao ?? ''
+  )
+
   const procedimentos: Array<[string, string]> = [
     ['trace', CRIAR_TRACE],
-    ['checkpoint', CRIAR_CHECKPOINT],
+    ['checkpoint', criarCheckpoint(suportaGetDiagnostics(versaoServidor))],
     ['enter_frame', CRIAR_ENTER_FRAME],
-    ['leave_frame', CRIAR_LEAVE_FRAME]
+    ['leave_frame', CRIAR_LEAVE_FRAME],
+    ['abortar', CRIAR_ABORTAR]
   ]
 
   for (const [nome, sql] of procedimentos) {
@@ -756,7 +838,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await conexao
     .query(
       `DELETE FROM ${SCHEMA}.events
-        WHERE occurred_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY`
+        WHERE occurred_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY`
     )
     .catch(() => undefined)
   await conexao
@@ -764,7 +846,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
       `DELETE FROM ${SCHEMA}.breakpoints
         WHERE session_id IN (
           SELECT id FROM ${SCHEMA}.sessions
-           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+           WHERE started_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY
         )`
     )
     .catch(() => undefined)
@@ -773,7 +855,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
       `DELETE FROM ${SCHEMA}.routines
         WHERE session_id IN (
           SELECT id FROM ${SCHEMA}.sessions
-           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+           WHERE started_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY
         )`
     )
     .catch(() => undefined)
@@ -782,7 +864,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
       `DELETE FROM ${SCHEMA}.frames
         WHERE session_id IN (
           SELECT id FROM ${SCHEMA}.sessions
-           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+           WHERE started_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY
         )`
     )
     .catch(() => undefined)
@@ -791,14 +873,14 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
       `DELETE FROM ${SCHEMA}.control
         WHERE session_id IN (
           SELECT id FROM ${SCHEMA}.sessions
-           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+           WHERE started_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY
         )`
     )
     .catch(() => undefined)
   await conexao
     .query(
       `DELETE FROM ${SCHEMA}.sessions
-        WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+        WHERE started_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY
           AND status <> 'running'`
     )
     .catch(() => undefined)
@@ -851,18 +933,41 @@ async function lerEventos(
   }))
 }
 
-function lerJson(texto: string | null | undefined): Record<string, string | null> | null {
+/**
+ * Le o formato atual (nome=HEX;nome2=HEX) e, por compatibilidade, o JSON das
+ * sessoes antigas. HEX evita depender de JSON_OBJECT (indisponivel no 5.1).
+ */
+function lerVariaveis(
+  texto: string | null | undefined
+): Record<string, string | null> | null {
   if (!texto) return null
-  try {
-    const dados = JSON.parse(texto) as Record<string, unknown>
-    const normalizado: Record<string, string | null> = {}
-    for (const [chave, valor] of Object.entries(dados)) {
-      normalizado[chave] = valor === null || valor === undefined ? null : String(valor)
+  const limpo = texto.trim()
+  const normalizado: Record<string, string | null> = {}
+
+  if (limpo.startsWith('{')) {
+    try {
+      const dados = JSON.parse(limpo) as Record<string, unknown>
+      for (const [chave, valor] of Object.entries(dados)) {
+        normalizado[chave] =
+          valor === null || valor === undefined ? null : String(valor)
+      }
+      return normalizado
+    } catch {
+      return null
     }
-    return normalizado
-  } catch {
-    return null
   }
+
+  for (const parte of limpo.split(';')) {
+    if (!parte) continue
+    const separador = parte.indexOf('=')
+    if (separador <= 0) continue
+    const nome = parte.slice(0, separador)
+    const hex = parte.slice(separador + 1)
+    normalizado[nome] =
+      hex === '~' ? null : Buffer.from(hex, 'hex').toString('utf8')
+  }
+
+  return normalizado
 }
 
 interface PlanoRotina {
@@ -1110,7 +1215,7 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
   await meta
     .query(
       `UPDATE ${SCHEMA}.control
-          SET status = ?, updated_at = NOW(6)
+          SET status = ?, updated_at = NOW()
         WHERE session_id = ?`,
       [sessao.status, sessao.sessaoId]
     )
@@ -1118,7 +1223,7 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
   await meta
     .query(
       `UPDATE ${SCHEMA}.sessions
-          SET status = ?, finished_at = NOW(6), error_text = ?
+          SET status = ?, finished_at = NOW(), error_text = ?
         WHERE id = ?`,
       [sessao.status, sessao.erro ?? null, sessao.sessaoId]
     )
@@ -1221,7 +1326,7 @@ async function inserirEventoErro(
       `INSERT INTO ${SCHEMA}.events
          (session_id, frame_id, event, module_name, stmt_id, line_no,
           row_count, variables_json, message, occurred_at)
-       VALUES (?, ?, 'error', ?, ?, ?, NULL, NULL, ?, NOW(6))`,
+       VALUES (?, ?, 'error', ?, ?, ?, NULL, NULL, ?, NOW())`,
       [
         sessao.sessaoId,
         linha?.current_frame ? String(linha.current_frame) : sessao.frameId,
@@ -1298,13 +1403,26 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
     try {
       const meta = obterMeta(pedido.perfilId)
       const [linhas] = await meta.query(
-        `SELECT action FROM ${SCHEMA}.control WHERE session_id = ?`,
+        `SELECT action, abort_reason
+           FROM ${SCHEMA}.control WHERE session_id = ?`,
         [sessao.sessaoId]
       )
-      const acao = (linhas as Array<{ action?: string }>)[0]?.action
+      const registro = (
+        linhas as Array<{ action?: string; abort_reason?: string | null }>
+      )[0]
+      const acao = registro?.action
+      const motivo =
+        registro?.abort_reason === null || registro?.abort_reason === undefined
+          ? undefined
+          : String(registro.abort_reason)
       if (acao === 'stop') {
         sessao.cancelada = true
-        if (/debug stopped|interrupted|killed/i.test(sessao.erro)) {
+        if (motivo && motivo !== 'Debug stopped') {
+          sessao.erro = motivo
+        } else if (
+          motivo === 'Debug stopped' ||
+          /debug stopped|interrupted|killed/i.test(sessao.erro)
+        ) {
           sessao.erro = undefined
         }
       }
@@ -1420,7 +1538,7 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
       `INSERT INTO ${SCHEMA}.sessions
          (id, conexao_id, profile_id, thread_id, process_id, schema_name,
           routine_name, routine_type, app_version, status, started_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'PROCEDURE', ?, 'running', NOW(6))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'PROCEDURE', ?, 'running', NOW())`,
       [
         sessaoId,
         conexaoId,
@@ -1435,7 +1553,7 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
     await conexao.query(
       `INSERT INTO ${SCHEMA}.frames
          (id, session_id, parent_id, module_name, depth, created_at)
-       VALUES (?, ?, NULL, ?, 0, NOW(6))`,
+       VALUES (?, ?, NULL, ?, 0, NOW())`,
       [frameId, sessaoId, `${pedido.banco}.${pedido.rotina}`]
     )
 
@@ -1481,7 +1599,7 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
     await conexao
       .query(
         `UPDATE ${SCHEMA}.sessions
-            SET status = ?, finished_at = NOW(6), error_text = ?
+            SET status = ?, finished_at = NOW(), error_text = ?
           WHERE id = ?`,
         [erro ? 'error' : 'done', erro ?? null, sessaoId]
       )
@@ -1588,7 +1706,7 @@ export async function iniciarTraceInterativo(
       `INSERT INTO ${SCHEMA}.sessions
          (id, conexao_id, profile_id, thread_id, process_id, schema_name,
           routine_name, routine_type, app_version, status, started_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'PROCEDURE', ?, 'running', NOW(6))`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'PROCEDURE', ?, 'running', NOW())`,
       [
         sessaoId,
         conexaoId,
@@ -1603,7 +1721,7 @@ export async function iniciarTraceInterativo(
     await conexao.query(
       `INSERT INTO ${SCHEMA}.frames
          (id, session_id, parent_id, module_name, depth, created_at)
-       VALUES (?, ?, NULL, ?, 0, NOW(6))`,
+       VALUES (?, ?, NULL, ?, 0, NOW())`,
       [frameId, sessaoId, `${pedido.banco}.${pedido.rotina}`]
     )
 
@@ -1613,7 +1731,7 @@ export async function iniciarTraceInterativo(
            (id, session_id, schema_name, routine_name, original_ddl,
             original_hash, instrumented_ddl, instrumented_hash, temporary,
             created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
         [
           randomUUID(),
           sessaoId,
@@ -1650,7 +1768,7 @@ export async function iniciarTraceInterativo(
       `INSERT INTO ${SCHEMA}.control
          (session_id, action, cursor_stmt, cursor_line, cursor_module,
           breakpoints, status, start_depth, updated_at)
-       VALUES (?, 'step_in', NULL, NULL, NULL, NULL, 'running', 0, NOW(6))`,
+       VALUES (?, 'step_in', NULL, NULL, NULL, NULL, 'running', 0, NOW())`,
       [sessaoId]
     )
 
@@ -1787,7 +1905,7 @@ export async function estadoTrace(
       [sessaoId, frameAtual]
     )
     const ultimo = (ultimos as Array<Record<string, unknown>>)[0]
-    variaveis = lerJson(
+    variaveis = lerVariaveis(
       ultimo?.variables_json === undefined || ultimo?.variables_json === null
         ? null
         : String(ultimo.variables_json)
@@ -1812,7 +1930,7 @@ export async function estadoTrace(
   for (const item of porFrame as Array<Record<string, unknown>>) {
     const id = item.frame_id ? String(item.frame_id) : null
     if (!id || !framesAtivos.has(id)) continue
-    const valores = lerJson(
+    const valores = lerVariaveis(
       item.variables_json === null || item.variables_json === undefined
         ? null
         : String(item.variables_json)
@@ -1900,7 +2018,7 @@ export async function comandoTrace(
     `UPDATE ${SCHEMA}.control
         SET action = ?, cursor_stmt = ?, cursor_line = ?, cursor_module = ?,
             status = CASE WHEN ? = 'stop' THEN status ELSE 'running' END,
-            updated_at = NOW(6)
+            updated_at = NOW()
       WHERE session_id = ?`,
     [acaoBanco, cursorStmt, cursorLine, cursorModule, acao, sessaoId]
   )
@@ -1958,7 +2076,7 @@ export async function avaliarExpressao(
     [sessaoId, frameId]
   )
   const ultimo = (eventos as Array<Record<string, unknown>>)[0]
-  const variaveis = lerJson(
+  const variaveis = lerVariaveis(
     ultimo?.variables_json === undefined || ultimo?.variables_json === null
       ? null
       : String(ultimo.variables_json)
@@ -1975,7 +2093,7 @@ export async function avaliarExpressao(
   await meta.query(
     `UPDATE ${SCHEMA}.control
         SET eval_id = ?, eval_expr = ?, eval_status = 'pending',
-            eval_result = NULL, eval_error = NULL, updated_at = NOW(6)
+            eval_result = NULL, eval_error = NULL, updated_at = NOW()
       WHERE session_id = ?`,
     [id, reescrita, sessaoId]
   )
@@ -2049,7 +2167,7 @@ export async function encerrarTodasSessoesDebug(): Promise<void> {
     await meta
       .query(
         `UPDATE ${SCHEMA}.control
-            SET action = 'stop', updated_at = NOW(6)
+            SET action = 'stop', updated_at = NOW()
           WHERE session_id = ?`,
         [sessao.sessaoId]
       )
@@ -2125,7 +2243,7 @@ export async function encerrarTrace(sessaoId: string): Promise<null> {
     await meta
       .query(
         `UPDATE ${SCHEMA}.control
-            SET action = 'stop', updated_at = NOW(6)
+            SET action = 'stop', updated_at = NOW()
           WHERE session_id = ?`,
         [sessaoId]
       )

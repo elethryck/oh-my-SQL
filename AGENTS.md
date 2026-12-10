@@ -194,12 +194,12 @@ src/renderer/    React + Tailwind
   o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
   atual).
 - **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
-  (sessões, frames, eventos, `control`, `routines` e `meta` em MyISAM) e as
-  procedures `trace`, `checkpoint`, `enter_frame` e `leave_frame`. O
-  `checkpoint` grava o evento `before`, atualiza a linha/frame atuais e, quando
-  a ação é `step_in`/`step_out`/`continue`/`run_cursor`/`stop`, bloqueia em um
-  laço de `SLEEP(0.05)` até o comando da segunda conexão; os breakpoints são
-  comparados por `modulo:linha`. `enter_frame`/`leave_frame` mantêm a pilha e
+  (sessões, frames, eventos, `control`, `breakpoints`, `routines` e `meta` em
+  MyISAM) e as procedures `trace`, `checkpoint`, `enter_frame`, `leave_frame`
+  e `abortar`. O `checkpoint` grava o evento `before`, atualiza a linha/frame
+  atuais e, quando a ação é `step_in`/`step_out`/`continue`/`run_cursor`/`stop`,
+  bloqueia em um laço de `SLEEP(sleep_ms/1000)` (20 ms padrão) até o comando da
+  segunda conexão; os breakpoints são comparados por `modulo:linha`. `enter_frame`/`leave_frame` mantêm a pilha e
   `@ohmy_dbg_frame` para `CALL`s instrumentados. A rotina raiz e as chamadas
   são instrumentadas por `shared/instrumentador-procedure.ts`
   (parâmetros `IN`/`OUT`/`INOUT`, `DECLARE`, `SET`, DML, `SELECT INTO`, `CALL`,
@@ -218,7 +218,11 @@ src/renderer/    React + Tailwind
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),
   `pause_timeout_ms` (5 min), `event_count`/`max_events` (100k); o timeout é por
-  tempo de parede e não por contagem de iterações. O
+  tempo de parede e não por contagem de iterações. O engine usa SQL compatível
+  com MySQL 5.1: `DATETIME`/`NOW()` sem fração, variáveis serializadas em
+  `nome=HEX;...` (sem `JSON_OBJECT`), `abortar` no lugar de `SIGNAL` e
+  `GET DIAGNOSTICS` só quando o servidor é 5.6+. `garantirAmbiente` limpa
+  sessões órfãs antes do DDL, para não ficar preso em metadata lock. O
   código acompanha o frame atual (ao entrar numa procedure chamada, mostra a
   fonte dela), usa as cores de sintaxe do tema e mostra o valor atual da
   variável no tooltip ao passar o mouse; a pilha permite alternar; breakpoints
@@ -240,8 +244,9 @@ src/renderer/    React + Tailwind
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
   em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
-  Ainda faltam functions/triggers/events, edição de variáveis, breakpoints
-  temporários/exception, GET_LOCK e testes automatizados. Limites/roadmap em
+  Ainda faltam functions/triggers/events, edição de variáveis, break on
+  exception, GET_LOCK, matriz MySQL 8 e testes automatizados de engine/UI.
+  Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
   `docs/poc-trace-rotinas.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
@@ -350,6 +355,11 @@ src/renderer/    React + Tailwind
   é uma consulta de uma linha, sem tabelas. O STATUS por evento é independente
   do scheduler global; o estado da thread no `SHOW PROCESSLIST` (“Waiting for
   next activation”) não é exibido.
+- **Charset da conexão**: a conexão principal começa em `utf8` e tenta
+  `SET NAMES utf8mb4`; se o servidor não suportar (MySQL 5.1), fica em `utf8`.
+  O pool de metadados e as conexões de aba usam o charset detectado
+  (`Sessao.charset`). Dumps gravam `SET NAMES <charset da sessão>` e o designer
+  usa o charset da conexão como padrão de tabela nova.
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
   vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.
@@ -388,7 +398,8 @@ src/renderer/    React + Tailwind
   abrir a aba de chaves estrangeiras. O diálogo mantém
   tamanho fixo (`h-[min(94vh,760px)]` × `w-[min(96vw,72rem)]`) ao trocar de aba.
   `shared/designer-sql.ts` valida e gera CREATE/ALTER (comparando original e
-  novo, com CHANGE em renomeações). O diálogo tem abas Colunas/Índices/FKs/
+  novo, com CHANGE em renomeações). Tabela nova usa o charset da sessão
+  (`utf8` no 5.1, `utf8mb4` nos demais) e o seletor de charset inclui `utf8`. O diálogo tem abas Colunas/Índices/FKs/
   Opções/SQL e aplica via `consulta.executar`, atualizando a árvore. A aba
   Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
   linha em foco durante a edição (`indiceFocado`) e preserva o índice original

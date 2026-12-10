@@ -165,9 +165,13 @@ Limitações:
 
 ### 2.9 Compatibilidade e testes
 
-- Validado basicamente em MariaDB local; MySQL 8 ainda não tem matriz de testes.
-- Sem testes automatizados de parser/engine no CI; os testes de integração
-  foram manuais.
+- SQL compatível com **MySQL 5.1**: sem `DATETIME(6)`/`NOW(6)`,
+  `JSON_OBJECT`, `SIGNAL` ou `GET DIAGNOSTICS` obrigatório; stop via
+  `ohmy_dbg.abortar` e variáveis em HEX. Validado em MySQL 5.5.62 e MariaDB.
+  MySQL 8 ainda não tem matriz de testes.
+- Sem testes automatizados de engine no CI; há testes estáticos de
+  compatibilidade e os testes de integração foram manuais (MariaDB e MySQL 5.5).
+  A UI ainda não tem testes E2E automatizados.
 - `DEFINER`, `SQL SECURITY`, `sql_mode` e collation podem mudar o comportamento
   entre ambientes.
 

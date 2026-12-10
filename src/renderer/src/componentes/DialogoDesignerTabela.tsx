@@ -31,6 +31,7 @@ interface Props {
   banco: string
   tabela?: string
   opcoes?: OpcoesDesignerTabela
+  charsetPadrao?: string
   aoConcluir: (tabela: string) => void
   aoFechar: () => void
 }
@@ -106,7 +107,10 @@ function clonar(estrutura: EstruturaDesign): EstruturaDesign {
   return JSON.parse(JSON.stringify(estrutura)) as EstruturaDesign
 }
 
-function novaEstrutura(banco: string): EstruturaDesign {
+function novaEstrutura(
+  banco: string,
+  charset = 'utf8mb4'
+): EstruturaDesign {
   return {
     banco,
     tabela: '',
@@ -125,8 +129,8 @@ function novaEstrutura(banco: string): EstruturaDesign {
     chaves: [],
     opcoes: {
       motor: 'InnoDB',
-      charset: 'utf8mb4',
-      collation: 'utf8mb4_general_ci',
+      charset,
+      collation: `${charset}_general_ci`,
       comentario: ''
     }
   }
@@ -137,11 +141,14 @@ export default function DialogoDesignerTabela({
   banco,
   tabela,
   opcoes,
+  charsetPadrao,
   aoConcluir,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
-  const [estrutura, setEstrutura] = useState<EstruturaDesign>(() => novaEstrutura(banco))
+  const [estrutura, setEstrutura] = useState<EstruturaDesign>(() =>
+    novaEstrutura(banco, charsetPadrao)
+  )
   const [original, setOriginal] = useState<EstruturaDesign | null>(null)
   const [esquema, setEsquema] = useState<Record<string, string[]>>({})
   const [esquemaCarregado, setEsquemaCarregado] = useState(false)
@@ -922,7 +929,14 @@ export default function DialogoDesignerTabela({
                   }
                   className={`${entrada} mt-1`}
                 >
-                  {['utf8mb4', 'utf8mb3', 'latin1', 'ascii', 'binary'].map((charset) => (
+                  {[
+                    'utf8mb4',
+                    'utf8',
+                    'utf8mb3',
+                    'latin1',
+                    'ascii',
+                    'binary'
+                  ].map((charset) => (
                     <option key={charset} value={charset}>
                       {charset}
                     </option>

@@ -18,7 +18,11 @@ function corpoTrigger(banco: string, nome: string, tabela: string): string {
  * Modelos de DDL usados pelo menu de contexto da árvore. Os identificadores
  * ficam em inglês porque SQL é escrito assim; o usuário ajusta antes de rodar.
  */
-export function modeloCriacao(tipo: TipoObjeto, banco: string): string {
+export function modeloCriacao(
+  tipo: TipoObjeto,
+  banco: string,
+  charset = 'utf8mb4'
+): string {
   const ref = (nome: string): string => referencia(banco, nome)
 
   switch (tipo) {
@@ -27,7 +31,7 @@ export function modeloCriacao(tipo: TipoObjeto, banco: string): string {
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;`
+) ENGINE = InnoDB DEFAULT CHARSET = ${charset};`
 
     case 'view':
       return `CREATE OR REPLACE VIEW ${ref('new_view')} AS

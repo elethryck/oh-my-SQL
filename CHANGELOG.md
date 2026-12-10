@@ -58,9 +58,18 @@
   `checkpoint`, `enter_frame` e `leave_frame`. A rotina continua sendo
   restaurada em `finally` após sucesso, erro, stop ou queda do app (na próxima
   inicialização).
+- **Compatibilidade com MySQL 5.1 no debugger**: engine v8 evita
+  `DATETIME(6)`/`NOW(6)`, `JSON_OBJECT`, `SIGNAL` e `GET DIAGNOSTICS`; o stop usa
+  `ohmy_dbg.abortar`, as variáveis viajam em HEX e o GET DIAGNOSTICS só é usado
+  em 5.6+. Conexões começam em `utf8` e sobem para `utf8mb4` quando o servidor
+  suporta; o dump usa `SET NAMES` da sessão e tabelas novas do designer seguem
+  o charset da conexão. Validado em MySQL 5.5.62 além do MariaDB local.
+- **Recuperação de órfãs mais robusta**: a limpeza de sessões de um processo
+  morto agora roda antes do DDL do engine e espera o `KILL` encerrar a thread,
+  evitando travar em metadata lock de um checkpoint pausado.
 - Ainda fora do escopo: functions/triggers/events, cursores, handlers, SQL
-  dinâmico, edição/avaliação de variáveis, exibição dos result sets da rotina e
-  breakpoints no editor principal (o gutter é o do painel de debug).
+  dinâmico, edição de variáveis, break on exception, matriz MySQL 8 e testes
+  automatizados de engine/UI.
 
 ## 0.75.0 — 2026-12-09
 

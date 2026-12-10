@@ -287,7 +287,7 @@ class Instrumentador {
       : this.linha(this.tokens[fimCorpo].inicio)
 
     this.emitir(
-      `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${linhaEntrada}, NULL, ${this.jsonVariaveis(
+      `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${linhaEntrada}, NULL, ${this.serializarVariaveis(
         escopoRaiz
       )}, NULL);`,
       1
@@ -299,7 +299,7 @@ class Instrumentador {
     this.emitir(
       `CALL ohmy_dbg.trace('exit', '${escaparString(this.modulo)}', 0, ${this.linha(
         this.tokens[fimCorpo].inicio
-      )}, NULL, ${this.jsonVariaveis(escopoRaiz)}, NULL);`,
+      )}, NULL, ${this.serializarVariaveis(escopoRaiz)}, NULL);`,
       1
     )
 
@@ -611,7 +611,7 @@ class Instrumentador {
     this.emitir(
       `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${this.linha(
         this.tokens[indiceBegin].inicio
-      )}, NULL, ${this.jsonVariaveis(escopo)}, NULL);`,
+      )}, NULL, ${this.serializarVariaveis(escopo)}, NULL);`,
       nivel + 1
     )
 
@@ -866,7 +866,7 @@ class Instrumentador {
 
     if (chamada && this.instrumentadas.has(chamada.modulo.toLowerCase())) {
       this.emitir(
-        `CALL ohmy_dbg.enter_frame('${escaparString(chamada.modulo)}', ${linha}, ${this.jsonVariaveis(
+        `CALL ohmy_dbg.enter_frame('${escaparString(chamada.modulo)}', ${linha}, ${this.serializarVariaveis(
           escopo
         )});`,
         nivel
@@ -947,7 +947,7 @@ class Instrumentador {
     }
 
     this.emitir(
-      `CALL ohmy_dbg.checkpoint('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.jsonVariaveis(
+      `CALL ohmy_dbg.checkpoint('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.serializarVariaveis(
         escopo
       )});`,
       nivel
@@ -963,24 +963,31 @@ class Instrumentador {
     nivel: number
   ): void {
     this.emitir(
-      `CALL ohmy_dbg.trace('${evento}', '${escaparString(this.modulo)}', ${id}, ${linha}, ${contagem}, ${this.jsonVariaveis(
+      `CALL ohmy_dbg.trace('${evento}', '${escaparString(this.modulo)}', ${id}, ${linha}, ${contagem}, ${this.serializarVariaveis(
         escopo
       )}, NULL);`,
       nivel
     )
   }
 
-  private jsonVariaveis(escopo: string[]): string {
+  private serializarVariaveis(escopo: string[]): string {
     const nomes = [...new Set(escopo)]
     if (nomes.length === 0) return 'NULL'
-    return `JSON_OBJECT(${nomes
-      .map(
-        (nome) =>
-          `'${escaparString(nome)}', LEFT(CAST(${identificador(
-            nome
-          )} AS CHAR), ${LIMITE_VARIAVEL_JSON})`
+
+    // Formato compatível com MySQL 5.1 (sem JSON_OBJECT):
+    // nome=HEX(valor);nome2=HEX(valor2);...; NULL vira "~".
+    const partes: string[] = []
+    nomes.forEach((nome, indice) => {
+      partes.push(`'${escaparString(nome)}='`)
+      partes.push(
+        `IFNULL(HEX(LEFT(CAST(${identificador(
+          nome
+        )} AS CHAR), ${LIMITE_VARIAVEL_JSON})), '~')`
       )
-      .join(', ')})`
+      if (indice < nomes.length - 1) partes.push(`';'`)
+    })
+
+    return `CONCAT(${partes.join(', ')})`
   }
 
   private trecho(inicio: number, fim: number): string {

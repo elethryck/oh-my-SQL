@@ -232,7 +232,8 @@ identificadores entre crases não são alterados.
 ## Estado atual
 
 **Versão 0.75.0** — atualizado em 09/12/2026 e validado contra um MariaDB
-11.8.8 real:
+11.8.8 real; o debugger também foi validado em MySQL 5.5.62 com SQL compatível
+com MySQL 5.1:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
   senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
@@ -1093,6 +1094,9 @@ funcionam com botões e textos corretos.
   O `.deb` no Fedora exige `libxcrypt-compat`; `.rpm` e AppImage não. O pacote
   nativo integra entrada no menu e se atualiza pelo próprio app (com a senha do
   sistema via `pkexec`).
+- **Servidor MySQL 5.1 ou superior** (ou MariaDB 5.5+). O app negocia `utf8` em
+  servidores antigos e `utf8mb4` quando disponível; o debugger evita sintaxe
+  posterior ao 5.1.
 - **Windows 7, 8 e 8.1 não são suportados**: o Electron 45 exige Windows 10 ou
   superior. Também não há build para macOS.
 
