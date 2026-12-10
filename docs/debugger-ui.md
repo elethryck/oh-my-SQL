@@ -30,8 +30,9 @@ A escolha alterna por um botão no cabeçalho e persiste em
 - Centro: **Código** (com Código/Saída).
 - Direita: **Locals/Watcher**, **Watches**, **Evaluate** e **Pilha**.
 - Direita (depois de Locals/Watches/Pilha): **timeline em coluna fixa**,
-  retrátil e redimensionável. O cabeçalho recolhe a coluna; a largura é
-  arrastável e persistida em `oh-my-sql:debug-timeline-width`.
+  redimensionável. O cabeçalho recolhe a coluna; ela some e deixa um botão
+  flutuante no canto inferior direito para reabrir. A largura é arrastável e
+  persistida em `oh-my-sql:debug-timeline-width`.
 
 O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 `localStorage` compartilhado e vale para as próximas aberturas.

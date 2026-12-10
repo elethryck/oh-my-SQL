@@ -155,8 +155,8 @@ Limitações:
 - Debug em **janela separada** (maximizada); o editor principal continua
   editável e mantém o gutter/persistência de breakpoints. Em janelas largas há
   layout em **colunas** (parâmetros/breakpoints à esquerda, código no centro,
-  locals/watches à direita) e timeline em coluna fixa à direita, retrátil e
-  redimensionável.
+  locals/watches à direita) e timeline em coluna fixa à direita; ao recolher,
+  vira um botão no canto inferior direito.
 - Barra de ícones no rodapé (restart, stop, resume, pause, passos, run to
   cursor, mute), inspirada no Android Studio; aparece desde a abertura e o play
   verde inicia a sessão.

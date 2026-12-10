@@ -494,7 +494,11 @@ class Instrumentador {
     const palavras = semDeclare.split(/\s+/)
     let inicioTipo = -1
     for (let i = 0; i < palavras.length; i++) {
-      const base = palavras[i].replace(/[(),]/g, '').toUpperCase()
+      // VARCHAR(44), DECIMAL(10,2) etc.: remove a precisão antes de comparar.
+      const base = palavras[i]
+        .replace(/\(.*?\)/g, '')
+        .replace(/[(),]/g, '')
+        .toUpperCase()
       if (['NATIONAL', 'CHARACTER', 'LONG'].includes(base)) {
         inicioTipo = i + 1
         break

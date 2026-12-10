@@ -5,7 +5,6 @@ import {
   Braces,
   Bug,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Circle,
   Columns3,
@@ -13,6 +12,7 @@ import {
   CornerDownRight,
   Eye,
   Layers,
+  List,
   Loader2,
   Monitor,
   MousePointer2,
@@ -2230,27 +2230,11 @@ export default function DialogoDebug({
                   {secaoPilha}
                 </aside>
 
-                <aside
-                  className="flex min-h-0 shrink-0 flex-col"
-                  style={{ width: timelineRecolhida ? 38 : larguraTimeline }}
-                >
-                  {timelineRecolhida ? (
-                    <button
-                      type="button"
-                      onClick={() => setTimelineRecolhida(false)}
-                      className="flex h-full w-full flex-col items-center gap-2 rounded-lg border border-borda bg-fundo/40 py-2 text-suave transition hover:text-texto"
-                      title={t('debug.expandTimeline')}
-                      aria-label={t('debug.expandTimeline')}
-                    >
-                      <ChevronLeft size={12} />
-                      <span className="text-[9px] font-semibold uppercase tracking-wider [writing-mode:vertical-rl]">
-                        {t('debug.events')}
-                      </span>
-                      <span className="font-mono text-[8px] text-suave/60">
-                        {eventos.length}
-                      </span>
-                    </button>
-                  ) : (
+                {!timelineRecolhida && (
+                  <aside
+                    className="flex min-h-0 shrink-0 flex-col"
+                    style={{ width: larguraTimeline }}
+                  >
                     <div
                       className={`relative flex min-h-0 flex-1 flex-col ${
                         redimensionandoTimeline ? 'select-none' : ''
@@ -2270,12 +2254,28 @@ export default function DialogoDebug({
                       </div>
                       {secaoTrace}
                     </div>
-                  )}
-                </aside>
+                  </aside>
+                )}
               </div>
             </div>
           )}
         </div>
+
+        {layoutDebug === 'colunas' && timelineRecolhida && (
+          <button
+            type="button"
+            onClick={() => setTimelineRecolhida(false)}
+            className="fixed bottom-16 right-4 z-20 flex items-center gap-1.5 rounded-full border border-borda bg-painel px-3 py-2 text-[10px] font-semibold text-suave shadow-lg transition hover:border-marca hover:text-texto"
+            title={t('debug.expandTimeline')}
+            aria-label={t('debug.expandTimeline')}
+          >
+            <List size={14} />
+            {t('debug.events')}
+            <span className="rounded bg-painel2 px-1.5 py-px font-mono text-[9px]">
+              {eventos.length}
+            </span>
+          </button>
+        )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-borda bg-painel2/50 px-4 py-2.5">
           <div className="flex items-center gap-0.5 rounded-md border border-borda bg-painel/60 px-1 py-0.5">

@@ -202,7 +202,9 @@ src/renderer/    React + Tailwind
   segunda conexão; os breakpoints são comparados por `modulo:linha`. `enter_frame`/`leave_frame` mantêm a pilha e
   `@ohmy_dbg_frame` para `CALL`s instrumentados. A rotina raiz e as chamadas
   são instrumentadas por `shared/instrumentador-procedure.ts`
-  (parâmetros `IN`/`OUT`/`INOUT`, `DECLARE`, `SET`, DML, `SELECT INTO`, `CALL`,
+  (parâmetros `IN`/`OUT`/`INOUT`, `DECLARE` inclusive várias variáveis na mesma
+  linha e tipos com precisão como `VARCHAR(44)`/`DECIMAL(10,2)`, `SET`, DML,
+  `SELECT INTO`, `CALL`,
   `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
   `LEAVE`/`ITERATE` e blocos aninhados); cursores, handlers e SQL dinâmico são
   recusados. `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e
@@ -218,10 +220,10 @@ src/renderer/    React + Tailwind
   centro e abas Locais/Breaks/Watch/Pilha/Trace à direita. Em janelas largas, o
   botão de layout alterna para **colunas**: Parâmetros/Breakpoints à esquerda,
   código no centro, Locals/Watches/Evaluate/Pilha à direita e a timeline em uma
-  coluna fixa à direita, retrátil e redimensionável; a escolha do layout
-  persiste em `oh-my-sql:debug-layout`, a largura em
-  `oh-my-sql:debug-timeline-width` e o estado recolhido em
-  `oh-my-sql:debug-timeline-collapsed`.
+  coluna fixa à direita, redimensionável; ao recolher, a coluna some e sobra um
+  botão flutuante no canto inferior direito. A escolha do layout persiste em
+  `oh-my-sql:debug-layout`, a largura em `oh-my-sql:debug-timeline-width` e o
+  estado recolhido em `oh-my-sql:debug-timeline-collapsed`.
   A aba **Saída** troca o código pelos result sets/warnings; a linha do tempo
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. Ao abrir, o botão de bug mostra spinner e a janela exibe um loader;

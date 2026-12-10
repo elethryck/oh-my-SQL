@@ -85,6 +85,26 @@ END`
   assert.ok(sinais.every((ponto) => ponto.texto.toUpperCase().includes('SIGNAL')))
 })
 
+test('aceita várias variáveis na mesma linha e tipos com precisão', () => {
+  const resultado = instrumentarProcedure(
+    'db',
+    'p',
+    `CREATE PROCEDURE db.p()
+BEGIN
+  DECLARE chave, chavetmp VARCHAR(44) DEFAULT '';
+  DECLARE total DECIMAL(10,2) DEFAULT 0;
+  SET chave = 'a';
+  SET chavetmp = chave;
+  SET total = 1.5;
+END`
+  )
+
+  assert.ok(resultado.variaveis.includes('chave'))
+  assert.ok(resultado.variaveis.includes('chavetmp'))
+  assert.ok(resultado.variaveis.includes('total'))
+  assert.match(resultado.ddl, /DECLARE chave, chavetmp VARCHAR\(44\)/)
+})
+
 test('recusa cursores, handlers e SQL dinâmico', () => {
   const cursor = `CREATE PROCEDURE p()
 BEGIN
