@@ -124,6 +124,31 @@
   border-right: 1px solid var(--borda);
 }
 
+.cm-editor .cm-breakpoint-gutter {
+  width: 14px;
+  cursor: pointer;
+}
+
+.cm-editor .cm-breakpoint-gutter .cm-gutterElement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cm-editor .cm-breakpoint-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--erro);
+  box-shadow: 0 0 0 1px var(--painel);
+}
+
+.cm-editor .cm-breakpoint-spacer {
+  display: block;
+  width: 8px;
+  height: 8px;
+}
+
 /* Autocomplete com as cores do tema atual, em vez do padrão do CodeMirror. */
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete {
   background: var(--painel);

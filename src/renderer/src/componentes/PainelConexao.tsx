@@ -77,6 +77,9 @@ interface Props {
     abaId: string,
     pedido: Omit<PedidoEdicao, 'perfilId'>
   ) => Promise<ResultadoEdicao>
+  linhasBreakpoint?: number[]
+  aoAlternarBreakpoint?: (linha: number) => void
+  mostrarBreakpoints?: boolean
 }
 
 const ALTURA_INICIAL = 300
@@ -120,7 +123,10 @@ export default function PainelConexao({
   aoFavoritar,
   aoRenomearAba,
   aoExportar,
-  aoAplicarEdicao
+  aoAplicarEdicao,
+  linhasBreakpoint,
+  aoAlternarBreakpoint,
+  mostrarBreakpoints
 }: Props): JSX.Element {
   const { t } = useI18n()
   const editorRef = useRef<EditorSQLHandle>(null)
@@ -359,6 +365,9 @@ export default function PainelConexao({
                 const bancoAlvo = bancoRotina ?? aba.banco ?? bancoPadrao
                 if (bancoAlvo) aoEditarRotina(bancoAlvo, nome)
               }}
+              linhasBreakpoint={linhasBreakpoint}
+              aoAlternarBreakpoint={aoAlternarBreakpoint}
+              mostrarBreakpoints={mostrarBreakpoints}
             />
           </div>
 

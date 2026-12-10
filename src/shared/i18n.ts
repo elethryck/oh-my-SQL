@@ -416,9 +416,27 @@ const en = {
   'debug.temporaryBadge': 'temporary copy',
   'debug.temporaryHint':
     'The original routine is not modified; the copy is dropped at the end.',
+  'debug.restoreManual': 'Restore manually',
+  'debug.restoreManualConfirm':
+    'Overwrite the current definition with the saved original? Changes made during debugging will be lost.',
+  'debug.restoreManualDone': 'Original definition restored.',
   'debug.temporaryDropped': 'Temporary copy dropped; original untouched.',
   'debug.temporaryDropFailed': 'Could not drop the temporary copy.',
 
+  'debug.results': 'Results',
+  'debug.resultSet': 'Result {n}',
+  'debug.resultRows': '{n} row(s)',
+  'debug.resultTruncated': 'showing the first {n} rows',
+  'debug.warnings': 'Warnings',
+  'debug.breakpointsEmpty': 'Click the gutter to add a breakpoint.',
+  'debug.breakpointEvery': 'every hit',
+  'debug.breakpointConditionPlaceholder': 'Condition (e.g. v > 10)',
+  'debug.breakpointHitPlaceholder': 'Hit count (e.g. 3)',
+  'debug.breakpointLogPlaceholder': 'Logpoint message (does not pause)',
+  'debug.breakpointApply': 'Apply',
+  'debug.breakpointRemove': 'Remove',
+  'debug.breakpointHint':
+    'Condition uses the current frame; hit count skips the first N-1 hits. A logpoint only logs.',
   'debug.watches': 'Watches',
   'debug.addWatch': 'Pin a variable…',
   'debug.watchHint': 'Pin a variable to follow it in the current frame.',
@@ -427,6 +445,10 @@ const en = {
   'debug.evaluate': 'Evaluate',
   'debug.evaluatePlaceholder': 'Expression (e.g. v * 2)',
   'debug.evaluateHint': 'Pause execution to evaluate an expression in the current frame.',
+  'debug.selectedFrame': 'selected frame',
+  'debug.evaluateCurrentFrameOnly':
+    'Expressions run in the current frame; in an outer frame only simple variables can be inspected.',
+
 
 
 
@@ -1334,9 +1356,27 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.temporaryBadge': 'cópia temporária',
   'debug.temporaryHint':
     'A rotina original não é alterada; a cópia é removida ao final.',
+  'debug.restoreManual': 'Restaurar manualmente',
+  'debug.restoreManualConfirm':
+    'Sobrescrever a definição atual pela original salva? Alterações feitas durante o debug serão perdidas.',
+  'debug.restoreManualDone': 'Definição original restaurada.',
   'debug.temporaryDropped': 'Cópia temporária removida; original intacta.',
   'debug.temporaryDropFailed': 'Não foi possível remover a cópia temporária.',
 
+  'debug.results': 'Resultados',
+  'debug.resultSet': 'Resultado {n}',
+  'debug.resultRows': '{n} linha(s)',
+  'debug.resultTruncated': 'mostrando as primeiras {n} linhas',
+  'debug.warnings': 'Avisos',
+  'debug.breakpointsEmpty': 'Clique no gutter para adicionar um breakpoint.',
+  'debug.breakpointEvery': 'toda execução',
+  'debug.breakpointConditionPlaceholder': 'Condição (ex.: v > 10)',
+  'debug.breakpointHitPlaceholder': 'Hit count (ex.: 3)',
+  'debug.breakpointLogPlaceholder': 'Mensagem de logpoint (não pausa)',
+  'debug.breakpointApply': 'Aplicar',
+  'debug.breakpointRemove': 'Remover',
+  'debug.breakpointHint':
+    'A condição usa o frame atual; o hit count ignora as N-1 primeiras execuções. Logpoint só registra.',
   'debug.watches': 'Watches',
   'debug.addWatch': 'Fixar uma variável…',
   'debug.watchHint': 'Fixe uma variável para acompanhá-la no frame atual.',
@@ -1345,6 +1385,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.evaluate': 'Avaliar',
   'debug.evaluatePlaceholder': 'Expressão (ex.: v * 2)',
   'debug.evaluateHint': 'Pause a execução para avaliar uma expressão no frame atual.',
+  'debug.selectedFrame': 'frame selecionado',
+  'debug.evaluateCurrentFrameOnly':
+    'Expressões rodam no frame atual; em um frame externo, só variáveis simples podem ser inspecionadas.',
+
 
 
 

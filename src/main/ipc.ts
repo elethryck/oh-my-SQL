@@ -237,6 +237,12 @@ export function registrarIpc(): void {
       responder(() => debug.avaliarExpressao(sessaoId, expressao))
   )
 
+  ipcMain.handle(
+    'debug:restaurar',
+    (_evento, perfilId: string, banco: string, rotina: string) =>
+      responder(() => debug.restaurarRotinaManual(perfilId, banco, rotina))
+  )
+
   ipcMain.handle('debug:encerrar', (_evento, sessaoId: string) =>
     responder(() => debug.encerrarTrace(sessaoId))
   )

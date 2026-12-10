@@ -208,7 +208,10 @@ src/renderer/    React + Tailwind
   recusados. `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
-  vivo, watches fixados, avaliação de expressão, pilha e `OUT`/`INOUT`. O
+  vivo, watches fixados, avaliação de expressão, locais por frame, result
+  sets/warnings, pilha e `OUT`/`INOUT`. O gutter do editor principal também
+  alterna breakpoints, persistidos em localStorage por
+  `perfil:banco:rotina`; o painel permite condição, hit count e logpoint. O
   código acompanha o frame atual (ao entrar numa procedure chamada, mostra a
   fonte dela), usa as cores de sintaxe do tema e mostra o valor atual da
   variável no tooltip ao passar o mouse; a pilha permite alternar; breakpoints
@@ -230,8 +233,8 @@ src/renderer/    React + Tailwind
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
   em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
-  Ainda faltam functions/triggers/events, edição de variáveis, result sets e
-  breakpoints no editor principal. Limites/roadmap em
+  Ainda faltam functions/triggers/events, edição de variáveis, breakpoints
+  temporários/exception, GET_LOCK e testes automatizados. Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
   `docs/poc-trace-rotinas.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com

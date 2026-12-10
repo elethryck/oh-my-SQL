@@ -2,8 +2,18 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type JSX } from 're
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
 import { indentUnit, syntaxTree } from '@codemirror/language'
-import { EditorView, keymap } from '@codemirror/view'
-import { Annotation, Compartment, EditorState, Prec, type Extension } from '@codemirror/state'
+import { EditorView, GutterMarker, gutter, keymap } from '@codemirror/view'
+import {
+  Annotation,
+  Compartment,
+  EditorState,
+  Prec,
+  RangeSet,
+  StateEffect,
+  StateField,
+  type Extension,
+  type Text
+} from '@codemirror/state'
 import { MySQL, sql } from '@codemirror/lang-sql'
 import { openSearchPanel } from '@codemirror/search'
 import type { ChaveI18n } from '@shared/i18n'
@@ -43,6 +53,12 @@ interface Props {
   aoSalvar?: () => void
   /** Ctrl/Cmd+clique em `rotina(`: abre a rotina para edição. */
   aoEditarRotina?: (nome: string, banco?: string) => void
+  /** Linhas (1-based, no documento do editor) com breakpoint. */
+  linhasBreakpoint?: number[]
+  /** Alterna o breakpoint da linha clicada no gutter. */
+  aoAlternarBreakpoint?: (linha: number) => void
+  /** Mostra o gutter de breakpoints (aba com procedure). */
+  mostrarBreakpoints?: boolean
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -80,6 +96,68 @@ function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extensi
     // Permite completar `banco.tabela.coluna` e também nomes soltos.
     schema: { [banco]: esquema },
     defaultSchema: banco
+  })
+}
+
+class MarcadorBreakpoint extends GutterMarker {
+  toDOM(): HTMLElement {
+    const elemento = document.createElement('span')
+    elemento.className = 'cm-breakpoint-dot'
+    return elemento
+  }
+}
+
+const marcadorBreakpoint = new MarcadorBreakpoint()
+
+class MarcadorEspaco extends GutterMarker {
+  toDOM(): HTMLElement {
+    const elemento = document.createElement('span')
+    elemento.className = 'cm-breakpoint-spacer'
+    return elemento
+  }
+}
+
+const marcadorEspaco = new MarcadorEspaco()
+
+const definirBreakpoints = StateEffect.define<number[]>()
+
+const campoBreakpoints = StateField.define<number[]>({
+  create: () => [],
+  update(valor, transacao) {
+    for (const efeito of transacao.effects) {
+      if (efeito.is(definirBreakpoints)) return efeito.value
+    }
+    return valor
+  }
+})
+
+function rangesBreakpoint(
+  linhas: number[],
+  doc: Text
+): RangeSet<GutterMarker> {
+  const ordenadas = [...linhas].sort((a, b) => a - b)
+  const ranges = []
+  for (const linha of ordenadas) {
+    if (linha < 1 || linha > doc.lines) continue
+    ranges.push(marcadorBreakpoint.range(doc.line(linha).from))
+  }
+  return RangeSet.of(ranges)
+}
+
+function faixaBreakpoints(alternarRef: {
+  current?: (linha: number) => void
+}): Extension {
+  return gutter({
+    class: 'cm-breakpoint-gutter',
+    markers: (view) =>
+      rangesBreakpoint(view.state.field(campoBreakpoints), view.state.doc),
+    initialSpacer: () => marcadorEspaco,
+    domEventHandlers: {
+      mousedown(view, line) {
+        alternarRef.current?.(view.state.doc.lineAt(line.from).number)
+        return true
+      }
+    }
   })
 }
 
@@ -188,7 +266,10 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     aoMudarContexto,
     aoAjustarZoom,
     aoSalvar,
-    aoEditarRotina
+    aoEditarRotina,
+    linhasBreakpoint,
+    aoAlternarBreakpoint,
+    mostrarBreakpoints
   },
   ref
 ): JSX.Element {
@@ -204,12 +285,15 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   const compartimentoLinguagem = useRef(new Compartment())
   const compartimentoTema = useRef(new Compartment())
   const compartimentoFrases = useRef(new Compartment())
+  const compartimentoBreakpoints = useRef(new Compartment())
+  const alternarBreakpointRef = useRef(aoAlternarBreakpoint)
 
   executarRef.current = aoExecutar
   mudarRef.current = aoMudar
   salvarRef.current = aoSalvar
   rotinaRef.current = aoEditarRotina
   contextoRef.current = aoMudarContexto
+  alternarBreakpointRef.current = aoAlternarBreakpoint
 
   useEffect(() => {
     const elemento = recipiente.current
@@ -302,6 +386,11 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         indentUnit.of('    '),
         compartimentoTema.current.of(extensaoTemaEditor(tema)),
         compartimentoLinguagem.current.of(linguagem(banco, esquema)),
+        compartimentoBreakpoints.current.of(
+          mostrarBreakpoints
+            ? [campoBreakpoints, faixaBreakpoints(alternarBreakpointRef)]
+            : []
+        ),
         EditorView.lineWrapping,
         EditorView.inputHandler.of((view, from, to, texto) =>
           maiusculizarDelimitador(view, from, to, texto)
@@ -506,6 +595,21 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     // `valor` é intencionalmente omitido: a troca de aba remonta o editor via key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Breakpoints do gutter (inclui os definidos no painel de debug).
+  useEffect(() => {
+    const vm = visao.current
+    if (!vm) return
+
+    vm.dispatch({
+      effects: compartimentoBreakpoints.current.reconfigure(
+        mostrarBreakpoints
+          ? [campoBreakpoints, faixaBreakpoints(alternarBreakpointRef)]
+          : []
+      )
+    })
+    vm.dispatch({ effects: definirBreakpoints.of(linhasBreakpoint ?? []) })
+  }, [linhasBreakpoint, mostrarBreakpoints])
 
   // Carregar um favorito na aba atual troca o `valor` sem remontar o editor
   // (o `key` do PainelConexao é o id da aba). Sincroniza o documento.

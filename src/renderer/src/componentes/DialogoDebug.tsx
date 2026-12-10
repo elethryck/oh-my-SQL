@@ -10,6 +10,7 @@ import {
   Layers,
   Loader2,
   Play,
+  RotateCcw,
   Square,
   X
 } from 'lucide-react'
@@ -50,6 +51,8 @@ interface Props {
   fonteExibicao?: string
   temporaria?: boolean
   rotuloOriginal?: string
+  breakpointsIniciais?: BreakpointDebug[]
+  aoMudarBreakpoints?: (breakpoints: BreakpointDebug[]) => void
   aoFechar: () => void
 }
 
@@ -83,13 +86,6 @@ function chaveBreakpoint(modulo: string, linha: number): string {
   return `${modulo}${SEPARADOR_BREAKPOINT}${linha}`
 }
 
-function desmembrarBreakpoint(chave: string): BreakpointDebug {
-  const indice = chave.lastIndexOf(SEPARADOR_BREAKPOINT)
-  return {
-    modulo: chave.slice(0, indice),
-    linha: Number(chave.slice(indice + 1))
-  }
-}
 
 type TipoTokenSql =
   | 'texto'
@@ -394,6 +390,8 @@ export default function DialogoDebug({
   fonteExibicao,
   temporaria,
   rotuloOriginal,
+  breakpointsIniciais,
+  aoMudarBreakpoints,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -409,11 +407,33 @@ export default function DialogoDebug({
   const [iniciando, setIniciando] = useState(false)
   const [sessaoId, setSessaoId] = useState<string | null>(null)
   const [estado, setEstado] = useState<EstadoDebug | null>(null)
+  const [frameSelecionado, setFrameSelecionado] = useState<string | null>(null)
   const [eventos, setEventos] = useState<EventoTrace[]>([])
   const [pontos, setPontos] = useState<PontoInstrumentacao[]>([])
   const [fontes, setFontes] = useState<Record<string, string>>({})
   const [moduloVisivel, setModuloVisivel] = useState(moduloRaiz)
-  const [breakpoints, setBreakpoints] = useState<Set<string>>(new Set())
+  const moduloOriginal = temporaria
+    ? `${banco}.${rotuloOriginal ?? rotina}`
+    : moduloRaiz
+  const [breakpoints, setBreakpoints] = useState<Map<string, BreakpointDebug>>(
+    () => {
+      const mapa = new Map<string, BreakpointDebug>()
+      for (const ponto of breakpointsIniciais ?? []) {
+        const modulo =
+          ponto.modulo === moduloOriginal || ponto.modulo === moduloRaiz
+            ? moduloRaiz
+            : ponto.modulo
+        mapa.set(chaveBreakpoint(modulo, ponto.linha), { ...ponto, modulo })
+      }
+      return mapa
+    }
+  )
+  const [breakpointSelecionado, setBreakpointSelecionado] = useState<
+    string | null
+  >(null)
+  const [condicaoBreakpoint, setCondicaoBreakpoint] = useState('')
+  const [hitBreakpoint, setHitBreakpoint] = useState('')
+  const [logBreakpoint, setLogBreakpoint] = useState('')
   const [valores, setValores] = useState<Record<string, string>>({})
   const [linhaCursor, setLinhaCursor] = useState<{
     modulo: string
@@ -421,6 +441,10 @@ export default function DialogoDebug({
   } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [parando, setParando] = useState(false)
+  const [restaurandoManual, setRestaurandoManual] = useState(false)
+  const [mensagemRestauracao, setMensagemRestauracao] = useState<string | null>(
+    null
+  )
   const [mostrarEventos, setMostrarEventos] = useState(true)
   const [mudados, setMudados] = useState<Set<string>>(new Set())
   const [watches, setWatches] = useState<string[]>(() =>
@@ -559,7 +583,21 @@ export default function DialogoDebug({
   }, [moduloRaiz, watches])
 
   useEffect(() => {
-    const atual = estado?.variaveis ?? null
+    setFrameSelecionado(estado?.frameAtual ?? null)
+  }, [estado?.frameAtual])
+
+  const frameAtualId = estado?.frameAtual ?? null
+  const frameNoAtual =
+    frameSelecionado === null || frameSelecionado === frameAtualId
+  const variaveisFrameSelecionado = frameSelecionado
+    ? estado?.variaveisPorFrame?.[frameSelecionado] ?? null
+    : null
+  const variaveisVisiveis = frameNoAtual
+    ? estado?.variaveis ?? null
+    : variaveisFrameSelecionado
+
+  useEffect(() => {
+    const atual = variaveisVisiveis
     if (!atual) {
       variaveisAnteriores.current = null
       setMudados(new Set())
@@ -574,7 +612,7 @@ export default function DialogoDebug({
     }
     variaveisAnteriores.current = atual
     setMudados(novos)
-  }, [estado?.variaveis])
+  }, [variaveisVisiveis])
 
   useEffect(() => {
     const caixa = eventosRef.current
@@ -625,8 +663,22 @@ export default function DialogoDebug({
   const pausado = estado?.status === 'paused'
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
   const encerrado = Boolean(estado) && finalizado(estado?.status)
-  const variaveisVisiveis =
-    estado?.moduloAtual === moduloVisivel ? estado.variaveis : null
+
+  const listaBreakpoints = useMemo(
+    () =>
+      [...breakpoints.values()]
+        .filter((ponto) => ponto.modulo === moduloRaiz)
+        .sort((a, b) => a.linha - b.linha),
+    [breakpoints, moduloRaiz]
+  )
+
+  const resumoBreakpoint = (ponto: BreakpointDebug): string => {
+    const partes: string[] = []
+    if (ponto.condicao) partes.push(`if ${ponto.condicao}`)
+    if (ponto.ignorarAte) partes.push(`hit ${ponto.ignorarAte}`)
+    if (ponto.log) partes.push('log')
+    return partes.join(' · ')
+  }
 
   const pontoCursor = useMemo(() => {
     if (linhaCursor === null) return null
@@ -683,6 +735,7 @@ export default function DialogoDebug({
     setIniciando(true)
     setErro(null)
     setEstado(null)
+    setFrameSelecionado(null)
     setEventos([])
     setMudados(new Set())
     setParando(false)
@@ -708,7 +761,7 @@ export default function DialogoDebug({
           rotina,
           ddlOriginal: definicao,
           temporaria: Boolean(temporaria),
-          breakpoints: [...breakpoints].map(desmembrarBreakpoint),
+          breakpoints: [...breakpoints.values()],
           valores: valoresIniciais
         })
       )
@@ -752,18 +805,84 @@ export default function DialogoDebug({
     }
   }
 
+  function publicarBreakpoints(mapa: Map<string, BreakpointDebug>): void {
+    aoMudarBreakpoints?.(
+      [...mapa.values()]
+        .filter((ponto) => ponto.modulo === moduloRaiz)
+        .map((ponto) => ({ ...ponto, modulo: moduloOriginal }))
+        .sort((a, b) => a.linha - b.linha)
+    )
+  }
+
+  async function sincronizarBreakpoints(
+    mapa: Map<string, BreakpointDebug>
+  ): Promise<void> {
+    if (!sessaoId) return
+    try {
+      await desembrulhar(
+        window.ohMySql.debug.breakpoints(sessaoId, [...mapa.values()])
+      )
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    }
+  }
+
+  function aplicarBreakpoints(mapa: Map<string, BreakpointDebug>): void {
+    setBreakpoints(mapa)
+    publicarBreakpoints(mapa)
+    void sincronizarBreakpoints(mapa)
+  }
+
   async function alternarBreakpoint(linha: number): Promise<void> {
     const chave = chaveBreakpoint(moduloVisivel, linha)
-    const proximo = new Set(breakpoints)
-    if (proximo.has(chave)) proximo.delete(chave)
-    else proximo.add(chave)
-    setBreakpoints(proximo)
-
-    if (sessaoId) {
-      await window.ohMySql.debug
-        .breakpoints(sessaoId, [...proximo].map(desmembrarBreakpoint))
-        .catch(() => undefined)
+    const proximo = new Map(breakpoints)
+    if (proximo.has(chave)) {
+      proximo.delete(chave)
+      if (breakpointSelecionado === chave) setBreakpointSelecionado(null)
+    } else {
+      proximo.set(chave, {
+        modulo: moduloVisivel,
+        linha,
+        condicao: null,
+        ignorarAte: null,
+        log: null
+      })
     }
+    aplicarBreakpoints(proximo)
+  }
+
+  function selecionarBreakpoint(chave: string): void {
+    const ponto = breakpoints.get(chave)
+    if (!ponto) return
+    setBreakpointSelecionado(chave)
+    setCondicaoBreakpoint(ponto.condicao ?? '')
+    setHitBreakpoint(ponto.ignorarAte ? String(ponto.ignorarAte) : '')
+    setLogBreakpoint(ponto.log ?? '')
+  }
+
+  function gravarBreakpointSelecionado(): void {
+    if (!breakpointSelecionado) return
+    const ponto = breakpoints.get(breakpointSelecionado)
+    if (!ponto) return
+
+    const ignorar = Number(hitBreakpoint)
+    const proximo = new Map(breakpoints)
+    proximo.set(breakpointSelecionado, {
+      ...ponto,
+      condicao: condicaoBreakpoint.trim() || null,
+      ignorarAte:
+        Number.isFinite(ignorar) && ignorar > 0 ? Math.trunc(ignorar) : null,
+      log: logBreakpoint.trim() || null
+    })
+    aplicarBreakpoints(proximo)
+  }
+
+  function removerBreakpointSelecionado(): void {
+    if (!breakpointSelecionado) return
+    const proximo = new Map(breakpoints)
+    proximo.delete(breakpointSelecionado)
+    setBreakpointSelecionado(null)
+    aplicarBreakpoints(proximo)
   }
 
   function adicionarWatch(): void {
@@ -783,10 +902,30 @@ export default function DialogoDebug({
     const texto = expressao.trim()
     if (!sessaoId || !pausado || !texto) return
 
-    setAvaliando(true)
     setErroAvaliacao(null)
     setAvaliacao(null)
     setExpressaoAvaliada(texto)
+
+    if (
+      /^[A-Za-z0-9_$]+$/.test(texto) &&
+      variaveisVisiveis &&
+      Object.prototype.hasOwnProperty.call(variaveisVisiveis, texto)
+    ) {
+      setAvaliacao({
+        id: Date.now(),
+        status: 'done',
+        resultado: variaveisVisiveis[texto],
+        erro: null
+      })
+      return
+    }
+
+    if (!frameNoAtual) {
+      setErroAvaliacao(t('debug.evaluateCurrentFrameOnly'))
+      return
+    }
+
+    setAvaliando(true)
 
     try {
       const resultado = await desembrulhar(
@@ -798,6 +937,29 @@ export default function DialogoDebug({
       setErroAvaliacao(mensagemDe(falha))
     } finally {
       setAvaliando(false)
+    }
+  }
+
+  async function restaurarManual(): Promise<void> {
+    if (!window.confirm(t('debug.restoreManualConfirm'))) return
+
+    setRestaurandoManual(true)
+    setErro(null)
+    setMensagemRestauracao(null)
+
+    try {
+      await desembrulhar(
+        window.ohMySql.debug.restaurar(perfilId, banco, rotina)
+      )
+      setMensagemRestauracao(
+        temporaria
+          ? t('debug.temporaryDropped')
+          : t('debug.restoreManualDone')
+      )
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    } finally {
+      setRestaurandoManual(false)
     }
   }
 
@@ -1002,7 +1164,10 @@ export default function DialogoDebug({
                           <CornerDownRight size={10} className="text-alerta" />
                         )}
                         {marcado ? (
-                          <span className="size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)]" />
+                          <span
+                            data-breakpoint="true"
+                            className="size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)]"
+                          />
                         ) : ponto ? (
                           <span className="size-1.5 rounded-full border border-suave/30 group-hover:border-erro/60" />
                         ) : null}
@@ -1108,21 +1273,125 @@ export default function DialogoDebug({
 
             <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                <Circle size={9} className="text-erro" />
+                {t('debug.breakpoints')}
+                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                  {listaBreakpoints.length}
+                </span>
+              </div>
+
+              {listaBreakpoints.length === 0 ? (
+                <p className="text-[9px] text-suave/60">
+                  {t('debug.breakpointsEmpty')}
+                </p>
+              ) : (
+                <div className="space-y-0.5">
+                  {listaBreakpoints.map((ponto) => {
+                    const chave = chaveBreakpoint(moduloRaiz, ponto.linha)
+                    const selecionado = breakpointSelecionado === chave
+                    return (
+                      <button
+                        key={chave}
+                        type="button"
+                        onClick={() => selecionarBreakpoint(chave)}
+                        className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[10px] ${
+                          selecionado
+                            ? 'bg-marca/10 text-texto'
+                            : 'text-suave hover:text-texto'
+                        }`}
+                      >
+                        <span className="size-2 shrink-0 rounded-full bg-erro" />
+                        <span className="w-7 shrink-0 text-suave">
+                          L{ponto.linha}
+                        </span>
+                        <span className="truncate">
+                          {resumoBreakpoint(ponto) || t('debug.breakpointEvery')}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
+              {breakpointSelecionado && (
+                <form
+                  className="mt-1.5 space-y-1 border-t border-borda/50 pt-1.5"
+                  onSubmit={(evento) => {
+                    evento.preventDefault()
+                    gravarBreakpointSelecionado()
+                  }}
+                >
+                  <input
+                    value={condicaoBreakpoint}
+                    onChange={(evento) =>
+                      setCondicaoBreakpoint(evento.target.value)
+                    }
+                    placeholder={t('debug.breakpointConditionPlaceholder')}
+                    className="w-full rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                  />
+                  <div className="flex gap-1">
+                    <input
+                      type="number"
+                      min={1}
+                      value={hitBreakpoint}
+                      onChange={(evento) =>
+                        setHitBreakpoint(evento.target.value)
+                      }
+                      placeholder={t('debug.breakpointHitPlaceholder')}
+                      className="w-24 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                    />
+                    <input
+                      value={logBreakpoint}
+                      onChange={(evento) =>
+                        setLogBreakpoint(evento.target.value)
+                      }
+                      placeholder={t('debug.breakpointLogPlaceholder')}
+                      className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="submit"
+                      className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-marca hover:text-texto"
+                    >
+                      {t('debug.breakpointApply')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={removerBreakpointSelecionado}
+                      className="rounded border border-erro/40 px-2 py-1 text-[10px] text-erro transition hover:bg-erro/10"
+                    >
+                      {t('debug.breakpointRemove')}
+                    </button>
+                  </div>
+                  <p className="text-[9px] text-suave/60">
+                    {t('debug.breakpointHint')}
+                  </p>
+                </form>
+              )}
+            </section>
+
+            <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Eye size={11} className="text-marca" />
                 {t('debug.watch')}
-                {ativo && estado?.variaveis && (
+                {!frameNoAtual ? (
+                  <span className="ml-auto text-[8px] font-normal normal-case text-alerta">
+                    {t('debug.selectedFrame')}
+                  </span>
+                ) : ativo && variaveisVisiveis ? (
                   <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-ok">
                     <span className="size-1.5 animate-pulse rounded-full bg-ok" />
                     {t('debug.live')}
                   </span>
-                )}
+                ) : null}
               </div>
 
-              {!estado?.variaveis ? (
+              {!variaveisVisiveis ? (
                 <p className="text-[10px] text-suave/70">{t('debug.noWatch')}</p>
               ) : (
                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-x-2 gap-y-0.5 font-mono text-[10px]">
-                  {Object.entries(estado.variaveis).map(([nome, valor]) => (
+                  {Object.entries(variaveisVisiveis).map(([nome, valor]) => (
                     <FragmentoVariavel
                       key={nome}
                       nome={nome}
@@ -1171,9 +1440,9 @@ export default function DialogoDebug({
               ) : (
                 <div className="space-y-0.5">
                   {watches.map((nome) => {
-                    const temValor = estado?.variaveis
+                    const temValor = variaveisVisiveis
                       ? Object.prototype.hasOwnProperty.call(
-                          estado.variaveis,
+                          variaveisVisiveis,
                           nome
                         )
                       : false
@@ -1192,12 +1461,12 @@ export default function DialogoDebug({
                           }`}
                           title={
                             temValor
-                              ? formatarValor(estado?.variaveis?.[nome] ?? null)
+                              ? formatarValor(variaveisVisiveis?.[nome] ?? null)
                               : t('debug.outOfScope')
                           }
                         >
                           {temValor
-                            ? formatarValor(estado?.variaveis?.[nome] ?? null)
+                            ? formatarValor(variaveisVisiveis?.[nome] ?? null)
                             : t('debug.outOfScope')}
                         </span>
                         <button
@@ -1249,11 +1518,15 @@ export default function DialogoDebug({
                 </button>
               </form>
 
-              {!pausado && (
+              {!pausado ? (
                 <p className="mt-1 text-[9px] text-suave/60">
                   {t('debug.evaluateHint')}
                 </p>
-              )}
+              ) : !frameNoAtual ? (
+                <p className="mt-1 text-[9px] text-alerta">
+                  {t('debug.evaluateCurrentFrameOnly')}
+                </p>
+              ) : null}
 
               {avaliacao && (
                 <p
@@ -1290,6 +1563,7 @@ export default function DialogoDebug({
                 <div className="space-y-0.5">
                   {[...estado.frames].reverse().map((frame) => {
                     const atual = frame.id === estado.frameAtual
+                    const selecionado = frame.id === frameSelecionado
                     const visto = frame.modulo === moduloVisivel
                     const temFonte = Boolean(fontes[frame.modulo])
                     return (
@@ -1298,6 +1572,7 @@ export default function DialogoDebug({
                         type="button"
                         onClick={() => {
                           if (!temFonte) return
+                          setFrameSelecionado(frame.id)
                           setModuloVisivel(frame.modulo)
                           const primeiro = pontos.find(
                             (ponto) => ponto.modulo === frame.modulo
@@ -1310,9 +1585,11 @@ export default function DialogoDebug({
                         className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[9px] ${
                           atual
                             ? 'bg-alerta/10 text-alerta'
-                            : visto
-                              ? 'bg-marca/5 text-texto'
-                              : 'text-suave hover:text-texto'
+                            : selecionado
+                              ? 'bg-marca/10 text-texto'
+                              : visto
+                                ? 'bg-marca/5 text-texto'
+                                : 'text-suave hover:text-texto'
                         } ${temFonte ? 'cursor-pointer' : 'cursor-default'}`}
                         style={{ paddingLeft: `${frame.profundidade * 8 + 4}px` }}
                         title={rotuloModulo(frame.modulo)}
@@ -1403,6 +1680,82 @@ export default function DialogoDebug({
           </aside>
         </div>
 
+        {estado &&
+          (estado.resultados.length > 0 || estado.avisos.length > 0) && (
+            <div className="max-h-52 shrink-0 overflow-auto border-t border-borda bg-fundo/30 px-3 py-2">
+              {estado.avisos.length > 0 && (
+                <div className="mb-2">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-alerta">
+                    {t('debug.warnings')}
+                  </p>
+                  {estado.avisos.map((aviso, indice) => (
+                    <p
+                      key={indice}
+                      className="whitespace-pre-wrap break-words font-mono text-[10px] text-alerta"
+                    >
+                      {aviso}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              {estado.resultados.map((resultado, indice) => (
+                <div key={indice} className="mb-2 last:mb-0">
+                  <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] text-suave">
+                    <span className="font-semibold uppercase tracking-wider">
+                      {t('debug.resultSet', { n: indice + 1 })}
+                    </span>
+                    <span>
+                      {t('debug.resultRows', { n: resultado.linhas.length })}
+                    </span>
+                    {resultado.truncado && (
+                      <span className="text-alerta">
+                        {t('debug.resultTruncated', { n: 200 })}
+                      </span>
+                    )}
+                  </div>
+                  <div className="overflow-auto rounded border border-borda/60">
+                    <table className="border-collapse font-mono text-[10px]">
+                      <thead>
+                        <tr>
+                          {resultado.colunas.map((coluna, colunaIndice) => (
+                            <th
+                              key={`${coluna}:${colunaIndice}`}
+                              className="whitespace-nowrap border-b border-borda/60 bg-painel2/50 px-2 py-1 text-left font-semibold text-suave"
+                            >
+                              {coluna}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resultado.linhas.map((linha, linhaIndice) => (
+                          <tr
+                            key={linhaIndice}
+                            className="odd:bg-painel/20"
+                          >
+                            {linha.map((valor, valorIndice) => (
+                              <td
+                                key={valorIndice}
+                                className={`whitespace-nowrap border-b border-borda/30 px-2 py-0.5 ${
+                                  valor === 'NULL'
+                                    ? 'text-suave/60'
+                                    : 'text-texto'
+                                }`}
+                              >
+                                {valor}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
         <footer className="flex flex-wrap items-center gap-1.5 border-t border-borda bg-painel2/50 px-4 py-2.5">
           {estado?.erro && (
             <div className="mr-auto flex min-w-0 items-start gap-1.5 text-[10px] text-erro">
@@ -1420,6 +1773,25 @@ export default function DialogoDebug({
           )}
 
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            {mensagemRestauracao && (
+              <span className="text-[10px] text-ok">{mensagemRestauracao}</span>
+            )}
+            {(estado?.erroRestauracao ||
+              (encerrado && estado && !estado.restaurada)) && (
+              <button
+                onClick={() => void restaurarManual()}
+                disabled={restaurandoManual}
+                className="flex items-center gap-1.5 rounded-md border border-alerta/40 px-2.5 py-1.5 text-xs text-alerta transition hover:bg-alerta/10 disabled:opacity-40"
+                title={t('debug.restoreManual')}
+              >
+                {restaurandoManual ? (
+                  <Loader2 size={11} className="animate-spin" />
+                ) : (
+                  <RotateCcw size={11} />
+                )}
+                {t('debug.restoreManual')}
+              </button>
+            )}
             {!sessaoId ? (
               <button
                 onClick={() => void iniciar()}
@@ -1506,7 +1878,10 @@ function FragmentoVariavel({
 }): JSX.Element {
   return (
     <>
-      <span className={`truncate ${mudou ? 'text-alerta' : 'text-suave'}`}>
+      <span
+        data-var-atual={nome}
+        className={`truncate ${mudou ? 'text-alerta' : 'text-suave'}`}
+      >
         {nome}
       </span>
       <span

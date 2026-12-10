@@ -1,8 +1,10 @@
 # Debugger de procedures — limites atuais e evolução
 
 **Status:** debugger interativo implementado para o subconjunto de procedures;
-cópia temporária a partir do editor, breakpoints, step in/over/out, run to
-cursor, watcher, watches, avaliação de expressões e recuperação de órfãs.
+cópia temporária a partir do editor, breakpoints (inclusive condicionais/hit
+count/logpoint) no editor e no painel, step in/over/out, run to cursor,
+watcher, watches, avaliação de expressões, locais por frame, result sets e
+recuperação/restauração.
 **Data:** 2026-12-10.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.
 
@@ -16,13 +18,18 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - `BEGIN...END` aninhado, `DECLARE`, `SET`, `SELECT INTO`, DML, `CALL`,
   `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
   `LEAVE`/`ITERATE`, `DO`, `GET DIAGNOSTICS`, `RESIGNAL` e `WITH`.
-- Breakpoints por linha no painel, F7 step in, F8 step over, Shift+F8 step out,
-  F9 continuar e F10 executar até o cursor.
+- Breakpoints por linha no **editor principal** e no painel, persistidos por
+  rotina; condição, hit count e logpoint no painel.
+- F7 step in, F8 step over, Shift+F8 step out, F9 continuar e F10 executar até o
+  cursor.
 - Pilha de chamadas, código do frame atual, syntax highlighting do tema e
   tooltip com o valor da variável no hover.
 - Watcher automático, watches fixados (variáveis) e Evaluate de uma expressão
-  SQL no frame pausado.
+  SQL no frame pausado; locais por frame e variáveis simples em frames externos.
 - `OUT`/`INOUT` finais, `ROW_COUNT()` nos eventos de DML.
+- Result sets da rotina e `SHOW WARNINGS` no painel.
+- Restauração com verificação do SHOW CREATE aplicado, restauração manual e
+  encerramento gracioso no quit.
 - Cópia temporária ao depurar o SQL do editor: o original não é alterado e a
   cópia é removida no final (ou na próxima limpeza, se o app cair).
 - Restauração de rotinas, limpeza de sessões órfãs, proteção contra
@@ -48,11 +55,13 @@ POC continua em `docs/poc-trace-rotinas.md`.
 
 ### 2.2 Breakpoints e passo a passo
 
-- Breakpoints só por **linha**, no gutter do painel de debug — não no editor
-  principal.
-- Sem breakpoint condicional, hit count, logpoint, temporário, “break on
-  exception” ou “break when variable changes”.
-- Breakpoints não persistem ao fechar o painel.
+- Breakpoints por linha no editor e no painel, persistidos por rotina.
+- Condição, hit count e logpoint implementados. O logpoint é uma mensagem
+  estática (sem interpolação de variáveis); o hit count pausa a partir da
+  N-ésima execução.
+- Ainda não há breakpoint temporário, “break on exception”, “break when
+  variable changes” nem breakpoint no gutter com linha atual no editor durante
+  a sessão (o painel continua sendo a superfície de debug).
 - Não há **Pause** de uma rotina em execução; Stop cancela e restaura.
 - O passo a passo só acontece **entre instruções** (checkpoints). Não dá para
   pausar no meio de um `UPDATE`/`SELECT` longo.
@@ -61,26 +70,28 @@ POC continua em `docs/poc-trace-rotinas.md`.
 
 ### 2.3 Variáveis e evaluation
 
-- Watcher/watches/evaluate usam apenas o **frame atual**.
+- O watcher e os watches acompanham o **frame selecionado**; snapshots dos
+  frames externos são exibidos e atualizados a cada evento.
+- Evaluate roda no **frame atual**. Em um frame externo selecionado, apenas
+  variáveis simples são inspecionadas localmente; expressões complexas mostram
+  um aviso.
 - Watches são de variáveis; **watch de expressão persistente** ainda não existe.
-- Evaluate aceita **uma expressão**, sem `;`/comentários, no frame atual, com
-  timeout de ~4 s.
+- Evaluate aceita **uma expressão**, sem `;`/comentários, com timeout de ~4 s.
 - Sem edição de variáveis, “set value” ou Immediate Window com histórico.
 - Valores são strings; sem expansão de JSON/objetos, hex/binário, BLOB ou
-  decimais de alta precisão.
+  decimais de alta precisão; o JSON do watcher é truncado em 8 KB por variável.
 - O evaluator roda como o definer do `ohmy_dbg.checkpoint`
   (`SQL SECURITY DEFINER`) e pode chamar funções SQL; use só em testes.
-- Variáveis de frames anteriores não são inspecionáveis.
 
 ### 2.4 Frames, pilha e resultados
 
-- A pilha mostra os frames instrumentados, mas os locais de frames anteriores
-  não são exibidos.
-- Clicar na pilha troca o código exibido, mas o Evaluate continua no frame
-  atual.
+- A pilha mostra os frames instrumentados e os **locais de cada frame** (último
+  snapshot); clicar no frame troca o código e o watcher.
+- Evaluate complexo continua restrito ao frame atual (ver 2.3).
 - Sem “step into on demand” para uma procedure ainda não instrumentada.
-- Sem grid de result sets, warnings detalhados, SQLSTATE ou stack trace da
-  rotina.
+- Result sets e `SHOW WARNINGS` são capturados/expostos ao final da execução;
+  não há leitura incremental de result sets durante a pausa.
+- Sem SQLSTATE detalhado/stack trace da rotina.
 - `ROW_COUNT` aparece só nos eventos `after` de DML.
 
 ### 2.5 Cópia temporária do editor
@@ -110,11 +121,13 @@ Limitações:
 
 - A rotina é temporariamente alterada; exige servidor de testes e privilégios de
   `CREATE`/`DROP ROUTINE`, `KILL`, etc.
-- A restauração é **incondicional**: não compara hash/DDL atual antes de
-  sobrescrever. Alterações externas durante o debug podem ser perdidas.
+- A restauração compara o **SHOW CREATE aplicado**; se a rotina foi alterada
+  durante o debug, ela não é sobrescrita automaticamente e o usuário pode usar
+  **Restaurar manualmente** (com confirmação).
+- O encerramento normal do app para as sessões ativas, espera a restauração e
+  só então fecha.
 - Não há lock entre **instâncias** do app; o lock é por processo.
-- Queda do app deixa sessão/cópia órfã; a recuperação só ocorre quando o
-  debugger é aberto/iniciado de novo.
+- Queda abrupta (SIGKILL) ainda deixa sessão/cópia órfã até a próxima limpeza.
 - Fechar a aba de conexão durante o debug pode quebrar a restauração.
 - Não há confirmação/guard de produção nem lista de hosts permitidos.
 - Timeout de pausa de ~5 min; sem configuração.
@@ -127,20 +140,22 @@ Limitações:
 - Loops longos geram muitos eventos e ficam lentos; a UI mostra só os últimos
   600, mas o banco cresce sem retenção.
 - A pausa usa polling de `SLEEP(0.05)` — latência de até ~50 ms por comando.
-- Sem limites/truncamento configuráveis de variáveis, eventos ou resultados.
-- Tabelas em MyISAM; sem compactação/limpeza automática.
+- O JSON do watcher é truncado em 8 KB por variável; result sets em 200 linhas.
+- Retenção automática de 7 dias para eventos/sessões antigas; não há limite por
+  sessão para loops que geram milhões de eventos.
+- Tabelas em MyISAM; sem compactação automática além da retenção.
 
 ### 2.8 UI e experiência
 
-- Painel **modal**, não dockável; sem integração com o gutter do editor
-  principal.
+- Painel **modal**, não dockável; o editor principal tem gutter/persistência de
+  breakpoints, mas a linha atual e o run-to-cursor continuam no painel.
 - Sem abas Locals/Watch/Call Stack/Breakpoints/Output, busca no trace,
   exportação/cópia do trace ou duração dos eventos.
 - Sem Debug Console/Immediate Window.
 - Erros do engine em português mesmo no idioma inglês.
 - Sem personalização de atalhos.
-- Sem breakpoints no editor principal; o botão de debug só aparece na barra
-  superior e depende de a aba ativa ter um `CREATE PROCEDURE`.
+- O botão de debug da barra só aparece quando a aba ativa tem um
+  `CREATE PROCEDURE`.
 
 ### 2.9 Compatibilidade e testes
 
@@ -155,26 +170,26 @@ Limitações:
 ### P0 — maturidade básica (maior impacto)
 
 - [x] Cópia temporária a partir do editor, sem alterar a rotina original.
-- [ ] **Gutter de breakpoints no editor principal**, com linha atual e “run to
-  cursor” no código-fonte; persistir breakpoints por rotina.
-- [ ] **Breakpoints avançados**: condição, hit count, logpoint, temporário,
-  enable/disable, break on exception/`SIGNAL`.
-- [ ] **Locals por frame**: guardar o último snapshot por frame, selecionar a
-  pilha e avaliar no frame escolhido.
-- [ ] **Result sets e warnings**: capturar os resultados do `CALL`, `SHOW
-  WARNINGS`, SQLSTATE e a última instrução.
-- [ ] **Restauração segura**: comparar hash/DDL antes de restaurar, oferecer
-  “Restore routine” manual e um painel de sessões órfãs.
-- [ ] **Encerramento gracioso**: no `before-quit`, parar sessões, restaurar e só
-  então fechar.
-- [ ] **Limites e retenção**: truncar variáveis, limitar eventos, limpar
-  sessões/eventos antigos, timeout configurável.
-- [ ] **Baixa latência**: trocar o polling por `GET_LOCK`/`RELEASE_LOCK` (ou
-  outro wake-up), mantendo `SLEEP` como fallback.
+- [x] **Gutter de breakpoints no editor principal** e persistência por rotina.
+  (Linha atual/run-to-cursor no editor continuam no painel.)
+- [x] **Breakpoints avançados**: condição, hit count e logpoint.
+  (Faltam temporário/enable/disable/break on exception.)
+- [x] **Locals por frame**: snapshots por frame e seleção na pilha; Evaluate
+  simples em frame externo, expressões no frame atual.
+- [x] **Result sets e warnings**: captura do `CALL` e `SHOW WARNINGS`.
+  (Faltam SQLSTATE/stack trace e leitura incremental.)
+- [x] **Restauração segura**: verificação do SHOW CREATE aplicado e
+  “Restaurar manualmente”.
+- [x] **Encerramento gracioso**: no `before-quit`, para sessões, restaura e só
+  então fecha.
+- [~] **Limites e retenção**: truncamento de variáveis (8 KB), result sets
+  (200 linhas) e retenção de 7 dias; faltam limite por sessão, timeout
+  configurável e `GET_LOCK`.
+- [ ] **Baixa latência**: trocar o polling por `GET_LOCK`/`RELEASE_LOCK`.
 - [ ] **Otimizar**: só espelhar variáveis em user variables quando
   watch/eval estiverem habilitados; batching de eventos.
 - [ ] **Testes**: fixtures de parser, integração MariaDB/MySQL em CI, E2E do
-  painel e da cópia temporária.
+  painel e da cópia temporária (os testes atuais foram manuais).
 
 ### P1 — cara de debugger maduro
 

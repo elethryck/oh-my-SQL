@@ -5,6 +5,10 @@ import { encerrarSessao, gravarAgora, iniciarSessao } from './workspace'
 import { idiomaAtual, lerConfig } from './config'
 import { montarMenu } from './menu'
 import { aoPerderConexao, fecharTodas } from './db/sessoes'
+import {
+  encerrarTodasSessoesDebug,
+  temSessoesDebugAtivas
+} from './db/debug'
 import { iniciarAtualizacoes } from './atualizacoes'
 
 let janela: BrowserWindow | null = null
@@ -12,6 +16,7 @@ let splash: BrowserWindow | null = null
 let inicioAbertura = Date.now()
 let janelaExibida = false
 let janelaPronta = false
+let encerrandoDebug = false
 
 // Quando a rede/túnel cai, o renderer marca a aba como fechada e limpa a
 // árvore; o evento é registrado uma vez e reutiliza a janela atual.
@@ -178,8 +183,19 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => {
+app.on('before-quit', (evento) => {
   gravarAgora()
+
+  if (!encerrandoDebug && temSessoesDebugAtivas()) {
+    evento.preventDefault()
+    encerrandoDebug = true
+    void encerrarTodasSessoesDebug().finally(() => {
+      void fecharTodas()
+      app.quit()
+    })
+    return
+  }
+
   void fecharTodas()
 })
 

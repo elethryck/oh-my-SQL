@@ -20,6 +20,13 @@
   uma cópia `__ohmy_dbg_...`, instrumenta e executa a cópia, e a dropa no final.
   A rotina original não é alterada; se o app cair, a limpeza de órfãs remove a
   cópia.
+- **Breakpoints no gutter do editor principal**, persistidos por rotina, com
+  condição SQL, hit count e logpoint no painel de debug.
+- **Locais por frame**: a pilha seleciona o frame, o watcher mostra o snapshot
+  daquele frame e o Evaluate resolve variáveis simples em frames externos.
+- **Result sets e warnings** da rotina capturados ao final e exibidos no painel.
+- **Restauração segura**: verificação do `SHOW CREATE` aplicado, botão
+  **Restaurar manualmente** e encerramento gracioso que espera a restauração.
 - **Watches** fixados pelo usuário, atualizados em tempo real com o frame atual.
 - O código do painel agora usa as **cores de sintaxe do tema**; ao passar o
   mouse sobre uma variável do frame atual, o tooltip mostra o valor corrente.

@@ -1,11 +1,12 @@
 # POC — Trace de rotinas MySQL/MariaDB
 
-**Status:** fases 1–4 implementadas para o subconjunto — motor de trace,
+**Status:** fases 1–5 implementadas para o subconjunto — motor de trace,
 instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas),
-breakpoints, passo a passo, watches, avaliação de expressões, cópia temporária
-pelo editor e painel de debug interativo. Faltam functions, triggers, cursores,
-handlers, SQL dinâmico, edição de variáveis, result sets e integração com o
-gutter do editor principal. Limites e roadmap em
+breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,
+watches, avaliação de expressões, locais por frame, result sets/warnings, cópia
+temporária pelo editor, restauração verificada/manual e encerramento gracioso.
+Faltam functions, triggers, cursores, handlers, SQL dinâmico, edição de
+variáveis, GET_LOCK e testes automatizados. Limites e roadmap em
 `docs/debugger-limites-e-melhorias.md`.
 **Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
 2026-12-10).
@@ -518,6 +519,7 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
   continuar, **F10** até o cursor e **Stop**; os atalhos são capturados no
   painel e não executam a consulta do editor.
 - **Watches**: variáveis fixadas pelo usuário, atualizadas a cada evento.
+- **Result sets/warnings**: grids compactos exibidos ao final da execução.
 - **Hover**: passar o mouse em uma variável do frame exibido mostra
   `nome = valor` no tooltip; fora do frame atual não há valor para mostrar.
 - **Evaluate**: avalia uma expressão SQL no frame pausado, usando as variáveis
@@ -525,7 +527,9 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
   painel.
 - **Watcher ao vivo**: variáveis do frame atual, com destaque para valores que
   mudaram, atualizado durante a execução e ao pausar.
-- **Pilha de chamadas** com o frame atual em destaque e a profundidade.
+- **Pilha de chamadas** com o frame atual em destaque, profundidade e locais
+  por frame (snapshot). Breakpoints no gutter do editor principal são
+  persistidos por rotina; no painel aceitam condição, hit count e logpoint.
 - **Linha do tempo** compacta com evento, linha, módulo, `ROW_COUNT` e erros.
 - Status running/paused/done/error/cancelled e indicador de rotina restaurada;
   se a restauração falhar, o erro aparece no rodapé.
@@ -572,10 +576,11 @@ Cuidados:
   entra nela e F8 a trata como parte da instrução atual.
 - Não há step over dedicado; F7 avança uma instrução e entra em CALLs
   instrumentados.
-- Não há edição de variáveis, watches de expressões persistentes, breakpoints
-  condicionais nem exibição dos result sets da rotina. O evaluator aceita uma
-  expressão por vez, sem `;`/comentários, e usa apenas variáveis do frame atual;
-  a expressão roda na conexão de debug e pode chamar funções SQL.
+- Não há edição de variáveis, watches de expressões persistentes nem
+  breakpoints temporários/exception. Result sets e warnings são capturados ao
+  final (não incrementalmente). O evaluator aceita uma expressão por vez, sem
+  `;`/comentários; expressões complexas rodam apenas no frame atual, e a
+  expressão roda na conexão de debug podendo chamar funções SQL.
 - Breakpoints são definidos no gutter do painel de debug, não no editor
   principal.
 - Variáveis declaradas em blocos aninhados aparecem no watcher somente dentro
@@ -663,7 +668,7 @@ Próximos passos:
 - breakpoints condicionais e no gutter do editor principal (com source map);
 - watches de expressões persistentes e edição de variáveis;
 - functions com `trace_fn`, triggers e events;
-- exibição dos result sets da rotina;
+- leitura incremental de result sets durante a pausa (hoje são exibidos ao final);
 - step over dedicado e “pause” assíncrono sem esperar o próximo checkpoint;
 - limites configuráveis de eventos/variáveis e limpeza automática das tabelas;
 - compile/uncompile persistente ou instrumentação sob demanda;

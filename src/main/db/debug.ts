@@ -16,6 +16,7 @@ import {
 import type {
   AcaoDebug,
   AvaliacaoDebug,
+  ResultadoDebug,
   BreakpointDebug,
   EstadoDebug,
   EstadoSessaoDebug,
@@ -29,9 +30,10 @@ import type {
 } from '../../shared/tipos'
 
 const SCHEMA = 'ohmy_dbg'
-const ENGINE_VERSION = '5'
+const ENGINE_VERSION = '6'
 const MAX_MODULOS = 24
 const TEMPO_MAXIMO_PAUSA = 6000 // ~5 min em passos de 50 ms
+const RETENCAO_DIAS = 7
 
 const CRIAR_SESSOES = `
 CREATE TABLE IF NOT EXISTS ${SCHEMA}.sessions (
@@ -113,6 +115,20 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.meta (
 ) ENGINE=MyISAM
 `
 
+const CRIAR_BREAKPOINTS = `
+CREATE TABLE IF NOT EXISTS ${SCHEMA}.breakpoints (
+  session_id  CHAR(36)     NOT NULL,
+  module_name VARCHAR(128) NOT NULL,
+  line_no     INT          NOT NULL,
+  condicao    TEXT         NULL,
+  ignorar_ate INT          NULL,
+  log_message TEXT         NULL,
+  enabled     TINYINT      NOT NULL DEFAULT 1,
+  hits        INT          NOT NULL DEFAULT 0,
+  PRIMARY KEY (session_id, module_name, line_no)
+) ENGINE=MyISAM
+`
+
 const CRIAR_ROTINAS = `
 CREATE TABLE IF NOT EXISTS ${SCHEMA}.routines (
   id                CHAR(36)     NOT NULL PRIMARY KEY,
@@ -170,7 +186,6 @@ BEGIN
   DECLARE v_action        VARCHAR(16)  DEFAULT NULL;
   DECLARE v_cursor_stmt   INT          DEFAULT NULL;
   DECLARE v_cursor_module VARCHAR(128) DEFAULT NULL;
-  DECLARE v_breakpoints   TEXT         DEFAULT NULL;
   DECLARE v_start_depth   INT          DEFAULT NULL;
   DECLARE v_depth         INT          DEFAULT 0;
   DECLARE v_pausar        INT          DEFAULT 0;
@@ -181,6 +196,12 @@ BEGIN
   DECLARE v_eval_status   VARCHAR(16)  DEFAULT NULL;
   DECLARE v_sql           TEXT         DEFAULT NULL;
   DECLARE v_msg           TEXT         DEFAULT NULL;
+  DECLARE v_bp_cond       TEXT         DEFAULT NULL;
+  DECLARE v_bp_ignore     INT          DEFAULT NULL;
+  DECLARE v_bp_log        TEXT         DEFAULT NULL;
+  DECLARE v_bp_enabled    INT          DEFAULT 0;
+  DECLARE v_bp_hits       INT          DEFAULT 0;
+  DECLARE v_bp_ok         INT          DEFAULT 0;
 
   SET v_session = @ohmy_dbg_session;
 
@@ -199,8 +220,8 @@ BEGIN
              updated_at = NOW(6)
        WHERE session_id = v_session;
 
-      SELECT action, cursor_stmt, cursor_module, breakpoints, start_depth
-        INTO v_action, v_cursor_stmt, v_cursor_module, v_breakpoints, v_start_depth
+      SELECT action, cursor_stmt, cursor_module, start_depth
+        INTO v_action, v_cursor_stmt, v_cursor_module, v_start_depth
         FROM ${SCHEMA}.control
        WHERE session_id = v_session;
 
@@ -218,11 +239,71 @@ BEGIN
              AND p_module = v_cursor_module
              AND p_stmt >= IFNULL(v_cursor_stmt, 2147483647) THEN
         SET v_pausar = 1;
-      ELSEIF v_action = 'continue'
-             AND v_breakpoints IS NOT NULL
-             AND v_breakpoints <> ''
-             AND FIND_IN_SET(CONCAT(p_module, ':', p_line), v_breakpoints) > 0 THEN
-        SET v_pausar = 1;
+      ELSEIF v_action = 'continue' THEN
+        SET v_bp_enabled = 0;
+        SET v_bp_cond = NULL;
+        SET v_bp_ignore = NULL;
+        SET v_bp_log = NULL;
+        SET v_bp_hits = 0;
+
+        SELECT condicao, ignorar_ate, log_message, enabled, hits
+          INTO v_bp_cond, v_bp_ignore, v_bp_log, v_bp_enabled, v_bp_hits
+          FROM ${SCHEMA}.breakpoints
+         WHERE session_id = v_session
+           AND module_name = p_module
+           AND line_no = p_line;
+
+        IF v_bp_enabled = 1 THEN
+          SET v_bp_hits = v_bp_hits + 1;
+          UPDATE ${SCHEMA}.breakpoints
+             SET hits = v_bp_hits
+           WHERE session_id = v_session
+             AND module_name = p_module
+             AND line_no = p_line;
+
+          IF v_bp_log IS NOT NULL AND v_bp_log <> '' THEN
+            UPDATE ${SCHEMA}.events
+               SET message = v_bp_log
+             WHERE id = LAST_INSERT_ID();
+            SET v_pausar = 0;
+          ELSEIF v_bp_ignore IS NOT NULL AND v_bp_hits < v_bp_ignore THEN
+            SET v_pausar = 0;
+          ELSEIF v_bp_cond IS NOT NULL AND v_bp_cond <> '' THEN
+            SET v_bp_ok = 0;
+
+            BEGIN
+              DECLARE EXIT HANDLER FOR SQLEXCEPTION
+              BEGIN
+                SET v_bp_ok = 0;
+              END;
+
+              SET @ohmy_dbg_bp_result = NULL;
+              SET v_sql = CONCAT(
+                'SELECT (', v_bp_cond, ') INTO @ohmy_dbg_bp_result'
+              );
+
+              BEGIN
+                DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+                DEALLOCATE PREPARE ohmy_dbg_bp_stmt;
+              END;
+
+              PREPARE ohmy_dbg_bp_stmt FROM v_sql;
+              EXECUTE ohmy_dbg_bp_stmt;
+              DEALLOCATE PREPARE ohmy_dbg_bp_stmt;
+
+              IF @ohmy_dbg_bp_result IS NOT NULL
+                 AND @ohmy_dbg_bp_result <> 0 THEN
+                SET v_bp_ok = 1;
+              END IF;
+            END;
+
+            IF v_bp_ok = 1 THEN
+              SET v_pausar = 1;
+            END IF;
+          ELSE
+            SET v_pausar = 1;
+          END IF;
+        END IF;
       END IF;
 
       IF v_pausar = 1 THEN
@@ -509,6 +590,9 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
         [sessaoId]
       )
       .catch(() => undefined)
+    await conexao
+      .query(`DELETE FROM ${SCHEMA}.breakpoints WHERE session_id = ?`, [sessaoId])
+      .catch(() => undefined)
   }
 }
 
@@ -518,6 +602,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await conexao.query(CRIAR_FRAMES)
   await conexao.query(CRIAR_EVENTS)
   await conexao.query(CRIAR_CONTROLE)
+  await conexao.query(CRIAR_BREAKPOINTS)
   await conexao.query(CRIAR_ROTINAS)
   await conexao.query(CRIAR_META)
 
@@ -592,6 +677,57 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
       [ENGINE_VERSION]
     )
   }
+
+  // Retenção simples: não deixa eventos/sessões de testes antigos crescendo.
+  await conexao
+    .query(
+      `DELETE FROM ${SCHEMA}.events
+        WHERE occurred_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY`
+    )
+    .catch(() => undefined)
+  await conexao
+    .query(
+      `DELETE FROM ${SCHEMA}.breakpoints
+        WHERE session_id IN (
+          SELECT id FROM ${SCHEMA}.sessions
+           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+        )`
+    )
+    .catch(() => undefined)
+  await conexao
+    .query(
+      `DELETE FROM ${SCHEMA}.routines
+        WHERE session_id IN (
+          SELECT id FROM ${SCHEMA}.sessions
+           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+        )`
+    )
+    .catch(() => undefined)
+  await conexao
+    .query(
+      `DELETE FROM ${SCHEMA}.frames
+        WHERE session_id IN (
+          SELECT id FROM ${SCHEMA}.sessions
+           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+        )`
+    )
+    .catch(() => undefined)
+  await conexao
+    .query(
+      `DELETE FROM ${SCHEMA}.control
+        WHERE session_id IN (
+          SELECT id FROM ${SCHEMA}.sessions
+           WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+        )`
+    )
+    .catch(() => undefined)
+  await conexao
+    .query(
+      `DELETE FROM ${SCHEMA}.sessions
+        WHERE started_at < NOW(6) - INTERVAL ${RETENCAO_DIAS} DAY
+          AND status <> 'running'`
+    )
+    .catch(() => undefined)
 }
 
 async function lerEventos(
@@ -664,6 +800,9 @@ interface PlanoRotina {
   temporaria: boolean
   aplicada: boolean
   restaurada: boolean
+  /** Definição efetivamente aplicada (SHOW CREATE após o CREATE). */
+  aplicadaDdl?: string
+  aplicadaHash?: string
 }
 
 interface SessaoInterativa {
@@ -679,6 +818,8 @@ interface SessaoInterativa {
   argumentos: string[]
   valores: Array<string | null>
   parametrosFinais: Record<string, string | null> | null
+  resultados: ResultadoDebug[]
+  avisos: string[]
   ultimoEvalId: number
   ativa: boolean
   finalizando: boolean
@@ -803,6 +944,12 @@ async function aplicarPlano(
   // precisa recriar a original.
   plano.aplicada = true
   await conexao.query(qualificarDdl(plano.instrumentada.ddl, plano.banco))
+
+  const aplicada = await lerDefinicaoRotina(conexao, plano.banco, plano.rotina)
+  if (aplicada) {
+    plano.aplicadaDdl = aplicada
+    plano.aplicadaHash = hash(aplicada)
+  }
 }
 
 async function restaurarPlanos(
@@ -814,6 +961,18 @@ async function restaurarPlanos(
   for (const plano of [...planos].reverse()) {
     if (!plano.aplicada || plano.restaurada) continue
     try {
+      if (!plano.temporaria && plano.aplicadaHash) {
+        const atual = await lerDefinicaoRotina(
+          conexao,
+          plano.banco,
+          plano.rotina
+        )
+        if (atual && hash(atual) !== plano.aplicadaHash) {
+          erro = `${erro ? `${erro}\n` : ''}${plano.modulo}: a rotina foi alterada durante o debug; a definição original não foi aplicada automaticamente.`
+          continue
+        }
+      }
+
       await conexao.query(
         `DROP PROCEDURE IF EXISTS ${alvo(plano.banco, plano.rotina)}`
       )
@@ -890,6 +1049,11 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
       [sessao.status, sessao.erro ?? null, sessao.sessaoId]
     )
     .catch(() => undefined)
+  await meta
+    .query(`DELETE FROM ${SCHEMA}.breakpoints WHERE session_id = ?`, [
+      sessao.sessaoId
+    ])
+    .catch(() => undefined)
 
   await fecharConexaoAba(pedido.perfilId, sessao.conexaoId).catch(
     () => undefined
@@ -900,6 +1064,71 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
     if (atual && !atual.ativa) sessoesInterativas.delete(sessao.sessaoId)
   }, 5 * 60 * 1000)
   temporizador.unref?.()
+}
+
+function normalizarResultados(
+  retorno: unknown,
+  campos: unknown
+): ResultadoDebug[] {
+  const retornoArray = Array.isArray(retorno)
+  const camposColunas =
+    Array.isArray(campos) &&
+    campos.length > 0 &&
+    campos.every(
+      (campo) => campo && typeof campo === 'object' && 'name' in campo
+    )
+  // mysql2 devolve [rows, fields] para um único result set e [rows[], fields[]]
+  // para múltiplos (CALL com vários SELECTs).
+  const pareceLinhas =
+    retornoArray && (retorno.length === 0 || !Array.isArray(retorno[0]))
+  const unicoResultado =
+    retornoArray &&
+    pareceLinhas &&
+    (camposColunas || retorno.length > 0)
+  const lista = unicoResultado
+    ? [retorno]
+    : retornoArray
+      ? retorno
+      : [retorno]
+  const fieldSets = unicoResultado
+    ? [campos]
+    : Array.isArray(campos)
+      ? campos
+      : [campos]
+  const resultados: ResultadoDebug[] = []
+  const limite = 200
+
+  lista.forEach((item, indice) => {
+    if (!Array.isArray(item)) return
+    const linhas = item as Array<Record<string, unknown>>
+    const fields = fieldSets[indice]
+    const colunas =
+      Array.isArray(fields) && fields.length > 0
+        ? (fields as Array<{ name?: string }>).map((field) =>
+            String(field.name ?? '?')
+          )
+        : linhas.length > 0
+          ? Object.keys(linhas[0])
+          : []
+
+    const valores = linhas.slice(0, limite).map((linha) =>
+      colunas.map((coluna) => {
+        const valor = linha[coluna]
+        if (valor === null || valor === undefined) return 'NULL'
+        if (Buffer.isBuffer(valor)) return valor.toString('hex')
+        if (valor instanceof Date) return valor.toISOString()
+        return String(valor)
+      })
+    )
+
+    resultados.push({
+      colunas,
+      linhas: valores,
+      truncado: linhas.length > limite
+    })
+  })
+
+  return resultados
 }
 
 async function inserirEventoErro(
@@ -956,12 +1185,23 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
       transacao = true
     }
 
-    await conexao.query(
+    const [retorno, campos] = await conexao.query(
       `/* ohmy_dbg:${sessao.sessaoId} */ CALL ${alvo(
         pedido.banco,
         pedido.rotina
       )}(${sessao.argumentos.join(', ')})`
     )
+    sessao.resultados = normalizarResultados(retorno, campos)
+
+    try {
+      const [avisos] = await conexao.query('SHOW WARNINGS')
+      sessao.avisos = (avisos as Array<Record<string, unknown>>).map(
+        (aviso) =>
+          `${String(aviso.Level ?? '')}: ${String(aviso.Message ?? '')}`
+      )
+    } catch {
+      sessao.avisos = []
+    }
 
     if (sessao.argumentos.length > 0) {
       const colunas = sessao.parametros
@@ -1007,13 +1247,53 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
   }
 }
 
-function serializarBreakpoints(breakpoints: BreakpointDebug[]): string {
+async function gravarBreakpoints(
+  sessao: SessaoInterativa,
+  breakpoints: BreakpointDebug[]
+): Promise<void> {
+  const meta = obterMeta(sessao.pedido.perfilId)
+  await meta.query(
+    `DELETE FROM ${SCHEMA}.breakpoints WHERE session_id = ?`,
+    [sessao.sessaoId]
+  )
+
   const vistos = new Set<string>()
   for (const ponto of breakpoints) {
-    if (!ponto.modulo || !Number.isFinite(ponto.linha) || ponto.linha <= 0) continue
-    vistos.add(`${ponto.modulo}:${Math.trunc(ponto.linha)}`)
+    const linha = Math.trunc(Number(ponto.linha))
+    if (!ponto.modulo || !Number.isFinite(linha) || linha <= 0) continue
+    const chave = `${ponto.modulo}:${linha}`
+    if (vistos.has(chave)) continue
+    vistos.add(chave)
+
+    // Só linhas instrumentadas têm checkpoint; as demais são ignoradas.
+    const alvo = sessao.pontos.find(
+      (item) => item.modulo === ponto.modulo && item.linha === linha
+    )
+    if (!alvo) continue
+
+    let condicao = ponto.condicao?.trim() || null
+    if (condicao) {
+      try {
+        condicao = reescreverExpressao(condicao, alvo.variaveis)
+      } catch (falha) {
+        throw new Error(`Breakpoint L${linha}: ${mensagemDe(falha)}`)
+      }
+    }
+
+    const ignorarAte =
+      ponto.ignorarAte && ponto.ignorarAte > 0
+        ? Math.trunc(ponto.ignorarAte)
+        : null
+    const log = ponto.log?.trim() || null
+
+    await meta.query(
+      `INSERT INTO ${SCHEMA}.breakpoints
+         (session_id, module_name, line_no, condicao, ignorar_ate,
+          log_message, enabled, hits)
+       VALUES (?, ?, ?, ?, ?, ?, 1, 0)`,
+      [sessao.sessaoId, ponto.modulo, linha, condicao, ignorarAte, log]
+    )
   }
-  return [...vistos].join(',')
 }
 
 /** Cria o schema/tabelas/procedures de debug no servidor conectado. */
@@ -1267,14 +1547,28 @@ export async function iniciarTraceInterativo(
 
     for (const plano of planos) {
       await aplicarPlano(conexao, plano)
+      if (plano.aplicadaDdl) {
+        await conexao.query(
+          `UPDATE ${SCHEMA}.routines
+              SET instrumented_ddl = ?, instrumented_hash = ?
+            WHERE session_id = ? AND schema_name = ? AND routine_name = ?`,
+          [
+            plano.aplicadaDdl,
+            plano.aplicadaHash,
+            sessaoId,
+            plano.banco,
+            plano.rotina
+          ]
+        )
+      }
     }
 
     await conexao.query(
       `INSERT INTO ${SCHEMA}.control
          (session_id, action, cursor_stmt, cursor_line, cursor_module,
           breakpoints, status, start_depth, updated_at)
-       VALUES (?, 'step_in', NULL, NULL, NULL, ?, 'running', 0, NOW(6))`,
-      [sessaoId, serializarBreakpoints(pedido.breakpoints ?? [])]
+       VALUES (?, 'step_in', NULL, NULL, NULL, NULL, 'running', 0, NOW(6))`,
+      [sessaoId]
     )
 
     const sessao: SessaoInterativa = {
@@ -1290,6 +1584,8 @@ export async function iniciarTraceInterativo(
       argumentos,
       valores,
       parametrosFinais: null,
+      resultados: [],
+      avisos: [],
       ultimoEvalId: Date.now(),
       ativa: true,
       finalizando: false,
@@ -1297,6 +1593,7 @@ export async function iniciarTraceInterativo(
       status: 'running',
       restaurada: false
     }
+    await gravarBreakpoints(sessao, pedido.breakpoints ?? [])
     sessoesInterativas.set(sessaoId, sessao)
     void rodarSessao(sessao)
 
@@ -1414,6 +1711,32 @@ export async function estadoTrace(
     )
   }
 
+  const [porFrame] = await meta.query(
+    `SELECT e.frame_id, e.variables_json
+       FROM ${SCHEMA}.events e
+       JOIN (
+         SELECT frame_id, MAX(id) AS id
+           FROM ${SCHEMA}.events
+          WHERE session_id = ?
+            AND frame_id IS NOT NULL
+            AND variables_json IS NOT NULL
+          GROUP BY frame_id
+       ) ultimo ON ultimo.id = e.id`,
+    [sessaoId]
+  )
+  const framesAtivos = new Set(frames.map((frame) => frame.id))
+  const variaveisPorFrame: Record<string, Record<string, string | null>> = {}
+  for (const item of porFrame as Array<Record<string, unknown>>) {
+    const id = item.frame_id ? String(item.frame_id) : null
+    if (!id || !framesAtivos.has(id)) continue
+    const valores = lerJson(
+      item.variables_json === null || item.variables_json === undefined
+        ? null
+        : String(item.variables_json)
+    )
+    if (valores) variaveisPorFrame[id] = valores
+  }
+
   return {
     sessaoId,
     status,
@@ -1430,6 +1753,9 @@ export async function estadoTrace(
     frameAtual,
     frames,
     variaveis,
+    variaveisPorFrame,
+    resultados: sessao.resultados,
+    avisos: sessao.avisos,
     avaliacao:
       linha?.eval_id === null || linha?.eval_id === undefined
         ? null
@@ -1615,15 +1941,96 @@ export async function atualizarBreakpoints(
   if (!sessao) throw new Error('Sessão de debug não encontrada.')
 
   if (sessao.ativa && !sessao.finalizando) {
-    await obterMeta(sessao.pedido.perfilId).query(
-      `UPDATE ${SCHEMA}.control
-          SET breakpoints = ?, updated_at = NOW(6)
-        WHERE session_id = ?`,
-      [serializarBreakpoints(breakpoints), sessaoId]
-    )
+    await gravarBreakpoints(sessao, breakpoints)
   }
 
   return null
+}
+
+/** Indica se há sessão de debug executando/pausada ou finalizando. */
+export function temSessoesDebugAtivas(): boolean {
+  for (const sessao of sessoesInterativas.values()) {
+    if (sessao.ativa || sessao.finalizando) return true
+  }
+  return false
+}
+
+/** Para todas as sessões e espera a restauração antes do quit do app. */
+export async function encerrarTodasSessoesDebug(): Promise<void> {
+  const ativas = [...sessoesInterativas.values()].filter(
+    (sessao) => sessao.ativa && !sessao.finalizando
+  )
+
+  for (const sessao of ativas) {
+    const meta = obterMeta(sessao.pedido.perfilId)
+    await meta
+      .query(
+        `UPDATE ${SCHEMA}.control
+            SET action = 'stop', updated_at = NOW(6)
+          WHERE session_id = ?`,
+        [sessao.sessaoId]
+      )
+      .catch(() => undefined)
+
+    const [linhas] = await meta
+      .query(
+        `SELECT status FROM ${SCHEMA}.control WHERE session_id = ?`,
+        [sessao.sessaoId]
+      )
+      .catch(() => [[], []])
+    const pausado =
+      (linhas as Array<{ status?: string }>)[0]?.status === 'paused'
+    if (!pausado) {
+      await cancelarAba(sessao.pedido.perfilId, sessao.conexaoId).catch(
+        () => undefined
+      )
+    }
+  }
+
+  const limite = Date.now() + 10_000
+  while (Date.now() < limite) {
+    if (!temSessoesDebugAtivas()) return
+    await new Promise((resolver) => setTimeout(resolver, 100))
+  }
+}
+
+/** Restaura manualmente a última definição original salva para a rotina. */
+export async function restaurarRotinaManual(
+  perfilId: string,
+  banco: string,
+  rotina: string
+): Promise<{ restaurada: boolean; temporaria: boolean }> {
+  const conexaoId = `debug-restore-${randomUUID()}`
+  const conexao = await conexaoDaAba(perfilId, conexaoId, banco)
+
+  try {
+    await garantirAmbiente(conexao)
+
+    const [linhas] = await conexao.query(
+      `SELECT original_ddl, temporary
+         FROM ${SCHEMA}.routines
+        WHERE schema_name = ? AND routine_name = ?
+        ORDER BY created_at DESC
+        LIMIT 1`,
+      [banco, rotina]
+    )
+    const linha = (linhas as Array<Record<string, unknown>>)[0]
+    if (!linha) {
+      throw new Error('Não há definição original salva para esta rotina.')
+    }
+
+    const temporaria = Number(linha.temporary) === 1
+    await conexao.query(`DROP PROCEDURE IF EXISTS ${alvo(banco, rotina)}`)
+    if (!temporaria) {
+      await conexao.query(
+        qualificarDdl(String(linha.original_ddl ?? ''), banco)
+      )
+    }
+
+    return { restaurada: true, temporaria }
+  } finally {
+    await fecharConexaoAba(perfilId, conexaoId).catch(() => undefined)
+  }
 }
 
 export async function encerrarTrace(sessaoId: string): Promise<null> {

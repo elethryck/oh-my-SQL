@@ -238,6 +238,12 @@ export type EstadoSessaoDebug = 'running' | 'paused' | 'done' | 'error' | 'cance
 export interface BreakpointDebug {
   modulo: string
   linha: number
+  /** Condição SQL avaliada no frame; vazio = sempre. */
+  condicao?: string | null
+  /** Só pausa a partir da N-ésima execução (hit count). */
+  ignorarAte?: number | null
+  /** Logpoint: grava a mensagem no evento e não pausa. */
+  log?: string | null
 }
 
 export interface ParametroDebug {
@@ -279,6 +285,17 @@ export interface ResultadoInicioDebug {
   modulos: string[]
 }
 
+export interface ResultadoRestauracaoDebug {
+  restaurada: boolean
+  temporaria: boolean
+}
+
+export interface ResultadoDebug {
+  colunas: string[]
+  linhas: string[][]
+  truncado: boolean
+}
+
 export interface AvaliacaoDebug {
   id: number
   status: 'idle' | 'pending' | 'done' | 'error'
@@ -297,6 +314,11 @@ export interface EstadoDebug {
   frameAtual?: string | null
   frames: FrameDebug[]
   variaveis: Record<string, string | null> | null
+  /** Último snapshot de variáveis de cada frame ativo. */
+  variaveisPorFrame: Record<string, Record<string, string | null>>
+  /** Result sets produzidos pela rotina (capturados ao final). */
+  resultados: ResultadoDebug[]
+  avisos: string[]
   parametrosFinais: Record<string, string | null> | null
   restaurada: boolean
   erro?: string
@@ -734,6 +756,11 @@ export interface ApiOhMySql {
       sessaoId: string,
       expressao: string
     ) => Promise<Resposta<AvaliacaoDebug>>
+    restaurar: (
+      perfilId: string,
+      banco: string,
+      rotina: string
+    ) => Promise<Resposta<ResultadoRestauracaoDebug>>
     encerrar: (sessaoId: string) => Promise<Resposta<null>>
   }
   consulta: {

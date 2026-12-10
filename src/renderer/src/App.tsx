@@ -5,6 +5,7 @@ import type {
   PastaFavorito,
   FormatoExportacao,
   ValorCelula,
+  BreakpointDebug,
   ObjetoBanco,
   PedidoEdicao,
   Perfil,
@@ -177,6 +178,76 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   limiteResultados: 500
 }
 
+const CHAVE_BREAKPOINTS = 'oh-my-sql:debug-breakpoints'
+
+function moduloDaChaveBreakpoint(chave: string): string {
+  const primeiro = chave.indexOf(':')
+  if (primeiro === -1) return ''
+  const resto = chave.slice(primeiro + 1)
+  const segundo = resto.indexOf(':')
+  if (segundo === -1) return resto
+  return `${resto.slice(0, segundo)}.${resto.slice(segundo + 1)}`
+}
+
+function normalizarBreakpoint(
+  valor: unknown,
+  chave: string
+): BreakpointDebug | null {
+  if (!valor || typeof valor !== 'object') return null
+  const item = valor as Record<string, unknown>
+  const linha = Math.trunc(Number(item.linha))
+  if (!Number.isFinite(linha) || linha <= 0) return null
+  return {
+    modulo:
+      typeof item.modulo === 'string' && item.modulo
+        ? item.modulo
+        : moduloDaChaveBreakpoint(chave),
+    linha,
+    condicao:
+      typeof item.condicao === 'string' && item.condicao.trim()
+        ? item.condicao
+        : null,
+    ignorarAte:
+      typeof item.ignorarAte === 'number' && item.ignorarAte > 0
+        ? Math.trunc(item.ignorarAte)
+        : null,
+    log:
+      typeof item.log === 'string' && item.log.trim() ? item.log : null
+  }
+}
+
+function carregarBreakpoints(): Record<string, BreakpointDebug[]> {
+  try {
+    const bruto = localStorage.getItem(CHAVE_BREAKPOINTS)
+    if (!bruto) return {}
+    const dados = JSON.parse(bruto) as unknown
+    if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return {}
+    const mapa: Record<string, BreakpointDebug[]> = {}
+    for (const [chave, valor] of Object.entries(dados as Record<string, unknown>)) {
+      if (!Array.isArray(valor)) continue
+      const lista: BreakpointDebug[] = []
+      for (const item of valor) {
+        if (typeof item === 'number') {
+          const linha = Math.trunc(item)
+          if (linha > 0) {
+            lista.push({
+              modulo: moduloDaChaveBreakpoint(chave),
+              linha
+            })
+          }
+          continue
+        }
+        const breakpoint = normalizarBreakpoint(item, chave)
+        if (breakpoint) lista.push(breakpoint)
+      }
+      mapa[chave] = lista
+    }
+    return mapa
+  } catch {
+    return {}
+  }
+}
+
 export default function App(): JSX.Element {
   const { t } = useI18n()
 
@@ -213,6 +284,7 @@ export default function App(): JSX.Element {
         perfilId: string
         banco: string
         objeto: ObjetoBanco
+        chaveBreakpoints: string
       }
     | {
         modo: 'editor'
@@ -222,8 +294,12 @@ export default function App(): JSX.Element {
         rotulo: string
         ddl: string
         fonte: string
+        chaveBreakpoints: string
       }
   const [debugObjeto, setDebugObjeto] = useState<AlvoDebug | null>(null)
+  const [breakpointsPorRotina, setBreakpointsPorRotina] = useState<
+    Record<string, BreakpointDebug[]>
+  >(() => carregarBreakpoints())
   const [dialogoFavorito, setDialogoFavorito] = useState<{
     aberto: boolean
     favoritoId?: string
@@ -2532,6 +2608,17 @@ export default function App(): JSX.Element {
   const temSelecao = contexto.selecao.trim().length > 0
   const temDeclaracao = contexto.declaracao.trim().length > 0
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        CHAVE_BREAKPOINTS,
+        JSON.stringify(breakpointsPorRotina)
+      )
+    } catch {
+      // localStorage indisponível: breakpoints valem só nesta execução.
+    }
+  }, [breakpointsPorRotina])
+
   const rotuloExecutar = temSelecao
     ? t('query.runSelection')
     : temDeclaracao
@@ -2547,6 +2634,55 @@ export default function App(): JSX.Element {
       bancoAtivo &&
       abaAtiva?.tipo === 'consulta' &&
       procedureDaAba
+  )
+
+  const rotinaAba = useMemo(() => {
+    if (!abaAtiva || abaAtiva.tipo !== 'consulta' || !procedureDaAba) return null
+    return {
+      banco:
+        abaAtiva.seguranca?.banco ??
+        procedureDaAba.banco ??
+        bancoAtivo ??
+        '',
+      nome: abaAtiva.seguranca?.nome ?? procedureDaAba.nome,
+      inicioLinha: procedureDaAba.inicioLinha
+    }
+  }, [abaAtiva, bancoAtivo, procedureDaAba])
+
+  const chaveRotinaAba = rotinaAba
+    ? `${conexaoAtiva?.perfil.id ?? ''}:${rotinaAba.banco}:${rotinaAba.nome}`
+    : null
+  const breakpointsRotinaAba = chaveRotinaAba
+    ? breakpointsPorRotina[chaveRotinaAba] ?? []
+    : []
+  const breakpointsEditor = rotinaAba
+    ? breakpointsRotinaAba.map(
+        (breakpoint) => breakpoint.linha + rotinaAba.inicioLinha - 1
+      )
+    : []
+
+  const alternarBreakpointAba = useCallback(
+    (linhaEditor: number) => {
+      if (!rotinaAba || !chaveRotinaAba) return
+      const linha = linhaEditor - (rotinaAba.inicioLinha - 1)
+      if (linha < 1) return
+
+      setBreakpointsPorRotina((mapa) => {
+        const atuais = mapa[chaveRotinaAba] ?? []
+        const existente = atuais.some((item) => item.linha === linha)
+        const proximos = existente
+          ? atuais.filter((item) => item.linha !== linha)
+          : [
+              ...atuais,
+              {
+                modulo: `${rotinaAba.banco}.${rotinaAba.nome}`,
+                linha
+              }
+            ].sort((a, b) => a.linha - b.linha)
+        return { ...mapa, [chaveRotinaAba]: proximos }
+      })
+    },
+    [chaveRotinaAba, rotinaAba]
   )
 
   const depurarAbaAtiva = useCallback(() => {
@@ -2571,7 +2707,8 @@ export default function App(): JSX.Element {
       rotina,
       rotulo: procedureDaAba.nome,
       ddl,
-      fonte: procedureDaAba.ddl
+      fonte: procedureDaAba.ddl,
+      chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${procedureDaAba.nome}`
     })
   }, [abaAtiva, avisar, bancoAtivo, conexaoAtiva, procedureDaAba, t])
 
@@ -2644,7 +2781,8 @@ export default function App(): JSX.Element {
               modo: 'arvore',
               perfilId: conexaoAtiva.id,
               banco,
-              objeto
+              objeto,
+              chaveBreakpoints: `${conexaoAtiva.perfil.id}:${banco}:${objeto.nome}`
             })
           }}
           aoRecarregarBancos={() => void recarregarBancos()}
@@ -2750,6 +2888,9 @@ export default function App(): JSX.Element {
               aoAplicarEdicao={(abaId, pedido) =>
                 aplicarEdicao(conexaoAtiva.id, abaId, pedido)
               }
+              linhasBreakpoint={breakpointsEditor}
+              aoAlternarBreakpoint={alternarBreakpointAba}
+              mostrarBreakpoints={Boolean(rotinaAba)}
             />
           ) : (
             <TelaInicial
@@ -2834,6 +2975,15 @@ export default function App(): JSX.Element {
           temporaria={debugObjeto.modo === 'editor'}
           rotuloOriginal={
             debugObjeto.modo === 'editor' ? debugObjeto.rotulo : undefined
+          }
+          breakpointsIniciais={
+            breakpointsPorRotina[debugObjeto.chaveBreakpoints] ?? []
+          }
+          aoMudarBreakpoints={(linhas: BreakpointDebug[]) =>
+            setBreakpointsPorRotina((mapa) => ({
+              ...mapa,
+              [debugObjeto.chaveBreakpoints]: linhas
+            }))
           }
           tema={tema}
           aoFechar={() => setDebugObjeto(null)}

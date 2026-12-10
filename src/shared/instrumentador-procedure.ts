@@ -35,6 +35,8 @@ export interface PontoInstrumentacao {
   modulo: string
   texto: string
   tipo: TipoPonto
+  /** Variáveis visíveis no ponto (escopo do bloco). */
+  variaveis: string[]
 }
 
 export interface ChamadaProcedure {
@@ -118,6 +120,8 @@ const TIPOS_SQL = new Set([
 function erro(mensagem: string): Error {
   return new Error(mensagem)
 }
+
+const LIMITE_VARIAVEL_JSON = 8192
 
 function escaparString(valor: string): string {
   return valor.replace(/'/g, "''")
@@ -620,10 +624,15 @@ class Instrumentador {
     escopo: string[],
     nivel: number
   ): number {
-    const id = this.novoPonto(indiceIf, 'if', this.texto.slice(
-      this.tokens[indiceIf].inicio,
-      this.tokens[indiceIf].fim
-    ))
+    const id = this.novoPonto(
+      indiceIf,
+      'if',
+      this.texto.slice(
+        this.tokens[indiceIf].inicio,
+        this.tokens[indiceIf].fim
+      ),
+      escopo
+    )
     const linha = this.linha(this.tokens[indiceIf].inicio)
 
     this.emitirCheckpoint(id, linha, escopo, nivel)
@@ -670,7 +679,7 @@ class Instrumentador {
     nivel: number,
     rotulo: string | null
   ): number {
-    const id = this.novoPonto(indiceWhile, 'while', 'WHILE')
+    const id = this.novoPonto(indiceWhile, 'while', 'WHILE', escopo)
     const linha = this.linha(this.tokens[indiceWhile].inicio)
     const fazer = this.encontrarPalavra(indiceWhile + 1, fim, 'DO')
     if (fazer === -1) throw erro('WHILE sem DO.')
@@ -702,7 +711,7 @@ class Instrumentador {
     nivel: number,
     rotulo: string | null
   ): number {
-    const id = this.novoPonto(indiceRepeat, 'repeat', 'REPEAT')
+    const id = this.novoPonto(indiceRepeat, 'repeat', 'REPEAT', escopo)
     const linha = this.linha(this.tokens[indiceRepeat].inicio)
 
     this.emitir(`${rotulo ? `${rotulo}: ` : ''}REPEAT`, nivel)
@@ -738,7 +747,7 @@ class Instrumentador {
     nivel: number,
     rotulo: string | null
   ): number {
-    const id = this.novoPonto(indiceLoop, 'loop', 'LOOP')
+    const id = this.novoPonto(indiceLoop, 'loop', 'LOOP', escopo)
     const linha = this.linha(this.tokens[indiceLoop].inicio)
 
     this.emitir(`${rotulo ? `${rotulo}: ` : ''}LOOP`, nivel)
@@ -767,7 +776,7 @@ class Instrumentador {
     escopo: string[],
     nivel: number
   ): number {
-    const id = this.novoPonto(indiceCase, 'case', 'CASE')
+    const id = this.novoPonto(indiceCase, 'case', 'CASE', escopo)
     const linha = this.linha(this.tokens[indiceCase].inicio)
     const primeiroWhen = this.encontrarPalavraEntre(
       indiceCase + 1,
@@ -848,7 +857,7 @@ class Instrumentador {
 
     const chamada = this.lerChamada(texto, inicio)
     const tipo: TipoPonto = chamada ? 'call' : 'simple'
-    const id = this.novoPonto(inicio, tipo, texto)
+    const id = this.novoPonto(inicio, tipo, texto, escopo)
     const linha = this.linha(this.tokens[inicio].inicio)
 
     this.emitirCheckpoint(id, linha, escopo, nivel)
@@ -898,14 +907,20 @@ class Instrumentador {
     return chamada
   }
 
-  private novoPonto(indice: number, tipo: TipoPonto, texto: string): number {
+  private novoPonto(
+    indice: number,
+    tipo: TipoPonto,
+    texto: string,
+    escopo: string[]
+  ): number {
     const id = this.proximoId++
     this.pontos.push({
       id,
       linha: this.linha(this.tokens[indice].inicio),
       modulo: this.modulo,
       texto: texto.replace(/\s+/g, ' ').trim().slice(0, 140),
-      tipo
+      tipo,
+      variaveis: [...new Set(escopo)]
     })
     return id
   }
@@ -957,7 +972,12 @@ class Instrumentador {
     const nomes = [...new Set(escopo)]
     if (nomes.length === 0) return 'NULL'
     return `JSON_OBJECT(${nomes
-      .map((nome) => `'${escaparString(nome)}', ${identificador(nome)}`)
+      .map(
+        (nome) =>
+          `'${escaparString(nome)}', LEFT(CAST(${identificador(
+            nome
+          )} AS CHAR), ${LIMITE_VARIAVEL_JSON})`
+      )
       .join(', ')})`
   }
 
@@ -1158,6 +1178,8 @@ export interface ProcedureExtraida {
   ddl: string
   nome: string
   banco: string | null
+  /** Linha (1-based) do CREATE no SQL original do editor. */
+  inicioLinha: number
 }
 
 function nomeDoToken(token: Token | undefined): string | null {
@@ -1254,7 +1276,8 @@ export function extrairProcedureDeSql(sql: string): ProcedureExtraida | null {
     return {
       ddl: sql.slice(tokens[create].inicio, fimChar).trim(),
       nome,
-      banco
+      banco,
+      inicioLinha: sql.slice(0, tokens[create].inicio).split('\n').length
     }
   }
 
