@@ -510,3 +510,39 @@ export function criarCheckpoint(detalhado: boolean): string {
   )
 }
 
+/**
+ * Le o formato atual (nome=HEX;nome2=HEX) e, por compatibilidade, o JSON das
+ * sessoes antigas. HEX evita depender de JSON_OBJECT (indisponivel no 5.1).
+ */
+export function lerVariaveis(
+  texto: string | null | undefined
+): Record<string, string | null> | null {
+  if (!texto) return null
+  const limpo = texto.trim()
+  const normalizado: Record<string, string | null> = {}
+
+  if (limpo.startsWith('{')) {
+    try {
+      const dados = JSON.parse(limpo) as Record<string, unknown>
+      for (const [chave, valor] of Object.entries(dados)) {
+        normalizado[chave] =
+          valor === null || valor === undefined ? null : String(valor)
+      }
+      return normalizado
+    } catch {
+      return null
+    }
+  }
+
+  for (const parte of limpo.split(';')) {
+    if (!parte) continue
+    const separador = parte.indexOf('=')
+    if (separador <= 0) continue
+    const nome = parte.slice(0, separador)
+    const hex = parte.slice(separador + 1)
+    normalizado[nome] =
+      hex === '~' ? null : Buffer.from(hex, 'hex').toString('utf8')
+  }
+
+  return normalizado
+}
