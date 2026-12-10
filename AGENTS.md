@@ -85,15 +85,24 @@ src/renderer/    React + Tailwind
 - **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via `dialog` (IPC
   `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do
   arquivo e `arquivo` = caminho; a aba truncada usa o `truncate`/`max-w` do
-  título. Salvar reusa o caminho da aba (ou abre o save dialog na primeira vez)
-  e atualiza `arquivo`/título; `AbaConsulta.arquivo` e `AbaSalva.arquivo` são
-  persistidos no workspace. Inserir abre o arquivo e chama
-  `EditorSQLHandle.inserir` na seleção/cursor, sem criar aba. Os botões ficam na
-  barra de sub-abas (`PainelConexao`); o keymap `Mod-s` do CodeMirror chama
-  `salvarAba`, que prioriza `arquivo`, depois `favoritoId` (via
+  título. Salvar reusa o caminho da aba (ou abre o save dialog na primeira vez),
+  grava o conteúdo e **passa a usar o nome do arquivo como título** (inclusive
+  quando a aba ainda se chamava `Query N`); `AbaConsulta.arquivo` e
+  `AbaSalva.arquivo` são persistidos no workspace. Inserir abre o arquivo e
+  chama `EditorSQLHandle.inserir` na seleção/cursor, sem criar aba. Os botões
+  ficam na barra de sub-abas (`PainelConexao`); o keymap `Mod-s` do CodeMirror
+  chama `salvarAba`, que prioriza `arquivo`, depois `favoritoId` (via
   `favoritos:atualizarSql`, preservando título/observações) e, sem nenhum,
   abre o save dialog. `favoritoId` é preenchido ao carregar um favorito e ao
   salvar a aba como favorito; carregar um favorito limpa `arquivo`.
+- **Abas com alterações**: `AbaConsulta.sqlSalvo` guarda o texto do último
+  save/abertura. `PainelConexao` mostra `*` quando `sql` difere (comparação sem
+  CRLF); fechar a aba ou a conexão com alterações abre `DialogoFecharAbas`
+  (Salvar/Não salvar/Cancelar), salvando todas as abas sujas no fechamento da
+  conexão. Salvar em arquivo/favorito atualiza `sqlSalvo`; abrir arquivo/
+  favorito e criar aba definem a base. `Ctrl+W` passa pelo mesmo fluxo. O
+  descarte de workspace fecha direto, sem perguntar por aba. `sqlSalvo` é de
+  sessão: ao restaurar o workspace, o SQL carregado vira a base (aba limpa).
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita

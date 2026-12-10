@@ -2,6 +2,17 @@
 
 ## Não lançado
 
+### Abas
+
+- Abas de script mostram `*` quando o conteúdo difere do último save/abertura.
+  Fechar a aba ou a conexão com alterações abre um diálogo com **Salvar**,
+  **Não salvar** e **Cancelar**; no fechamento da conexão, todas as abas sujas
+  são salvas em sequência. O descarte de workspace continua fechando tudo de
+  uma vez, sem perguntar por aba.
+- Salvar em arquivo associa a aba ao caminho e renomeia o título para o nome do
+  arquivo salvo; o `*` desaparece em seguida. Abrir arquivo e carregar favorito
+  também definem a base de comparação.
+
 ### Edição de objetos
 
 - A aba criada por **Editar objeto** não guarda mais a definição/referência

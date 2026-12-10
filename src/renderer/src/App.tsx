@@ -74,6 +74,7 @@ import DialogoEditorTema from './componentes/DialogoEditorTema'
 import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
+import DialogoFecharAbas from './componentes/DialogoFecharAbas'
 import ModalPerfil from './componentes/ModalPerfil'
 
 let sequencia = 0
@@ -128,6 +129,19 @@ async function emParalelo<T>(
 /** Perfil que precisa de senha digitada nesta sessão (não há senha salva). */
 function precisaSenha(perfil: PerfilPublico): boolean {
   return perfil.salvarSenha === false && !perfil.temSenha
+}
+
+/** Compara SQL sem depender do fim de linha (CRLF × LF). */
+function mesmoSql(a: string, b: string): boolean {
+  return a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n')
+}
+
+/** Aba de script com conteúdo diferente do último save/abertura. */
+function abaModificada(aba: AbaConsulta): boolean {
+  return (
+    aba.tipo === 'consulta' &&
+    !mesmoSql(aba.sql, aba.sqlSalvo ?? aba.sql)
+  )
 }
 
 /** Bancos que o perfil quer exibir; vazio = todos os acessíveis. */
@@ -326,6 +340,13 @@ export default function App(): JSX.Element {
   >({})
   const [tuneisErros, setTuneisErros] = useState<Record<string, string>>({})
   const [tunelDialogo, setTunelDialogo] = useState<string | null>(null)
+  /** Abas com alterações aguardando o usuário decidir salvar antes de fechar. */
+  const [fechamentoPendente, setFechamentoPendente] = useState<{
+    conexaoId: string
+    abaIds: string[]
+    fecharConexao: boolean
+  } | null>(null)
+  const [salvandoFechamento, setSalvandoFechamento] = useState(false)
   const [pronto, setPronto] = useState(false)
   const [contexto, setContexto] = useState<ContextoEditor>({
     selecao: '',
@@ -683,6 +704,7 @@ export default function App(): JSX.Element {
             tipo: aba.tipo,
             titulo: aba.titulo,
             sql: aba.sql,
+            sqlSalvo: aba.sql,
             banco: aba.banco,
             tabela: aba.tabela,
             arquivo: aba.arquivo,
@@ -804,6 +826,7 @@ export default function App(): JSX.Element {
         tipo: 'consulta',
         titulo: t('query.name', { n: 1 }),
         sql: '',
+        sqlSalvo: '',
         executando: false
       }
 
@@ -845,7 +868,7 @@ export default function App(): JSX.Element {
     [avisar, conectarSessao]
   )
 
-  const fecharConexao = useCallback(
+  const fecharConexaoAgora = useCallback(
     async (conexaoId: string) => {
       await desembrulhar(window.ohMySql.conexoes.fechar(conexaoId)).catch(() => undefined)
 
@@ -867,6 +890,29 @@ export default function App(): JSX.Element {
       })
     },
     []
+  )
+
+  /** Fecha a conexão; com alterações pendentes, pergunta antes. `forcar`
+   * ignora a pergunta (remoção do perfil, descarte de workspace). */
+  const fecharConexao = useCallback(
+    async (conexaoId: string, forcar = false) => {
+      if (!forcar) {
+        const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+        const sujas = conexao?.abas.filter(abaModificada) ?? []
+
+        if (sujas.length > 0) {
+          setFechamentoPendente({
+            conexaoId,
+            abaIds: sujas.map((aba) => aba.id),
+            fecharConexao: true
+          })
+          return
+        }
+      }
+
+      await fecharConexaoAgora(conexaoId)
+    },
+    [fecharConexaoAgora]
   )
 
   const abrirHistorico = useCallback(() => {
@@ -988,6 +1034,7 @@ export default function App(): JSX.Element {
           tipo: 'consulta',
           titulo: t('query.name', { n: proximoNumeroConsulta(conexao.abas) }),
           sql: '',
+          sqlSalvo: '',
           executando: false
         }
 
@@ -996,7 +1043,7 @@ export default function App(): JSX.Element {
     )
   }, [t])
 
-  const fecharAba = useCallback((conexaoId: string, abaId: string) => {
+  const fecharAbaAgora = useCallback((conexaoId: string, abaId: string) => {
     canceladas.current.delete(`${conexaoId}:${abaId}`)
     void window.ohMySql.consulta.fecharAba(conexaoId, abaId).catch(() => undefined)
 
@@ -1016,6 +1063,27 @@ export default function App(): JSX.Element {
     )
   }, [])
 
+  /** Fecha a aba; se houver alterações, deixa o usuário salvar/descartar. */
+  const fecharAba = useCallback(
+    (conexaoId: string, abaId: string) => {
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      const aba = conexao?.abas.find((item) => item.id === abaId)
+      if (!conexao || !aba) return
+
+      if (abaModificada(aba)) {
+        setFechamentoPendente({
+          conexaoId,
+          abaIds: [abaId],
+          fecharConexao: false
+        })
+        return
+      }
+
+      fecharAbaAgora(conexaoId, abaId)
+    },
+    [fecharAbaAgora]
+  )
+
   const abrirArquivoSql = useCallback(async (): Promise<void> => {
     const conexao = conexoesRef.current.find(
       (item) => item.id === conexaoAtivaRef.current
@@ -1034,6 +1102,7 @@ export default function App(): JSX.Element {
         tipo: 'consulta',
         titulo: arquivo.nome,
         sql: arquivo.conteudo,
+        sqlSalvo: arquivo.conteudo,
         banco: conexao.bancoSelecionado ?? undefined,
         arquivo: arquivo.caminho,
         executando: false
@@ -1052,10 +1121,10 @@ export default function App(): JSX.Element {
   }, [avisar, t])
 
   const salvarArquivoAba = useCallback(
-    async (conexaoId: string, abaId: string): Promise<void> => {
+    async (conexaoId: string, abaId: string): Promise<boolean> => {
       const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
-      if (!conexao || !aba) return
+      if (!conexao || !aba) return false
 
       try {
         const salvo = await desembrulhar(
@@ -1065,24 +1134,30 @@ export default function App(): JSX.Element {
             nomeSugerido: /\.sql$/i.test(aba.titulo) ? aba.titulo : 'consulta.sql'
           })
         )
-        if (!salvo) return
+        if (!salvo) return false
 
-        const titulo =
-          !aba.arquivo && /^Query \d+$/i.test(aba.titulo) ? salvo.nome : aba.titulo
-        atualizarAba(conexaoId, abaId, { arquivo: salvo.caminho, titulo })
+        // Salvar em arquivo passa a ser o destino da aba; o título acompanha o
+        // nome escolhido, mesmo que a aba ainda se chamasse "Query N".
+        atualizarAba(conexaoId, abaId, {
+          arquivo: salvo.caminho,
+          titulo: salvo.nome,
+          sqlSalvo: aba.sql
+        })
         avisar('info', t('file.saved', { name: salvo.nome }))
+        return true
       } catch (falha) {
         avisar('erro', mensagemDe(falha))
+        return false
       }
     },
     [atualizarAba, avisar, t]
   )
 
   const salvarAba = useCallback(
-    async (conexaoId: string, abaId: string): Promise<void> => {
+    async (conexaoId: string, abaId: string): Promise<boolean> => {
       const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
-      if (!conexao || !aba) return
+      if (!conexao || !aba) return false
 
       if (!aba.arquivo && aba.favoritoId) {
         try {
@@ -1091,21 +1166,60 @@ export default function App(): JSX.Element {
           )
 
           if (favorito) {
+            atualizarAba(conexaoId, abaId, { sqlSalvo: aba.sql })
             await recarregarFavoritos()
             avisar('info', t('favorites.saved'))
-            return
+            return true
           }
 
           atualizarAba(conexaoId, abaId, { favoritoId: undefined })
         } catch (falha) {
           avisar('erro', mensagemDe(falha))
-          return
+          return false
         }
       }
 
-      await salvarArquivoAba(conexaoId, abaId)
+      return salvarArquivoAba(conexaoId, abaId)
     },
     [atualizarAba, avisar, recarregarFavoritos, salvarArquivoAba, t]
+  )
+
+  /** Salva (quando pedido) e conclui o fechamento de abas/conexão pendente. */
+  const concluirFechamento = useCallback(
+    async (salvar: boolean): Promise<void> => {
+      const pendente = fechamentoPendente
+      if (!pendente || salvandoFechamento) return
+
+      if (salvar) {
+        setSalvandoFechamento(true)
+        try {
+          for (const abaId of pendente.abaIds) {
+            const salvou = await salvarAba(pendente.conexaoId, abaId)
+            if (!salvou) return
+          }
+        } finally {
+          setSalvandoFechamento(false)
+        }
+      }
+
+      setFechamentoPendente(null)
+
+      if (pendente.fecharConexao) {
+        await fecharConexaoAgora(pendente.conexaoId)
+        return
+      }
+
+      for (const abaId of pendente.abaIds) {
+        fecharAbaAgora(pendente.conexaoId, abaId)
+      }
+    },
+    [
+      fechamentoPendente,
+      fecharAbaAgora,
+      fecharConexaoAgora,
+      salvarAba,
+      salvandoFechamento
+    ]
   )
 
   const montarWorkspace = useCallback((): WorkspaceSalvo => {
@@ -1470,6 +1584,7 @@ export default function App(): JSX.Element {
         tipo: 'consulta',
         titulo: `${banco}.${objeto.nome}`,
         sql,
+        sqlSalvo: sql,
         banco,
         executando: false
       }
@@ -1523,6 +1638,7 @@ export default function App(): JSX.Element {
         tipo: 'consulta',
         titulo: `${t(rotulo[tipo])} · ${contexto}`,
         sql,
+        sqlSalvo: sql,
         banco,
         executando: false
       }
@@ -1575,6 +1691,7 @@ export default function App(): JSX.Element {
           tipo: 'consulta',
           titulo: `${t('ctx.edit')} · ${banco}.${objeto.nome}`,
           sql: script,
+          sqlSalvo: script,
           banco,
           executando: false
         }
@@ -1637,6 +1754,7 @@ export default function App(): JSX.Element {
             tipo: 'consulta',
             titulo: t('query.name', { n: proximoNumeroConsulta(conexao.abas) }),
             sql: '',
+            sqlSalvo: '',
             banco,
             executando: false
           }
@@ -1794,7 +1912,7 @@ export default function App(): JSX.Element {
         for (const conexao of conexoesRef.current.filter(
           (item) => item.perfil.id === perfil.id
         )) {
-          await fecharConexao(conexao.id)
+          await fecharConexao(conexao.id, true)
         }
 
         await desembrulhar(window.ohMySql.perfis.remover(perfil.id))
@@ -1991,6 +2109,13 @@ export default function App(): JSX.Element {
   const conexaoTunel = tunelDialogo
     ? (conexoes.find((conexao) => conexao.id === tunelDialogo) ?? null)
     : null
+
+  const fechamentoTitulos = fechamentoPendente
+    ? (conexoes
+        .find((conexao) => conexao.id === fechamentoPendente.conexaoId)
+        ?.abas.filter((aba) => fechamentoPendente.abaIds.includes(aba.id))
+        .map((aba) => aba.titulo) ?? [])
+    : []
 
   const abaAtiva = conexaoAtiva?.abas.find((aba) => aba.id === conexaoAtiva.abaAtiva) ?? null
   const conexaoCopiarOrigem = copiarBanco
@@ -2190,7 +2315,8 @@ export default function App(): JSX.Element {
 
       if (dialogoFavorito.conexaoId && dialogoFavorito.abaId) {
         atualizarAba(dialogoFavorito.conexaoId, dialogoFavorito.abaId, {
-          favoritoId: salvo.id
+          favoritoId: salvo.id,
+          sqlSalvo: dialogoFavorito.sql
         })
       }
 
@@ -2305,6 +2431,7 @@ export default function App(): JSX.Element {
 
         atualizarAba(conexao.id, aba.id, {
           sql: favorito.sql,
+          sqlSalvo: favorito.sql,
           titulo: favorito.titulo,
           favoritoId: favorito.id,
           arquivo: undefined
@@ -2318,6 +2445,7 @@ export default function App(): JSX.Element {
         tipo: 'consulta',
         titulo: favorito.titulo,
         sql: favorito.sql,
+        sqlSalvo: favorito.sql,
         favoritoId: favorito.id,
         executando: false
       }
@@ -3052,6 +3180,18 @@ export default function App(): JSX.Element {
           erroInicial={tuneisErros[conexaoTunel.id]}
           aoFechar={() => setTunelDialogo(null)}
           aoMudar={(endpoint) => mudarTunel(conexaoTunel.id, endpoint)}
+        />
+      )}
+
+      {fechamentoPendente && (
+        <DialogoFecharAbas
+          titulos={fechamentoTitulos}
+          salvando={salvandoFechamento}
+          aoCancelar={() => {
+            if (!salvandoFechamento) setFechamentoPendente(null)
+          }}
+          aoDescartar={() => void concluirFechamento(false)}
+          aoSalvar={() => void concluirFechamento(true)}
         />
       )}
 

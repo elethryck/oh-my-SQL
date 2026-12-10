@@ -35,6 +35,8 @@ export interface AbaConsulta {
   resultado?: ResultadoConsulta
   /** SQL que gerou o resultado exibido (pode ser só a seleção). */
   sqlResultado?: string
+  /** Texto do último save/abertura; diferente de `sql` indica alterações. */
+  sqlSalvo?: string
   /** Intervalo do SQL executado no documento, para localizá-lo no editor. */
   sqlInicio?: number
   sqlFim?: number

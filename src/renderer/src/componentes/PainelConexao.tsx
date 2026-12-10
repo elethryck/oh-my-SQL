@@ -230,6 +230,9 @@ export default function PainelConexao({
       >
         {conexao.abas.map((item) => {
           const ativa = aba?.id === item.id
+          const modificada =
+            item.tipo === 'consulta' &&
+            !mesmoSql(item.sql, item.sqlSalvo ?? item.sql)
 
           return (
             <div
@@ -266,10 +269,15 @@ export default function PainelConexao({
                     setTituloEdicao(item.titulo)
                   }}
                   className="flex min-w-0 items-center gap-1.5"
-                  title={`${item.titulo} — ${t('tab.rename')}`}
+                  title={`${item.titulo}${modificada ? ` · ${t('tab.unsavedMark')}` : ''} — ${t('tab.rename')}`}
                 >
                   {item.executando && <Loader2 size={10} className="animate-spin text-marca" />}
                   <span className="max-w-[180px] truncate">{item.titulo}</span>
+                  {modificada && (
+                    <span className="shrink-0 text-alerta" aria-label={t('tab.unsavedMark')}>
+                      *
+                    </span>
+                  )}
                 </button>
               )}
 
