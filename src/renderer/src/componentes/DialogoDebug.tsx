@@ -529,7 +529,7 @@ export default function DialogoDebug({
   }, [sessaoId])
 
   useEffect(() => {
-    if (!sessaoId || !estado) {
+    if (!estado) {
       aoMudarResumo?.(null)
       return
     }
@@ -541,7 +541,6 @@ export default function DialogoDebug({
       linha: estado.status === 'paused' ? estado.linhaAtual ?? null : null
     })
   }, [
-    sessaoId,
     estado?.status,
     estado?.moduloAtual,
     estado?.linhaAtual,

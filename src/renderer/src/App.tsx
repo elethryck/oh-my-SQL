@@ -2657,10 +2657,14 @@ export default function App(): JSX.Element {
       procedureDaAba
   )
 
+  const debugFinalizado = resumoDebug
+    ? ['done', 'error', 'cancelled'].includes(resumoDebug.status)
+    : false
   const depurandoAbaAtiva = Boolean(
     debugObjeto?.abaId &&
       debugObjeto.perfilId === conexaoAtivaId &&
-      abaAtiva?.id === debugObjeto.abaId
+      abaAtiva?.id === debugObjeto.abaId &&
+      !debugFinalizado
   )
 
   const rotinaAba = useMemo(() => {

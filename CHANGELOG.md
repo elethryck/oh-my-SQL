@@ -36,7 +36,8 @@
   editor bloqueia digitação, execução, formatação, salvamento, abrir/inserir
   arquivo e favoritar; expandir e breakpoints continuam disponíveis. Criar
   banco, backup, importar e copiar banco também ficam desabilitados enquanto a
-  dock está aberta. Ao fechar a dock, tudo volta.
+  sessão está ativa. Ao concluir/errar/cancelar, a edição volta mesmo com a
+  dock aberta e o estado final continua na barra de status.
 - **Linha atual no editor**: quando o debug é iniciado pela aba de edição (ou
   pela árvore com a aba da mesma rotina aberta), o editor principal destaca a
   linha pausada (inclusive ao dar passos); o destaque some se o SQL da aba for
