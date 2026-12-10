@@ -1054,7 +1054,10 @@ export default function App(): JSX.Element {
       const ddl = contemDdl(sql)
       const mexeScheduler = alteraEventScheduler(sql)
       const segurancaEdicao = aba?.seguranca
-      const scriptSeguro = Boolean(aba?.arquivo && ddl)
+      // Scripts colados também passam pelo executor seguro quando há DDL.
+      // Scripts com DELIMITER não são reconhecidos por contemDdl, então a
+      // diretiva também força o caminho seguro.
+      const scriptSeguro = ddl || /^\s*delimiter\b/im.test(sql)
       const inicioExecucao = performance.now()
 
       try {

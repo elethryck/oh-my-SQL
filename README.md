@@ -503,8 +503,8 @@ SELECT p.nome,
 
 ## Execução segura de scripts .sql
 
-Scripts abertos pelo editor (com caminho de arquivo) e que contêm DDL passam por
-um pré-voo antes de rodar:
+Scripts abertos ou **colados no editor** e que contêm DDL passam por um pré-voo
+antes de rodar:
 
 - o app identifica `DROP`/`CREATE` de **triggers, procedures, functions, events
   e views**;

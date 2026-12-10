@@ -392,8 +392,9 @@ src/renderer/    React + Tailwind
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
   `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
   `EsquemaCompletacao` daquele banco é invalidado.
-- **Scripts .sql seguros**: abas com `arquivo` e DDL usam
-  `consulta:executarScriptSeguro` → `consulta.executarScriptSeguro`. A função
+- **Scripts .sql seguros**: toda execução com DDL (arquivo aberto ou script
+  colado no editor) usa `consulta:executarScriptSeguro` →
+  `consulta.executarScriptSeguro`. A função
   divide o arquivo com `DivisorSql` quando há `DELIMITER` ou, sem a diretiva,
   com `dividirDeclaracoes` (que entende `BEGIN...END`); faz pré-voo dos
   `DROP`/`CREATE` de trigger/procedure/function/event/view, guarda `SHOW CREATE`
