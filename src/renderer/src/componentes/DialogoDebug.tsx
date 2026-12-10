@@ -1,15 +1,22 @@
 import {
   AlertTriangle,
+  ArrowDownToLine,
+  ArrowUpFromLine,
   Braces,
   Bug,
   ChevronDown,
   ChevronRight,
   Circle,
+  CircleSlash2,
   CornerDownRight,
   Eye,
   Layers,
   Loader2,
+  MousePointer2,
+  Pause,
   Play,
+  Redo2,
+  RefreshCw,
   RotateCcw,
   Square,
   X
@@ -441,6 +448,8 @@ export default function DialogoDebug({
   } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [parando, setParando] = useState(false)
+  const [reiniciando, setReiniciando] = useState(false)
+  const [breakpointsMudos, setBreakpointsMudos] = useState(false)
   const [restaurandoManual, setRestaurandoManual] = useState(false)
   const [mensagemRestauracao, setMensagemRestauracao] = useState<string | null>(
     null
@@ -761,7 +770,7 @@ export default function DialogoDebug({
           rotina,
           ddlOriginal: definicao,
           temporaria: Boolean(temporaria),
-          breakpoints: [...breakpoints.values()],
+          breakpoints: breakpointsMudos ? [] : [...breakpoints.values()],
           valores: valoresIniciais
         })
       )
@@ -815,12 +824,16 @@ export default function DialogoDebug({
   }
 
   async function sincronizarBreakpoints(
-    mapa: Map<string, BreakpointDebug>
+    mapa: Map<string, BreakpointDebug>,
+    mudo = breakpointsMudos
   ): Promise<void> {
     if (!sessaoId) return
     try {
       await desembrulhar(
-        window.ohMySql.debug.breakpoints(sessaoId, [...mapa.values()])
+        window.ohMySql.debug.breakpoints(
+          sessaoId,
+          mudo ? [] : [...mapa.values()]
+        )
       )
     } catch (falha) {
       setErro(mensagemDe(falha))
@@ -937,6 +950,47 @@ export default function DialogoDebug({
       setErroAvaliacao(mensagemDe(falha))
     } finally {
       setAvaliando(false)
+    }
+  }
+
+  async function pausear(): Promise<void> {
+    if (!sessaoId || pausado) return
+    try {
+      await desembrulhar(window.ohMySql.debug.comando(sessaoId, 'step'))
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    }
+  }
+
+  async function alternarMudoBreakpoints(): Promise<void> {
+    const proximo = !breakpointsMudos
+    setBreakpointsMudos(proximo)
+    if (sessaoId) await sincronizarBreakpoints(breakpoints, proximo)
+  }
+
+  async function reiniciar(): Promise<void> {
+    if (reiniciando || iniciando) return
+    setReiniciando(true)
+
+    try {
+      if (sessaoId) {
+        await window.ohMySql.debug
+          .encerrar(sessaoId)
+          .catch(() => undefined)
+
+        for (let i = 0; i < 100; i++) {
+          const dados = await desembrulhar(
+            window.ohMySql.debug.estado(sessaoId, 0)
+          ).catch(() => null)
+          if (!dados || finalizado(dados.status)) break
+          await new Promise((resolver) => setTimeout(resolver, 100))
+        }
+        setSessaoId(null)
+      }
+
+      await iniciar()
+    } finally {
+      setReiniciando(false)
     }
   }
 
@@ -1166,7 +1220,9 @@ export default function DialogoDebug({
                         {marcado ? (
                           <span
                             data-breakpoint="true"
-                            className="size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)]"
+                            className={`size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)] ${
+                              breakpointsMudos ? 'opacity-40' : ''
+                            }`}
                           />
                         ) : ponto ? (
                           <span className="size-1.5 rounded-full border border-suave/30 group-hover:border-erro/60" />
@@ -1300,7 +1356,11 @@ export default function DialogoDebug({
                             : 'text-suave hover:text-texto'
                         }`}
                       >
-                        <span className="size-2 shrink-0 rounded-full bg-erro" />
+                        <span
+                          className={`size-2 shrink-0 rounded-full bg-erro ${
+                            breakpointsMudos ? 'opacity-40' : ''
+                          }`}
+                        />
                         <span className="w-7 shrink-0 text-suave">
                           L{ponto.linha}
                         </span>
@@ -1806,52 +1866,113 @@ export default function DialogoDebug({
                 {t('debug.start')}
               </button>
             ) : (
-              <>
-                <BotaoControle
-                  rotulo={t('debug.stepIn')}
-                  atalho="F7"
-                  ativo={pausado && !parando}
-                  onClick={() => void enviar('step')}
-                />
-                <BotaoControle
-                  rotulo={t('debug.stepOver')}
-                  atalho="F8"
-                  ativo={pausado && !parando}
-                  onClick={() => void enviar('step_over')}
-                />
-                <BotaoControle
-                  rotulo={t('debug.stepOut')}
-                  atalho="Shift+F8"
-                  ativo={pausado && !parando}
-                  onClick={() => void enviar('step_out')}
-                />
-                <BotaoControle
+              <div className="flex items-center gap-0.5 rounded-md border border-borda bg-painel/60 px-1 py-0.5">
+                <IconeBarra
+                  rotulo={t('debug.restart')}
+                  ativo={Boolean(sessaoId) && !reiniciando}
+                  onClick={() => void reiniciar()}
+                >
+                  {reiniciando ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <RefreshCw size={13} />
+                  )}
+                </IconeBarra>
+
+                <IconeBarra
+                  rotulo={t('debug.stop')}
+                  ativo={ativo && !parando && !reiniciando}
+                  onClick={() => void enviar('stop')}
+                >
+                  <Square size={12} className="fill-erro text-erro" />
+                </IconeBarra>
+
+                <span className="mx-0.5 h-4 w-px bg-borda" />
+
+                <IconeBarra
                   rotulo={t('debug.continue')}
                   atalho="F9"
-                  ativo={pausado && !parando}
+                  ativo={pausado && !parando && !reiniciando}
                   onClick={() => void enviar('continue')}
-                />
-                <BotaoControle
-                  rotulo={t('debug.runCursor')}
-                  atalho="F10"
-                  ativo={pausado && !parando && Boolean(pontoCursor)}
-                  onClick={() => void enviar('run_cursor')}
-                  titulo={
+                >
+                  <Play size={13} className="fill-ok text-ok" />
+                </IconeBarra>
+
+                <IconeBarra
+                  rotulo={t('debug.pause')}
+                  ativo={
+                    estado?.status === 'running' &&
+                    ativo &&
+                    !parando &&
+                    !reiniciando
+                  }
+                  onClick={() => void pausear()}
+                >
+                  <Pause size={13} />
+                </IconeBarra>
+
+                <span className="mx-0.5 h-4 w-px bg-borda" />
+
+                <IconeBarra
+                  rotulo={t('debug.stepOver')}
+                  atalho="F8"
+                  ativo={pausado && !parando && !reiniciando}
+                  onClick={() => void enviar('step_over')}
+                >
+                  <Redo2 size={13} />
+                </IconeBarra>
+
+                <IconeBarra
+                  rotulo={t('debug.stepIn')}
+                  atalho="F7"
+                  ativo={pausado && !parando && !reiniciando}
+                  onClick={() => void enviar('step')}
+                >
+                  <ArrowDownToLine size={13} />
+                </IconeBarra>
+
+                <IconeBarra
+                  rotulo={t('debug.stepOut')}
+                  atalho="Shift+F8"
+                  ativo={pausado && !parando && !reiniciando}
+                  onClick={() => void enviar('step_out')}
+                >
+                  <ArrowUpFromLine size={13} />
+                </IconeBarra>
+
+                <span className="mx-0.5 h-4 w-px bg-borda" />
+
+                <IconeBarra
+                  rotulo={
                     pontoCursor
                       ? t('debug.runToLine', { n: pontoCursor.linha })
-                      : undefined
+                      : t('debug.runCursor')
                   }
-                />
-                <button
-                  onClick={() => void enviar('stop')}
-                  disabled={!ativo || parando}
-                  className="flex items-center gap-1.5 rounded-md border border-erro/40 px-2.5 py-1.5 text-xs text-erro transition hover:bg-erro/10 disabled:opacity-40"
-                  title={t('debug.stop')}
+                  atalho="F10"
+                  ativo={
+                    pausado &&
+                    !parando &&
+                    !reiniciando &&
+                    Boolean(pontoCursor)
+                  }
+                  onClick={() => void enviar('run_cursor')}
                 >
-                  <Square size={10} />
-                  {parando ? t('debug.stopping') : t('debug.stop')}
-                </button>
-              </>
+                  <MousePointer2 size={13} />
+                </IconeBarra>
+
+                <IconeBarra
+                  rotulo={
+                    breakpointsMudos
+                      ? t('debug.unmuteBreakpoints')
+                      : t('debug.muteBreakpoints')
+                  }
+                  ativo={Boolean(sessaoId) && !reiniciando}
+                  onClick={() => void alternarMudoBreakpoints()}
+                  className={breakpointsMudos ? 'text-erro' : ''}
+                >
+                  <CircleSlash2 size={13} />
+                </IconeBarra>
+              </div>
             )}
 
             <button
@@ -1897,30 +2018,31 @@ function FragmentoVariavel({
   )
 }
 
-function BotaoControle({
+function IconeBarra({
   rotulo,
   atalho,
   ativo,
   onClick,
-  titulo
+  className,
+  children
 }: {
   rotulo: string
-  atalho: string
+  atalho?: string
   ativo: boolean
   onClick: () => void
-  titulo?: string
+  className?: string
+  children: JSX.Element
 }): JSX.Element {
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={!ativo}
-      title={titulo ? `${titulo} (${atalho})` : atalho}
-      className="flex items-center gap-1 rounded-md border border-borda px-2 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+      title={atalho ? `${rotulo} (${atalho})` : rotulo}
+      aria-label={rotulo}
+      className={`grid size-7 place-items-center rounded text-suave transition hover:bg-painel2 hover:text-texto disabled:cursor-default disabled:opacity-30 ${className ?? ''}`}
     >
-      <span>{rotulo}</span>
-      <kbd className="rounded bg-painel2 px-1 font-mono text-[9px] text-suave/70">
-        {atalho}
-      </kbd>
+      {children}
     </button>
   )
 }

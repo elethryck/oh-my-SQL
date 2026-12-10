@@ -149,6 +149,8 @@ Limitações:
 
 - Painel **modal**, não dockável; o editor principal tem gutter/persistência de
   breakpoints, mas a linha atual e o run-to-cursor continuam no painel.
+- Barra de ícones no rodapé do painel (restart, stop, resume, pause, passos,
+  run to cursor, mute), inspirada no Android Studio.
 - Sem abas Locals/Watch/Call Stack/Breakpoints/Output, busca no trace,
   exportação/cópia do trace ou duração dos eventos.
 - Sem Debug Console/Immediate Window.
@@ -188,8 +190,8 @@ Limitações:
 - [ ] **Baixa latência**: trocar o polling por `GET_LOCK`/`RELEASE_LOCK`.
 - [ ] **Otimizar**: só espelhar variáveis em user variables quando
   watch/eval estiverem habilitados; batching de eventos.
-- [ ] **Testes**: fixtures de parser, integração MariaDB/MySQL em CI, E2E do
-  painel e da cópia temporária (os testes atuais foram manuais).
+- [~] **Testes**: `npm test` cobre parser/instrumentador com fixtures; testes
+  de engine/UI em CI ainda são manuais.
 
 ### P1 — cara de debugger maduro
 

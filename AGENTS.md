@@ -209,7 +209,10 @@ src/renderer/    React + Tailwind
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
   vivo, watches fixados, avaliação de expressão, locais por frame, result
-  sets/warnings, pilha e `OUT`/`INOUT`. O gutter do editor principal também
+  sets/warnings, pilha e `OUT`/`INOUT`. O rodapé do painel tem uma barra de
+  ícones (estilo Android Studio) com restart, stop, resume, pause (próximo
+  checkpoint), step over/in/out, run to cursor e mute de breakpoints, com
+  tooltips dos atalhos. O gutter do editor principal também
   alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count e logpoint. O
   código acompanha o frame atual (ao entrar numa procedure chamada, mostra a
@@ -596,6 +599,7 @@ compatibilidade de licença e atribuição.
 npm install
 npm run dev          # desenvolvimento
 npm run typecheck    # tsc nos dois projetos (node e web)
+npm test             # testes do parser/instrumentador (Node strip-types)
 npm run build        # bundle em out/
 npm run dist:linux   # AppImage + .deb em dist/
 npm run dist:rpm     # .rpm (Fedora/openSUSE) em dist/; precisa de rpmbuild

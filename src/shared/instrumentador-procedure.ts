@@ -230,6 +230,7 @@ function tokenizar(texto: string): Token[] {
 }
 
 class Instrumentador {
+  private readonly texto: string
   private readonly tokens: Token[]
   private readonly linhas: number[] = []
   private readonly pontos: PontoInstrumentacao[] = []
@@ -242,11 +243,12 @@ class Instrumentador {
   private instrucoes = 0
 
   constructor(
-    private readonly texto: string,
+    texto: string,
     banco: string,
     rotina: string,
     opcoes: OpcoesInstrumentacao
   ) {
+    this.texto = texto
     this.tokens = tokenizar(texto)
     this.banco = banco
     this.modulo = `${banco}.${rotina}`

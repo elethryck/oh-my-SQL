@@ -83,7 +83,9 @@ mostra o código original com **breakpoints** no gutter, parâmetros `IN`/`OUT`/
 chamada, o código exibido acompanha o frame; a pilha permite voltar. Use **F7**
 (step in), **F8** (step over), **Shift+F8** (step out), **F9** (continuar até o
 próximo breakpoint) e **F10** (executar até o cursor); os mesmos comandos têm
-botões. O código usa as cores de sintaxe do tema e, ao passar o mouse sobre uma
+botões e uma barra de ícones no rodapé (estilo Android Studio) para restart,
+stop, resume, pause, passos, run to cursor e mute de breakpoints. O código usa
+as cores de sintaxe do tema e, ao passar o mouse sobre uma
 variável do frame atual, o tooltip mostra o valor dela. Breakpoints podem ser
 criados no gutter do editor ou do painel, com condição, hit count e logpoint; a
 pilha mostra os locais de cada frame e os result sets/warnings da rotina

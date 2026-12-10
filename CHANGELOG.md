@@ -27,6 +27,9 @@
 - **Result sets e warnings** da rotina capturados ao final e exibidos no painel.
 - **Restauração segura**: verificação do `SHOW CREATE` aplicado, botão
   **Restaurar manualmente** e encerramento gracioso que espera a restauração.
+- **Barra de ferramentas de debug** no rodapé do painel, inspirada no Android
+  Studio: restart, stop, resume, pause (no próximo checkpoint), step over/in/out,
+  run to cursor e mute de breakpoints, com tooltips dos atalhos.
 - **Watches** fixados pelo usuário, atualizados em tempo real com o frame atual.
 - O código do painel agora usa as **cores de sintaxe do tema**; ao passar o
   mouse sobre uma variável do frame atual, o tooltip mostra o valor corrente.
