@@ -488,6 +488,10 @@ export default function DialogoDebug({
     null
   )
   const [mostrarEventos, setMostrarEventos] = useState(true)
+  const [filtroEventos, setFiltroEventos] = useState('')
+  const [painelPrincipal, setPainelPrincipal] = useState<'codigo' | 'saida'>(
+    'codigo'
+  )
   const [mudados, setMudados] = useState<Set<string>>(new Set())
   const [watches, setWatches] = useState<string[]>(() =>
     carregarWatches(moduloRaiz)
@@ -809,6 +813,9 @@ export default function DialogoDebug({
   }, [moduloVisivel, pontos])
 
   const pausado = estado?.status === 'paused'
+  const temSaida = Boolean(
+    estado && (estado.resultados.length > 0 || estado.avisos.length > 0)
+  )
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
   const encerrado = Boolean(estado) && finalizado(estado?.status)
   const podeIniciar =
@@ -824,6 +831,17 @@ export default function DialogoDebug({
         .sort((a, b) => a.linha - b.linha),
     [breakpoints, moduloRaiz]
   )
+
+  const eventosVisiveis = useMemo(() => {
+    const termo = filtroEventos.trim().toLowerCase()
+    if (!termo) return eventos
+    return eventos.filter((evento) =>
+      [evento.evento, evento.modulo, evento.mensagem ?? '', String(evento.linha ?? '')]
+        .join(' ')
+        .toLowerCase()
+        .includes(termo)
+    )
+  }, [eventos, filtroEventos])
 
   const resumoBreakpoint = (ponto: BreakpointDebug): string => {
     const partes: string[] = []
@@ -893,6 +911,7 @@ export default function DialogoDebug({
     setFrameSelecionado(null)
     setEventos([])
     setMudados(new Set())
+    setPainelPrincipal('codigo')
     setParando(false)
     setAvaliacao(null)
     setExpressaoAvaliada('')
@@ -1337,7 +1356,9 @@ export default function DialogoDebug({
               <span className="truncate font-mono text-[9px] text-suave/60">
                 {rotuloModulo(moduloVisivel)}
               </span>
-              {estado?.linhaAtual !== null && estado?.linhaAtual !== undefined && (
+              {painelPrincipal === 'codigo' &&
+                estado?.linhaAtual !== null &&
+                estado?.linhaAtual !== undefined && (
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono ${
                     pausado ? 'bg-alerta/15 text-alerta' : 'bg-painel2 text-suave'
@@ -1346,15 +1367,47 @@ export default function DialogoDebug({
                   {t('debug.currentLine', { n: estado.linhaAtual })}
                 </span>
               )}
-              {dentroDeOutraRotina && (
-                <span className="ml-auto rounded bg-alerta/10 px-1.5 py-0.5 text-alerta">
+              {dentroDeOutraRotina && painelPrincipal === 'codigo' && (
+                <span className="ml-2 rounded bg-alerta/10 px-1.5 py-0.5 text-alerta">
                   {t('debug.insideRoutine', {
                     nome: rotuloModulo(estado?.moduloAtual ?? '')
                   })}
                 </span>
               )}
+              {temSaida && (
+                <div className="ml-auto flex items-center gap-0.5 rounded border border-borda bg-painel/60 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPainelPrincipal('codigo')}
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
+                      painelPrincipal === 'codigo'
+                        ? 'bg-painel text-texto shadow-sm'
+                        : 'text-suave hover:text-texto'
+                    }`}
+                  >
+                    {t('debug.source')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPainelPrincipal('saida')}
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
+                      painelPrincipal === 'saida'
+                        ? 'bg-painel text-texto shadow-sm'
+                        : 'text-suave hover:text-texto'
+                    }`}
+                  >
+                    {t('debug.output')}
+                    <span className="ml-1 font-mono text-[8px] opacity-70">
+                      {estado!.resultados.length + estado!.avisos.length}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
 
+            {painelPrincipal === 'saida' && estado ? (
+              <SaidaDebug estado={estado} />
+            ) : (
             <div
               ref={codigoRef}
               className="min-h-0 flex-1 overflow-auto font-mono text-[11px] leading-[1.55]"
@@ -1371,6 +1424,8 @@ export default function DialogoDebug({
                   const chavePonto = chaveBreakpoint(moduloVisivel, numero)
                   const marcado = breakpoints.has(chavePonto)
                   const detalheBreakpoint = breakpoints.get(chavePonto)
+                  const sinal =
+                    pararEmExcecao && ponto?.tipo === 'signal'
                   const atual =
                     pausado &&
                     estado?.moduloAtual === moduloVisivel &&
@@ -1400,9 +1455,11 @@ export default function DialogoDebug({
                         }}
                         className="sticky left-0 flex w-9 shrink-0 items-center justify-end gap-1 bg-painel/80 px-1.5 py-[1px] tabular-nums text-suave/60 hover:text-texto"
                         title={
-                          ponto
-                            ? t('debug.breakpointLine', { n: numero })
-                            : t('debug.cursorHint')
+                          sinal
+                            ? t('debug.signalLine', { n: numero })
+                            : ponto
+                              ? t('debug.breakpointLine', { n: numero })
+                              : t('debug.cursorHint')
                         }
                       >
                         {atual && (
@@ -1418,6 +1475,8 @@ export default function DialogoDebug({
                                 : ''
                             }`}
                           />
+                        ) : sinal ? (
+                          <span className="size-1.5 rounded-full border border-alerta/70 bg-alerta/25" />
                         ) : ponto ? (
                           <span className="size-1.5 rounded-full border border-suave/30 group-hover:border-erro/60" />
                         ) : null}
@@ -1443,6 +1502,7 @@ export default function DialogoDebug({
                 })
               )}
             </div>
+            )}
           </section>
 
           <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-hidden">
@@ -1465,6 +1525,16 @@ export default function DialogoDebug({
                   }`}
                 >
                   {t(chave)}
+                  {aba === 'breaks' && listaBreakpoints.length > 0 && (
+                    <span className="ml-1 font-mono text-[8px] opacity-70">
+                      {listaBreakpoints.length}
+                    </span>
+                  )}
+                  {aba === 'trace' && eventos.length > 0 && (
+                    <span className="ml-1 font-mono text-[8px] opacity-70">
+                      {eventosVisiveis.length}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -1952,9 +2022,32 @@ export default function DialogoDebug({
                 )}
                 {t('debug.events')}
                 <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
-                  {eventos.length}
+                  {eventosVisiveis.length}
+                  {filtroEventos ? `/${eventos.length}` : ''}
                 </span>
               </button>
+
+              {mostrarEventos && (
+                <div className="flex items-center gap-1 border-b border-borda/40 px-1.5 py-1">
+                  <input
+                    value={filtroEventos}
+                    onChange={(evento) => setFiltroEventos(evento.target.value)}
+                    placeholder={t('debug.filterEvents')}
+                    className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[9px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                  />
+                  {filtroEventos && (
+                    <button
+                      type="button"
+                      onClick={() => setFiltroEventos('')}
+                      className="rounded p-0.5 text-suave hover:text-texto"
+                      aria-label={t('debug.clearFilter')}
+                      title={t('debug.clearFilter')}
+                    >
+                      <X size={10} />
+                    </button>
+                  )}
+                </div>
+              )}
 
               {mostrarEventos && (
                 <div
@@ -1965,8 +2058,12 @@ export default function DialogoDebug({
                     <p className="px-1 py-0.5 text-[10px] text-suave/70">
                       {t('debug.noEvents')}
                     </p>
+                  ) : eventosVisiveis.length === 0 ? (
+                    <p className="px-1 py-0.5 text-[10px] text-suave/70">
+                      {t('debug.noMatchingEvents')}
+                    </p>
                   ) : (
-                    eventos.map((evento) => (
+                    eventosVisiveis.map((evento) => (
                       <div
                         key={evento.id}
                         className={`rounded px-1.5 py-0.5 font-mono text-[9px] leading-relaxed ${
@@ -2010,82 +2107,6 @@ export default function DialogoDebug({
             </div>
           </aside>
         </div>
-
-        {estado &&
-          (estado.resultados.length > 0 || estado.avisos.length > 0) && (
-            <div className="max-h-52 shrink-0 overflow-auto border-t border-borda bg-fundo/30 px-3 py-2">
-              {estado.avisos.length > 0 && (
-                <div className="mb-2">
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-alerta">
-                    {t('debug.warnings')}
-                  </p>
-                  {estado.avisos.map((aviso, indice) => (
-                    <p
-                      key={indice}
-                      className="whitespace-pre-wrap break-words font-mono text-[10px] text-alerta"
-                    >
-                      {aviso}
-                    </p>
-                  ))}
-                </div>
-              )}
-
-              {estado.resultados.map((resultado, indice) => (
-                <div key={indice} className="mb-2 last:mb-0">
-                  <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] text-suave">
-                    <span className="font-semibold uppercase tracking-wider">
-                      {t('debug.resultSet', { n: indice + 1 })}
-                    </span>
-                    <span>
-                      {t('debug.resultRows', { n: resultado.linhas.length })}
-                    </span>
-                    {resultado.truncado && (
-                      <span className="text-alerta">
-                        {t('debug.resultTruncated', { n: 200 })}
-                      </span>
-                    )}
-                  </div>
-                  <div className="overflow-auto rounded border border-borda/60">
-                    <table className="border-collapse font-mono text-[10px]">
-                      <thead>
-                        <tr>
-                          {resultado.colunas.map((coluna, colunaIndice) => (
-                            <th
-                              key={`${coluna}:${colunaIndice}`}
-                              className="whitespace-nowrap border-b border-borda/60 bg-painel2/50 px-2 py-1 text-left font-semibold text-suave"
-                            >
-                              {coluna}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {resultado.linhas.map((linha, linhaIndice) => (
-                          <tr
-                            key={linhaIndice}
-                            className="odd:bg-painel/20"
-                          >
-                            {linha.map((valor, valorIndice) => (
-                              <td
-                                key={valorIndice}
-                                className={`whitespace-nowrap border-b border-borda/30 px-2 py-0.5 ${
-                                  valor === 'NULL'
-                                    ? 'text-suave/60'
-                                    : 'text-texto'
-                                }`}
-                              >
-                                {valor}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-borda bg-painel2/50 px-4 py-2.5">
           <div className="flex items-center gap-0.5 rounded-md border border-borda bg-painel/60 px-1 py-0.5">
@@ -2245,6 +2266,85 @@ export default function DialogoDebug({
           </>
         )}
       </div>
+    </div>
+  )
+}
+
+function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
+  const { t } = useI18n()
+
+  return (
+    <div className="min-h-0 flex-1 space-y-2 overflow-auto p-2">
+              {estado.avisos.length > 0 && (
+                <div className="mb-2">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-alerta">
+                    {t('debug.warnings')}
+                  </p>
+                  {estado.avisos.map((aviso, indice) => (
+                    <p
+                      key={indice}
+                      className="whitespace-pre-wrap break-words font-mono text-[10px] text-alerta"
+                    >
+                      {aviso}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              {estado.resultados.map((resultado, indice) => (
+                <div key={indice} className="mb-2 last:mb-0">
+                  <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] text-suave">
+                    <span className="font-semibold uppercase tracking-wider">
+                      {t('debug.resultSet', { n: indice + 1 })}
+                    </span>
+                    <span>
+                      {t('debug.resultRows', { n: resultado.linhas.length })}
+                    </span>
+                    {resultado.truncado && (
+                      <span className="text-alerta">
+                        {t('debug.resultTruncated', { n: 200 })}
+                      </span>
+                    )}
+                  </div>
+                  <div className="overflow-auto rounded border border-borda/60">
+                    <table className="border-collapse font-mono text-[10px]">
+                      <thead>
+                        <tr>
+                          {resultado.colunas.map((coluna, colunaIndice) => (
+                            <th
+                              key={`${coluna}:${colunaIndice}`}
+                              className="whitespace-nowrap border-b border-borda/60 bg-painel2/50 px-2 py-1 text-left font-semibold text-suave"
+                            >
+                              {coluna}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {resultado.linhas.map((linha, linhaIndice) => (
+                          <tr
+                            key={linhaIndice}
+                            className="odd:bg-painel/20"
+                          >
+                            {linha.map((valor, valorIndice) => (
+                              <td
+                                key={valorIndice}
+                                className={`whitespace-nowrap border-b border-borda/30 px-2 py-0.5 ${
+                                  valor === 'NULL'
+                                    ? 'text-suave/60'
+                                    : 'text-texto'
+                                }`}
+                              >
+                                {valor}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
     </div>
   )
 }

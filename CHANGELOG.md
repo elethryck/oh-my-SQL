@@ -28,6 +28,9 @@
 - **Result sets e warnings** da rotina capturados ao final e exibidos no painel.
 - **Restauração segura**: verificação do `SHOW CREATE` aplicado, botão
   **Restaurar manualmente** e encerramento gracioso que espera a restauração.
+- **Saída, filtro e marcadores na dock**: results/warnings aparecem na aba
+  **Saída** (sem espremer o código), a linha do tempo ganhou filtro e contador,
+  os pontos `SIGNAL` são marcados no gutter e as abas mostram contagens.
 - **Dock inferior não-modal**: o painel de debug agora fica acima da barra de
   status, com o código à esquerda e abas Locais/Breaks/Watch/Pilha/Trace. A
   altura é arrastável e persistida, o painel pode ser recolhido e o layout
