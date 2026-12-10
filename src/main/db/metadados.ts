@@ -202,21 +202,30 @@ async function carregarComplementos(
 ): Promise<ObjetoBanco[]> {
   const conexao = obterMeta(perfilId)
 
+  // Uma falha em ROUTINES/EVENTS (permissão, system tables desatualizadas)
+  // não pode esconder triggers/eventos que ainda podem ser lidos.
+  const vazio = (): [unknown[], unknown[]] => [[], []]
   const [resultadoRotinas, resultadoEventos, resultadoTriggers] =
     await Promise.all([
-      conexao.query({
-        sql: `SELECT ROUTINE_NAME AS nome, ROUTINE_TYPE AS tipo
-                FROM information_schema.ROUTINES
-               WHERE ROUTINE_SCHEMA = ?`,
-        values: [banco]
-      }),
-      conexao.query({
-        sql: `SELECT EVENT_NAME AS nome, STATUS AS status
-                FROM information_schema.EVENTS
-               WHERE EVENT_SCHEMA = ?`,
-        values: [banco]
-      }),
-      conexao.query({ sql: `SHOW TRIGGERS FROM ${identificador(banco)}` })
+      conexao
+        .query({
+          sql: `SELECT ROUTINE_NAME AS nome, ROUTINE_TYPE AS tipo
+                  FROM information_schema.ROUTINES
+                 WHERE ROUTINE_SCHEMA = ?`,
+          values: [banco]
+        })
+        .catch(() => vazio()),
+      conexao
+        .query({
+          sql: `SELECT EVENT_NAME AS nome, STATUS AS status
+                  FROM information_schema.EVENTS
+                 WHERE EVENT_SCHEMA = ?`,
+          values: [banco]
+        })
+        .catch(() => vazio()),
+      conexao
+        .query({ sql: `SHOW TRIGGERS FROM ${identificador(banco)}` })
+        .catch(() => vazio())
     ])
 
   const objetos: ObjetoBanco[] = []

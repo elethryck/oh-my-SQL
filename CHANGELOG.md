@@ -13,6 +13,10 @@
 
 ### Correções
 
+- A contagem e a lista dos grupos de rotinas/triggers/eventos da árvore agora
+  são atualizadas depois de um DDL e em **Recarregar metadados**. Uma falha
+  isolada ao consultar `ROUTINES`/`EVENTS` (permissão ou system tables
+  desatualizadas) não impede mais o carregamento de triggers.
 - Scripts com DDL executados no editor — abertos de arquivo **ou colados** —
   ganharam proteção: o app captura snapshots de triggers, rotinas, eventos e
   views antes dos `DROP` e restaura os objetos originais se um `CREATE` falhar.

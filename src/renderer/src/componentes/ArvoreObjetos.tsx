@@ -220,6 +220,7 @@ export default function ArvoreObjetos({
   const gruposAbertosRef = useRef(gruposAbertos)
   gruposAbertosRef.current = gruposAbertos
   const [objetos, setObjetos] = useState<Record<string, ObjetoBanco[]>>({})
+  const objetosRef = useRef<Record<string, ObjetoBanco[]>>({})
   const [carregando, setCarregando] = useState<Set<string>>(new Set())
   const [carregandoComplementos, setCarregandoComplementos] = useState<Set<string>>(
     new Set()
@@ -270,23 +271,20 @@ export default function ArvoreObjetos({
           window.ohMySql.schema.complementos(perfilId, banco, forcar)
         )
 
-        setObjetos((atual) => {
-          const lista = atual[banco]
-          if (!lista) return atual
-
-          const existentes = new Set(
-            lista.map((objeto) => `${objeto.tipo}:${objeto.nome}`)
-          )
-          const novos = extras.filter(
-            (objeto) => !existentes.has(`${objeto.tipo}:${objeto.nome}`)
-          )
-          if (novos.length === 0) return atual
-
-          return {
-            ...atual,
-            [banco]: [...lista, ...novos].sort((a, b) => a.nome.localeCompare(b.nome))
-          }
-        })
+        const complementares = new Set<TipoObjeto>([
+          'procedimento',
+          'funcao',
+          'trigger',
+          'evento'
+        ])
+        const base = (objetosRef.current[banco] ?? []).filter(
+          (objeto) => !complementares.has(objeto.tipo)
+        )
+        const proxima = [...base, ...extras].sort((a, b) =>
+          a.nome.localeCompare(b.nome)
+        )
+        objetosRef.current = { ...objetosRef.current, [banco]: proxima }
+        setObjetos(objetosRef.current)
       } catch {
         // Rotinas/triggers são complementares; a lista de tabelas já está visível.
       } finally {
@@ -309,19 +307,18 @@ export default function ArvoreObjetos({
           window.ohMySql.schema.contagens(perfilId, banco, forcar)
         )
 
-        setObjetos((atual) => {
-          const lista = atual[banco]
-          if (!lista) return atual
-
-          return {
-            ...atual,
+        const lista = objetosRef.current[banco]
+        if (lista) {
+          objetosRef.current = {
+            ...objetosRef.current,
             [banco]: lista.map((objeto) =>
               objeto.tipo === 'tabela' && contagens[objeto.nome] !== undefined
                 ? { ...objeto, linhasAproximadas: contagens[objeto.nome] }
                 : objeto
             )
           }
-        })
+          setObjetos(objetosRef.current)
+        }
       } catch {
         // Contadores são opcionais; a lista de objetos já está visível.
       } finally {
@@ -344,7 +341,8 @@ export default function ArvoreObjetos({
         const lista = await desembrulhar(
           window.ohMySql.schema.objetos(perfilId, banco, forcar)
         )
-        setObjetos((atual) => ({ ...atual, [banco]: lista }))
+        objetosRef.current = { ...objetosRef.current, [banco]: lista }
+        setObjetos(objetosRef.current)
         // Rotinas/triggers em segundo plano. Os contadores de linhas só são
         // consultados quando a seção Tables está aberta: antes disso ninguém
         // vê o número e a consulta pode ser pesada em servidores grandes.
@@ -452,6 +450,7 @@ export default function ArvoreObjetos({
     setCarregandoDetalhes(new Set())
     setSecoesAbertas(new Set())
     setDetalheSelecionado(null)
+    objetosRef.current = {}
     setObjetos({})
     aoLimparEsquema(perfilId)
     aoRecarregarBancos()

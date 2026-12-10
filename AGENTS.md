@@ -267,6 +267,11 @@ src/renderer/    React + Tailwind
   (`schema:prefetch`) das bases ativa/abas. Rotinas/eventos/triggers vêm de
   `listarComplementos` e os contadores de linhas de `contagensTabelas`
   (`information_schema.TABLES.TABLE_ROWS`, aproximado), ambos com cache próprio.
+  Em `listarComplementos`, falha de `ROUTINES`/`EVENTS`/`SHOW TRIGGERS` é
+  isolada por consulta: uma tabela de sistema quebrada ou falta de permissão não
+  pode esconder os outros grupos. A árvore mescla complementos por
+  `objetosRef` e substitui os tipos complementares a cada recarga, para o
+  contador acompanhar criação/remoção de trigger/rotina.
   Os contadores só são pedidos quando o grupo Tables está aberto (o `carregar`
   usa `gruposAbertosRef`); abrir a base não dispara a consulta de contagens. O
   `SHOW TABLE STATUS` ficou restrito ao designer, que precisa de colunas extras. `forcar=true` (revisão de DDL) ignora os caches. `metadados.invalidarObjetos(perfilId)` (IPC
