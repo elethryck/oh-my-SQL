@@ -170,7 +170,8 @@ Limitações:
 - SQL compatível com **MySQL 5.1**: sem `DATETIME(6)`/`NOW(6)`,
   `JSON_OBJECT`, `SIGNAL` ou `GET DIAGNOSTICS` obrigatório; stop via
   `ohmy_dbg.abortar` e variáveis em HEX. Validado em MySQL 5.1 (manual), 5.5.62,
-  8.0.46 e MariaDB; falta uma matriz multi-versão em CI.
+  8.0.46 e MariaDB. O CI cobre MySQL 8 e MariaDB; a matriz 5.1/5.7 continua
+  manual.
 - Há suíte de integração do engine (`tests/debug-engine.test.ts`, acionada por
   `OHMY_DEBUG_TEST_PORT`) e testes estáticos de compatibilidade. A UI ainda não
   tem testes E2E automatizados.

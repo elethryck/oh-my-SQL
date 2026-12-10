@@ -247,8 +247,8 @@ src/renderer/    React + Tailwind
   em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
   Ainda faltam functions/triggers/events, edição de variáveis, break on
-  exception de erros de runtime, GET_LOCK, matriz MySQL 8 em CI e testes E2E
-  da UI. O engine tem
+  exception de erros de runtime, GET_LOCK, matriz MySQL 5.1/5.7 em CI e testes
+  E2E da UI. O engine tem
   suíte de integração em `tests/debug-engine.test.ts`.
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em

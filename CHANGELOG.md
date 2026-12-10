@@ -74,7 +74,8 @@
 - **Teste de integração do engine** (`tests/debug-engine.test.ts`): cobre
   pausa, step, condição/hit/log, breakpoint temporário, run to cursor, timeout,
   stop e limite de eventos contra um servidor real; roda com
-  `OHMY_DEBUG_TEST_PORT` e é pulado por padrão. Validado em MySQL 5.5 e 8.0.
+  `OHMY_DEBUG_TEST_PORT` e é pulado por padrão. O CI roda unitários e a
+  integração em MySQL 8 e MariaDB; validado também em MySQL 5.5.
 - Ainda fora do escopo: functions/triggers/events, cursores, handlers, SQL
   dinâmico, edição de variáveis, break on exception, matriz MySQL 8 e testes
   automatizados de engine/UI.
