@@ -384,6 +384,36 @@ END`
       )
       assert.equal(await esperarConclusao(temporaria), 'ok')
 
+      // Desativado: não pausa.
+      const desativado = await criarSessao(conexao, sessoes, 'step_in')
+      await esperarPausa(conexao, desativado, entrada.linha)
+      await criarBreakpoint(conexao, desativado, modulo, ifLinha.linha, {
+        enabled: false
+      })
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [desativado.id]
+      )
+      assert.equal(await esperarConclusao(desativado), 'ok')
+
+      // Hit count: a segunda passagem pela linha do loop pausa.
+      const hit = await criarSessao(conexao, sessoes, 'step_in')
+      await esperarPausa(conexao, hit, entrada.linha)
+      await criarBreakpoint(conexao, hit, modulo, loopLinha.linha, {
+        ignorarAte: 2
+      })
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [hit.id]
+      )
+      estado = await esperarPausa(conexao, hit, loopLinha.linha)
+      assert.equal(Number(estado.current_line), loopLinha.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [hit.id]
+      )
+      assert.equal(await esperarConclusao(hit), 'ok')
+
       // Logpoint: não pausa e grava a mensagem.
       const logpoint = await criarSessao(conexao, sessoes, 'step_in')
       await esperarPausa(conexao, logpoint, entrada.linha)
