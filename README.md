@@ -233,8 +233,8 @@ identificadores entre crases não são alterados.
 ## Estado atual
 
 **Versão 0.75.0** — atualizado em 09/12/2026 e validado contra um MariaDB
-11.8.8 real; o debugger também foi validado em MySQL 5.5.62 com SQL compatível
-com MySQL 5.1:
+11.8.8 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
+com SQL compatível com MySQL 5.1:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
   senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
