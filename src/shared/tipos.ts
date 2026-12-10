@@ -793,6 +793,8 @@ export interface ApiOhMySql {
     aoPedidoJanela: (ouvinte: (pedido: PedidoJanelaDebug) => void) => () => void
     /** Informa ao main qual sessão está ativa na janela (para fechar com segurança). */
     janelaSessao: (sessaoId: string | null) => void
+    /** Fecha a janela de debug depois que o renderer já encerrou a sessão. */
+    fecharJanela: () => void
     /** Envia breakpoints alterados na janela para a janela principal. */
     salvarBreakpointsJanela: (
       chave: string,

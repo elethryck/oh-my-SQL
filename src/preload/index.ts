@@ -107,6 +107,7 @@ const api: ApiOhMySql = {
     },
     janelaSessao: (sessaoId) =>
       ipcRenderer.send('debug:janelaSessao', sessaoId),
+    fecharJanela: () => ipcRenderer.send('debug:fecharJanela'),
     salvarBreakpointsJanela: (chave, breakpoints) =>
       ipcRenderer.send('debug:breakpointsJanela', chave, breakpoints),
     aoBreakpointsJanela: (ouvinte) => {

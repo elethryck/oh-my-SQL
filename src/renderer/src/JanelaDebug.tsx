@@ -106,7 +106,7 @@ export default function JanelaDebug(): JSX.Element {
           breakpoints
         )
       }}
-      aoFechar={() => window.close()}
+      aoFechar={() => window.ohMySql.debug.fecharJanela()}
     />
   )
 }

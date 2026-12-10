@@ -148,6 +148,12 @@ export function registrarJanelaDebug(opcoes: OpcoesJanelaDebug = {}): void {
     sessao = sessaoId && sessaoId.trim() ? sessaoId : null
   })
 
+  ipcMain.on('debug:fecharJanela', (evento) => {
+    if (!janela || evento.sender.id !== janela.webContents.id) return
+    fechando = true
+    janela.destroy()
+  })
+
   ipcMain.on(
     'debug:breakpointsJanela',
     (evento, chave: string, breakpoints: unknown[]) => {
