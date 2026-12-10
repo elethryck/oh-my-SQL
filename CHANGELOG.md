@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+### Formatação
+
+- Corrige a perda do `BY` em `GROUP BY`/`ORDER BY` dentro de subconsultas, que
+  virava `GROUP id_prod`/`ORDER id_prod`. Cláusulas compostas dentro de
+  parênteses agora são preservadas inteiras, sem quebra de linha.
+  Regressão coberta em `tests/formatador.test.ts` e validada com `EXPLAIN` em
+  uma base de teste.
+
 ### Debug
 
 - **Debugger interativo de procedures**: o painel **Trace procedure** agora

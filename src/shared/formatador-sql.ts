@@ -416,6 +416,13 @@ function formatarConsulta(texto: string): string {
 
       const ehClausula = profundidade === 0 && CLAUSULAS.has(palavra)
 
+      // Dentro de parênteses não quebramos a linha, mas a cláusula composta
+      // precisa ser preservada inteira (GROUP BY, ORDER BY, UNION ALL...).
+      if (composta && !ehClausula) {
+        anexar(composta.texto)
+        continue
+      }
+
       if (ehClausula) {
         // Estilo Oracle: FROM/WHERE recuados, JOIN sob a tabela, AND/OR sob WHERE.
         quebrarLinha(INDENTE_CLAUSULA[palavra] ?? 0)

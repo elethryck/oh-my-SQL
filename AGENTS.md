@@ -150,7 +150,9 @@ src/renderer/    React + Tailwind
   (`BEGIN`, `IF/ELSEIF/ELSE`, `LOOP`, `WHILE`, `REPEAT`) e scripts múltiplos
   ficam separados por uma linha em branco. `dividirDeclaracoes` reconhece
   `IF (...)`/`WHILE (...)` no início da instrução para o `F9`/`F12` pegarem a
-  rotina inteira.
+  rotina inteira. Dentro de parênteses nada quebra de linha, mas cláusulas
+  compostas (`GROUP BY`, `ORDER BY`, `UNION ALL`, `INNER JOIN`) são preservadas
+  inteiras; `tests/formatador.test.ts` cobre subconsultas.
 - **Tab no editor**: `indentWithTab` com `indentUnit` de 4 espaços; `Tab` recua
   a seleção e `Shift+Tab` remove o recuo.
 - **Zoom do editor**: `Ctrl`/`Cmd` + roda sobre o editor chama
