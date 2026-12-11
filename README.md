@@ -5,6 +5,7 @@ Cliente SQL desktop para MySQL e MariaDB, com versões para **Windows** e
 
 Interface em inglês (padrão) ou português, temas próprios **oh-my-SQL** (padrão,
 claro) e **oh-my-SQL (Dark)**, editor de temas e importação do VS Code/VSCodium.
+Projeto open source, desenvolvido inicialmente para uso pessoal.
 
 ## Telas
 
@@ -21,21 +22,11 @@ claro) e **oh-my-SQL (Dark)**, editor de temas e importação do VS Code/VSCodiu
 <p align="center"><sub>Comparação de linhas: campos com valores diferentes ficam destacados, com o valor de cada linha.</sub></p>
 <!-- FIM: prints -->
 
-## O que é
-
-O oh-my-SQL é um cliente SQL desktop para MySQL e MariaDB, feito para o dia a
-dia de quem trabalha com bancos: conectar, navegar nos objetos, escrever e
-formatar SQL, editar resultados e cuidar de backup e importação.
-
-O projeto é open source e nasceu para uso pessoal. A documentação procura ser
-direta e proporcional ao uso, sem tratar o aplicativo como um produto comercial.
-
 ## Diferenciais
 
-- **Debug de rotinas** — trace de procedures e events com pausa, passo a passo
-  (inclusive step into sob demanda), breakpoints, pilha, watches e avaliação de
-  expressões; functions e triggers rodam em modo trace. Está em desenvolvimento
-  e ainda **não faz parte do release 0.75.0**.
+- **Debug de rotinas** — debugger integrado para investigar procedures e
+  events, com execução passo a passo, breakpoints e inspeção de variáveis. Em
+  desenvolvimento; ainda **não disponível no release 0.75.0**.
 - **Comparação de linhas** — marque registros na grade e veja lado a lado apenas
   os campos diferentes, inclusive com edições pendentes.
 - **Workspace sob controle** — salvar e restaurar independentes, descarte,
@@ -52,14 +43,13 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 ## Estado atual
 
 **Versão 0.75.0** — atualizada em 09/12/2026 e validada contra um MariaDB 11.8.8
-real. O debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
-compatível com MySQL 5.1.
+real. Na versão em desenvolvimento, o debugger foi validado em MySQL 5.1.37,
+5.5.62 e 8.0.46, com SQL compatível com MySQL 5.1; ele ainda não faz parte do
+release 0.75.0.
 
 - Windows 10/11 (x64) e Linux (x64): AppImage, `.deb` e `.rpm`; no Windows,
   instalador NSIS ou portable.
 - MySQL 5.1+ e MariaDB 5.5+; conexão com SSL/TLS liga/desliga.
-- Debugger em desenvolvimento: functions/triggers em modo trace, events como
-  procedure temporária e restauração automática da rotina original.
 
 Limitações e próximos passos em [Limitações e roadmap](docs/limitacoes.md).
 
@@ -85,8 +75,7 @@ Instruções completas, geração de instaladores e atualização em
 2. Selecione o banco na árvore e abra uma consulta com `Ctrl+T`.
 3. Escreva o SQL e execute a seleção ou a instrução do cursor com `F9` ou
    `Ctrl+Enter`.
-4. Use o menu de contexto da árvore para abrir tabelas, editar objetos ou
-   iniciar o debug de uma rotina. Breakpoints ficam no gutter do editor. `F1`
+4. Use o menu de contexto da árvore para abrir tabelas e editar objetos. `F1`
    mostra os atalhos.
 
 O guia completo está em [Guia de uso](docs/guia-uso.md).
@@ -100,10 +89,7 @@ O guia completo está em [Guia de uso](docs/guia-uso.md).
 - [Limitações e roadmap](docs/limitacoes.md)
 - [Arquitetura e identidade](docs/arquitetura.md)
 - [Release](docs/release.md)
-- [Debugger: janela e layout](docs/debugger-ui.md)
-- [Debugger: limites e melhorias](docs/debugger-limites-e-melhorias.md)
-- [Debugger: pendências e guardrails](docs/debugger-pendencias.md)
-- [Debugger: POC histórico](docs/poc-trace-rotinas.md)
+- [Debugger](docs/README.md#debugger)
 - [Prints e roteiro de captura](docs/prints/README.md)
 - [Histórico de versões](CHANGELOG.md)
 
