@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+### Interface
+
+- **Configurações em sidebar** (2026-12-11): a tela ganhou navegação lateral
+  (Geral, Aparência, Workspace, Backup, Atualizações), busca por ajuste e o
+  conteúdo à direita, com a versão no rodapé da sidebar. `TelaConfiguracoes.tsx`
+  e `i18n.ts`.
+
 ### Debug
 
 - **Breakpoint de dados** (2026-12-11): o painel Locals ganhou o ícone de
@@ -15,6 +22,10 @@
   expressões, persiste a lista por rotina e reavalia as expressões a cada pausa
   usando o canal de Evaluate; variáveis simples continuam lendo o snapshot.
   `DialogoDebug.tsx`, `shared/i18n.ts`; E2E cobre `1 + 1` no frame pausado.
+- **Diagnóstico de construtor fora do escopo** (2026-12-11): ao encontrar
+  `PREPARE`/`EXECUTE`/`DEALLOCATE`, o instrumentador informa o constructo e a
+  linha exata, em vez da mensagem genérica. `instrumentador-procedure.ts` e
+  teste unitário.
 
 ## 0.76.0 — 2026-12-11
 

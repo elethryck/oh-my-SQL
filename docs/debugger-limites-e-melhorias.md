@@ -65,8 +65,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - Functions exigem permissão de `CREATE ROUTINE`; com binlog ligado pode ser
   necessário `log_bin_trust_function_creators`.
 - Cursores, `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são
-  aceitos; o corpo do handler não é instrumentado e SQL dinâmico
-  (`PREPARE`/`EXECUTE`) continua recusado.
+  aceitos; o corpo do handler não é instrumentado. SQL dinâmico
+  (`PREPARE`/`EXECUTE`) continua recusado, com mensagem que aponta o constructo
+  e a linha (a instrução gerada em tempo de execução não pode ser instrumentada).
 - `CALL` de uma rotina com constructo fora do subconjunto continua
   **caixa-preta**: o F7 tenta instrumentar sob demanda e mostra o erro do
   instrumentador.

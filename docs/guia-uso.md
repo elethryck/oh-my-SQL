@@ -79,15 +79,18 @@ redimensioná-la (200–560 px); a largura fica salva entre sessões.
 
 ## Configurações
 
-O botão de engrenagem abre a tela de configurações:
+O botão de engrenagem abre a tela de configurações em uma **sidebar** com
+**Geral**, **Aparência**, **Workspace**, **Backup** e **Atualizações**, e a
+configuração escolhida aparece à direita. A **busca** no topo da sidebar procura
+por título/descrição do ajuste e leva à categoria correspondente.
 
-- **Idioma** — inglês (padrão) ou português;
+- **Geral** — idioma, inglês (padrão) ou português;
 - **Aparência** — fonte e tamanho da interface (escala real do app, 13 = 100%)
-  e do editor SQL, com prévia;
-- **Salvar workspace ao fechar** — grava conexões, banco selecionado e abas;
-- **Restaurar workspace ao abrir** — reconecta e recria as abas da última sessão;
-- **Workspace salvo** — fecha as conexões e abas atuais e descarta o workspace
-  salvo (scripts não salvos são perdidos).
+  e do editor SQL, com prévia, além do editor de tema;
+- **Workspace** — salvar ao fechar, restaurar ao abrir e descartar o workspace
+  salvo (scripts não salvos são perdidos);
+- **Backup** — exportar/importar o `.ohmysql`;
+- **Atualizações** — versão instalada e verificação manual.
 
 O limite de linhas da grade fica no rodapé do resultado, não nas configurações:
 ele é salvo em `config.json` e vale para as próximas execuções.

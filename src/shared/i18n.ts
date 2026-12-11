@@ -280,6 +280,21 @@ const en = {
 
   'lang.title': 'Language',
   'settings.title': 'Settings',
+  'settings.general': 'General',
+  'settings.generalDesc': 'Language and interface context.',
+  'settings.appearanceDesc': 'Fonts, sizes and theme customization.',
+  'settings.workspaceDesc': 'Rules for saving and restoring sessions.',
+  'settings.backupDesc':
+    'Portable backup of profiles, favorites, workspace and themes.',
+  'settings.updatesDesc': 'Installed version and how to check for updates.',
+  'settings.searchPlaceholder': 'Search settings',
+  'settings.searchClear': 'Clear search',
+  'settings.searchHint': 'Showing settings that match the search.',
+  'settings.searchResults': '{n} result(s)',
+  'settings.searchEmpty': 'No settings found.',
+  'settings.languageHint':
+    'The interface language changes immediately and is saved in the configuration.',
+  'settings.versionTitle': 'Installed version',
   'settings.language': 'Language',
   'settings.appearance': 'Appearance',
   'settings.themeEditor': 'Theme editor',
@@ -1328,6 +1343,21 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'lang.title': 'Idioma',
   'settings.title': 'Configurações',
+  'settings.general': 'Geral',
+  'settings.generalDesc': 'Idioma e contexto da interface.',
+  'settings.appearanceDesc': 'Fontes, tamanhos e personalização do tema.',
+  'settings.workspaceDesc': 'Regras para salvar e restaurar sessões.',
+  'settings.backupDesc':
+    'Backup portátil de perfis, favoritos, workspace e temas.',
+  'settings.updatesDesc': 'Versão instalada e como verificar atualizações.',
+  'settings.searchPlaceholder': 'Buscar configurações',
+  'settings.searchClear': 'Limpar busca',
+  'settings.searchHint': 'Mostrando configurações que correspondem à busca.',
+  'settings.searchResults': '{n} resultado(s)',
+  'settings.searchEmpty': 'Nenhuma configuração encontrada.',
+  'settings.languageHint':
+    'O idioma da interface muda imediatamente e fica salvo na configuração.',
+  'settings.versionTitle': 'Versão instalada',
   'settings.language': 'Idioma',
   'settings.appearance': 'Aparência',
   'settings.themeEditor': 'Editor de tema',

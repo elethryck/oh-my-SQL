@@ -930,11 +930,18 @@ class Instrumentador {
       .slice(this.tokens[inicio].inicio, this.tokens[pontoVirgula].inicio)
       .trim()
 
-    if (
-      /^(IF|CASE|WHILE|LOOP|REPEAT|BEGIN)\b/i.test(texto) ||
-      /^(PREPARE|EXECUTE|DEALLOCATE)\b/i.test(texto)
-    ) {
-      throw erro('Constructo fora do escopo do debugger.')
+    const linhaInstrucao = this.linha(this.tokens[inicio].inicio)
+    const dinamico = /^(PREPARE|EXECUTE|DEALLOCATE)\b/i.exec(texto)
+    if (dinamico) {
+      throw erro(
+        `SQL dinâmico (${dinamico[1].toUpperCase()}) não é suportado pelo debugger na linha ${linhaInstrucao}; a instrução é montada em tempo de execução e não pode ser instrumentada.`
+      )
+    }
+
+    if (/^(IF|CASE|WHILE|LOOP|REPEAT|BEGIN)\b/i.test(texto)) {
+      throw erro(
+        `Constructo fora do escopo do debugger na linha ${linhaInstrucao}: ${texto.slice(0, 80)}`
+      )
     }
 
     if (

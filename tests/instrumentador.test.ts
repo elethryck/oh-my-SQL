@@ -173,7 +173,10 @@ BEGIN
   EXECUTE s;
 END`
 
-  assert.throws(() => instrumentarProcedure('db', 'p', dinamico), /escopo/i)
+  assert.throws(
+    () => instrumentarProcedure('db', 'p', dinamico),
+    /SQL dinâmico \(PREPARE\) não é suportado.*linha 3/i
+  )
 })
 
 test('captura exceções de runtime com handler e RESIGNAL', () => {
