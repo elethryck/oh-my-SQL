@@ -24,6 +24,12 @@
   conteúdo à direita, com a versão no rodapé da sidebar. `TelaConfiguracoes.tsx`
   e `i18n.ts`.
 
+### Manutenção
+
+- **Actions atualizadas para Node 24** (2026-12-11): `checkout@v7`,
+  `setup-node@v7`, `upload-artifact@v7`, `download-artifact@v8` e
+  `action-gh-release@v3` nos workflows de CI e release.
+
 ### Debug
 
 - **Breakpoint de dados** (2026-12-11): o painel Locals ganhou o ícone de
