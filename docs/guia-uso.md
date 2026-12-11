@@ -27,9 +27,10 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
   porta local ficam em **SSH**. Em **Conexão**, o seletor de pasta define onde a
   conexão aparece; o **+** cria uma pasta na hora, com nome e cor. Se a conexão
   for aberta a partir de uma pasta selecionada na lista, ela já vem marcada.
-- Nos seletores de cor, a bolinha multicolor abre a paleta do sistema para
-  escolher uma **cor personalizada**; ela aparece como uma amostra extra na
-  linha.
+- Nos seletores de cor, a bolinha multicolor abre um popover com **campo
+  hexadecimal**, **Aplicar** e **Conta-gotas**. A cor aplicada entra na linha
+  como uma bolinha extra e fica salva para as próximas conexões; clique com o
+  botão direito numa cor salva para removê-la.
 - Durante uma execução, o painel de resultados mostra **Running…** com um botão
   **Cancel** (também há um botão de parar na barra superior). Cada aba usa sua
   própria conexão; o cancelamento atinge só aquela consulta e as outras abas

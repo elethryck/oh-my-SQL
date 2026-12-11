@@ -11,10 +11,12 @@
   de uma pasta selecionada, o formulário já vem com ela marcada.
   `ModalPerfil.tsx`, `TelaConexoes.tsx`, `App.tsx` e `i18n.ts`.
 - **Cor personalizada** (2026-12-11): os seletores de cor da conexão e das
-  pastas ganharam uma bolinha multicolor que abre a paleta do sistema; a cor
-  escolhida vira uma amostra extra selecionada. O `input[type=color]` fica
-  sobreposto ao botão clicado, então a paleta abre na posição do seletor (não
-  em 0,0). `SeletorCor.tsx`, `ModalPerfil.tsx` e `TelaConexoes.tsx`.
+  pastas ganharam uma bolinha multicolor que abre um popover com **campo
+  hexadecimal**, **Aplicar** e **Conta-gotas** (`EyeDropper`). A cor aplicada
+  entra na linha como bolinha extra e fica salva em `localStorage` para as
+  próximas conexões (até 8; clique com o botão direito remove).
+  `SeletorCor.tsx`, `cores-personalizadas.ts`, `shared/cores.ts`,
+  `ModalPerfil.tsx` e `TelaConexoes.tsx`.
 
 ### Debug
 
