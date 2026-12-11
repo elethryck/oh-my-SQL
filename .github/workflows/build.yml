@@ -105,3 +105,38 @@ jobs:
         run: npm run test:debug-engine
         env:
           OHMY_DEBUG_TEST_PORT: 3306
+
+  engine-mysql57:
+    name: Engine de debug (MySQL 5.7)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:5.7
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Integração do engine
+        run: npm run test:debug-engine
+        env:
+          OHMY_DEBUG_TEST_PORT: 3306

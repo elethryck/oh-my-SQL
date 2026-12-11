@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX } from 'react'
 import { Bug, Loader2 } from 'lucide-react'
 import type { BreakpointDebug, PedidoJanelaDebug } from '@shared/tipos'
 import { useI18n } from './i18n'
-import { aplicarTema } from './temas'
+import { aplicarTema, normalizarIdTema, temaPorId } from './temas'
 import DialogoDebug from './componentes/DialogoDebug'
 
 const CHAVE_BREAKPOINTS = 'oh-my-sql:debug-breakpoints'
@@ -77,6 +77,29 @@ export default function JanelaDebug(): JSX.Element {
       }
     })()
   }, [pedido])
+
+  // A janela principal grava o tema em localStorage; acompanha ao vivo.
+  useEffect(() => {
+    async function atualizarTema(): Promise<void> {
+      const id = normalizarIdTema(localStorage.getItem('oh-my-sql:tema'))
+      try {
+        const resposta = await window.ohMySql.temas.listar()
+        if (!resposta.ok) return
+        const tema = temaPorId(id, resposta.dados.importados)
+        aplicarTema(tema)
+        setPedido((atual) => (atual ? { ...atual, tema } : atual))
+      } catch {
+        // Mantém o tema atual se a lista não estiver disponível.
+      }
+    }
+
+    function aoMudar(evento: StorageEvent): void {
+      if (evento.key === 'oh-my-sql:tema') void atualizarTema()
+    }
+
+    window.addEventListener('storage', aoMudar)
+    return () => window.removeEventListener('storage', aoMudar)
+  }, [])
 
   if (!pedido) {
     return (

@@ -9,7 +9,9 @@ import {
   Circle,
   Columns3,
   CircleSlash2,
+  Copy,
   CornerDownRight,
+  Download,
   Eye,
   Layers,
   List,
@@ -50,6 +52,7 @@ import {
 import type { Tema } from '@shared/temas'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
 
 interface Props {
   perfilId: string
@@ -513,8 +516,28 @@ export default function DialogoDebug({
   const [mensagemRestauracao, setMensagemRestauracao] = useState<string | null>(
     null
   )
+  const [conflitoAberto, setConflitoAberto] = useState(false)
+  const [conflitoResolvido, setConflitoResolvido] = useState(false)
+  const conflitoMostradoRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    const erro = estado?.erroRestauracao
+    if (!erro) {
+      setConflitoResolvido(false)
+      conflitoMostradoRef.current = null
+      return
+    }
+
+    if (conflitoMostradoRef.current === erro) return
+    conflitoMostradoRef.current = erro
+    setConflitoResolvido(false)
+    setConflitoAberto(true)
+  }, [estado?.erroRestauracao])
   const [mostrarEventos, setMostrarEventos] = useState(true)
   const [filtroEventos, setFiltroEventos] = useState('')
+  const [mensagemTrace, setMensagemTrace] = useState<string | null>(null)
+  const [exportandoTrace, setExportandoTrace] = useState(false)
+  const [manterAlteracoes, setManterAlteracoes] = useState(false)
   const [painelPrincipal, setPainelPrincipal] = useState<'codigo' | 'saida'>(
     'codigo'
   )
@@ -908,6 +931,67 @@ export default function DialogoDebug({
     )
   }, [eventos, filtroEventos])
 
+  const temposEventos = useMemo(() => {
+    const tempos = new Map<number, string>()
+    let anterior: number | null = null
+
+    for (const evento of eventos) {
+      const atual = Date.parse(evento.em.replace(' ', 'T'))
+      if (!Number.isFinite(atual)) continue
+
+      if (anterior !== null) {
+        const delta = Math.max(0, atual - anterior)
+        tempos.set(evento.id, delta < 1000 ? '<1s' : `+${Math.round(delta / 1000)}s`)
+      }
+      anterior = atual
+    }
+
+    return tempos
+  }, [eventos])
+
+  function eventosExportaveis(): Array<EventoTrace & { delta: string | null }> {
+    return eventos.map((evento) => ({
+      ...evento,
+      delta: temposEventos.get(evento.id) ?? null
+    }))
+  }
+
+  async function copiarTrace(): Promise<void> {
+    if (eventos.length === 0) return
+
+    try {
+      await navigator.clipboard.writeText(
+        JSON.stringify(eventosExportaveis(), null, 2)
+      )
+      setMensagemTrace(t('debug.traceCopied'))
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    }
+  }
+
+  async function exportarTrace(): Promise<void> {
+    if (eventos.length === 0 || exportandoTrace) return
+
+    setExportandoTrace(true)
+    setMensagemTrace(null)
+
+    try {
+      const salvo = await desembrulhar(
+        window.ohMySql.arquivo.salvar({
+          conteudo: JSON.stringify(eventosExportaveis(), null, 2),
+          nomeSugerido: `trace-${rotuloOriginal ?? rotina}.json`
+        })
+      )
+      if (salvo) {
+        setMensagemTrace(t('debug.traceExported', { name: salvo.nome }))
+      }
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    } finally {
+      setExportandoTrace(false)
+    }
+  }
+
   const resumoBreakpoint = (ponto: BreakpointDebug): string => {
     const partes: string[] = []
     if (ponto.ativo === false) partes.push(t('debug.breakpointDisabled'))
@@ -983,6 +1067,9 @@ export default function DialogoDebug({
     setErroAvaliacao(null)
     variaveisAnteriores.current = null
     ultimoEventoRef.current = 0
+    setConflitoAberto(false)
+    setConflitoResolvido(false)
+    conflitoMostradoRef.current = null
 
     try {
       const valoresIniciais: Record<string, string | null> = {}
@@ -1002,7 +1089,8 @@ export default function DialogoDebug({
           temporaria: Boolean(temporaria),
           pararEmExcecao: pararEmExcecao && !breakpointsMudos,
           breakpoints: breakpointsMudos ? [] : [...breakpoints.values()],
-          valores: valoresIniciais
+          valores: valoresIniciais,
+          rollback: !manterAlteracoes
         })
       )
       setPontos(dados.pontos)
@@ -1241,8 +1329,8 @@ export default function DialogoDebug({
     }
   }
 
-  async function restaurarManual(): Promise<void> {
-    if (!window.confirm(t('debug.restoreManualConfirm'))) return
+  async function restaurarManual(confirmar = true): Promise<void> {
+    if (confirmar && !window.confirm(t('debug.restoreManualConfirm'))) return
 
     setRestaurandoManual(true)
     setErro(null)
@@ -1252,12 +1340,15 @@ export default function DialogoDebug({
       await desembrulhar(
         window.ohMySql.debug.restaurar(perfilId, banco, rotina)
       )
+      setConflitoResolvido(true)
+      setConflitoAberto(false)
       setMensagemRestauracao(
         temporaria
           ? t('debug.temporaryDropped')
           : t('debug.restoreManualDone')
       )
     } catch (falha) {
+      setConflitoAberto(false)
       setErro(mensagemDe(falha))
     } finally {
       setRestaurandoManual(false)
@@ -1536,6 +1627,22 @@ export default function DialogoDebug({
                     )}
                 </div>
               )}
+
+              <label
+                className="flex items-start gap-1.5 text-[9px] text-alerta"
+                title={t('debug.noRollbackHint')}
+              >
+                <input
+                  type="checkbox"
+                  checked={manterAlteracoes}
+                  onChange={(evento) =>
+                    setManterAlteracoes(evento.target.checked)
+                  }
+                  disabled={Boolean(sessaoId)}
+                  className="mt-px size-3 shrink-0 accent-[var(--alerta)]"
+                />
+                <span>{t('debug.noRollback')}</span>
+              </label>
             </section>
   )
 
@@ -1970,7 +2077,37 @@ export default function DialogoDebug({
                       <X size={10} />
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => void copiarTrace()}
+                    disabled={eventos.length === 0}
+                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                    title={t('debug.copyTrace')}
+                    aria-label={t('debug.copyTrace')}
+                  >
+                    <Copy size={10} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void exportarTrace()}
+                    disabled={eventos.length === 0 || exportandoTrace}
+                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                    title={t('debug.exportTrace')}
+                    aria-label={t('debug.exportTrace')}
+                  >
+                    {exportandoTrace ? (
+                      <Loader2 size={10} className="animate-spin" />
+                    ) : (
+                      <Download size={10} />
+                    )}
+                  </button>
                 </div>
+              )}
+
+              {mensagemTrace && (
+                <p className="border-b border-borda/40 px-2 py-0.5 text-[9px] text-ok">
+                  {mensagemTrace}
+                </p>
               )}
 
               {mostrarEventos && (
@@ -2010,8 +2147,20 @@ export default function DialogoDebug({
                           <span className="truncate text-suave/50">
                             {rotuloModulo(evento.modulo)}
                           </span>
+                          {temposEventos.get(evento.id) && (
+                            <span
+                              className="ml-auto shrink-0 text-suave/45"
+                              title={evento.em}
+                            >
+                              {temposEventos.get(evento.id)}
+                            </span>
+                          )}
                           {evento.linhas !== null && evento.linhas !== undefined && (
-                            <span className="ml-auto shrink-0 text-suave/60">
+                            <span
+                              className={`${
+                                temposEventos.get(evento.id) ? '' : 'ml-auto'
+                              } shrink-0 text-suave/60`}
+                            >
                               {t('history.rows', { n: evento.linhas })}
                             </span>
                           )}
@@ -2099,7 +2248,7 @@ export default function DialogoDebug({
               {temporaria ? t('debug.temporaryDropped') : t('debug.restored')}
             </span>
           )}
-          {estado?.erroRestauracao && (
+          {estado?.erroRestauracao && !conflitoResolvido && (
             <span className="shrink-0 rounded bg-erro/10 px-1.5 py-0.5 text-[9px] text-erro">
               {temporaria
                 ? t('debug.temporaryDropFailed')
@@ -2428,7 +2577,7 @@ export default function DialogoDebug({
               <span className="line-clamp-2 break-words">{estado.erro}</span>
             </div>
           )}
-          {estado?.erroRestauracao && (
+          {estado?.erroRestauracao && !conflitoResolvido && (
             <div className="flex min-w-0 flex-1 items-start gap-1.5 text-[10px] text-erro">
               <AlertTriangle size={11} className="mt-0.5 shrink-0" />
               <span className="line-clamp-2 break-words">
@@ -2439,6 +2588,20 @@ export default function DialogoDebug({
 
         </footer>
       </div>
+
+      {conflitoAberto && estado?.erroRestauracao && (
+        <DialogoConflitoRestauracao
+          mensagem={estado.erroRestauracao}
+          restaurando={restaurandoManual}
+          aoManter={() => {
+            setConflitoAberto(false)
+            setConflitoResolvido(true)
+            setMensagemRestauracao(t('debug.restoreConflictKept'))
+          }}
+          aoRestaurar={() => void restaurarManual(false)}
+          aoCancelar={() => setConflitoAberto(false)}
+        />
+      )}
     </div>
   )
 }

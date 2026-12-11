@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, screen, shell } from 'electron'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
   PedidoJanelaDebug,
@@ -20,6 +21,113 @@ let pedido: PedidoJanelaDebug | null = null
 let sessao: string | null = null
 let status: StatusJanelaDebug | null = null
 let fechando = false
+let timerBounds: NodeJS.Timeout | null = null
+
+interface EstadoJanelaDebug {
+  x?: number
+  y?: number
+  width: number
+  height: number
+  maximized: boolean
+}
+
+function arquivoJanela(): string {
+  return join(app.getPath('userData'), 'debug-janela.json')
+}
+
+function lerJanelaSalva(): EstadoJanelaDebug | null {
+  try {
+    if (!existsSync(arquivoJanela())) return null
+    const bruto = JSON.parse(readFileSync(arquivoJanela(), 'utf8')) as Partial<EstadoJanelaDebug>
+    const width = Number(bruto.width)
+    const height = Number(bruto.height)
+    if (
+      !Number.isFinite(width) ||
+      !Number.isFinite(height) ||
+      width < 600 ||
+      height < 400
+    ) {
+      return null
+    }
+
+    return {
+      x:
+        bruto.x !== undefined && Number.isFinite(Number(bruto.x))
+          ? Math.round(Number(bruto.x))
+          : undefined,
+      y:
+        bruto.y !== undefined && Number.isFinite(Number(bruto.y))
+          ? Math.round(Number(bruto.y))
+          : undefined,
+      width: Math.round(width),
+      height: Math.round(height),
+      maximized: bruto.maximized === true
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Mantém a janela dentro de um monitor visível após mudanças de tela. */
+function ajustarBounds(estado: EstadoJanelaDebug): EstadoJanelaDebug {
+  const temPosicao = estado.x !== undefined && estado.y !== undefined
+  const bounds = {
+    x: estado.x ?? 0,
+    y: estado.y ?? 0,
+    width: estado.width,
+    height: estado.height
+  }
+  const display = temPosicao
+    ? screen.getDisplayMatching(bounds)
+    : screen.getPrimaryDisplay()
+  const area = display.workArea
+  const largura = Math.min(Math.max(estado.width, 900), area.width)
+  const altura = Math.min(Math.max(estado.height, 600), area.height)
+
+  if (!temPosicao) {
+    return {
+      ...estado,
+      x: area.x + Math.round((area.width - largura) / 2),
+      y: area.y + Math.round((area.height - altura) / 2),
+      width: largura,
+      height: altura
+    }
+  }
+
+  return {
+    ...estado,
+    x: Math.min(Math.max(estado.x as number, area.x), area.x + area.width - largura),
+    y: Math.min(Math.max(estado.y as number, area.y), area.y + area.height - altura),
+    width: largura,
+    height: altura
+  }
+}
+
+function salvarBounds(): void {
+  if (!janela || janela.isDestroyed()) return
+
+  try {
+    const normal = janela.getNormalBounds()
+    const estado: EstadoJanelaDebug = {
+      x: normal.x,
+      y: normal.y,
+      width: normal.width,
+      height: normal.height,
+      maximized: janela.isMaximized()
+    }
+    writeFileSync(arquivoJanela(), JSON.stringify(estado, null, 2), 'utf8')
+  } catch {
+    // Se não der para gravar, a janela ainda abre com os padrões.
+  }
+}
+
+function agendarSalvarBounds(): void {
+  if (timerBounds) clearTimeout(timerBounds)
+  timerBounds = setTimeout(() => {
+    timerBounds = null
+    salvarBounds()
+  }, 400)
+}
 
 function responder<T>(dados: T): Resposta<T> {
   return { ok: true, dados }
@@ -57,11 +165,20 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     principal && !principal.isDestroyed()
       ? principal.getContentBounds().height
       : 0
-  const altura = alturaPrincipal > 0 ? alturaPrincipal : 950
+  const salva = lerJanelaSalva()
+  const estado = salva ? ajustarBounds(salva) : null
+  const largura = estado?.width ?? 1500
+  const altura = estado?.height ?? (alturaPrincipal > 0 ? alturaPrincipal : 950)
+  const maximizar = estado?.maximized ?? true
+  const posicao =
+    estado?.x !== undefined && estado?.y !== undefined
+      ? { x: estado.x, y: estado.y }
+      : {}
 
   janela = new BrowserWindow({
-    width: 1500,
+    width: largura,
     height: altura,
+    ...posicao,
     minWidth: 900,
     minHeight: 600,
     show: false,
@@ -77,23 +194,32 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     }
   })
 
-  const prazoExibir = setTimeout(() => {
-    if (!janela || janela.isDestroyed() || janela.isVisible()) return
-    janela.maximize()
+  const mostrar = (): void => {
+    if (!janela || janela.isDestroyed()) return
+    if (maximizar) janela.maximize()
     janela.show()
     opcoesAtuais?.aoMostrada?.()
+  }
+
+  const prazoExibir = setTimeout(() => {
+    if (!janela || janela.isDestroyed() || janela.isVisible()) return
+    mostrar()
   }, 2500)
 
   janela.once('ready-to-show', () => {
     clearTimeout(prazoExibir)
-    if (!janela) return
-    janela.maximize()
-    janela.show()
-    opcoesAtuais?.aoMostrada?.()
+    mostrar()
   })
+
+  janela.on('move', agendarSalvarBounds)
+  janela.on('resize', agendarSalvarBounds)
 
   janela.on('closed', () => {
     clearTimeout(prazoExibir)
+    if (timerBounds) {
+      clearTimeout(timerBounds)
+      timerBounds = null
+    }
     janela = null
     pedido = null
     sessao = null
@@ -103,6 +229,8 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
   })
 
   janela.on('close', (evento) => {
+    if (janela && !janela.isDestroyed()) salvarBounds()
+
     if (fechando || !sessao || !janela) return
     evento.preventDefault()
 
@@ -142,6 +270,7 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
 
 /** Fecha/destrói a janela sem pedir confirmação (usado no quit). */
 export function destruirJanelaDebug(): void {
+  salvarBounds()
   fechando = true
   janela?.destroy()
   janela = null

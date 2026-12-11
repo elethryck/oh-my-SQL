@@ -244,8 +244,9 @@ src/renderer/    React + Tailwind
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. Ao abrir, o botão de bug mostra spinner até a janela ficar visível
   (`debug:janela-mostrada`) e a janela exibe um loader; o aviso da cópia
-  temporária fica ao lado do selo e, restaurada, a janela usa a altura da
-  principal. A janela informa a sessão ativa ao main; fechar com sessão pausada
+  temporária fica ao lado do selo e, restaurada, a janela usa posição/tamanho de
+  `debug-janela.json` (na primeira abertura, a altura da principal). A janela
+  informa a sessão ativa ao main; fechar com sessão pausada
   pede confirmação e restaura a rotina. O editor principal, outros bancos e os
   comandos de gerenciamento continuam livres, então dá para consultar dados
   enquanto a rotina está pausada. A `StatusBar` mostra um chip clicável com a
@@ -260,7 +261,14 @@ src/renderer/    React + Tailwind
   janela preparada, qualquer entrada de debug passa por `abrirJanelaDebug`, que
   bloqueia e avisa; o botão de bug e **Trace procedure** da árvore ficam
   desabilitados, mesmo trocando de conexão. Sessões `done`/`error`/`cancelled`
-  liberam a abertura de outra. A integração com o
+  liberam a abertura de outra. Antes de abrir, hosts remotos (banco, SSH ou
+  jump) pedem confirmação uma vez por servidor em cada execução; loopback não
+  pergunta (`shared/debug-guard.ts`). A timeline copia/exporta JSON e mostra o
+  intervalo desde o evento anterior; o painel de parâmetros tem **Não fazer
+  ROLLBACK no final** (DML confirmado ao encerrar). Conflito de hash mostra
+  **Manter minha versão**/**Restaurar original**. Tema e idioma acompanham a
+  janela principal via `storage`; a posição/tamanho da janela é persistida.
+  A integração com o
   editor é só o gutter de breakpoints: os pontos vão no payload e mudanças
   feitas na janela de debug voltam para a janela principal via IPC (e para o
   `localStorage` compartilhado). O gutter do editor

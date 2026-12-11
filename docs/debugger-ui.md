@@ -64,6 +64,28 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - Outras conexões continuam livres para consulta; ao terminar, cancelar ou
   falhar a sessão, o travamento é liberado automaticamente.
 
+## Guard e opções de execução
+
+- Antes de abrir uma sessão, hosts remotos (banco, SSH ou jump) pedem
+  confirmação com a lista de endpoints. O aviso aparece uma vez por servidor
+  em cada execução; loopback/socket não pergunta.
+- O painel de parâmetros oferece **Não fazer ROLLBACK no final**, com aviso.
+  Sem ele, o runner faz `ROLLBACK`; com ele, o DML da rotina é confirmado ao
+  encerrar. Consultas em `READ UNCOMMITTED` durante a pausa ainda não existem.
+
+## Trace e restauração
+
+- A timeline copia/exporta os eventos em JSON e mostra o intervalo desde o
+  evento anterior. `em` vem do MySQL com precisão de segundos.
+- Se a rotina mudar durante o debug, a janela abre um diálogo de conflito com
+  **Manter minha versão**, **Restaurar original** e **Cancelar**.
+
+## Janela e aparência
+
+- Posição/tamanho da janela ficam em `debug-janela.json`, com clamp para um
+  monitor visível; a janela abre maximizada até o primeiro ajuste.
+- Tema e idioma mudam ao vivo na janela já aberta (`storage` compartilhado).
+
 ## Breakpoints e o editor principal
 
 - O gutter de breakpoints continua no editor principal.
@@ -77,8 +99,9 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 ## Ciclo de vida
 
 - Abrir pela árvore ou pelo botão de bug cria/reaproveita a janela de debug.
-- Uma sessão ativa por vez: tentar abrir outro debug mostra um aviso; feche a
-  janela atual antes.
+- Uma sessão ativa por vez: enquanto houver janela preparada ou sessão ativa, o
+  botão de debug e **Trace procedure** ficam bloqueados e qualquer segunda
+  abertura mostra um aviso.
 - Fechar a janela com sessão pausada pede confirmação no main e restaura a
   rotina antes de destruir a janela.
 - Fechar a janela principal não encerra o debug; a janela de debug continua
@@ -88,6 +111,7 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 ## Pendências
 
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
-copiar/exportar a linha do tempo, duração dos eventos, tema/idioma ao vivo,
-posição/tamanho da janela, testes E2E automatizados, guard de produção e opção
-de análise de dados não confirmados (rollback/READ UNCOMMITTED).
+testes E2E automatizados da UI, matriz MySQL 5.1 em CI e consultas
+`READ UNCOMMITTED` durante a pausa. No P1 seguem functions/triggers/events,
+break on exception de runtime, cursores/handlers/SQL dinâmico, edição de
+variáveis e immediate window.

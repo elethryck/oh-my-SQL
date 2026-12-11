@@ -43,6 +43,7 @@ import {
 } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
 import { opcoesTunel } from '@shared/tunel'
+import { hostsRemotosDebug } from '@shared/debug-guard'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import {
@@ -75,6 +76,7 @@ import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
 import DialogoFecharAbas from './componentes/DialogoFecharAbas'
+import DialogoConfirmarDebug from './componentes/DialogoConfirmarDebug'
 import ModalPerfil from './componentes/ModalPerfil'
 
 let sequencia = 0
@@ -299,6 +301,13 @@ export default function App(): JSX.Element {
   const [debugJanelaStatus, setDebugJanelaStatus] =
     useState<StatusJanelaDebug | null>(null)
   const [abrindoDebug, setAbrindoDebug] = useState(false)
+  const [debugConfirmacao, setDebugConfirmacao] = useState<{
+    pedido: Omit<PedidoJanelaDebug, 'tema'>
+    conexao: ConexaoAberta
+    remotos: string[]
+    chave: string
+  } | null>(null)
+  const hostsDebugConfirmados = useRef<Set<string>>(new Set())
   const debugConexaoId =
     debugJanelaStatus?.conexaoId ?? debugJanelaStatus?.perfilId ?? null
   const debugTravado = Boolean(
@@ -2927,14 +2936,8 @@ export default function App(): JSX.Element {
       !['done', 'error', 'cancelled'].includes(debugJanelaStatus.status)
   )
 
-  const abrirJanelaDebug = useCallback(
+  const abrirJanelaDebugAgora = useCallback(
     (pedido: Omit<PedidoJanelaDebug, 'tema'>) => {
-      // Sessão única: qualquer entrada (barra, árvore, atalho) passa por aqui.
-      if (debugEmSessao) {
-        avisar('alerta', t('debug.sessionActive'))
-        return
-      }
-
       setAbrindoDebug(true)
       void (async () => {
         try {
@@ -2950,8 +2953,47 @@ export default function App(): JSX.Element {
         }
       })()
     },
-    [avisar, debugEmSessao, t, tema]
+    [avisar, tema]
   )
+
+  const abrirJanelaDebug = useCallback(
+    (pedido: Omit<PedidoJanelaDebug, 'tema'>) => {
+      // Sessão única: qualquer entrada (barra, árvore, atalho) passa por aqui.
+      if (debugEmSessao) {
+        avisar('alerta', t('debug.sessionActive'))
+        return
+      }
+
+      const conexao = conexoesRef.current.find(
+        (item) => item.id === pedido.perfilId
+      )
+      const remotos = conexao ? hostsRemotosDebug(conexao.perfil) : []
+      const chave = remotos.join('|')
+
+      if (conexao && remotos.length > 0 && !hostsDebugConfirmados.current.has(chave)) {
+        setDebugConfirmacao({ pedido, conexao, remotos, chave })
+        return
+      }
+
+      abrirJanelaDebugAgora(pedido)
+    },
+    [abrirJanelaDebugAgora, avisar, debugEmSessao, t]
+  )
+
+  const confirmarDebugRemoto = useCallback(() => {
+    const pendente = debugConfirmacao
+    if (!pendente) return
+
+    if (debugEmSessao) {
+      setDebugConfirmacao(null)
+      avisar('alerta', t('debug.sessionActive'))
+      return
+    }
+
+    hostsDebugConfirmados.current.add(pendente.chave)
+    setDebugConfirmacao(null)
+    abrirJanelaDebugAgora(pendente.pedido)
+  }, [abrirJanelaDebugAgora, avisar, debugConfirmacao, debugEmSessao, t])
 
   const rotinaAba = useMemo(() => {
     if (!abaAtiva || abaAtiva.tipo !== 'consulta' || !procedureDaAba) return null
@@ -3277,6 +3319,20 @@ export default function App(): JSX.Element {
           }}
           aoDescartar={() => void concluirFechamento(false)}
           aoSalvar={() => void concluirFechamento(true)}
+        />
+      )}
+
+      {debugConfirmacao && (
+        <DialogoConfirmarDebug
+          conexao={debugConfirmacao.conexao.perfil.nome}
+          banco={debugConfirmacao.pedido.banco}
+          rotina={
+            debugConfirmacao.pedido.rotuloOriginal ??
+            debugConfirmacao.pedido.rotina
+          }
+          remotos={debugConfirmacao.remotos}
+          aoCancelar={() => setDebugConfirmacao(null)}
+          aoConfirmar={confirmarDebugRemoto}
         />
       )}
 

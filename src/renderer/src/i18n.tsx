@@ -56,6 +56,18 @@ export function ProvedorIdioma({ children }: { children: ReactNode }): JSX.Eleme
     void window.ohMySql?.idioma.definir(idioma)
   }, [hidratado, idioma])
 
+  // Outra janela (debug) pode trocar o idioma; acompanha sem recarregar.
+  useEffect(() => {
+    function aoMudar(evento: StorageEvent): void {
+      if (evento.key !== 'oh-my-sql:idioma' || !evento.newValue) return
+      const novo = normalizarIdioma(evento.newValue)
+      setIdioma((atual) => (atual === novo ? atual : novo))
+    }
+
+    window.addEventListener('storage', aoMudar)
+    return () => window.removeEventListener('storage', aoMudar)
+  }, [])
+
   const t = useCallback(
     (chave: ChaveI18n, parametros?: ParametrosTraducao) => traduzir(idioma, chave, parametros),
     [idioma]

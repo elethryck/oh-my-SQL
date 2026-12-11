@@ -424,6 +424,31 @@ const en = {
   'debug.connectionBadge': 'Connection being debugged',
   'debug.sessionActive':
     'Finish the current debug session before starting another.',
+  'debug.guardTitle': 'Debug on a remote server?',
+  'debug.guardText':
+    'The debugger will instrument and run a temporary copy of {rotina} in {banco} on {conexao}. The routine can execute DML.',
+  'debug.guardRemote': 'Remote endpoints',
+  'debug.guardWarning':
+    'This can change data. The runner rolls back at the end by default; check the environment before continuing.',
+  'debug.guardOnce':
+    'This warning appears once per remote server in each app run.',
+  'debug.guardConfirm': 'Start debug',
+  'debug.restoreConflictTitle': 'Restore conflict',
+  'debug.restoreConflictText':
+    'The routine was changed in the editor during the debug session. Choose which version to keep.',
+  'debug.restoreConflictKeep': 'Keep my version',
+  'debug.restoreConflictRestore': 'Restore original',
+  'debug.restoreConflictRestoreWarning':
+    'Restoring the original overwrites the current routine definition.',
+  'debug.restoreConflictKept':
+    'Your version was kept. The original definition remains saved in ohmy_dbg for manual restore.',
+  'debug.copyTrace': 'Copy trace as JSON',
+  'debug.exportTrace': 'Export trace as JSON',
+  'debug.traceCopied': 'Trace copied.',
+  'debug.traceExported': 'Trace exported to {name}.',
+  'debug.noRollback': 'Do not ROLLBACK at the end (commit changes)',
+  'debug.noRollbackHint':
+    'The routine DML will be committed when the session ends. Use only on a disposable database.',
   'debug.status.idle': 'Ready',
   'debug.layoutColumns': 'Columns layout',
   'debug.layoutTabs': 'Tabs layout',
@@ -1413,6 +1438,31 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.connectionBadge': 'Conexão em debug',
   'debug.sessionActive':
     'Finalize a sessão de debug atual antes de iniciar outra.',
+  'debug.guardTitle': 'Debug em servidor remoto?',
+  'debug.guardText':
+    'O debugger vai instrumentar e executar uma cópia temporária de {rotina} em {banco} na conexão {conexao}. A rotina pode executar DML.',
+  'debug.guardRemote': 'Endpoints remotos',
+  'debug.guardWarning':
+    'Isto pode alterar dados. O runner faz ROLLBACK no final por padrão; confira o ambiente antes de continuar.',
+  'debug.guardOnce':
+    'Este aviso aparece uma vez por servidor remoto em cada execução do app.',
+  'debug.guardConfirm': 'Iniciar debug',
+  'debug.restoreConflictTitle': 'Conflito de restauração',
+  'debug.restoreConflictText':
+    'A rotina foi alterada no editor durante a sessão de debug. Escolha qual versão manter.',
+  'debug.restoreConflictKeep': 'Manter minha versão',
+  'debug.restoreConflictRestore': 'Restaurar original',
+  'debug.restoreConflictRestoreWarning':
+    'Restaurar o original sobrescreve a definição atual da rotina.',
+  'debug.restoreConflictKept':
+    'Sua versão foi mantida. A definição original continua salva em ohmy_dbg para restauração manual.',
+  'debug.copyTrace': 'Copiar trace como JSON',
+  'debug.exportTrace': 'Exportar trace como JSON',
+  'debug.traceCopied': 'Trace copiado.',
+  'debug.traceExported': 'Trace exportado para {name}.',
+  'debug.noRollback': 'Não fazer ROLLBACK no final (confirmar alterações)',
+  'debug.noRollbackHint':
+    'O DML da rotina será confirmado ao encerrar a sessão. Use apenas em base descartável.',
   'debug.status.idle': 'Aguardando',
   'debug.layoutColumns': 'Layout em colunas',
   'debug.layoutTabs': 'Layout em abas',

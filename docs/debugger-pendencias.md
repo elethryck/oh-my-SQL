@@ -31,34 +31,33 @@ quando mexermos no editor inline. O estado da UI está em
   reativa a conexão e a aba da rotina; outras conexões continuam livres para
   consultar dados. O botão de debug e o `Trace procedure` da árvore ficam
   bloqueados enquanto houver sessão/janela ativa; sessões finalizadas liberam.
-- `npm test`: 31 testes, 30 passando, 1 integração pulada por padrão. O CI roda
-  unitários e a integração do engine em MySQL 8 e MariaDB.
+- `npm test`: 34 testes, 33 passando, 1 integração pulada por padrão. O CI roda
+  unitários e a integração do engine em MySQL 8, MySQL 5.7 e MariaDB.
 
 ## Pendências
 
 ### P0 — estabilidade e segurança
 
-- **Guard de produção**: não há confirmação/allowlist de host antes de
-  instrumentar uma rotina. Como o debugger pode executar DML, isso precisa de
-  uma proteção explícita antes de uso em servidores reais.
-- **Testes E2E automatizados da UI**: abrir/fechar janela, pausar, layouts,
+- [x] **Guard de produção**: hosts remotos (banco, SSH ou jump) pedem
+  confirmação antes de abrir a janela; o aviso é por servidor em cada execução
+  e o loopback não pergunta. A detecção fica em `shared/debug-guard.ts`.
+- [ ] **Testes E2E automatizados da UI**: abrir/fechar janela, pausar, layouts,
   timeline, alternância editor/debugger, breakpoints e restauração ainda são
   manuais (scripts E2E locais não fazem parte da suíte).
-- **Matriz MySQL 5.1/5.7 em CI**: 5.1 foi validado manualmente; o CI cobre
-  MySQL 8 e MariaDB. Não há imagem oficial simples de 5.1 para CI.
-- **Análise de dados não confirmados**: o runner faz `ROLLBACK` por padrão.
-  Consultas na janela principal veem o estado confirmado; alterações da
-  rotina/trigger ainda na transação não aparecem. Falta expor opção de
-  **não fazer rollback** ou consulta `READ UNCOMMITTED`, com aviso claro.
-- **Exportar/copiar trace**: a timeline tem filtro e contador, mas não copia
-  nem exporta os eventos. Também falta duração por evento.
-- **Conflito de restauração**: a verificação de hash evita sobrescrever
-  alterações feitas no editor, mas a UI ainda mostra o conflito como erro
-  genérico; falta um fluxo guiado de “manter minha versão”/“restaurar original”.
-- **Uma sessão por vez**: decidido manter uma janela/sessão. Com a janela
+- [x] **Matriz MySQL 5.7 em CI**: job `engine-mysql57` adicionado ao workflow
+  (`mysql:5.7`). O MySQL 5.1 continua validado manualmente; não há imagem
+  oficial simples para CI.
+- [x] **Análise de dados não confirmados**: a janela de debug tem a opção
+  **Não fazer ROLLBACK no final**, com aviso. O DML é confirmado ao encerrar;
+  consultas em `READ UNCOMMITTED` durante a pausa continuam não implementadas.
+- [x] **Exportar/copiar trace**: a timeline copia/exporta JSON e mostra o
+  intervalo desde o evento anterior (`em` tem precisão de segundos).
+- [x] **Conflito de restauração**: quando o hash muda, a janela abre um diálogo
+  com **Manter minha versão**, **Restaurar original** e **Cancelar**.
+- [x] **Uma sessão por vez**: decidido manter uma janela/sessão. Com a janela
   preparada ou a sessão `running`/`paused`, a conexão e o banco do debug ficam
   travados; outras conexões podem ser usadas para consulta. O `Monitor` volta
-  para a conexão/aba da rotina.
+  para a conexão/aba da rotina e qualquer segunda abertura é bloqueada.
 
 ### P1 — funcionalidades de debugger maduro
 
@@ -76,10 +75,9 @@ quando mexermos no editor inline. O estado da UI está em
   persistentes.
 - **Breakpoint de dados** (parar quando uma variável mudar).
 - **SQLSTATE/stack trace** nos erros e leitura incremental de result sets.
-- **Tema/idioma ao vivo** na janela já aberta; hoje ela carrega tema/idioma no
-  arranque.
-- **Persistir posição/tamanho da janela** de debug; hoje a altura restaurada
-  acompanha a principal, mas não há memória de posição/tamanho.
+- [x] **Tema/idioma ao vivo** na janela já aberta, via `storage` compartilhado.
+- [x] **Persistir posição/tamanho da janela** de debug em
+  `debug-janela.json`, com clamp nos monitores visíveis.
 
 ### P2 — avançado
 
