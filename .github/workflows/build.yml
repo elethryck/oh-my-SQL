@@ -217,6 +217,18 @@ jobs:
         run: npm run build
 
       - name: E2E da UI
-        run: xvfb-run -a npm run test:debug-ui
+        run: |
+          set -o pipefail
+          xvfb-run -a npm run test:debug-ui 2>&1 | tee /tmp/e2e.log
+
+      - name: Resumo do E2E
+        if: always()
+        run: |
+          {
+            echo '## E2E da UI'
+            echo '```'
+            tail -n 160 /tmp/e2e.log 2>/dev/null || echo 'sem log'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
           OHMY_DEBUG_TEST_PORT: 3306
