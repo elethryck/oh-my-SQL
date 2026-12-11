@@ -137,8 +137,9 @@ a janela), então não atrapalha a digitação.
 ## Atalhos
 
 A **tela de ajuda** (botão `?` na barra superior, link na tela inicial ou `F1`)
-lista os atalhos agrupados em Geral, Editor SQL, Árvore de objetos, Grade de
-resultados e Janela de debug.
+abre em **sidebar**, com Geral, Editor SQL, Árvore de objetos, Debug e Grade de
+resultados. A busca filtra por ação ou tecla e mostra o grupo de cada resultado;
+o conteúdo do grupo aparece à direita.
 
 | Atalho | Ação |
 |---|---|

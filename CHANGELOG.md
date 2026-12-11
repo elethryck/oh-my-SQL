@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+### Ajuda
+
+- **Tela de ajuda em sidebar** (2026-12-11): os atalhos foram separados em
+  grupos (Geral, Editor SQL, Árvore, Debug e Grade) com navegação lateral,
+  busca por ação/tecla e resultados por grupo; o conteúdo do grupo aparece à
+  direita. `DialogoAjuda.tsx` e `i18n.ts`.
+
 ### Abas
 
 - **Reordenar abas arrastando** (2026-12-11): as abas de conexão e as sub-abas

@@ -244,8 +244,8 @@ com SQL compatível com MySQL 5.1:
 - Metadados em segundo plano (pool separado, cache de 60 s, prefetch,
   `SHOW TRIGGERS`), árvore recarregada após DDL e cache de autocomplete
   invalidado.
-- Configurações em sidebar com busca, fontes e tamanhos, tema, workspace,
-  backup e atualizações.
+- Configurações e ajuda em sidebar com busca; a ajuda separa os atalhos em
+  Geral, Editor SQL, Árvore, Debug e Grade.
 - Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
   SQL e atualizações via GitHub Releases.
 - **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao
