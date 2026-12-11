@@ -150,7 +150,7 @@ try {
     END
   `)
   await conexao.query(`
-    CREATE TABLE e2e_debug.trg_proc_t (id INT PRIMARY KEY, v INT)
+    CREATE TABLE e2e_debug.trg_proc_t (id INT PRIMARY KEY, v INT DEFAULT 7)
   `)
   await conexao.query(`
     CREATE TRIGGER e2e_debug.trg_e2e_proc

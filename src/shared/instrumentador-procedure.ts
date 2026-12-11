@@ -1835,12 +1835,25 @@ export interface ParametroTrigger {
   tipo: string
 }
 
+export interface ColunaTabelaTrigger {
+  nome: string
+  tipo: string
+  /** Texto de COLUMN_DEFAULT (já com aspas quando for string). */
+  padrao: string | null
+  nulo: boolean
+  /** EXTRA do information_schema (auto_increment, generated...). */
+  extra: string
+  dataType: string
+}
+
 export interface TriggerConvertida {
   ddl: string
   parametros: ParametroTrigger[]
   evento: EventoTrigger
   tabela: string
   tabelaBanco: string | null
+  /** Metadados das colunas da tabela, usados para defaults no mock. */
+  colunasTabela: ColunaTabelaTrigger[]
 }
 
 function palavraDoToken(token: Token | undefined): string {
@@ -1976,7 +1989,8 @@ export function triggerComoProcedimento(
   ddl: string,
   banco: string,
   nome: string,
-  tipos: Record<string, string>
+  tipos: Record<string, string>,
+  colunasTabela: ColunaTabelaTrigger[] = []
 ): TriggerConvertida {
   const analise = analisarTrigger(ddl)
   const tokens = tokenizar(ddl)
@@ -2033,6 +2047,7 @@ export function triggerComoProcedimento(
     parametros,
     evento: analise.evento,
     tabela: analise.tabela,
-    tabelaBanco: analise.tabelaBanco
+    tabelaBanco: analise.tabelaBanco,
+    colunasTabela
   }
 }

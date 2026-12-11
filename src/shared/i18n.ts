@@ -640,6 +640,17 @@ const en = {
     'Converts the trigger body into a temporary procedure. The NEW/OLD fields used in the body become input parameters; fill them in Parameters before starting. The original trigger is not changed.',
   'debug.triggerParametersHint':
     'Fill the NEW/OLD values used by the trigger body below. They are passed to the temporary procedure; the original trigger is not fired.',
+  'debug.insertFill': 'Fill from INSERT',
+  'debug.insertFillPlaceholder': "INSERT INTO tabela (coluna) VALUES ('valor');",
+  'debug.insertFillButton': 'Fill',
+  'debug.insertFillHint':
+    'The SQL is not executed; literal values fill the NEW.* parameters. Missing fields use the column defaults when possible.',
+  'debug.insertFilled': 'Filled {n} parameter(s): {valores}',
+  'debug.insertDefaults': 'Defaults applied: {valores}',
+  'debug.insertNotFilled': 'Not filled (no default or expression): {valores}',
+  'debug.insertIgnored': 'Ignored (not used by the trigger): {valores}',
+  'debug.insertWrongTable': 'The INSERT must target {tabela}.',
+  'debug.insertNothing': 'No parameter was filled.',
   'debug.returnValue': 'Return value',
   'debug.returnValuePending': 'Runs with the procedure',
   'debug.dynamicHint':
@@ -1812,6 +1823,17 @@ const ptBR: Record<ChaveI18n, string> = {
     'Converte o corpo do trigger em uma procedure temporária. Os campos NEW/OLD usados no corpo viram parâmetros de entrada; preencha-os em Parâmetros antes de iniciar. O trigger original não é alterado.',
   'debug.triggerParametersHint':
     'Preencha abaixo os valores NEW/OLD usados pelo corpo do trigger. Eles são passados para a procedure temporária; o trigger original não é disparado.',
+  'debug.insertFill': 'Preencher a partir de INSERT',
+  'debug.insertFillPlaceholder': "INSERT INTO tabela (coluna) VALUES ('valor');",
+  'debug.insertFillButton': 'Preencher',
+  'debug.insertFillHint':
+    'O SQL não é executado; valores literais preenchem os parâmetros NEW.*. Campos ausentes usam o default da coluna quando possível.',
+  'debug.insertFilled': 'Preenchido(s) {n} parâmetro(s): {valores}',
+  'debug.insertDefaults': 'Defaults aplicados: {valores}',
+  'debug.insertNotFilled': 'Não preenchidos (sem default ou expressão): {valores}',
+  'debug.insertIgnored': 'Ignorados (não usados pelo trigger): {valores}',
+  'debug.insertWrongTable': 'O INSERT deve ser na tabela {tabela}.',
+  'debug.insertNothing': 'Nenhum parâmetro foi preenchido.',
   'debug.returnValue': 'Valor de retorno',
   'debug.returnValuePending': 'Executa com a procedure',
   'debug.dynamicHint':

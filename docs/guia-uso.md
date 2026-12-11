@@ -793,11 +793,16 @@ passo)**:
 
 1. O corpo do trigger vira uma procedure temporária; cada `NEW.col`/`OLD.col`
    usado no corpo aparece em **Parâmetros** com o tipo da coluna.
-2. Preencha os valores (por exemplo, `NEW.preco = 100`), deixando vazio o que
-   deve ser `NULL`.
-3. Inicie: a sessão pausa e permite F7/F8/F9/F10, breakpoints (inclusive
-   condicionais/hit count/logpoint), Locals, watches, Evaluate e edição de
-   variável.
+2. No campo **Preencher a partir de INSERT**, cole um `INSERT` de uma linha na
+   tabela do trigger (por exemplo,
+   `INSERT INTO produto (preco) VALUES (150);`) e clique em **Preencher**.
+   O SQL **não é executado**: os literais preenchem os `NEW.*`. Campos ausentes
+   usam o default da coluna quando possível (literal, `AUTO_INCREMENT` = 0,
+   `CURRENT_TIMESTAMP`/`CURDATE`/`CURTIME`); expressões e colunas geradas ficam
+   para preenchimento manual. A lista de colunas é obrigatória.
+3. Ajuste o que faltar (por exemplo, `OLD.*` em triggers de UPDATE) e inicie: a
+   sessão pausa e permite F7/F8/F9/F10, breakpoints (inclusive condicionais/hit
+   count/logpoint), Locals, watches, Evaluate e edição de variável.
 4. O trigger original **não é disparado nem alterado**. As atribuições a
    `NEW.col` mudam a variável local do mock; o valor resultante aparece em
    **Locals**. O corpo precisa usar `BEGIN...END`; SQL dinâmico dentro do

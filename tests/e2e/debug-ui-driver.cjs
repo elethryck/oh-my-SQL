@@ -366,16 +366,30 @@ async function executar() {
   ) {
     falhar('parâmetro NEW.v não apareceu')
   }
+  // Preenche os parâmetros a partir de um INSERT; v não foi informado e usa o default 7.
+  if (!(await esperarDebug(`document.querySelector('textarea')`, 20_000))) {
+    falhar('campo de INSERT do mock não apareceu')
+  }
   await jsDebug(
     `(() => {
-      const label = document.querySelector('[data-parametro="__od_n_1"]')
-      const input = label?.querySelector('input')
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
-      set.call(input, '5')
-      input.dispatchEvent(new Event('input', { bubbles: true }))
+      const ta = document.querySelector('textarea')
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+      set.call(ta, 'INSERT INTO e2e_debug.trg_proc_t (id) VALUES (1);')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
       return true
     })()`
   )
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Fill'); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-parametro="__od_n_1"] input')?.value === '7'`,
+      10_000
+    ))
+  ) {
+    falhar('default de NEW.v não foi preenchido pelo INSERT')
+  }
   if (
     !(await esperarDebug(
       `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`

@@ -350,9 +350,12 @@ src/renderer/    React + Tailwind
   instrumenta/executa essa cópia e a dropa no final; a rotina original não é
   alterada. Functions e triggers podem ser convertidos em procedure temporária
   pela opção **Debug as procedure**; no trigger, cada `NEW.col`/`OLD.col` usado
-  no corpo vira parâmetro `IN` com o tipo da coluna. Sem a conversão, o disparo
-  real fica em modo trace (`checkpoint_fn`); events usam o corpo como procedure
-  temporária. A tabela `routines` marca a
+  no corpo vira parâmetro `IN` com o tipo da coluna. No mock, o campo
+  **Preencher a partir de INSERT** lê um INSERT de uma linha e preenche os
+  `NEW.*`; campos ausentes usam o default da coluna quando possível
+  (`shared/trigger-insert.ts`). Sem a conversão, o disparo real fica em modo
+  trace (`checkpoint_fn`); events usam o corpo como procedure temporária. A
+  tabela `routines` marca a
   cópia com `temporary=1` e a limpeza de órfãs apenas a dropa. O runner usa uma
   conexão dedicada, faz `ROLLBACK` por padrão e restaura todas as rotinas em
   `finally`; `garantirAmbiente` reexecuta a recuperação de sessões órfãs

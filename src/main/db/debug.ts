@@ -633,17 +633,31 @@ async function converterTriggerParaProcedimento(
   const analise = analisarTrigger(ddl)
   const esquema = analise.tabelaBanco ?? banco
   const [linhas] = await conexao.query(
-    `SELECT COLUMN_NAME, COLUMN_TYPE
+    `SELECT COLUMN_NAME, COLUMN_TYPE, COLUMN_DEFAULT, IS_NULLABLE, EXTRA,
+            DATA_TYPE
        FROM information_schema.COLUMNS
-      WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`,
+      WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
+      ORDER BY ORDINAL_POSITION`,
     [esquema, analise.tabela]
   )
+  const colunasTabela = (linhas as Array<Record<string, unknown>>).map(
+    (linha) => ({
+      nome: String(linha.COLUMN_NAME ?? ''),
+      tipo: String(linha.COLUMN_TYPE ?? 'TEXT'),
+      padrao:
+        linha.COLUMN_DEFAULT === null || linha.COLUMN_DEFAULT === undefined
+          ? null
+          : String(linha.COLUMN_DEFAULT),
+      nulo: String(linha.IS_NULLABLE ?? '').toUpperCase() === 'YES',
+      extra: String(linha.EXTRA ?? ''),
+      dataType: String(linha.DATA_TYPE ?? '')
+    })
+  )
   const tipos: Record<string, string> = {}
-  for (const linha of linhas as Array<Record<string, unknown>>) {
-    const coluna = String(linha.COLUMN_NAME ?? '').toLowerCase()
-    if (coluna) tipos[coluna] = String(linha.COLUMN_TYPE ?? 'TEXT')
+  for (const coluna of colunasTabela) {
+    if (coluna.nome) tipos[coluna.nome.toLowerCase()] = coluna.tipo
   }
-  return triggerComoProcedimento(ddl, banco, nome, tipos)
+  return triggerComoProcedimento(ddl, banco, nome, tipos, colunasTabela)
 }
 
 /** Lê o trigger e devolve a procedure temporária para o preparo da janela. */
