@@ -165,7 +165,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.76.0** — atualizado em 12/12/2026 e validado contra um MariaDB
+**Versão 0.76.0** — atualizado em 11/12/2026 e validado contra um MariaDB
 12.3.4 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
 com SQL compatível com MySQL 5.1:
 

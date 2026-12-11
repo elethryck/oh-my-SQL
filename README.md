@@ -42,7 +42,7 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.76.0** — atualizada em 12/12/2026 e validada contra um MariaDB 12.3.4
+**Versão 0.76.0** — atualizada em 11/12/2026 e validada contra um MariaDB 12.3.4
 real. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
 compatível com MySQL 5.1.
 
