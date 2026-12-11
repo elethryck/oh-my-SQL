@@ -71,7 +71,12 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   em cada execução; loopback/socket não pergunta.
 - O painel de parâmetros oferece **Não fazer ROLLBACK no final**, com aviso.
   Sem ele, o runner faz `ROLLBACK`; com ele, o DML da rotina é confirmado ao
-  encerrar. Consultas em `READ UNCOMMITTED` durante a pausa ainda não existem.
+  encerrar.
+- **Ler dados não confirmados (READ UNCOMMITTED)** ajusta a conexão principal
+  e as conexões de aba para ver o que a rotina ainda não confirmou; o isolamento
+  é reposto ao encerrar/parar.
+- O E2E da UI fica em `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e roda
+  no CI com MariaDB + xvfb.
 
 ## Trace e restauração
 
@@ -111,7 +116,7 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 ## Pendências
 
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
-testes E2E automatizados da UI, matriz MySQL 5.1 em CI e consultas
-`READ UNCOMMITTED` durante a pausa. No P1 seguem functions/triggers/events,
-break on exception de runtime, cursores/handlers/SQL dinâmico, edição de
-variáveis e immediate window.
+P0 concluído (guard remoto, E2E da UI, MySQL 5.7/5.5 no CI, no-rollback/READ
+UNCOMMITTED, trace, conflito e sessão única). No P1 seguem
+functions/triggers/events, break on exception de runtime, cursores/handlers/SQL
+dinâmico, edição de variáveis e immediate window.

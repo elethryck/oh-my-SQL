@@ -4,6 +4,7 @@ import type { Connection, Pool } from 'mysql2/promise'
 import {
   conexaoDaAba,
   cancelarAba,
+  definirLeituraNaoConfirmada,
   fecharConexaoAba,
   obterMeta
 } from './sessoes'
@@ -709,6 +710,9 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
     ])
     .catch(() => undefined)
 
+  await definirLeituraNaoConfirmada(pedido.perfilId, false).catch(
+    () => undefined
+  )
   await fecharConexaoAba(pedido.perfilId, sessao.conexaoId).catch(
     () => undefined
   )

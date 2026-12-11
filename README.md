@@ -74,6 +74,9 @@ mudou.
 
 ### Debug de procedures
 
+> **Status:** o debugger está no código de desenvolvimento e **não faz parte do
+> release 0.75.0**. Ele será disponibilizado na próxima versão publicada.
+
 O menu de contexto de uma procedure na árvore tem **Trace procedure**. Na aba
 de edição, o botão de **bug** da barra superior depura o SQL atual criando uma
 **cópia temporária** (`__ohmy_dbg_...`), sem alterar a rotina original; a cópia
@@ -569,9 +572,8 @@ antes de rodar:
   a partir do snapshot;
 - se a recuperação falhar, o erro mostra as definições originais para cópia.
 
-Isso cobre a execução **manual dentro do oh-my-SQL**. O processo automático
-externo (Delphi) não passa por esse executor. Também não há restauração de dados
-para `DROP TABLE`/`ALTER TABLE`; nesses casos continue usando backup.
+Isso cobre a execução **manual dentro do oh-my-SQL**. Também não há restauração
+de dados para `DROP TABLE`/`ALTER TABLE`; nesses casos continue usando backup.
 
 ## Backup e exportação
 

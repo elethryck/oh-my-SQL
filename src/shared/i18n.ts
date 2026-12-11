@@ -449,6 +449,9 @@ const en = {
   'debug.noRollback': 'Do not ROLLBACK at the end (commit changes)',
   'debug.noRollbackHint':
     'The routine DML will be committed when the session ends. Use only on a disposable database.',
+  'debug.readUncommitted': 'Read uncommitted data (READ UNCOMMITTED)',
+  'debug.readUncommittedHint':
+    'Lets the main window connections see changes that the debug routine has not committed yet.',
   'debug.status.idle': 'Ready',
   'debug.layoutColumns': 'Columns layout',
   'debug.layoutTabs': 'Tabs layout',
@@ -1463,6 +1466,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.noRollback': 'Não fazer ROLLBACK no final (confirmar alterações)',
   'debug.noRollbackHint':
     'O DML da rotina será confirmado ao encerrar a sessão. Use apenas em base descartável.',
+  'debug.readUncommitted': 'Ler dados não confirmados (READ UNCOMMITTED)',
+  'debug.readUncommittedHint':
+    'Permite que as conexões da janela principal vejam alterações que a rotina ainda não confirmou.',
   'debug.status.idle': 'Aguardando',
   'debug.layoutColumns': 'Layout em colunas',
   'debug.layoutTabs': 'Layout em abas',

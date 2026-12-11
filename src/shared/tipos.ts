@@ -791,6 +791,11 @@ export interface ApiOhMySql {
       sessaoId: string,
       expressao: string
     ) => Promise<Resposta<AvaliacaoDebug>>
+    /** Liga/desliga READ UNCOMMITTED na conexão principal e nas abas. */
+    leituraNaoConfirmada: (
+      perfilId: string,
+      ativo: boolean
+    ) => Promise<Resposta<null>>
     restaurar: (
       perfilId: string,
       banco: string,

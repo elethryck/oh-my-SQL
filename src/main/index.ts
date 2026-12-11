@@ -233,3 +233,9 @@ app.on('will-quit', () => {
   destruirJanelaDebug()
   encerrarSessao()
 })
+
+// Driver externo de E2E (tests/e2e/debug-ui.mjs). Fora do bundle de produção.
+if (process.env.OH_MY_SQL_E2E_DRIVER) {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require(process.env.OH_MY_SQL_E2E_DRIVER)
+}

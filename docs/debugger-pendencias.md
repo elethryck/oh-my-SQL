@@ -32,7 +32,8 @@ quando mexermos no editor inline. O estado da UI está em
   consultar dados. O botão de debug e o `Trace procedure` da árvore ficam
   bloqueados enquanto houver sessão/janela ativa; sessões finalizadas liberam.
 - `npm test`: 34 testes, 33 passando, 1 integração pulada por padrão. O CI roda
-  unitários e a integração do engine em MySQL 8, MySQL 5.7 e MariaDB.
+  unitários, a integração do engine em MySQL 8/5.7/5.5 e MariaDB, e o E2E da UI
+  do debugger em MariaDB.
 
 ## Pendências
 
@@ -41,15 +42,15 @@ quando mexermos no editor inline. O estado da UI está em
 - [x] **Guard de produção**: hosts remotos (banco, SSH ou jump) pedem
   confirmação antes de abrir a janela; o aviso é por servidor em cada execução
   e o loopback não pergunta. A detecção fica em `shared/debug-guard.ts`.
-- [ ] **Testes E2E automatizados da UI**: abrir/fechar janela, pausar, layouts,
-  timeline, alternância editor/debugger, breakpoints e restauração ainda são
-  manuais (scripts E2E locais não fazem parte da suíte).
-- [x] **Matriz MySQL 5.7 em CI**: job `engine-mysql57` adicionado ao workflow
-  (`mysql:5.7`). O MySQL 5.1 continua validado manualmente; não há imagem
-  oficial simples para CI.
-- [x] **Análise de dados não confirmados**: a janela de debug tem a opção
-  **Não fazer ROLLBACK no final**, com aviso. O DML é confirmado ao encerrar;
-  consultas em `READ UNCOMMITTED` durante a pausa continuam não implementadas.
+- [x] **Testes E2E automatizados da UI**: `tests/e2e/debug-ui.mjs` (script
+  `test:debug-ui`) abre a janela, pausa, valida banco/conexão travados, Monitor
+  e liberação após Stop. O workflow tem o job `debug-ui` com MariaDB + xvfb.
+- [x] **Matriz MySQL 5.7 em CI**: jobs `engine-mysql57` (`mysql:5.7`) e
+  `engine-mysql55` (`mysql:5.5`, caminho legado sem `SIGNAL`/`GET DIAGNOSTICS`).
+  O MySQL 5.1 continua validado manualmente; não há imagem oficial simples.
+- [x] **Análise de dados não confirmados**: a janela de debug tem **Não fazer
+  ROLLBACK no final** e **Ler dados não confirmados (READ UNCOMMITTED)**, que
+  ajusta a conexão principal e as abas; o isolamento é reposto ao encerrar.
 - [x] **Exportar/copiar trace**: a timeline copia/exporta JSON e mostra o
   intervalo desde o evento anterior (`em` tem precisão de segundos).
 - [x] **Conflito de restauração**: quando o hash muda, a janela abre um diálogo

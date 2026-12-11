@@ -74,15 +74,19 @@
   confirmação com os endpoints; o aviso aparece uma vez por servidor em cada
   execução e loopback não pergunta.
 - **Sem rollback opcional**: o painel de parâmetros oferece **Não fazer
-  ROLLBACK no final**, com aviso de que o DML será confirmado.
+  ROLLBACK no final**, com aviso de que o DML será confirmado, e **Ler dados
+  não confirmados (READ UNCOMMITTED)** para a janela principal enxergar a
+  transação em andamento; o isolamento volta ao normal ao encerrar.
+- **E2E da UI**: `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) abre a
+  janela, pausa, valida lock de banco/conexão, Monitor e liberação após Stop.
 - **Trace copiável/exportável**: a timeline copia e exporta JSON e mostra o
   intervalo desde o evento anterior (precisão de segundos do `em`).
 - **Conflito de restauração guiado**: quando o hash da rotina muda, a janela
   oferece **Manter minha versão**, **Restaurar original** ou cancelar.
 - **Janela de debug**: posição/tamanho persistem em `debug-janela.json`, com
   clamp nos monitores visíveis; tema e idioma mudam ao vivo na janela aberta.
-- **CI MySQL 5.7**: job `engine-mysql57` adicionado ao workflow; MySQL 5.1
-  segue validado manualmente.
+- **CI MySQL 5.7/5.5**: jobs `engine-mysql57` e `engine-mysql55` no workflow,
+  além do E2E da UI com xvfb. MySQL 5.1 segue validado manualmente.
 - **Sessão única com contexto travado**: enquanto a janela de debug está
   preparada ou a sessão está `running`/`paused`, a conexão e o banco do debug
   não podem ser trocados, fechados ou reconectados. Outras conexões continuam
@@ -224,8 +228,7 @@
   ganharam proteção: o app captura snapshots de triggers, rotinas, eventos e
   views antes dos `DROP` e restaura os objetos originais se um `CREATE` falhar.
   A execução respeita `DELIMITER` quando presente e também entende blocos
-  `BEGIN...END` sem a diretiva; tabelas/dados e execuções externas (Delphi) não
-  são cobertos.
+  `BEGIN...END` sem a diretiva; tabelas/colunas e dados não são cobertos.
 - A edição de triggers, rotinas, eventos e views guarda a definição original e
   executa o script instrução por instrução. Se o novo `CREATE` falhar depois do
   `DROP`, o objeto original é restaurado automaticamente; se a restauração

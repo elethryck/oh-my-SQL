@@ -20,6 +20,8 @@ interface Sessao {
   destinoLocal?: { host: string; porta: number }
   /** utf8mb4 quando o servidor suporta; utf8 no MySQL 5.1. */
   charset: string
+  /** Durante o debug, permite ver alterações ainda não confirmadas. */
+  leituraNaoConfirmada?: boolean
 }
 
 const sessoes = new Map<string, Sessao>()
@@ -178,6 +180,11 @@ export async function conexaoDaAba(
     // O erro da conexão da aba também pode chegar como evento (sem consulta
     // pendente); sem ouvinte, o EventEmitter derrubaria o processo.
     conexao.on('error', () => undefined)
+    if (sessao.leituraNaoConfirmada) {
+      await conexao
+        .query('SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED')
+        .catch(() => undefined)
+    }
     execucao = {
       conexao,
       threadId: conexao.threadId ?? 0,
@@ -193,6 +200,34 @@ export async function conexaoDaAba(
   }
 
   return execucao.conexao
+}
+
+/**
+ * Liga/desliga READ UNCOMMITTED na conexão principal e nas conexões de aba.
+ * Usado enquanto o debug está pausado para a janela principal enxergar o que a
+ * rotina ainda não confirmou.
+ */
+export async function definirLeituraNaoConfirmada(
+  conexaoId: string,
+  ativo: boolean
+): Promise<void> {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao) return
+
+  const isolamento = ativo ? 'READ UNCOMMITTED' : 'REPEATABLE READ'
+
+  await sessao.conexao.query(
+    `SET SESSION TRANSACTION ISOLATION LEVEL ${isolamento}`
+  )
+
+  for (const [chave, execucao] of conexoesAba) {
+    if (!chave.startsWith(`${conexaoId}\u0000`)) continue
+    await execucao.conexao
+      .query(`SET SESSION TRANSACTION ISOLATION LEVEL ${isolamento}`)
+      .catch(() => undefined)
+  }
+
+  sessao.leituraNaoConfirmada = ativo
 }
 
 export async function fecharConexaoAba(

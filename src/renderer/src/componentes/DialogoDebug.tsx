@@ -533,11 +533,34 @@ export default function DialogoDebug({
     setConflitoResolvido(false)
     setConflitoAberto(true)
   }, [estado?.erroRestauracao])
+
   const [mostrarEventos, setMostrarEventos] = useState(true)
   const [filtroEventos, setFiltroEventos] = useState('')
   const [mensagemTrace, setMensagemTrace] = useState<string | null>(null)
   const [exportandoTrace, setExportandoTrace] = useState(false)
   const [manterAlteracoes, setManterAlteracoes] = useState(false)
+  const [leituraNaoConfirmada, setLeituraNaoConfirmada] = useState(false)
+  const leituraNaoConfirmadaRef = useRef(false)
+  leituraNaoConfirmadaRef.current = leituraNaoConfirmada
+
+  useEffect(() => {
+    if (!estado || !['done', 'error', 'cancelled'].includes(estado.status)) return
+    if (!leituraNaoConfirmada) return
+
+    setLeituraNaoConfirmada(false)
+    void window.ohMySql.debug
+      .leituraNaoConfirmada(perfilId, false)
+      .catch(() => undefined)
+  }, [estado?.status, leituraNaoConfirmada, perfilId])
+
+  useEffect(() => {
+    return () => {
+      if (!leituraNaoConfirmadaRef.current) return
+      void window.ohMySql.debug
+        .leituraNaoConfirmada(perfilId, false)
+        .catch(() => undefined)
+    }
+  }, [perfilId])
   const [painelPrincipal, setPainelPrincipal] = useState<'codigo' | 'saida'>(
     'codigo'
   )
@@ -1051,8 +1074,19 @@ export default function DialogoDebug({
     return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [pausado, pontoCursor, sessaoId])
 
-  async function iniciar(): Promise<void> {
-    if (!instrumentada) return
+  async function alternarLeitura(valor: boolean): Promise<void> {
+    setLeituraNaoConfirmada(valor)
+    try {
+      await desembrulhar(
+        window.ohMySql.debug.leituraNaoConfirmada(perfilId, valor)
+      )
+    } catch (falha) {
+      setLeituraNaoConfirmada(!valor)
+      setErro(mensagemDe(falha))
+    }
+  }
+
+  async function iniciar(): Promise<void> {    if (!instrumentada) return
 
     setIniciando(true)
     setErro(null)
@@ -1642,6 +1676,22 @@ export default function DialogoDebug({
                   className="mt-px size-3 shrink-0 accent-[var(--alerta)]"
                 />
                 <span>{t('debug.noRollback')}</span>
+              </label>
+
+              <label
+                className="flex items-start gap-1.5 text-[9px] text-marca"
+                title={t('debug.readUncommittedHint')}
+              >
+                <input
+                  type="checkbox"
+                  checked={leituraNaoConfirmada}
+                  onChange={(evento) =>
+                    void alternarLeitura(evento.target.checked)
+                  }
+                  disabled={encerrado}
+                  className="mt-px size-3 shrink-0 accent-[var(--marca)]"
+                />
+                <span>{t('debug.readUncommitted')}</span>
               </label>
             </section>
   )

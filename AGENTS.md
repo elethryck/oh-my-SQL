@@ -265,7 +265,9 @@ src/renderer/    React + Tailwind
   jump) pedem confirmação uma vez por servidor em cada execução; loopback não
   pergunta (`shared/debug-guard.ts`). A timeline copia/exporta JSON e mostra o
   intervalo desde o evento anterior; o painel de parâmetros tem **Não fazer
-  ROLLBACK no final** (DML confirmado ao encerrar). Conflito de hash mostra
+  ROLLBACK no final** (DML confirmado ao encerrar) e **Ler dados não
+  confirmados (READ UNCOMMITTED)**, que ajusta a conexão principal e as abas e
+  repõe o isolamento ao encerrar. Conflito de hash mostra
   **Manter minha versão**/**Restaurar original**. Tema e idioma acompanham a
   janela principal via `storage`; a posição/tamanho da janela é persistida.
   A integração com o
@@ -305,9 +307,10 @@ src/renderer/    React + Tailwind
   em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
   Ainda faltam functions/triggers/events, edição de variáveis, break on
-  exception de erros de runtime, GET_LOCK, matriz MySQL 5.1/5.7 em CI e testes
-  E2E da UI. O engine tem
-  suíte de integração em `tests/debug-engine.test.ts`.
+  exception de erros de runtime e GET_LOCK. O engine tem
+  suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
+  `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
+  8/5.7/5.5, MariaDB e esse E2E (com xvfb).
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
   `docs/poc-trace-rotinas.md`; plano da janela separada/editor em
@@ -537,8 +540,7 @@ src/renderer/    React + Tailwind
   `DROP`/`CREATE` de trigger/procedure/function/event/view usando o banco da
   aba/`USE` e nomes qualificados, guarda `SHOW CREATE` dos existentes, executa
   comando a comando e, em caso de erro, remove objetos novos e recria os
-  originais. Tabelas/colunas e dados não são restaurados; o processo automático
-  externo (Delphi) não passa por esse caminho.
+  originais. Tabelas/colunas e dados não são restaurados.
 - **Edição de objeto**: `abrirEdicao` abre uma aba com `DROP` + `CREATE`, mas
   **não guarda a definição original na aba**. A execução segue o mesmo caminho
   seguro acima; o pré-voo lê o alvo real de cada `DROP`/`CREATE` (inclusive um

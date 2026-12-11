@@ -241,6 +241,12 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle(
+    'debug:leituraNaoConfirmada',
+    (_evento, perfilId: string, ativo: boolean) =>
+      responder(() => sessoes.definirLeituraNaoConfirmada(perfilId, ativo))
+  )
+
+  ipcMain.handle(
     'debug:restaurar',
     (_evento, perfilId: string, banco: string, rotina: string) =>
       responder(() => debug.restaurarRotinaManual(perfilId, banco, rotina))

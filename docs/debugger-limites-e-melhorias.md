@@ -212,8 +212,8 @@ Pendências priorizadas e guardrails do editor inline:
   liberado pela conexão de comando.
 - [ ] **Otimizar**: só espelhar variáveis em user variables quando
   watch/eval estiverem habilitados; batching de eventos.
-- [~] **Testes**: `npm test` cobre parser/instrumentador com fixtures; testes
-  de engine/UI em CI ainda são manuais.
+- [x] **Testes**: `npm test` cobre parser/instrumentador; o engine roda em
+  MySQL 8/5.7/5.5 e MariaDB no CI e o E2E da UI roda com xvfb/MariaDB.
 
 ### P1 — cara de debugger maduro
 
@@ -227,9 +227,11 @@ Pendências priorizadas e guardrails do editor inline:
   de DML/evento).
 - [ ] Breakpoints de dados (parar quando uma variável mudar).
 - [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no
-  trace. (Falta copiar/exportar o trace.)
+  trace, cópia/exportação JSON e duração por evento.
+- [x] Tema/idioma ao vivo e posição/tamanho da janela persistidos.
 - [ ] Atalhos configuráveis e modo “VS-like” opcional (F5/F10/F11/Shift+F11).
-- [ ] Lock entre instâncias e guard de produção (host allowlist/confirmação).
+- [~] Guard de produção (confirmação por host remoto) resolvido; lock entre
+  instâncias do app ainda pendente.
 - [ ] Registrar/restaurar `sql_mode`, charset/collation e `DEFINER`; avisar
   sobre `COMMIT`/DDL.
 - [ ] Confirmação/indicação mais forte de que a cópia temporária é descartável.

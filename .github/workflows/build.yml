@@ -140,3 +140,83 @@ jobs:
         run: npm run test:debug-engine
         env:
           OHMY_DEBUG_TEST_PORT: 3306
+
+  engine-mysql55:
+    name: Engine de debug (MySQL 5.5 legado)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:5.5
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Integração do engine
+        run: npm run test:debug-engine
+        env:
+          OHMY_DEBUG_TEST_PORT: 3306
+
+  debug-ui:
+    name: UI do debugger (E2E)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Dependências gráficas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgtk-3-0 libnss3 libgbm1 libxss1 libasound2t64 || \
+            sudo apt-get install -y xvfb libgtk-3-0 libnss3 libgbm1 libxss1 libasound2
+
+      - name: Build
+        run: npm run build
+
+      - name: E2E da UI
+        run: xvfb-run -a npm run test:debug-ui
+        env:
+          OHMY_DEBUG_TEST_PORT: 3306
