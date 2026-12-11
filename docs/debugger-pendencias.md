@@ -29,7 +29,8 @@ quando mexermos no editor inline. O estado da UI está em
 - Uma sessão por vez (decidido): enquanto a janela está preparada ou em
   `running`/`paused`, a conexão e o banco do debug ficam travados. O `Monitor`
   reativa a conexão e a aba da rotina; outras conexões continuam livres para
-  consultar dados.
+  consultar dados. O botão de debug e o `Trace procedure` da árvore ficam
+  bloqueados enquanto houver sessão/janela ativa; sessões finalizadas liberam.
 - `npm test`: 31 testes, 30 passando, 1 integração pulada por padrão. O CI roda
   unitários e a integração do engine em MySQL 8 e MariaDB.
 

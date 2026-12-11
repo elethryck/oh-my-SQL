@@ -66,6 +66,8 @@ interface Props {
   aoLimparEsquema: (perfilId: string) => void
   /** Debug ativo nesta conexão: o banco selecionado fica travado. */
   bloqueioBanco?: boolean
+  /** Já existe uma sessão/window de debug; desabilita Trace procedure. */
+  debugAtivo?: boolean
   aoCriar: (banco: string, tipo: TipoObjeto, tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
@@ -196,6 +198,7 @@ export default function ArvoreObjetos({
   revisaoEventScheduler,
   aoLimparEsquema,
   bloqueioBanco,
+  debugAtivo,
   aoCriar,
   aoNovaConsultaEm,
   aoDumpBanco,
@@ -1151,6 +1154,7 @@ export default function ArvoreObjetos({
               rotulo: t('ctx.traceRoutine'),
               icone: Bug,
               separadorAntes: true,
+              desabilitado: debugAtivo,
               aoClicar: () => aoDepurarObjeto(alvo.banco, alvo.objeto)
             }
           ]

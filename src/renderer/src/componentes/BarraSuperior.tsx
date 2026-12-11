@@ -33,6 +33,7 @@ interface Props {
   aoDepurar: () => void
   podeDepurar: boolean
   abrindoDebug?: boolean
+  debugAtivo?: boolean
   aoCancelar: () => void
   tema: Tema
   temasImportados: Tema[]
@@ -64,6 +65,7 @@ export default function BarraSuperior({
   aoDepurar,
   podeDepurar,
   abrindoDebug,
+  debugAtivo,
   aoCancelar,
   tema,
   temasImportados,
@@ -128,7 +130,13 @@ export default function BarraSuperior({
         onClick={aoDepurar}
         disabled={!podeDepurar || executando || abrindoDebug}
         className={botao}
-        title={abrindoDebug ? t('debug.preparing') : t('debug.debugSql')}
+        title={
+          abrindoDebug
+            ? t('debug.preparing')
+            : debugAtivo
+              ? t('debug.sessionActive')
+              : t('debug.debugSql')
+        }
       >
         {abrindoDebug ? (
           <Loader2 size={14} className="animate-spin text-marca" />

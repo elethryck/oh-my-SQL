@@ -422,6 +422,8 @@ const en = {
     'Finish the debug session to close or reconnect this connection.',
   'debug.lockActive': 'Database locked while debugging',
   'debug.connectionBadge': 'Connection being debugged',
+  'debug.sessionActive':
+    'Finish the current debug session before starting another.',
   'debug.status.idle': 'Ready',
   'debug.layoutColumns': 'Columns layout',
   'debug.layoutTabs': 'Tabs layout',
@@ -1409,6 +1411,8 @@ const ptBR: Record<ChaveI18n, string> = {
     'Finalize o debug para fechar ou reconectar esta conexão.',
   'debug.lockActive': 'Banco travado durante o debug',
   'debug.connectionBadge': 'Conexão em debug',
+  'debug.sessionActive':
+    'Finalize a sessão de debug atual antes de iniciar outra.',
   'debug.status.idle': 'Aguardando',
   'debug.layoutColumns': 'Layout em colunas',
   'debug.layoutTabs': 'Layout em abas',

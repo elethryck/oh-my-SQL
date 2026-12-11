@@ -256,7 +256,11 @@ src/renderer/    React + Tailwind
   `bancoSelecionado`, fechar ou reconectar essa conexão é bloqueado com
   `debug.lockDatabase`/`debug.lockConnection`; outras conexões continuam livres
   para consulta. A `BarraConexoes` marca a conexão em debug com o ícone de bug e
-  a árvore mostra **Banco travado durante o debug**. A integração com o
+  a árvore mostra **Banco travado durante o debug**. Enquanto houver sessão ou
+  janela preparada, qualquer entrada de debug passa por `abrirJanelaDebug`, que
+  bloqueia e avisa; o botão de bug e **Trace procedure** da árvore ficam
+  desabilitados, mesmo trocando de conexão. Sessões `done`/`error`/`cancelled`
+  liberam a abertura de outra. A integração com o
   editor é só o gutter de breakpoints: os pontos vão no payload e mudanças
   feitas na janela de debug voltam para a janela principal via IPC (e para o
   `localStorage` compartilhado). O gutter do editor

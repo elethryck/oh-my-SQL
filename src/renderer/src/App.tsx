@@ -2924,11 +2924,17 @@ export default function App(): JSX.Element {
   )
   const debugEmSessao = Boolean(
     debugJanelaStatus &&
-      !['idle', 'done', 'error', 'cancelled'].includes(debugJanelaStatus.status)
+      !['done', 'error', 'cancelled'].includes(debugJanelaStatus.status)
   )
 
   const abrirJanelaDebug = useCallback(
     (pedido: Omit<PedidoJanelaDebug, 'tema'>) => {
+      // Sessão única: qualquer entrada (barra, árvore, atalho) passa por aqui.
+      if (debugEmSessao) {
+        avisar('alerta', t('debug.sessionActive'))
+        return
+      }
+
       setAbrindoDebug(true)
       void (async () => {
         try {
@@ -2944,7 +2950,7 @@ export default function App(): JSX.Element {
         }
       })()
     },
-    [avisar, tema]
+    [avisar, debugEmSessao, t, tema]
   )
 
   const rotinaAba = useMemo(() => {
@@ -3052,6 +3058,7 @@ export default function App(): JSX.Element {
         aoExecutarScript={() => executarAtivo('script')}
         aoDepurar={depurarAbaAtiva}
         podeDepurar={podeDepurarSql && !debugEmSessao}
+        debugAtivo={debugEmSessao}
         abrindoDebug={abrindoDebug}
         aoCancelar={() => {
           if (!conexaoAtiva || !abaAtiva) return
@@ -3092,6 +3099,7 @@ export default function App(): JSX.Element {
         <BarraLateral
           conexao={conexaoAtiva}
           bloqueioBanco={debugTravado && debugConexaoId === conexaoAtiva?.id}
+          debugAtivo={debugEmSessao}
           aoAbrirTabela={abrirTabela}
           aoSelecionarBanco={selecionarBanco}
           aoAbrirDefinicao={abrirDefinicao}
