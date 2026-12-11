@@ -4,18 +4,27 @@ O processo de publicação e o funcionamento das atualizações automáticas.
 
 ## Publicando uma versão
 
-1. Atualize `package.json` (`version`). O app lê a versão pelo
-   `app.getVersion()`; não há cópia em `marca.ts`.
-2. Registre a mudança no `CHANGELOG.md`.
-3. Commit, crie a tag e envie (substitua pela versão do `package.json`):
+1. Atualize `package.json`/`package-lock.json` (`version`). O app lê a versão
+   pelo `app.getVersion()`; não há cópia em `marca.ts`.
+2. Renomeie `## Não lançado` no `CHANGELOG.md` para `## X.Y.Z — data` e revise
+   as notas que irão para a release.
+3. Sincronize a versão e o status em `README.md` e `docs/recursos.md`; revise o
+   guia, a ajuda e as limitações dos recursos alterados.
+4. Recapture os prints afetados em `docs/prints/` (inclusive o diálogo de
+   atualização com a versão nova) e confira os links.
+5. Rode `npm run typecheck`, `npm test`, `npm run build` e, quando aplicável,
+   `test:debug-engine` e `test:debug-ui`.
+6. Commit, envie a `main`, crie a tag e envie (substitua pela versão do
+   `package.json`):
    ```bash
+   git push origin main
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
-4. O workflow `.github/workflows/release.yml` roda em `windows-latest` e
+7. O workflow `.github/workflows/release.yml` roda em `windows-latest` e
    `ubuntu-latest`, executa `typecheck`/build e publica uma release no GitHub
    com NSIS, AppImage, `.deb`, `.rpm`, `latest.yml` e `latest-linux.yml`.
-5. Confira a release publicada (não rascunho) e os assets antes de anunciar.
+8. Confira a release publicada (não rascunho) e os assets antes de anunciar.
 
 O workflow usa `GITHUB_TOKEN` com `contents: write`; não é preciso configurar
 nenhum segredo extra. O funcionamento das atualizações no app e o roteiro de

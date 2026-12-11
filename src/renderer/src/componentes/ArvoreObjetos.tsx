@@ -43,7 +43,7 @@ import type {
 } from '@shared/tipos'
 import type { OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
 import type { ChaveI18n } from '@shared/i18n'
-import type { AlvoExclusao } from '@shared/exclusao-arvore'
+import { schemaDoSistema, type AlvoExclusao } from '@shared/exclusao-arvore'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
@@ -109,8 +109,6 @@ const CHAVE_CRIACAO: Record<TipoObjeto, ChaveI18n> = {
   trigger: 'ctx.createTrigger',
   evento: 'ctx.createEvent'
 }
-
-const ESQUEMAS_SISTEMA = new Set(['information_schema', 'performance_schema', 'mysql', 'sys'])
 
 type SecaoTabela = 'colunas' | 'indices' | 'triggers'
 
@@ -965,6 +963,11 @@ export default function ArvoreObjetos({
       const prefixo = partes[0]
       const banco = partes[1]
 
+      if (banco && schemaDoSistema(banco)) {
+        evento.preventDefault()
+        return
+      }
+
       if (prefixo === 'objeto' && banco) {
         evento.preventDefault()
         evento.stopPropagation()
@@ -1117,7 +1120,10 @@ export default function ArvoreObjetos({
           separadorAntes: true,
           destrutivo: true,
           atalho: 'Del',
-          desabilitado: bloqueioBanco,
+          desabilitado: bloqueioBanco || schemaDoSistema(alvo.banco),
+          dica: schemaDoSistema(alvo.banco)
+            ? t('ctx.systemProtected')
+            : undefined,
           aoClicar: () =>
             aoSolicitarExclusao({
               tipo: 'indice',
@@ -1264,7 +1270,10 @@ export default function ArvoreObjetos({
         separadorAntes: true,
         destrutivo: true,
         atalho: 'Del',
-        desabilitado: bloqueioBanco,
+        desabilitado: bloqueioBanco || schemaDoSistema(alvo.banco),
+        dica: schemaDoSistema(alvo.banco)
+          ? t('ctx.systemProtected')
+          : undefined,
         aoClicar: () =>
           aoSolicitarExclusao({
             tipo: alvo.objeto.tipo,
@@ -1367,7 +1376,7 @@ export default function ArvoreObjetos({
         {bancosVisiveis.map((banco) => {
           const aberto = bancosAbertos.has(banco)
           const lista = objetos[banco] ?? []
-          const sistema = ESQUEMAS_SISTEMA.has(banco.toLowerCase())
+          const sistema = schemaDoSistema(banco)
           const bancoTravado = Boolean(
             bloqueioBanco && bancoSelecionado && banco !== bancoSelecionado
           )

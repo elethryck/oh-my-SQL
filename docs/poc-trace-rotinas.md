@@ -467,8 +467,9 @@ de blocos/instruções e os nomes declarados. Ainda assim, é um parser de verda
 - separação de instruções por `;` respeitando os blocos;
 - coleta de parâmetros e variáveis `DECLARE` (nome/tipo/escopo);
 - delimitação de blocos para `LEAVE`/`ITERATE` e para o trace;
-- rejeição de SQL dinâmico, functions/triggers e constructs fora do escopo;
-  cursores e handlers são aceitos desde a atualização de 10/12/2026.
+- rejeição de SQL dinâmico, functions/triggers e constructs fora do escopo na
+  versão inicial; cursores e handlers são aceitos desde 10/12/2026 e, hoje,
+  SQL dinâmico roda como caixa-preta e functions/triggers usam trace.
 
 Não usar o `dividirDeclaracoes`/tokenizador do formatador como parser de rotina:
 ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
@@ -618,7 +619,7 @@ Cuidados:
 - Na época, `CALL` de uma procedure fora do subconjunto era caixa-preta e o F7
   não entrava nela; hoje o step into sob demanda instrumenta o callee.
 - Na época não havia step over dedicado; hoje há F8/F10 e o step into sob
-  demanda. Watches de expressão persistentes seguem pendentes.
+  demanda. Watches de expressão persistentes também já existem.
 - Na época não havia edição de variáveis, Immediate Window, breakpoints
   temporários/exception. Hoje há edição, histórico e SQLSTATE/errno; result sets
   e warnings continuam sendo capturados ao final (não incrementalmente).
@@ -640,6 +641,9 @@ Cuidados:
 
 ## 12. Testes e critérios de aceite
 
+> Critérios do POC original, atualizados onde o comportamento mudou (SQL
+> dinâmico como caixa-preta e watches de expressão).
+
 ### Fixtures
 
 1. Procedure com `SET`, `IF/ELSE`, `WHILE`, `SELECT ... INTO` e `OUT`.
@@ -649,7 +653,8 @@ Cuidados:
 4. Procedure com `SIGNAL`/erro no meio.
 5. Procedimento com parâmetros `IN`, `OUT` e `INOUT`.
 6. Rotina com `SQL SECURITY DEFINER` e com definer diferente do usuário.
-7. Constructo fora do escopo (SQL dinâmico), para validar a recusa limpa.
+7. SQL dinâmico (`PREPARE`/`EXECUTE`/`DEALLOCATE`), para validar a execução
+   como caixa-preta.
 
 ### Aceite
 
@@ -661,7 +666,8 @@ Cuidados:
 - Nenhum objeto é criado na base do cliente (por construção; validar host).
 - O trace funciona em MySQL 5.5 (SQL compatível com 5.1), MySQL 8 e MariaDB 11
   do servidor de testes.
-- SQL dinâmico é recusado com mensagem clara; cursores e handlers são aceitos.
+- SQL dinâmico roda como caixa-preta, sem instrumentar o SQL gerado; cursores
+  e handlers são aceitos.
 
 ## 13. Fases e esforço (ordem de grandeza)
 

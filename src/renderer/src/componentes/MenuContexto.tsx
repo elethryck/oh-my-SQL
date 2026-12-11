@@ -8,6 +8,8 @@ export interface ItemMenu {
   desabilitado?: boolean
   /** Item destrutivo: usa a cor de erro no rótulo, ícone e hover. */
   destrutivo?: boolean
+  /** Texto de ajuda exibido ao passar o mouse. */
+  dica?: string
   separadorAntes?: boolean
   cabecalho?: boolean
   aoClicar?: () => void
@@ -77,6 +79,7 @@ export default function MenuContexto({ x, y, itens, aoFechar }: Props): JSX.Elem
             {item.separadorAntes && <div className="my-1 border-t border-borda" />}
             <button
               disabled={item.desabilitado}
+              title={item.dica}
               onClick={() => {
                 item.aoClicar?.()
                 aoFechar()

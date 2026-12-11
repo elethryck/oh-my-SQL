@@ -13,7 +13,9 @@ mudou.
 
 ## Debug de rotinas
 
-> **Status:** o debugger faz parte da **versão 0.76.0**.
+> **Status:** o debugger faz parte do app desde a **0.76.0**; a **0.77.0**
+> adiciona breakpoint de dados, watches de expressão e SQL dinâmico como
+> caixa-preta.
 
 O menu de contexto de procedures, functions, triggers e events na árvore tem
 **Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
@@ -26,7 +28,11 @@ os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
 into sob demanda), com o frame dele na pilha; a cadeia de chamadas não é
 preparada na abertura. Variáveis locais podem ser **editadas** no frame pausado,
 o **Immediate window** guarda o histórico de expressões e os erros mostram
-`errno`/`SQLSTATE` com a pilha.
+`errno`/`SQLSTATE` com a pilha. O painel **Locals** permite **breakpoint de
+dados** (pausa quando o valor da variável muda) e o painel **Watches** aceita
+variáveis ou expressões reavaliadas a cada pausa. `PREPARE`/`EXECUTE`/
+`DEALLOCATE` rodam como **caixa-preta**: os checkpoints ficam ao redor, mas o
+SQL gerado em runtime não recebe breakpoints.
 
 Detalhes da janela e do fluxo em [debugger-ui.md](debugger-ui.md); limitações e
 roadmap em [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md) e
@@ -85,7 +91,8 @@ aba é encerrada e recriada na próxima execução.
   trocar o valor e recarregar com `Enter`. **0 desativa o truncamento** e mostra
   tudo (a responsabilidade por valores altos é do usuário).
 - Sem `LIMIT` declarado, o app acrescenta `LIMIT 501` **no servidor** para não
-  baixar a tabela inteira. Com `LIMIT` na instrução, o valor digitado prevalece.
+  baixar a tabela inteira. Com `LIMIT` na instrução, o campo fica desabilitado e
+  o valor declarado na consulta prevalece.
 - Navegação por teclado: setas, `Home`/`End`, `Ctrl+Home`/`Ctrl+End`,
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
@@ -116,6 +123,23 @@ aba é encerrada e recriada na próxima execução.
 - No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
   idioma da interface e vira um cartão compacto no rodapé do editor.
 - `F12` formata a seleção/instrução no layout Oracle.
+
+## Configurações com busca
+
+A engrenagem da barra superior abre as configurações em uma **sidebar**
+(Geral, Aparência, Workspace, Backup e Atualizações). A busca no topo filtra os
+ajustes por título e descrição e mostra o caminho da seção; o conteúdo aparece
+à direita. A tela reúne idioma, fontes e tamanhos da interface/editor, tema,
+preferências de workspace, backup `.ohmysql` e a verificação de atualizações.
+
+## Árvore de objetos
+
+O menu de contexto mostra os atalhos alinhados à direita: `Enter` abre dados ou
+definição, `F6` edita, `Ctrl+C` copia o nome e `Del` exclui o nó selecionado.
+A exclusão vale para tabelas, views, rotinas, triggers, eventos e índices, mas
+passa por um diálogo **Excluir permanentemente** com o SQL, o aviso de
+irreversibilidade e a confirmação pelo nome do objeto. Schemas do sistema
+(`mysql`, `sys`, `information_schema`, `performance_schema`) ficam protegidos.
 
 ## Table Designer com busca
 
@@ -165,7 +189,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.76.0** — atualizado em 11/12/2026 e validado contra um MariaDB
+**Versão 0.77.0** — atualizado em 11/12/2026 e validado contra um MariaDB
 12.3.4 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
 com SQL compatível com MySQL 5.1:
 
@@ -176,8 +200,10 @@ com SQL compatível com MySQL 5.1:
   sub-abas de consulta, banco e thread próprios. Salvar uma conexão nova ou
   alterada abre/reconecta a sessão automaticamente.
 - Árvore de objetos com categorias, contagem, filtro por escopo, busca por
-  digitação, navegação por teclado e detalhes de tabela (Columns, Indexes,
-  Triggers) com seleção, busca de colunas e navegação por setas.
+  digitação, navegação por teclado, atalhos de contexto (`Enter`, `F6`,
+  `Ctrl+C`, `Del`) e detalhes de tabela (Columns, Indexes, Triggers) com
+  seleção, busca de colunas e navegação por setas. A exclusão de objetos pede
+  confirmação pelo nome e protege os schemas do sistema.
 - Designer de tabelas com abas (Colunas/Índices/FKs/Opções/SQL), busca de
   colunas, validação e geração de `CREATE`/`ALTER`.
 - Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema, execução
@@ -205,6 +231,8 @@ com SQL compatível com MySQL 5.1:
 - Metadados em segundo plano (pool separado, cache de 60 s, prefetch,
   `SHOW TRIGGERS`), árvore recarregada após DDL e cache de autocomplete
   invalidado.
+- Configurações em sidebar com busca, fontes e tamanhos, tema, workspace,
+  backup e atualizações.
 - Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
   SQL e atualizações via GitHub Releases.
 - **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao

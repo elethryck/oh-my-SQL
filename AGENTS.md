@@ -424,8 +424,11 @@ src/renderer/    React + Tailwind
   (`shared/exclusao-arvore.ts`), avisa que a ação é irreversível e exige digitar
   o nome do objeto para habilitar **Excluir permanentemente**. A exclusão passa
   por `consulta.executar`, invalida o cache do esquema e publica uma
-  `RevisaoArvore`. O mesmo comando aparece no menu de contexto, que alinha os
-  atalhos à direita (`Enter`, `F6`, `Ctrl+C`, `Del`).
+  `RevisaoArvore`. Objetos de `mysql`, `sys`, `information_schema` e
+  `performance_schema` ficam protegidos: o item e o atalho não abrem o diálogo
+  (`schemaDoSistema` em `shared/exclusao-arvore.ts`, com dica no menu). O mesmo
+  comando aparece no menu de contexto, que alinha os atalhos à direita
+  (`Enter`, `F6`, `Ctrl+C`, `Del`).
 - **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
   `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
   do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao

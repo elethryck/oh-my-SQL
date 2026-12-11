@@ -94,9 +94,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
   (somem após a primeira pausa).
 - Break on exception: pausa antes de `SIGNAL`/`RESIGNAL` e em erros de runtime
   (duplicate key, deadlock etc.) no MySQL 5.6+, reemitindo o erro ao continuar.
-- Ainda não há “break when variable changes” nem breakpoint no gutter com linha
-  atual no editor durante a sessão (o painel continua sendo a superfície de
-  debug).
+- **Breakpoint de dados** disponível: o Locals observa uma variável e pausa
+  quando o valor muda. O gutter do editor ainda não destaca a linha atual
+  durante a sessão (o painel continua sendo a superfície de debug).
 - **Pause** pausa no próximo checkpoint (não no meio de uma instrução); Stop
   cancela e restaura.
 - O passo a passo só acontece **entre instruções** (checkpoints). Não dá para
@@ -112,7 +112,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - Evaluate roda no **frame atual**. Em um frame externo selecionado, apenas
   variáveis simples são inspecionadas localmente; expressões complexas mostram
   um aviso.
-- Watches são de variáveis; **watch de expressão persistente** ainda não existe.
+- Watches aceitam variáveis ou expressões, são persistidos por rotina e as
+  expressões são reavaliadas a cada pausa.
 - Evaluate aceita **uma expressão**, sem `;`/comentários, com timeout de ~4 s.
 - **Editar variável** e **Immediate Window** com histórico estão disponíveis no
   frame atual pausado (procedures/events). Functions/triggers em modo trace não
@@ -309,7 +310,10 @@ Pendências priorizadas e guardrails do editor inline:
 - `DEFINER`, transações, `COMMIT`/DDL e privilégios são realidades do servidor,
   não do app.
 
-## 5. Próximo sprint sugerido
+## 5. Sprint inicial (histórico)
+
+Os itens abaixo foram entregues no sprint inicial; o roadmap atual está em
+[debugger-pendencias.md](debugger-pendencias.md).
 
 1. Gutter de breakpoints no editor principal + persistência + condição/hit
    count/logpoint.
@@ -318,6 +322,3 @@ Pendências priorizadas e guardrails do editor inline:
 4. Restauração com hash + “Restore routine” manual + encerramento gracioso.
 5. Retenção/limites + `GET_LOCK` para baixa latência.
 6. Testes automatizados do parser/engine e da cópia temporária.
-
-Cada item pode entrar de forma incremental, mantendo a cópia temporária como
-caminho seguro para experimentar sem tocar na rotina original.

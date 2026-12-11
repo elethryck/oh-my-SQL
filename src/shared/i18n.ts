@@ -600,6 +600,8 @@ const en = {
   'ctx.copyName': 'Copy name',
   'ctx.deleteObject': 'Delete object…',
   'ctx.objectDeleted': '"{name}" deleted.',
+  'ctx.systemProtected':
+    'Objects in system schemas cannot be deleted from the tree.',
 
   'delete.title': 'Delete permanently',
   'delete.kind.table': 'Table',
@@ -1692,6 +1694,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'ctx.copyName': 'Copiar nome',
   'ctx.deleteObject': 'Excluir objeto…',
   'ctx.objectDeleted': '"{name}" excluído.',
+  'ctx.systemProtected':
+    'Objetos de schemas do sistema não podem ser excluídos pela árvore.',
 
   'delete.title': 'Excluir permanentemente',
   'delete.kind.table': 'Tabela',

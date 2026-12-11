@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.77.0 — 2026-12-11
 
 ### Árvore de objetos
 
@@ -16,6 +16,11 @@
   `ArvoreObjetos.tsx`, `BarraLateral.tsx` e `i18n.ts`; teste unitário.
 - **Ctrl+C copia o nome** do nó focado na árvore (banco, tabela, coluna,
   índice, trigger ou objeto), além do item **Copiar nome** do menu.
+- **Schemas de sistema protegidos** (2026-12-11): o item de exclusão e o atalho
+  `Delete` ficam desabilitados em `mysql`, `sys`, `information_schema` e
+  `performance_schema`, com dica no menu; a exclusão manual pelo editor continua
+  possível. `shared/exclusao-arvore.ts`, `ArvoreObjetos.tsx`,
+  `MenuContexto.tsx` e `i18n.ts`; teste unitário.
 
 ### Interface
 

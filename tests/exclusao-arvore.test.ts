@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { comandoExclusao } from '../src/shared/exclusao-arvore.ts'
+import {
+  comandoExclusao,
+  schemaDoSistema
+} from '../src/shared/exclusao-arvore.ts'
 
 test('gera DROP por tipo de objeto', () => {
   const casos = [
@@ -49,4 +52,11 @@ test('escapa crases nos identificadores', () => {
     comandoExclusao({ tipo: 'tabela', banco: 'db', nome: 'a`b' }),
     'DROP TABLE `db`.`a``b`;'
   )
+})
+
+test('identifica schemas de sistema', () => {
+  for (const banco of ['mysql', 'sys', 'information_schema', 'performance_schema', 'MySQL']) {
+    assert.equal(schemaDoSistema(banco), true)
+  }
+  assert.equal(schemaDoSistema('cortex'), false)
 })

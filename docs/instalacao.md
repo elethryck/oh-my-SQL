@@ -63,7 +63,7 @@ artefatos.
 <p align="center">
   <a href="prints/tela-atualizacao.png"><img src="prints/tela-atualizacao.png" width="70%" alt="Diálogo de atualização com notas e opção de baixar"></a>
 </p>
-<p align="center"><sub>Diálogo de atualização da beta: versão, notas, baixar/instalar, adiar ou pular.</sub></p>
+<p align="center"><sub>Diálogo de atualização: versão, notas, baixar/instalar, adiar ou pular.</sub></p>
 
 No app empacotado, **Settings → Updates → Check for updates** (engrenagem da
 barra superior) ou **Help → Check for updates…** consulta a última release do

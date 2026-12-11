@@ -54,7 +54,11 @@ import {
   type TipoRotina
 } from '@shared/instrumentador-procedure'
 import type { ChaveI18n } from '@shared/i18n'
-import { comandoExclusao, type AlvoExclusao } from '@shared/exclusao-arvore'
+import {
+  comandoExclusao,
+  schemaDoSistema,
+  type AlvoExclusao
+} from '@shared/exclusao-arvore'
 import { useI18n } from './i18n'
 import BarraConexoes from './componentes/BarraConexoes'
 import BarraLateral from './componentes/BarraLateral'
@@ -2654,7 +2658,7 @@ export default function App(): JSX.Element {
   )
 
   const confirmarExclusao = useCallback(async () => {
-    if (!exclusao) return
+    if (!exclusao || schemaDoSistema(exclusao.banco)) return
     const perfilId = conexaoAtivaRef.current
     if (!perfilId) return
 

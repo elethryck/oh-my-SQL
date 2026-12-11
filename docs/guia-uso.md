@@ -148,9 +148,9 @@ resultados e Janela de debug.
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
 | `Ctrl+S` / `Cmd+S` no editor | Salva a aba ativa no arquivo ou no favorito de origem |
 | `Enter` na árvore | Abre o objeto selecionado: dados da tabela/view ou definição da rotina/trigger/evento |
-| `F6` na árvore | Edita a tabela (designer), o índice, a rotina ou o trigger selecionado |
+| `F6` na árvore | Edita a tabela (designer), o índice, a rotina, o trigger ou o evento selecionado |
 | `Ctrl+C` na árvore | Copia o nome do nó focado (banco, tabela, coluna, índice, trigger ou objeto) |
-| `Del` na árvore | Exclui o nó focado; abre o diálogo destrutivo com confirmação pelo nome |
+| `Delete` / `Backspace` na árvore | Exclui o nó focado; abre o diálogo destrutivo com confirmação pelo nome |
 | `Ctrl+clique` no editor | Abre a função/procedure clicada para edição, se houver permissão |
 | `F12` | Formata a seleção ou a instrução do cursor |
 | `Ctrl+F` na árvore | Foca o filtro do grupo do nó (Columns em tabela/view aberta ou coluna; filtro de bancos no nó do banco) |
@@ -732,7 +732,9 @@ editar, `Ctrl+C` para copiar o nome e `Del` para excluir). A exclusão abre o
 diálogo **Excluir permanentemente**, que mostra o comando SQL, avisa que a ação
 não pode ser desfeita e exige digitar o nome do objeto antes de habilitar o
 botão. Tabelas perdem estrutura, linhas, índices e triggers; views e rotinas
-deixam de existir para quem as referencia.
+deixam de existir para quem as referencia. Objetos em schemas do sistema
+(`mysql`, `sys`, `information_schema`, `performance_schema`) não podem ser
+excluídos pela árvore.
 
 Os itens de criação abrem uma aba com o DDL de partida já preenchido para a base
 selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION`,

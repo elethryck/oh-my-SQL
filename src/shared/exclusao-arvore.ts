@@ -11,6 +11,18 @@ export type AlvoExclusao =
       primario: boolean
     }
 
+const ESQUEMAS_SISTEMA = new Set([
+  'information_schema',
+  'performance_schema',
+  'mysql',
+  'sys'
+])
+
+/** Schemas do próprio servidor, protegidos contra exclusão pela árvore. */
+export function schemaDoSistema(banco: string): boolean {
+  return ESQUEMAS_SISTEMA.has(banco.toLowerCase())
+}
+
 const COMANDO: Record<TipoObjeto, string> = {
   tabela: 'DROP TABLE',
   view: 'DROP VIEW',

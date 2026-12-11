@@ -1,12 +1,12 @@
 # Prints do README
 
-Imagens usadas na seção **Telas** do README. Mantenha os nomes fixos; o README
-referencia estes caminhos e o bloco está entre os marcadores
-`<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
+Imagens usadas no README e nos documentos de recursos/instalação. Mantenha os
+nomes fixos; o README referencia as telas principais e o bloco está entre os
+marcadores `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
 
-> **Capturas atualizadas em 11/12/2026** com a versão 0.76.0. O roteiro abaixo
-> continua valendo para futuras recapturas; a seção **Telas** do README não
-> precisa mudar.
+> **Capturas atualizadas em 11/12/2026**; o print de atualização mostra a versão
+> **0.77.0**. O roteiro abaixo continua valendo para futuras recapturas; a seção
+> **Telas** do README não precisa mudar.
 
 ## Arquivos
 
@@ -18,7 +18,7 @@ referencia estes caminhos e o bloco está entre os marcadores
 | `tela-ssh-tunel.png` | Conexão SSH com jump, aba Local Demo e dock **Active tunnels** (porta 13310) |
 | `tela-ssh-perfil.png` | Formulário de conexão com SSH server, chave no cofre e jump host |
 | `tela-editor-maiusculas.png` | Editor SQL com palavras-chave convertidas para maiúsculas |
-| `tela-atualizacao.png` | Diálogo de atualização beta com notas, **Download and install**, **Later** e **Skip this version** |
+| `tela-atualizacao.png` | Diálogo de atualização com notas, **Download and install**, **Later** e **Skip this version** |
 
 ## Roteiro para recapturar
 
