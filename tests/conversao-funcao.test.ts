@@ -9,6 +9,7 @@ import {
 const FUNCAO = `CREATE DEFINER=\`root\`@\`localhost\` FUNCTION \`retguarda\`.\`soma_segura\`(a INT, b INT)
 RETURNS INT
     DETERMINISTIC
+    SQL SECURITY INVOKER
 BEGIN
   DECLARE total INT;
   IF a > 0 THEN
@@ -27,6 +28,7 @@ test('converte function em procedure preservando as linhas', () => {
 
   assert.match(convertida, /CREATE DEFINER=.* PROCEDURE `retguarda`\.`__ohmy_dbg_soma_segura_teste`\(a INT, b INT, OUT `__ohmy_dbg_retorno` INT\)/)
   assert.doesNotMatch(convertida, /\bRETURNS\b/)
+  assert.match(convertida, /SQL SECURITY INVOKER/)
   assert.match(convertida, /__ohmy_dbg_retorno_label: BEGIN/)
   assert.match(
     convertida,

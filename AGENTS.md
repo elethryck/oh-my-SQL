@@ -247,7 +247,8 @@ src/renderer/    React + Tailwind
   linha e tipos com precisão como `VARCHAR(44)`/`DECIMAL(10,2)`, `SET`, DML,
   `SELECT INTO`, `CALL`,
   `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
-  `LEAVE`/`ITERATE`, `OPEN`/`FETCH`/`CLOSE` e blocos aninhados); cursores,
+  `LEAVE`/`ITERATE`, `OPEN`/`FETCH`/`CLOSE`, `WHILE` rotulado e blocos
+  aninhados); cursores,
   `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são aceitos (o corpo
   do handler não é instrumentado). SQL dinâmico (`PREPARE`/`EXECUTE`/
   `DEALLOCATE`) é aceito como caixa-preta: os checkpoints ficam ao redor, sem

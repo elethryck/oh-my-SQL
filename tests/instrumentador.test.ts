@@ -62,6 +62,22 @@ test('instrumenta parâmetros, controle de fluxo e CALL', () => {
   ])
 })
 
+test('preserva o rótulo de WHILE e LEAVE/ITERATE', () => {
+  const ddl = `CREATE PROCEDURE db.p(INOUT x INT)
+BEGIN
+  laco: WHILE x < 10 DO
+    SET x = x + 1;
+    IF x = 3 THEN ITERATE laco; END IF;
+    IF x = 8 THEN LEAVE laco; END IF;
+  END WHILE laco;
+END`
+  const resultado = instrumentarProcedure('db', 'p', ddl)
+  assert.match(resultado.ddl, /laco: WHILE .* DO/)
+  assert.match(resultado.ddl, /END WHILE laco;/)
+  assert.match(resultado.ddl, /ITERATE laco;/)
+  assert.match(resultado.ddl, /LEAVE laco;/)
+})
+
 test('cerca CALL quando o callee também será instrumentado', () => {
   const resultado = instrumentarProcedure('db', 'p', PROCEDURE, {
     instrumentadas: ['db.p', 'db.helper']

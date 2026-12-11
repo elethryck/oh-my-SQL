@@ -776,7 +776,13 @@ class Instrumentador {
     if (fazer === -1) throw erro('WHILE sem DO.')
 
     this.emitirCheckpoint(id, linha, escopo, nivel)
-    this.emitir(`WHILE ${this.trecho(indiceWhile + 1, fazer)} DO`, nivel)
+    this.emitir(
+      `${rotulo ? `${rotulo}: ` : ''}WHILE ${this.trecho(
+        indiceWhile + 1,
+        fazer
+      )} DO`,
+      nivel
+    )
 
     let i = fazer + 1
     while (i < fim) {
@@ -1652,8 +1658,18 @@ export function funcaoComoProcedimento(
   const novosParametros = parametros.trim()
     ? `${parametros}, ${assinaturaRetorno}`
     : `${parametros}${assinaturaRetorno}`
+  const seguranca = /\bSQL\s+SECURITY\s+(DEFINER|INVOKER)\b/i.exec(trechoRetorno)
 
   const edicoes: Array<{ inicio: number; fim: number; texto: string }> = [
+    ...(seguranca
+      ? [
+          {
+            inicio: tokens[fecha].fim,
+            fim: tokens[fecha].fim,
+            texto: ` SQL SECURITY ${seguranca[1].toUpperCase()}`
+          }
+        ]
+      : []),
     {
       inicio: tokens[indiceFuncao].inicio,
       fim: tokens[indiceFuncao].fim,

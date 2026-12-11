@@ -22,9 +22,13 @@
   ganharam a opção **Debug as procedure (step by step)**. O corpo é convertido
   em uma procedure temporária (com OUT para o retorno), permitindo pausa,
   F7/F8/F10, Locals, watches e edição; a function original não é alterada e o
-  retorno aparece em Parameters. `funcaoComoProcedimento` em
-  `shared/instrumentador-procedure.ts`, `main/db/debug.ts` e
-  `DialogoDebug.tsx`; testes unitário e de engine.
+  retorno aparece em Parameters. Preserva `SQL SECURITY` da function.
+  `funcaoComoProcedimento` em `shared/instrumentador-procedure.ts`,
+  `main/db/debug.ts` e `DialogoDebug.tsx`; testes unitário e de engine.
+- **Rótulo de `WHILE` preservado** (2026-12-11): o instrumentador mantém
+  `laco: WHILE ... END WHILE laco;`; antes o rótulo era perdido e a rotina
+  falhava com um erro de sintaxe no `CREATE`. `instrumentador-procedure.ts`;
+  teste unitário.
 
 ### Conexões
 
