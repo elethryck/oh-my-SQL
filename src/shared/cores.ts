@@ -20,3 +20,54 @@ export function normalizarHex(bruto: string): string | null {
 export function ehHex(valor: string): boolean {
   return HEX6.test(valor)
 }
+
+export interface Hsv {
+  h: number
+  s: number
+  v: number
+}
+
+/** Converte `#rrggbb` para matiz (0–360), saturação e valor (0–1). */
+export function hexParaHsv(hex: string): Hsv | null {
+  const normalizada = normalizarHex(hex)
+  if (!normalizada) return null
+  const r = parseInt(normalizada.slice(1, 3), 16) / 255
+  const g = parseInt(normalizada.slice(3, 5), 16) / 255
+  const b = parseInt(normalizada.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const delta = max - min
+  let h = 0
+  if (delta !== 0) {
+    if (max === r) h = ((g - b) / delta) % 6
+    else if (max === g) h = (b - r) / delta + 2
+    else h = (r - g) / delta + 4
+    h *= 60
+    if (h < 0) h += 360
+  }
+  return { h, s: max === 0 ? 0 : delta / max, v: max }
+}
+
+/** Converte matiz (0–360), saturação e valor (0–1) para `#rrggbb`. */
+export function hsvParaHex(h: number, s: number, v: number): string {
+  const matiz = ((h % 360) + 360) % 360
+  const saturacao = Math.min(1, Math.max(0, s))
+  const valor = Math.min(1, Math.max(0, v))
+  const c = valor * saturacao
+  const x = c * (1 - Math.abs(((matiz / 60) % 2) - 1))
+  const m = valor - c
+  let r = 0
+  let g = 0
+  let b = 0
+  if (matiz < 60) [r, g, b] = [c, x, 0]
+  else if (matiz < 120) [r, g, b] = [x, c, 0]
+  else if (matiz < 180) [r, g, b] = [0, c, x]
+  else if (matiz < 240) [r, g, b] = [0, x, c]
+  else if (matiz < 300) [r, g, b] = [x, 0, c]
+  else [r, g, b] = [c, 0, x]
+  const canal = (n: number): string =>
+    Math.round((n + m) * 255)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${canal(r)}${canal(g)}${canal(b)}`
+}

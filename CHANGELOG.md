@@ -12,9 +12,10 @@
   `ModalPerfil.tsx`, `TelaConexoes.tsx`, `App.tsx` e `i18n.ts`.
 - **Cor personalizada** (2026-12-11): os seletores de cor da conexão e das
   pastas ganharam uma bolinha multicolor que abre um popover com **campo
-  hexadecimal**, **Aplicar** e **Conta-gotas** (`EyeDropper`). A cor aplicada
-  entra na linha como bolinha extra e fica salva em `localStorage` para as
-  próximas conexões (até 8; clique com o botão direito remove).
+  hexadecimal**, **Aplicar** e **Conta-gotas** (`EyeDropper`), com abas
+  **Hex** e **Mixer** (quadrado de saturação/valor e faixa de matiz). A cor
+  aplicada entra na linha como bolinha extra e fica salva em `localStorage`
+  para as próximas conexões (até 8; clique com o botão direito remove).
   `SeletorCor.tsx`, `cores-personalizadas.ts`, `shared/cores.ts`,
   `ModalPerfil.tsx` e `TelaConexoes.tsx`.
 

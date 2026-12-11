@@ -657,7 +657,8 @@ src/renderer/    React + Tailwind
   os bancos acessíveis e fecha; duplo clique adiciona ao campo.
 - **Cores**: o seletor compartilhado `SeletorCor.tsx` mostra a paleta de
   `marca.cores`, as cores personalizadas salvas e uma bolinha multicolor que
-  abre um popover ancorado no botão, com campo hexadecimal, **Aplicar** e
+  abre um popover ancorado no botão, com abas **Hex** e **Mixer** (quadrado
+  de saturação/valor + faixa de matiz), campo hexadecimal, **Aplicar** e
   **Conta-gotas** (`EyeDropper`). A cor aplicada entra na linha como amostra
   reutilizável e fica em `localStorage` (`oh-my-sql:cores-personalizadas`, até
   8); clique com o botão direito remove. Usado na cor da conexão e na cor das

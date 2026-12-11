@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ehHex, normalizarHex } from '../src/shared/cores.ts'
+import {
+  ehHex,
+  hexParaHsv,
+  hsvParaHex,
+  normalizarHex
+} from '../src/shared/cores.ts'
 
 test('normaliza cores hexadecimais', () => {
   assert.equal(normalizarHex('#123456'), '#123456')
@@ -12,4 +17,21 @@ test('normaliza cores hexadecimais', () => {
   assert.equal(normalizarHex(''), null)
   assert.equal(ehHex('#123456'), true)
   assert.equal(ehHex('#12345'), false)
+})
+
+test('converte entre hex e HSV', () => {
+  assert.deepEqual(hexParaHsv('#ff0000'), { h: 0, s: 1, v: 1 })
+  assert.equal(hsvParaHex(0, 1, 1), '#ff0000')
+  assert.equal(hsvParaHex(120, 1, 1), '#00ff00')
+  assert.equal(hsvParaHex(240, 1, 1), '#0000ff')
+  assert.equal(hsvParaHex(360, 1, 1), '#ff0000')
+  assert.equal(hsvParaHex(-60, 1, 1), '#ff00ff')
+  assert.equal(hsvParaHex(0, 0, 0), '#000000')
+  assert.equal(hsvParaHex(0, 0, 1), '#ffffff')
+
+  for (const cor of ['#61afef', '#c678dd', '#98c379', '#e5c07b', '#e06c75', '#56b6c2', '#123456', '#808080']) {
+    const hsv = hexParaHsv(cor)
+    assert.ok(hsv)
+    assert.equal(hsvParaHex(hsv.h, hsv.s, hsv.v), cor)
+  }
 })

@@ -71,8 +71,9 @@ pastas criadas; cada pasta pode ter nome e **cor**, e cada conexão tem um
 seletor para mudar de pasta sem abrir o formulário. O formulário de conexão
 também tem o seletor de pasta e cria uma pasta na hora (nome + cor); ao abrir
 uma conexão a partir de uma pasta selecionada, ela já vem marcada. Os seletores
-de cor têm uma bolinha multicolor que abre um popover com campo hexadecimal e
-conta-gotas; a cor aplicada fica salva na linha para reutilizar.
+de cor têm uma bolinha multicolor que abre um popover com abas Hex e Mixer,
+campo hexadecimal e conta-gotas; a cor aplicada fica salva na linha para
+reutilizar.
 Renomear, recolorir ou excluir uma pasta não remove as conexões — ao excluir, os perfis
 continuam salvos em **Sem pasta**. As pastas e os vínculos ficam em
 `perfis.json` e vão no backup portátil.
