@@ -19,6 +19,7 @@ import {
   Monitor,
   MousePointer2,
   Pause,
+  Pencil,
   Play,
   Redo2,
   RefreshCw,
@@ -47,7 +48,8 @@ import {
   instrumentarProcedure,
   type ParametroProcedure,
   type PontoInstrumentacao,
-  type ProcedureInstrumentada
+  type ProcedureInstrumentada,
+  type TipoRotina
 } from '@shared/instrumentador-procedure'
 import type { Tema } from '@shared/temas'
 import { desembrulhar, mensagemDe } from '../lib/api'
@@ -58,6 +60,7 @@ interface Props {
   perfilId: string
   banco: string
   rotina: string
+  tipo?: TipoRotina
   tema: Tema
   /** DDL da cópia temporária (modo editor); ausente no modo árvore. */
   ddlOriginal?: string
@@ -146,6 +149,35 @@ function carregarWatches(modulo: string): string[] {
       : []
   } catch {
     return []
+  }
+}
+
+const PREFIXO_HISTORICO = 'ohmy-sql:debug-history:'
+const LIMITE_HISTORICO_AVALIACAO = 20
+
+function carregarHistorico(modulo: string): string[] {
+  try {
+    const bruto = window.localStorage.getItem(`${PREFIXO_HISTORICO}${modulo}`)
+    if (!bruto) return []
+    const dados = JSON.parse(bruto) as unknown
+    return Array.isArray(dados)
+      ? dados
+          .filter((valor): valor is string => typeof valor === 'string')
+          .slice(0, LIMITE_HISTORICO_AVALIACAO)
+      : []
+  } catch {
+    return []
+  }
+}
+
+function salvarHistorico(modulo: string, lista: string[]): void {
+  try {
+    window.localStorage.setItem(
+      `${PREFIXO_HISTORICO}${modulo}`,
+      JSON.stringify(lista)
+    )
+  } catch {
+    // localStorage indisponível; o histórico vale só para esta sessão.
   }
 }
 
@@ -453,6 +485,7 @@ export default function DialogoDebug({
   perfilId,
   banco,
   rotina,
+  tipo = 'procedimento',
   tema,
   ddlOriginal,
   fonteExibicao,
@@ -507,6 +540,7 @@ export default function DialogoDebug({
   const [temporarioBreakpoint, setTemporarioBreakpoint] = useState(false)
   const [valores, setValores] = useState<Record<string, string>>({})
   const [pararEmExcecao, setPararEmExcecao] = useState(false)
+  const [testeSql, setTesteSql] = useState('')
   const [linhaCursor, setLinhaCursor] = useState<{
     modulo: string
     linha: number
@@ -577,6 +611,14 @@ export default function DialogoDebug({
   const [avaliacao, setAvaliacao] = useState<AvaliacaoDebug | null>(null)
   const [expressaoAvaliada, setExpressaoAvaliada] = useState('')
   const [erroAvaliacao, setErroAvaliacao] = useState<string | null>(null)
+  const [historicoAvaliacao, setHistoricoAvaliacao] = useState<string[]>(() =>
+    carregarHistorico(moduloRaiz)
+  )
+  const [indiceHistorico, setIndiceHistorico] = useState(-1)
+  const [variavelEditando, setVariavelEditando] = useState<string | null>(null)
+  const [valorVariavel, setValorVariavel] = useState('')
+  const [editandoVariavel, setEditandoVariavel] = useState(false)
+  const [erroVariavel, setErroVariavel] = useState<string | null>(null)
   const [abaDock, setAbaDock] = useState<AbaDock>('locais')
   const [layoutDebug, setLayoutDebug] = useState<LayoutDebug>(carregarLayoutDebug)
   const [larguraTimeline, setLarguraTimeline] = useState(carregarLarguraTimeline)
@@ -724,12 +766,7 @@ export default function DialogoDebug({
         const texto =
           ddlOriginal ??
           (await desembrulhar(
-            window.ohMySql.schema.definicao(
-              perfilId,
-              banco,
-              'procedimento',
-              rotina
-            )
+            window.ohMySql.schema.definicao(perfilId, banco, tipo, rotina)
           ))
         if (!ativo) return
         if (ddlPareceInstrumentada(texto)) {
@@ -739,7 +776,8 @@ export default function DialogoDebug({
         setDefinicao(texto)
         setFontes({ [moduloRaiz]: fonte })
         const dados = instrumentarProcedure(banco, rotina, texto, {
-          capturarExcecoes: capturarExcecoes === true
+          capturarExcecoes: capturarExcecoes === true,
+          tipo
         })
         setInstrumentada(dados)
         setPontos(dados.pontos)
@@ -788,6 +826,23 @@ export default function DialogoDebug({
           const ultimo = dados.eventos[dados.eventos.length - 1]
           ultimoEventoRef.current = ultimo.id
           setEventos((lista) => [...lista, ...dados.eventos].slice(-600))
+        }
+        if (dados.modulosNovos?.length) {
+          const novos = dados.modulosNovos
+          setPontos((lista) => {
+            const existentes = new Set(
+              lista.map((ponto) => `${ponto.modulo}:${ponto.id}`)
+            )
+            const adicionais = novos
+              .flatMap((modulo) => modulo.pontos)
+              .filter((ponto) => !existentes.has(`${ponto.modulo}:${ponto.id}`))
+            return adicionais.length > 0 ? [...lista, ...adicionais] : lista
+          })
+          setFontes((mapa) => {
+            const atualizado = { ...mapa }
+            for (const modulo of novos) atualizado[modulo.modulo] = modulo.fonte
+            return atualizado
+          })
         }
         setEstado(dados)
         if (finalizado(dados.status)) {
@@ -934,10 +989,16 @@ export default function DialogoDebug({
   )
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
   const encerrado = Boolean(estado) && finalizado(estado?.status)
+  const precisaTeste = tipo === 'trigger'
+  const semPausa = tipo === 'funcao' || tipo === 'trigger'
   const podeIniciar =
-    !sessaoId && Boolean(instrumentada) && !preparando && !iniciando
+    !sessaoId &&
+    Boolean(instrumentada) &&
+    !preparando &&
+    !iniciando &&
+    (!precisaTeste || testeSql.trim().length > 0)
   const podeContinuar =
-    Boolean(sessaoId) && pausado && !parando && !reiniciando
+    Boolean(sessaoId) && pausado && !semPausa && !parando && !reiniciando
   const playAtivo = podeIniciar || podeContinuar
 
   const listaBreakpoints = useMemo(
@@ -1130,7 +1191,9 @@ export default function DialogoDebug({
           breakpoints: breakpointsMudos ? [] : [...breakpoints.values()],
           valores: valoresIniciais,
           rollback: !manterAlteracoes,
-          capturarExcecoes: capturarExcecoes === true
+          capturarExcecoes: capturarExcecoes === true,
+          tipo,
+          testeSql: precisaTeste ? testeSql.trim() : undefined
         })
       )
       setPontos(dados.pontos)
@@ -1286,10 +1349,68 @@ export default function DialogoDebug({
     setWatches((atuais) => atuais.filter((valor) => valor !== nome))
   }
 
+  function abrirEdicaoVariavel(nome: string): void {
+    setVariavelEditando(nome)
+    setValorVariavel('')
+    setErroVariavel(null)
+  }
+
+  function cancelarEdicaoVariavel(): void {
+    setVariavelEditando(null)
+    setValorVariavel('')
+    setErroVariavel(null)
+  }
+
+  async function aplicarEdicaoVariavel(): Promise<void> {
+    if (!sessaoId || !variavelEditando || !valorVariavel.trim()) return
+    setEditandoVariavel(true)
+    setErroVariavel(null)
+    try {
+      const resultado = await desembrulhar(
+        window.ohMySql.debug.editar(
+          sessaoId,
+          variavelEditando,
+          valorVariavel.trim()
+        )
+      )
+      if (resultado.status === 'done') {
+        setVariavelEditando(null)
+        setValorVariavel('')
+      } else {
+        setErroVariavel(
+          resultado.erro ?? t('debug.editVariableFailed')
+        )
+      }
+    } catch (falha) {
+      setErroVariavel(mensagemDe(falha))
+    } finally {
+      setEditandoVariavel(false)
+    }
+  }
+
+  function registrarHistorico(texto: string): void {
+    setHistoricoAvaliacao((lista) => {
+      const novo = [
+        texto,
+        ...lista.filter((item) => item !== texto)
+      ].slice(0, LIMITE_HISTORICO_AVALIACAO)
+      salvarHistorico(moduloRaiz, novo)
+      return novo
+    })
+    setIndiceHistorico(-1)
+  }
+
+  function limparHistorico(): void {
+    setHistoricoAvaliacao([])
+    setIndiceHistorico(-1)
+    salvarHistorico(moduloRaiz, [])
+  }
+
   async function avaliar(): Promise<void> {
     const texto = expressao.trim()
     if (!sessaoId || !pausado || !texto) return
 
+    registrarHistorico(texto)
     setErroAvaliacao(null)
     setAvaliacao(null)
     setExpressaoAvaliada(texto)
@@ -1378,7 +1499,7 @@ export default function DialogoDebug({
 
     try {
       await desembrulhar(
-        window.ohMySql.debug.restaurar(perfilId, banco, rotina)
+        window.ohMySql.debug.restaurar(perfilId, banco, rotina, tipo)
       )
       setConflitoResolvido(true)
       setConflitoAberto(false)
@@ -1585,6 +1706,12 @@ export default function DialogoDebug({
                 {t('debug.parameters')}
               </div>
 
+              {semPausa && (
+                <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
+                  {t('debug.traceOnlyHint')}
+                </p>
+              )}
+
               {parametros.length === 0 ? (
                 <p className="text-[10px] text-suave/70">
                   {t('debug.noParameters')}
@@ -1626,9 +1753,11 @@ export default function DialogoDebug({
                   <label
                     className="flex items-center gap-1.5 text-[9px] text-suave"
                     title={
-                      capturarExcecoes
-                        ? t('debug.breakOnSignalHint')
-                        : t('debug.breakOnSignalUnsupported')
+                      semPausa
+                        ? t('debug.traceOnlyHint')
+                        : capturarExcecoes
+                          ? t('debug.breakOnSignalHint')
+                          : t('debug.breakOnSignalUnsupported')
                     }
                   >
                     <input
@@ -1637,7 +1766,9 @@ export default function DialogoDebug({
                       onChange={(evento) =>
                         setPararEmExcecao(evento.target.checked)
                       }
-                      disabled={Boolean(sessaoId) || !capturarExcecoes}
+                      disabled={
+                        Boolean(sessaoId) || !capturarExcecoes || semPausa
+                      }
                       className="size-3 accent-[var(--marca)]"
                     />
                     {t('debug.breakOnSignal')}
@@ -1708,6 +1839,25 @@ export default function DialogoDebug({
                 />
                 <span>{t('debug.readUncommitted')}</span>
               </label>
+
+              {tipo === 'trigger' && (
+                <div className="space-y-1">
+                  <label className="block text-[9px] font-medium uppercase tracking-wide text-suave">
+                    {t('debug.testSql')}
+                  </label>
+                  <textarea
+                    value={testeSql}
+                    onChange={(evento) => setTesteSql(evento.target.value)}
+                    disabled={Boolean(sessaoId)}
+                    rows={3}
+                    placeholder={t('debug.testSqlPlaceholder')}
+                    className="w-full resize-y rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
+                  />
+                  <p className="text-[9px] text-suave/60">
+                    {t('debug.testSqlHint')}
+                  </p>
+                </div>
+              )}
             </section>
   )
 
@@ -1774,7 +1924,11 @@ export default function DialogoDebug({
                       setCondicaoBreakpoint(evento.target.value)
                     }
                     placeholder={t('debug.breakpointConditionPlaceholder')}
-                    className="w-full rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                    disabled={semPausa}
+                    title={
+                      semPausa ? t('debug.traceOnlyCondition') : undefined
+                    }
+                    className="w-full rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
                   />
                   <div className="flex gap-1">
                     <input
@@ -1870,9 +2024,67 @@ export default function DialogoDebug({
                       nome={nome}
                       valor={formatarValor(valor)}
                       mudou={mudados.has(nome)}
+                      aoEditar={
+                        pausado && !semPausa && frameNoAtual
+                          ? () => abrirEdicaoVariavel(nome)
+                          : undefined
+                      }
                     />
                   ))}
                 </div>
+              )}
+
+              {pausado && !semPausa && variavelEditando && (
+                <form
+                  className="mt-1.5 border-t border-borda/50 pt-1.5"
+                  onSubmit={(evento) => {
+                    evento.preventDefault()
+                    void aplicarEdicaoVariavel()
+                  }}
+                >
+                  <div className="flex items-center gap-1">
+                    <span className="shrink-0 font-mono text-[10px] text-suave">
+                      {variavelEditando} =
+                    </span>
+                    <input
+                      autoFocus
+                      data-edicao-variavel={variavelEditando}
+                      value={valorVariavel}
+                      onChange={(evento) => setValorVariavel(evento.target.value)}
+                      disabled={editandoVariavel}
+                      placeholder={t('debug.editVariablePlaceholder')}
+                      className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
+                    />
+                    <button
+                      type="submit"
+                      disabled={editandoVariavel || !valorVariavel.trim()}
+                      className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                      title={t('debug.applyEdit')}
+                    >
+                      {editandoVariavel ? (
+                        <Loader2 size={10} className="animate-spin" />
+                      ) : (
+                        '='
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelarEdicaoVariavel}
+                      className="rounded p-1 text-suave transition hover:text-erro"
+                      title={t('debug.cancel')}
+                    >
+                      <X size={11} />
+                    </button>
+                  </div>
+                  <p className="mt-0.5 text-[9px] text-suave/60">
+                    {t('debug.editVariableHint')}
+                  </p>
+                  {erroVariavel && (
+                    <p className="mt-0.5 break-words text-[9px] text-erro">
+                      {erroVariavel}
+                    </p>
+                  )}
+                </form>
               )}
             </section>
   )
@@ -1964,7 +2176,7 @@ export default function DialogoDebug({
 <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Braces size={11} className="text-marca" />
-                {t('debug.evaluate')}
+                {t('debug.immediate')}
               </div>
 
               <form
@@ -1976,7 +2188,32 @@ export default function DialogoDebug({
               >
                 <input
                   value={expressao}
-                  onChange={(evento) => setExpressao(evento.target.value)}
+                  onChange={(evento) => {
+                    setExpressao(evento.target.value)
+                    setIndiceHistorico(-1)
+                  }}
+                  onKeyDown={(evento) => {
+                    if (historicoAvaliacao.length === 0) return
+                    if (evento.key === 'ArrowUp') {
+                      evento.preventDefault()
+                      const proximo = Math.min(
+                        historicoAvaliacao.length - 1,
+                        indiceHistorico + 1
+                      )
+                      setIndiceHistorico(proximo)
+                      setExpressao(historicoAvaliacao[proximo])
+                    } else if (
+                      evento.key === 'ArrowDown' &&
+                      indiceHistorico >= 0
+                    ) {
+                      evento.preventDefault()
+                      const proximo = indiceHistorico - 1
+                      setIndiceHistorico(proximo)
+                      setExpressao(
+                        proximo >= 0 ? historicoAvaliacao[proximo] : ''
+                      )
+                    }
+                  }}
                   placeholder={t('debug.evaluatePlaceholder')}
                   disabled={!pausado || avaliando}
                   className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
@@ -2022,6 +2259,37 @@ export default function DialogoDebug({
                 <p className="mt-1 break-words text-[9px] text-erro">
                   {erroAvaliacao}
                 </p>
+              )}
+
+              {historicoAvaliacao.length > 0 && (
+                <div className="mt-1.5 border-t border-borda/50 pt-1">
+                  <div className="flex items-center justify-between text-[8px] font-semibold uppercase tracking-wide text-suave/70">
+                    <span>{t('debug.evaluateHistory')}</span>
+                    <button
+                      type="button"
+                      onClick={limparHistorico}
+                      className="rounded px-1 text-[8px] normal-case text-suave transition hover:text-erro"
+                    >
+                      {t('debug.clearHistory')}
+                    </button>
+                  </div>
+                  <div className="mt-0.5 max-h-24 space-y-0.5 overflow-auto">
+                    {historicoAvaliacao.map((item, indice) => (
+                      <button
+                        key={`${indice}:${item}`}
+                        type="button"
+                        onClick={() => {
+                          setExpressao(item)
+                          setIndiceHistorico(-1)
+                        }}
+                        title={item}
+                        className="block w-full truncate rounded px-1 py-0.5 text-left font-mono text-[9px] text-suave transition hover:bg-painel2 hover:text-texto"
+                      >
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </section>
   )
@@ -2208,6 +2476,17 @@ export default function DialogoDebug({
                           >
                             {evento.evento}
                           </span>
+                          {(evento.sqlState || evento.erroCodigo != null) && (
+                            <span className="shrink-0 rounded bg-erro/10 px-1 py-px text-[8px] text-erro">
+                              {evento.sqlState &&
+                                `${t('debug.sqlState')} ${evento.sqlState}`}
+                              {evento.sqlState && evento.erroCodigo != null
+                                ? ' · '
+                                : ''}
+                              {evento.erroCodigo != null &&
+                                `${t('debug.errno')} ${evento.erroCodigo}`}
+                            </span>
+                          )}
                           <span className="text-suave/80">L{evento.linha ?? '—'}</span>
                           <span className="truncate text-suave/50">
                             {rotuloModulo(evento.modulo)}
@@ -2259,38 +2538,41 @@ export default function DialogoDebug({
       >
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-2.5">
           <Bug size={16} className="shrink-0 text-marca" />
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold">
-              {temporaria
-                ? t('debug.temporaryTitle', {
-                    nome: rotuloOriginal ?? rotina
+          <div
+            className="min-w-0 flex-1"
+            title={
+              instrumentada
+                ? t('debug.summary', {
+                    n: instrumentada.instrucoes,
+                    vars: instrumentada.variaveis.join(', ') || '—'
                   })
-                : `${t('debug.title')} · ${moduloRaiz}`}
-            </h2>
-            {instrumentada && (
-              <p className="truncate text-[10px] text-suave">
-                {t('debug.summary', {
-                  n: instrumentada.instrucoes,
-                  vars: instrumentada.variaveis.join(', ') || '—'
-                })}
-              </p>
-            )}
-          </div>
-
-          {temporaria && (
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span className="shrink-0 rounded bg-alerta/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-alerta">
-                {t('debug.temporaryBadge')}
-              </span>
-              <span className="shrink-0 text-[9px] text-alerta">·</span>
-              <span
-                className="truncate text-[9px] text-alerta"
-                title={t('debug.temporaryHint')}
-              >
-                {t('debug.temporaryHint')}
-              </span>
+                : undefined
+            }
+          >
+            <div className="flex min-w-0 items-baseline gap-2">
+              <h2 className="min-w-0 truncate text-sm font-semibold">
+                {temporaria
+                  ? t('debug.temporaryTitle', {
+                      nome: rotuloOriginal ?? rotina
+                    })
+                  : `${t('debug.title')} · ${moduloRaiz}`}
+              </h2>
+              {temporaria && (
+                <span className="flex min-w-0 items-baseline gap-1.5">
+                  <span className="shrink-0 rounded bg-alerta/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-alerta">
+                    {t('debug.temporaryBadge')}
+                  </span>
+                  <span className="shrink-0 text-[9px] text-alerta">·</span>
+                  <span
+                    className="truncate text-[9px] text-alerta"
+                    title={t('debug.temporaryHint')}
+                  >
+                    {t('debug.temporaryHint')}
+                  </span>
+                </span>
+              )}
             </div>
-          )}
+          </div>
 
           {estado && (
             <span
@@ -2321,24 +2603,13 @@ export default function DialogoDebug({
             </span>
           )}
 
-          <span className="ml-auto hidden shrink-0 text-[10px] text-suave/70 lg:block">
-            {t('debug.keyboard')}
-          </span>
-          <button
-            onClick={() => window.ohMySql.debug.focarPrincipal()}
-            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
-            title={t('debug.focusMain')}
-            aria-label={t('debug.focusMain')}
-          >
-            <Monitor size={16} />
-          </button>
           <button
             onClick={() =>
               setLayoutDebug((atual) =>
                 atual === 'abas' ? 'colunas' : 'abas'
               )
             }
-            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            className="ml-auto shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             title={
               layoutDebug === 'abas'
                 ? t('debug.layoutColumns')
@@ -2545,6 +2816,7 @@ export default function DialogoDebug({
               ativo={
                 estado?.status === 'running' &&
                 ativo &&
+                !semPausa &&
                 !parando &&
                 !reiniciando
               }
@@ -2613,6 +2885,16 @@ export default function DialogoDebug({
             >
               <CircleSlash2 size={13} />
             </IconeBarra>
+
+            <span className="mx-0.5 h-4 w-px bg-borda" />
+
+            <IconeBarra
+              rotulo={t('debug.focusMain')}
+              ativo
+              onClick={() => window.ohMySql.debug.focarPrincipal()}
+            >
+              <Monitor size={13} />
+            </IconeBarra>
           </div>
 
           {mensagemRestauracao && (
@@ -2639,7 +2921,20 @@ export default function DialogoDebug({
           {estado?.erro && (
             <div className="flex min-w-0 flex-1 items-start gap-1.5 text-[10px] text-erro">
               <AlertTriangle size={11} className="mt-0.5 shrink-0" />
-              <span className="line-clamp-2 break-words">{estado.erro}</span>
+              <div className="min-w-0">
+                {(estado.erroSqlState || estado.erroCodigo != null) && (
+                  <p className="text-[9px] font-semibold uppercase tracking-wide">
+                    {estado.erroSqlState &&
+                      `${t('debug.sqlState')} ${estado.erroSqlState}`}
+                    {estado.erroSqlState && estado.erroCodigo != null
+                      ? ' · '
+                      : ''}
+                    {estado.erroCodigo != null &&
+                      `${t('debug.errno')} ${estado.erroCodigo}`}
+                  </p>
+                )}
+                <span className="line-clamp-2 break-words">{estado.erro}</span>
+              </div>
             </div>
           )}
           {estado?.erroRestauracao && !conflitoResolvido && (
@@ -2753,11 +3048,13 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
 function FragmentoVariavel({
   nome,
   valor,
-  mudou
+  mudou,
+  aoEditar
 }: {
   nome: string
   valor: string
   mudou: boolean
+  aoEditar?: () => void
 }): JSX.Element {
   return (
     <>
@@ -2768,12 +3065,28 @@ function FragmentoVariavel({
         {nome}
       </span>
       <span
-        className={`truncate ${
+        className={`group flex min-w-0 items-center gap-1 ${
           mudou ? 'font-semibold text-alerta' : 'text-texto'
         }`}
-        title={valor}
       >
-        {valor}
+        <button
+          type="button"
+          data-valor-variavel={nome}
+          onClick={aoEditar}
+          disabled={!aoEditar}
+          title={aoEditar ? valor : undefined}
+          className={`min-w-0 truncate text-left ${
+            aoEditar ? 'cursor-pointer hover:text-marca' : 'cursor-default'
+          }`}
+        >
+          {valor}
+        </button>
+        {aoEditar && (
+          <Pencil
+            size={8}
+            className="shrink-0 text-suave/40 transition group-hover:text-marca"
+          />
+        )}
         {mudou && <span className="ml-1 text-[8px]">●</span>}
       </span>
     </>

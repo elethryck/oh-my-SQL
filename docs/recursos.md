@@ -13,8 +13,7 @@ mudou.
 
 ## Debug de rotinas
 
-> **Status:** o debugger está no código de desenvolvimento e **não faz parte do
-> release 0.75.0**. Ele será disponibilizado na próxima versão publicada.
+> **Status:** o debugger faz parte da **versão 0.76.0**.
 
 O menu de contexto de procedures, functions, triggers e events na árvore tem
 **Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
@@ -25,7 +24,9 @@ normalmente; functions e triggers rodam em **modo trace** (registram eventos,
 hits e logpoints, sem pausar), por restrição do MySQL. Triggers pedem o DML que
 os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
 into sob demanda), com o frame dele na pilha; a cadeia de chamadas não é
-preparada na abertura.
+preparada na abertura. Variáveis locais podem ser **editadas** no frame pausado,
+o **Immediate window** guarda o histórico de expressões e os erros mostram
+`errno`/`SQLSTATE` com a pilha.
 
 Detalhes da janela e do fluxo em [debugger-ui.md](debugger-ui.md); limitações e
 roadmap em [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md) e
@@ -164,8 +165,8 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.75.0** — atualizado em 09/12/2026 e validado contra um MariaDB
-11.8.8 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
+**Versão 0.76.0** — atualizado em 12/12/2026 e validado contra um MariaDB
+12.3.4 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
 com SQL compatível com MySQL 5.1:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),

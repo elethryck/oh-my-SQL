@@ -25,8 +25,8 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
 ## Diferenciais
 
 - **Debug de rotinas** — debugger integrado para investigar procedures e
-  events, com execução passo a passo, breakpoints e inspeção de variáveis. Em
-  desenvolvimento; ainda **não disponível no release 0.75.0**.
+  events, com execução passo a passo, breakpoints, inspeção e edição de
+  variáveis. Disponível a partir da versão 0.76.0.
 - **Comparação de linhas** — marque registros na grade e veja lado a lado apenas
   os campos diferentes, inclusive com edições pendentes.
 - **Workspace sob controle** — salvar e restaurar independentes, descarte,
@@ -42,10 +42,9 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.75.0** — atualizada em 09/12/2026 e validada contra um MariaDB 11.8.8
-real. Na versão em desenvolvimento, o debugger foi validado em MySQL 5.1.37,
-5.5.62 e 8.0.46, com SQL compatível com MySQL 5.1; ele ainda não faz parte do
-release 0.75.0.
+**Versão 0.76.0** — atualizada em 12/12/2026 e validada contra um MariaDB 12.3.4
+real. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
+compatível com MySQL 5.1.
 
 - Windows 10/11 (x64) e Linux (x64): AppImage, `.deb` e `.rpm`; no Windows,
   instalador NSIS ou portable.
@@ -59,7 +58,7 @@ Baixe a versão mais recente em
 [GitHub Releases](https://github.com/elethryck/oh-my-SQL/releases). Os assets
 publicados são:
 
-- **Windows**: instalador NSIS (`.exe`) ou portable (`.zip`).
+- **Windows**: instalador NSIS (`.exe`) ou portable (`.exe`).
 - **Linux**: AppImage, `.deb` (Debian/Ubuntu) ou `.rpm` (Fedora/openSUSE).
 
 Requisitos resumidos: Windows 10/11 x64, Linux x64, servidor MySQL 5.1+ ou

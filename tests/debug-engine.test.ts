@@ -19,6 +19,7 @@ import {
   suportaGetDiagnostics
 } from '../src/main/db/debug-sql.ts'
 import {
+  eventoComoProcedimento,
   instrumentarProcedure,
   reescreverExpressao
 } from '../src/shared/instrumentador-procedure.ts'
@@ -89,6 +90,7 @@ async function prepararEngine(conexao: Connection): Promise<void> {
   for (const ddl of [
     CRIAR_TRACE,
     criarCheckpoint(suportaGetDiagnostics(versao)),
+    criarCheckpoint(suportaGetDiagnostics(versao), true),
     CRIAR_ENTER_FRAME,
     CRIAR_LEAVE_FRAME,
     CRIAR_ABORTAR
@@ -108,6 +110,8 @@ async function criarSessao(
     rotina?: string
     chamada?: string
     pararEmExcecao?: boolean
+    routineType?: string
+    breakpoints?: Array<{ modulo: string; linha: number; log?: string }>
   } = {}
 ): Promise<Sessao> {
   const id = randomUUID()
@@ -118,8 +122,8 @@ async function criarSessao(
     `INSERT INTO ${SCHEMA}.sessions
        (id, conexao_id, profile_id, thread_id, process_id, schema_name,
         routine_name, routine_type, app_version, status, started_at)
-     VALUES (?, ?, ?, NULL, NULL, ?, ?, 'PROCEDURE', 'test', 'running', NOW())`,
-    [id, id, 'test', SCHEMA, rotina]
+     VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, 'test', 'running', NOW())`,
+    [id, id, 'test', SCHEMA, rotina, opcoes.routineType ?? 'PROCEDURE']
   )
   await conexao.query(
     `INSERT INTO ${SCHEMA}.frames
@@ -140,6 +144,16 @@ async function criarSessao(
       opcoes.maxEvents ?? 100000
     ]
   )
+
+  for (const ponto of opcoes.breakpoints ?? []) {
+    await conexao.query(
+      `INSERT INTO ${SCHEMA}.breakpoints
+         (session_id, module_name, line_no, condicao, ignorar_ate,
+          log_message, enabled, temporary, hits)
+       VALUES (?, ?, ?, NULL, NULL, ?, 1, 0, 0)`,
+      [id, ponto.modulo, ponto.linha, ponto.log ?? null]
+    )
+  }
 
   const executor = await abrirExecutor()
   await executor.query('SET @ohmy_dbg_session = ?, @ohmy_dbg_frame = ?', [
@@ -632,7 +646,7 @@ END`
       let excecao: Record<string, unknown> | undefined
       while (Date.now() < limite) {
         const [linhas] = await conexao.query(
-          `SELECT e.message, c.status
+          `SELECT e.message, e.err_no, e.sql_state, c.status
              FROM ${SCHEMA}.events e
              JOIN ${SCHEMA}.control c ON c.session_id = e.session_id
             WHERE e.session_id = ? AND e.event = 'exception'
@@ -649,12 +663,404 @@ END`
 
       assert.ok(excecao, 'pausa em exceção não apareceu')
       assert.match(String(excecao?.message), /Duplicate|duplicad/i)
+      assert.equal(Number(excecao?.err_no), 1062)
+      assert.equal(String(excecao?.sql_state), '23000')
 
       await conexao.query(
         `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
         [sessao.id]
       )
       assert.match(await esperarConclusao(sessao), /^erro:/)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+
+test(
+  'instrumenta function e trigger em modo trace (sem pausa)',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const [infoVersao] = await conexao.query('SELECT VERSION() AS versao')
+      const versaoServidor = String(
+        (infoVersao as Array<{ versao?: string }>)[0]?.versao ?? ''
+      )
+      const capturar = suportaGetDiagnostics(versaoServidor)
+
+      // Function: o checkpoint_fn registra o evento e segue; nao pausa.
+      const ddlFuncao = `CREATE FUNCTION ${SCHEMA}.probe_fn(IN x INT)
+RETURNS INT DETERMINISTIC
+BEGIN
+  RETURN x * 2;
+END`
+      const funcao = instrumentarProcedure(SCHEMA, 'probe_fn', ddlFuncao, {
+        tipo: 'funcao',
+        capturarExcecoes: capturar
+      })
+      assert.match(funcao.ddl, /CALL ohmy_dbg\.checkpoint_fn\(/)
+      assert.doesNotMatch(funcao.ddl, /CALL ohmy_dbg\.checkpoint\(/)
+      await conexao.query(funcao.ddl)
+
+      const sessaoFuncao = await criarSessao(conexao, sessoes, 'continue', {
+        rotina: 'probe_fn',
+        chamada: `SELECT ${SCHEMA}.probe_fn(10) AS resultado`,
+        routineType: 'FUNCTION',
+        breakpoints: [
+          {
+            modulo: `${SCHEMA}.probe_fn`,
+            linha: funcao.pontos[0]!.linha,
+            log: 'log da function'
+          }
+        ]
+      })
+      assert.equal(await esperarConclusao(sessaoFuncao), 'ok')
+
+      const [eventosFuncao] = await conexao.query(
+        `SELECT event, line_no, variables_json, message
+           FROM ${SCHEMA}.events
+          WHERE session_id = ? AND event = 'before'
+          ORDER BY id`,
+        [sessaoFuncao.id]
+      )
+      const entradaFuncao = (eventosFuncao as Array<Record<string, unknown>>)[0]
+      assert.ok(entradaFuncao, 'a function nao registrou checkpoint')
+      assert.equal(Number(entradaFuncao.line_no), funcao.pontos[0]?.linha)
+      assert.match(String(entradaFuncao.variables_json), /x=/)
+      assert.equal(String(entradaFuncao.message), 'log da function')
+
+      const [hitsFuncao] = await conexao.query(
+        `SELECT hits FROM ${SCHEMA}.breakpoints
+          WHERE session_id = ? AND module_name = ? AND line_no = ?`,
+        [sessaoFuncao.id, `${SCHEMA}.probe_fn`, funcao.pontos[0]!.linha]
+      )
+      assert.equal(Number((hitsFuncao as Array<{ hits: number }>)[0]?.hits), 1)
+
+      // Trigger: mesmo modo, disparado por um DML de teste.
+      await conexao.query(
+        `CREATE TABLE ${SCHEMA}.trg_t (id INT PRIMARY KEY, v INT)`
+      )
+      const ddlTrigger = `CREATE TRIGGER ${SCHEMA}.probe_trg
+BEFORE INSERT ON ${SCHEMA}.trg_t FOR EACH ROW
+BEGIN
+  SET NEW.v = NEW.v + 1;
+END`
+      const trigger = instrumentarProcedure(SCHEMA, 'probe_trg', ddlTrigger, {
+        tipo: 'trigger',
+        capturarExcecoes: capturar
+      })
+      assert.match(trigger.ddl, /checkpoint_fn/)
+      await conexao.query(trigger.ddl)
+
+      const sessaoTrigger = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_trg',
+        chamada: `INSERT INTO ${SCHEMA}.trg_t (id, v) VALUES (1, 1)`,
+        routineType: 'TRIGGER'
+      })
+      assert.equal(await esperarConclusao(sessaoTrigger), 'ok')
+
+      const [eventosTrigger] = await conexao.query(
+        `SELECT line_no FROM ${SCHEMA}.events
+          WHERE session_id = ? AND event = 'before'`,
+        [sessaoTrigger.id]
+      )
+      assert.equal(
+        Number((eventosTrigger as Array<{ line_no: number }>)[0]?.line_no),
+        trigger.pontos[0]?.linha
+      )
+
+      const [linha] = await conexao.query(
+        `SELECT v FROM ${SCHEMA}.trg_t WHERE id = 1`
+      )
+      assert.equal(Number((linha as Array<{ v: number }>)[0]?.v), 2)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'executa o corpo de um event como procedure (pausa e continua)',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddlEvento = `CREATE EVENT ${SCHEMA}.probe_ev
+ON SCHEDULE EVERY 1 DAY
+DO BEGIN
+  SET @ohmy_dbg_ev_x = 1;
+END`
+      const ddlProcedimento = eventoComoProcedimento(
+        ddlEvento,
+        SCHEMA,
+        '__ohmy_dbg_probe_ev_t'
+      )
+      const evento = instrumentarProcedure(
+        SCHEMA,
+        '__ohmy_dbg_probe_ev_t',
+        ddlProcedimento,
+        {
+          tipo: 'procedimento',
+          modulo: `${SCHEMA}.probe_ev`
+        }
+      )
+      assert.equal(evento.pontos[0]?.modulo, `${SCHEMA}.probe_ev`)
+      assert.equal(evento.pontos[0]?.linha, 4)
+      await conexao.query(evento.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: '__ohmy_dbg_probe_ev_t',
+        chamada: `CALL ${SCHEMA}.__ohmy_dbg_probe_ev_t()`,
+        routineType: 'EVENT'
+      })
+      const entrada = evento.pontos[0]
+      await esperarPausa(conexao, sessao, entrada.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      const [variavel] = await sessao.executor.query(
+        'SELECT @ohmy_dbg_ev_x AS x'
+      )
+      assert.equal(
+        Number((variavel as Array<{ x: number }>)[0]?.x),
+        1
+      )
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'step into sob demanda usa frame proprio no callee',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddlCallee = `CREATE PROCEDURE ${SCHEMA}.probe_callee(IN x INT)
+BEGIN
+  SET @ohmy_dbg_callee = x + 1;
+END`
+      // O callee começa como caixa-preta; só é instrumentado depois da pausa,
+      // simulando o F7 sob demanda na conexão auxiliar.
+      await conexao.query(ddlCallee)
+      const callee = instrumentarProcedure(
+        SCHEMA,
+        'probe_callee',
+        ddlCallee,
+        {
+          modulo: `${SCHEMA}.probe_callee`,
+          frameProprio: true
+        }
+      )
+      assert.match(callee.ddl, /ohmy_dbg\.enter_frame/)
+
+      const ddlCaller = `CREATE PROCEDURE ${SCHEMA}.probe_caller()
+BEGIN
+  CALL ${SCHEMA}.probe_callee(1);
+  SET @ohmy_dbg_caller = 2;
+END`
+      const caller = instrumentarProcedure(SCHEMA, 'probe_caller', ddlCaller, {
+        instrumentadas: []
+      })
+      assert.doesNotMatch(caller.ddl, /enter_frame/)
+      await conexao.query(caller.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step', {
+        rotina: 'probe_caller',
+        chamada: `CALL ${SCHEMA}.probe_caller()`
+      })
+      await esperarPausa(conexao, sessao, caller.pontos[0]?.linha)
+
+      // Substitui a definição enquanto o chamador está pausado antes do CALL.
+      await conexao.query(`DROP PROCEDURE ${SCHEMA}.probe_callee`)
+      await conexao.query(callee.ddl)
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'step' WHERE session_id = ?`,
+        [sessao.id]
+      )
+
+      const limiteCallee = Date.now() + ESPERA
+      let moduloCallee = ''
+      while (Date.now() < limiteCallee) {
+        const [modulo] = await conexao.query(
+          `SELECT status, current_module FROM ${SCHEMA}.control
+            WHERE session_id = ?`,
+          [sessao.id]
+        )
+        const atual = (
+          modulo as Array<{ status?: string; current_module?: string }>
+        )[0]
+        if (atual?.status === 'paused' && atual.current_module) {
+          moduloCallee = String(atual.current_module)
+          if (moduloCallee === `${SCHEMA}.probe_callee`) break
+        }
+        if (sessao.concluida) break
+        await dormir(50)
+      }
+      assert.equal(moduloCallee, `${SCHEMA}.probe_callee`)
+      assert.equal(callee.pontos[0]?.modulo, `${SCHEMA}.probe_callee`)
+
+      const [frames] = await conexao.query(
+        `SELECT module_name, depth FROM ${SCHEMA}.frames
+          WHERE session_id = ? ORDER BY depth`,
+        [sessao.id]
+      )
+      assert.deepEqual(
+        (frames as Array<{ module_name: string; depth: number }>).map(
+          (frame) => [frame.module_name, Number(frame.depth)]
+        ),
+        [
+          [`${SCHEMA}.probe_caller`, 0],
+          [`${SCHEMA}.probe_callee`, 1]
+        ]
+      )
+
+      const [chamada] = await conexao.query(
+        `SELECT event FROM ${SCHEMA}.events
+          WHERE session_id = ? AND module_name = ? AND event = 'call'`,
+        [sessao.id, `${SCHEMA}.probe_callee`]
+      )
+      assert.equal((chamada as unknown[]).length, 1)
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      // leave_frame devolve o frame do chamador depois do retorno do callee.
+      const [saida] = await conexao.query(
+        `SELECT f.depth FROM ${SCHEMA}.events e
+           JOIN ${SCHEMA}.frames f ON f.id = e.frame_id
+          WHERE e.session_id = ? AND e.module_name = ? AND e.event = 'exit'`,
+        [sessao.id, `${SCHEMA}.probe_caller`]
+      )
+      assert.equal(Number((saida as Array<{ depth: number }>)[0]?.depth), 0)
+
+      const [valores] = await sessao.executor.query(
+        'SELECT @ohmy_dbg_callee AS callee, @ohmy_dbg_caller AS caller'
+      )
+      assert.equal(
+        Number((valores as Array<{ callee: number }>)[0]?.callee),
+        2
+      )
+      assert.equal(
+        Number((valores as Array<{ caller: number }>)[0]?.caller),
+        2
+      )
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'edita uma variavel local no checkpoint pausado',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_edit(INOUT v INT)
+BEGIN
+  SET @ohmy_dbg_edit_antes = v;
+  SET v = v + 1;
+  SET @ohmy_dbg_edit_depois = v;
+END`
+      const instrumentada = instrumentarProcedure(SCHEMA, 'probe_edit', ddl)
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step', {
+        rotina: 'probe_edit',
+        chamada: `CALL ${SCHEMA}.probe_edit(@ohmy_dbg_edit_entrada)`
+      })
+      await esperarPausa(conexao, sessao, instrumentada.pontos[0]?.linha)
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control
+            SET edit_id = 1, edit_name = 'v', edit_expr = '10',
+                edit_status = 'pending', edit_result = NULL,
+                updated_at = NOW()
+          WHERE session_id = ?`,
+        [sessao.id]
+      )
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      const [controle] = await conexao.query(
+        `SELECT edit_status, edit_result FROM ${SCHEMA}.control
+          WHERE session_id = ?`,
+        [sessao.id]
+      )
+      const linha = (
+        controle as Array<{ edit_status: string; edit_result: string }>
+      )[0]
+      assert.equal(linha?.edit_status, 'done')
+      assert.equal(String(linha?.edit_result), '10')
+
+      const [valores] = await sessao.executor.query(
+        `SELECT @ohmy_dbg_edit_antes AS antes,
+                @ohmy_dbg_edit_depois AS depois`
+      )
+      const valor = (
+        valores as Array<{ antes: number; depois: number }>
+      )[0]
+      assert.equal(Number(valor?.antes), 10)
+      assert.equal(Number(valor?.depois), 11)
     } finally {
       try {
         await pararTudo(conexao, sessoes)

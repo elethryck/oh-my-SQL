@@ -123,6 +123,7 @@ export default function JanelaDebug(): JSX.Element {
       perfilId={pedido.perfilId}
       banco={pedido.banco}
       rotina={pedido.rotina}
+      tipo={pedido.tipo}
       tema={pedido.tema}
       ddlOriginal={pedido.ddlOriginal}
       fonteExibicao={pedido.fonteExibicao}

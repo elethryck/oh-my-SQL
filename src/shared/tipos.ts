@@ -1,7 +1,7 @@
 /** Tipos compartilhados entre o processo principal, o preload e a interface. */
 
 import type { Tema, TemasDisponiveis } from './temas'
-import type { PontoInstrumentacao } from './instrumentador-procedure'
+import type { PontoInstrumentacao, TipoRotina } from './instrumentador-procedure'
 
 export type SshAutenticacao = 'senha' | 'chave' | 'agente'
 
@@ -204,6 +204,10 @@ export interface EventoTrace {
   linhas?: number | null
   variaveis?: string | null
   mensagem?: string | null
+  /** Código numérico do erro MySQL (errno), quando o evento é de exceção. */
+  erroCodigo?: number | null
+  /** SQLSTATE do erro (5 caracteres), quando o evento é de exceção. */
+  sqlState?: string | null
   em: string
 }
 
@@ -211,6 +215,7 @@ export interface PedidoTrace {
   perfilId: string
   banco: string
   rotina: string
+  tipo?: TipoRotina
   ddlOriginal: string
   ddlInstrumentado: string
   /** Faz ROLLBACK no fim; padrão true. */
@@ -281,6 +286,8 @@ export interface PedidoJanelaDebug {
   perfilId: string
   banco: string
   rotina: string
+  /** Tipo da rotina (procedimento, função, trigger ou evento). */
+  tipo?: TipoRotina
   /** DDL já renomeada da cópia temporária; ausente no modo árvore. */
   ddlOriginal?: string
   /** Fonte original exibida no painel (sem o DROP do editor). */
@@ -298,6 +305,7 @@ export interface PedidoInicioDebug {
   perfilId: string
   banco: string
   rotina: string
+  tipo?: TipoRotina
   /** DDL original vinda do SHOW CREATE (ou a cópia temporária do editor). */
   ddlOriginal: string
   /** O runner cria uma cópia temporária e a dropa no final. */
@@ -310,6 +318,8 @@ export interface PedidoInicioDebug {
   rollback?: boolean
   /** Instrumenta handlers de exceção de runtime (MySQL 5.6+). */
   capturarExcecoes?: boolean
+  /** DML que dispara o trigger; obrigatório para trigger. */
+  testeSql?: string
 }
 
 export interface ResultadoInicioDebug {
@@ -342,6 +352,14 @@ export interface AvaliacaoDebug {
   erro: string | null
 }
 
+/** Módulo instrumentado depois do início (step into sob demanda). */
+export interface ModuloDebugAdicionado {
+  modulo: string
+  /** Fonte original do módulo para o painel. */
+  fonte: string
+  pontos: PontoInstrumentacao[]
+}
+
 export interface EstadoDebug {
   sessaoId: string
   status: EstadoSessaoDebug
@@ -361,7 +379,13 @@ export interface EstadoDebug {
   parametrosFinais: Record<string, string | null> | null
   restaurada: boolean
   erro?: string
+  /** errno do erro que encerrou a sessão, se houver. */
+  erroCodigo?: number | null
+  /** SQLSTATE do erro que encerrou a sessão, se houver. */
+  erroSqlState?: string | null
   erroRestauracao?: string
+  /** Módulos instrumentados sob demanda, entregues uma vez para a janela. */
+  modulosNovos?: ModuloDebugAdicionado[]
 }
 
 export type ModoDump = 'estrutura' | 'dados' | 'ambos'
@@ -795,6 +819,12 @@ export interface ApiOhMySql {
       sessaoId: string,
       expressao: string
     ) => Promise<Resposta<AvaliacaoDebug>>
+    /** Avalia uma expressão e aplica o valor na variável local indicada. */
+    editar: (
+      sessaoId: string,
+      nome: string,
+      expressao: string
+    ) => Promise<Resposta<AvaliacaoDebug>>
     /** Liga/desliga READ UNCOMMITTED na conexão principal e nas abas. */
     leituraNaoConfirmada: (
       perfilId: string,
@@ -803,7 +833,8 @@ export interface ApiOhMySql {
     restaurar: (
       perfilId: string,
       banco: string,
-      rotina: string
+      rotina: string,
+      tipo?: TipoRotina
     ) => Promise<Resposta<ResultadoRestauracaoDebug>>
     encerrar: (sessaoId: string) => Promise<Resposta<null>>
     /** Abre (ou reaproveita) a janela separada do debugger. */
@@ -920,6 +951,8 @@ export interface ApiOhMySql {
     mover: (favoritoId: string, pastaId: string | null) => Promise<Resposta<Favorito | null>>
   }
   app: {
+    /** Versão do app, lida de `package.json` pelo Electron no processo principal. */
+    versao: string
     /** Avisa o processo principal que a restauração terminou. */
     pronto: () => void
     /** Escala a interface (o editor compensa para manter o tamanho próprio). */

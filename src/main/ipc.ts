@@ -241,6 +241,12 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle(
+    'debug:editar',
+    (_evento, sessaoId: string, nome: string, expressao: string) =>
+      responder(() => debug.editarVariavel(sessaoId, nome, expressao))
+  )
+
+  ipcMain.handle(
     'debug:leituraNaoConfirmada',
     (_evento, perfilId: string, ativo: boolean) =>
       responder(() => sessoes.definirLeituraNaoConfirmada(perfilId, ativo))
@@ -248,8 +254,16 @@ export function registrarIpc(): void {
 
   ipcMain.handle(
     'debug:restaurar',
-    (_evento, perfilId: string, banco: string, rotina: string) =>
-      responder(() => debug.restaurarRotinaManual(perfilId, banco, rotina))
+    (
+      _evento,
+      perfilId: string,
+      banco: string,
+      rotina: string,
+      tipo?: 'procedimento' | 'funcao' | 'trigger' | 'evento'
+    ) =>
+      responder(() =>
+        debug.restaurarRotinaManual(perfilId, banco, rotina, tipo)
+      )
   )
 
   ipcMain.handle('debug:encerrar', (_evento, sessaoId: string) =>
@@ -295,6 +309,11 @@ export function registrarIpc(): void {
   ipcMain.handle('backup:importar', (_evento, senha: string) =>
     responder(() => backup.importar(senha))
   )
+
+  // Versão única: o Electron lê `package.json`; o renderer não mantém cópia.
+  ipcMain.on('app:versao', (evento) => {
+    evento.returnValue = app.getVersion()
+  })
 
   ipcMain.on('app:reiniciar', () => {
     setImmediate(() => {

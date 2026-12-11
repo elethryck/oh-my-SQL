@@ -101,6 +101,50 @@ try {
       SELECT SLEEP(20) AS espera;
     END
   `)
+  await conexao.query(`
+    CREATE PROCEDURE e2e_debug.proc_callee()
+    BEGIN
+      SET @e2e_callee = 1;
+    END
+  `)
+  await conexao.query(`
+    CREATE PROCEDURE e2e_debug.proc_caller()
+    BEGIN
+      CALL e2e_debug.proc_callee();
+      SET @e2e_caller = 2;
+    END
+  `)
+  await conexao.query(`
+    CREATE PROCEDURE e2e_debug.proc_edit(INOUT v INT)
+    BEGIN
+      SET v = v + 1;
+      SELECT v AS resultado;
+    END
+  `)
+  await conexao.query(`
+    CREATE FUNCTION e2e_debug.fn_e2e(x INT)
+    RETURNS INT DETERMINISTIC
+    BEGIN
+      RETURN x * 2;
+    END
+  `)
+  await conexao.query(`
+    CREATE TABLE e2e_debug.trg_t (id INT PRIMARY KEY, v INT)
+  `)
+  await conexao.query(`
+    CREATE TRIGGER e2e_debug.trg_e2e
+    BEFORE INSERT ON e2e_debug.trg_t FOR EACH ROW
+    BEGIN
+      SET NEW.v = NEW.v + 1;
+    END
+  `)
+  await conexao.query(`
+    CREATE EVENT e2e_debug.ev_e2e
+    ON SCHEDULE EVERY 1 DAY
+    DO BEGIN
+      SET @e2e_evento = 1;
+    END
+  `)
 } finally {
   await conexao.end().catch(() => undefined)
 }

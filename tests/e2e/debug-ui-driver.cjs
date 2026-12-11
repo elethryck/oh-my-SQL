@@ -74,7 +74,7 @@ async function executar() {
   await ESPERA(1200)
 
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug procedure/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
 
   const debug = await esperarJanela(debugWindow, 'debug')
@@ -99,7 +99,7 @@ async function executar() {
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
-  if (!(await esperarDebug(`[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Continue'))`))) {
+  if (!(await esperarDebug(`document.body.innerText.toLowerCase().includes('paused')`))) {
     falhar('sessão não pausou no primeiro checkpoint')
   }
 
@@ -162,6 +162,292 @@ async function executar() {
     ))
   ) {
     falhar('lock não foi liberado depois do Stop')
+  }
+
+  // Evento: o corpo é depurado como procedure temporária (events não podem ser
+  // disparados na mesma sessão). Pausa, continua e conclui.
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="grupo:e2e_debug:evento"]'); if (n && n.getAttribute('data-arvore-aberto') !== 'true') n.click(); return true })()`
+  )
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:evento:ev_e2e"]')`
+    ))
+  ) {
+    falhar('evento ev_e2e não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:evento:ev_e2e"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do evento não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('evento não pausou no primeiro checkpoint')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('evento não concluiu a depuração')
+  }
+
+  // Function: modo trace (sem pausa). Registra eventos e conclui sozinha.
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="grupo:e2e_debug:funcao"]'); if (n && n.getAttribute('data-arvore-aberto') !== 'true') n.click(); return true })()`
+  )
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:funcao:fn_e2e"]')`
+    ))
+  ) {
+    falhar('function fn_e2e não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:funcao:fn_e2e"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start da function não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('function não concluiu o trace')
+  }
+
+  // Trigger: modo trace com o DML de teste preenchido no painel.
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="grupo:e2e_debug:trigger"]'); if (n && n.getAttribute('data-arvore-aberto') !== 'true') n.click(); return true })()`
+  )
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:trigger:trg_e2e"]')`
+    ))
+  ) {
+    falhar('trigger trg_e2e não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:trigger:trg_e2e"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('textarea'))`,
+      20_000
+    ))
+  ) {
+    falhar('SQL de teste do trigger não apareceu')
+  }
+  await jsDebug(
+    `(() => {
+      const ta = document.querySelector('textarea');
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(ta, 'INSERT INTO e2e_debug.trg_t (id, v) VALUES (1, 1)');
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do trigger não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('trigger não concluiu o trace')
+  }
+
+  // Edição de variável: aplica um valor no local antes do próximo statement.
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_edit"]')`
+    ))
+  ) {
+    falhar('procedure proc_edit não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_edit"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do proc_edit não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('proc_edit não pausou no primeiro checkpoint')
+  }
+  await jsDebug(
+    `(() => { const b=document.querySelector('[data-valor-variavel="v"]'); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-edicao-variavel="v"]'))`
+    ))
+  ) {
+    falhar('editor da variável v não abriu')
+  }
+  await jsDebug(
+    `(() => {
+      const input = document.querySelector('[data-edicao-variavel="v"]');
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(input, '10');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`
+  )
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Apply value'); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-edicao-variavel="v"]')`
+    ))
+  ) {
+    falhar('edição da variável v não foi aplicada')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('proc_edit não concluiu depois da edição')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim().startsWith('Output')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.includes('resultado') && document.body.innerText.includes('11')`,
+      10_000
+    ))
+  ) {
+    falhar('edição de variável não refletiu no resultado')
+  }
+
+  // Step into sob demanda: o callee só é instrumentado quando o F7 é
+  // pressionado sobre o CALL, com frame próprio.
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_caller"]')`
+    ))
+  ) {
+    falhar('procedure proc_caller não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_caller"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do proc_caller não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('proc_caller não pausou no primeiro checkpoint')
+  }
+  if (await jsDebug(`document.body.innerText.includes('@e2e_callee')`)) {
+    falhar('callee já estava instrumentado antes do step into')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Step in')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.includes('@e2e_callee')`,
+      15_000
+    ))
+  ) {
+    falhar('step into sob demanda não abriu o callee')
+  }
+  if (!(await jsDebug(`document.body.innerText.includes('depth 1')`))) {
+    falhar('step into sob demanda não criou o frame do callee')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Stop'); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarPor(
+      `!document.body.innerText.includes('Database locked while debugging')`,
+      20_000
+    ))
+  ) {
+    falhar('lock não foi liberado depois do stop do step into')
   }
 
   const decorrido = Date.now() - inicio

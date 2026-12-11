@@ -1,6 +1,6 @@
 # Debugger — pendências e próximos passos
 
-Atualizado em 10/12/2026.
+Atualizado em 11/12/2026.
 
 Este documento concentra o que falta no debugger e o que precisa ser preservado
 quando mexermos no editor inline. O estado da UI está em
@@ -9,8 +9,8 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v11, compatível com MySQL 5.1+ (validado em 5.1.37 real,
-  5.5.62, 8.0.46 e MariaDB 11.8).
+- Engine `ohmy_dbg` v12, compatível com MySQL 5.1+ (validado em 5.1.37 real,
+  5.5.62, 8.0.46 e MariaDB 12.3.4).
 - Debugger em **janela separada**, maximizada. A janela principal continua
   livre para consultar dados, editar outros scripts e trocar de banco.
 - Layout em **abas** ou **colunas**; no layout em colunas a timeline é uma
@@ -26,6 +26,11 @@ quando mexermos no editor inline. O estado da UI está em
 - **Step into sob demanda**: só a rotina raiz é instrumentada na abertura; no F7
   sobre um `CALL`, o callee é lido, instrumentado em conexão auxiliar e abre o
   próprio frame (`frameProprio`). A janela recebe fonte/pontos do módulo novo.
+- **Edição de variável e Immediate Window**: clicar no valor de um local pausado
+  abre o editor; o valor/expressão é aplicado no próximo retorno do checkpoint.
+  O Immediate Window guarda as últimas expressões no `localStorage`.
+- **Erros estruturados**: eventos de exceção guardam `errno` e `SQLSTATE`; a
+  timeline e o rodapé mostram os dois campos.
 - Alternância editor ↔ debugger pela `StatusBar` e pelo botão `Monitor`.
 - Breakpoints do gutter vão no payload da janela; alterações na janela de debug
   voltam para a janela principal via IPC/localStorage.
@@ -42,7 +47,7 @@ quando mexermos no editor inline. O estado da UI está em
   roda unitários, a integração do engine em MySQL 8/5.7/5.5 e MariaDB (incluindo
   cursor/handler, exceção de runtime, function/trigger em modo trace e event
   como procedure) e o E2E da UI do debugger em MariaDB (procedure, event,
-  function, trigger e step into sob demanda).
+  function, trigger, step into sob demanda e edição de variável).
 
 ## Pendências
 
@@ -85,12 +90,17 @@ quando mexermos no editor inline. O estado da UI está em
   handler não recebe checkpoints; SQL dinâmico continua recusado.
 - [x] **Step into sob demanda** em `CALL` caixa-preta: o callee é instrumentado
   no F7, em conexão auxiliar, e usa `frameProprio`; o E2E cobre o fluxo.
-- **Pause em statement longo**: a pausa só ocorre no próximo checkpoint; para
-  um `UPDATE`/`SELECT` longo não há interrupção suave.
-- **Editar variáveis / Immediate Window** com histórico e watches de expressão
-  persistentes.
+- **Limite — pause em statement longo**: o MySQL não suspende nem retoma um statement em
+  execução; o **Stop** cancela via `KILL QUERY` e a pausa acontece no próximo
+  checkpoint. É um limite do servidor, não uma pendência de implementação.
+- [x] **Editar variáveis / Immediate Window**: edição de locais pausados e
+  histórico de expressões; watches de expressão persistentes continuam
+  pendentes.
 - **Breakpoint de dados** (parar quando uma variável mudar).
-- **SQLSTATE/stack trace** nos erros e leitura incremental de result sets.
+- [x] **SQLSTATE/stack trace** nos erros: `errno`/`SQLSTATE` estruturados na
+  timeline e no rodapé, com a pilha de chamadas no painel.
+- **Leitura incremental de result sets** durante a pausa (o `CALL` devolve os
+  result sets ao final).
 - [x] **Tema/idioma ao vivo** na janela já aberta, via `storage` compartilhado.
 - [x] **Persistir posição/tamanho da janela** de debug em
   `debug-janela.json`, com clamp nos monitores visíveis.
@@ -107,13 +117,12 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Próximos passos recomendados
 
-1. **Pause em statement longo**, respeitando os guardrails do editor inline
-   abaixo.
-2. **Editar variáveis/Immediate Window** e **breakpoint de dados**.
-3. **SQLSTATE/stack trace** nos erros e leitura incremental de result sets.
-4. **Suporte interativo a functions/triggers** (hoje em modo trace; bloqueado
+1. **Breakpoint de dados** e **watches de expressão** persistentes,
+   respeitando os guardrails do editor inline abaixo.
+2. **Leitura incremental de result sets** durante a pausa.
+3. **Suporte interativo a functions/triggers** (hoje em modo trace; bloqueado
    pelos locks MyISAM e pela proibição de SQL dinâmico) e SQL dinâmico.
-5. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
+4. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
    fizer sentido.
 
 ## Guardrails para o editor inline

@@ -91,10 +91,16 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('debug:breakpoints', sessaoId, breakpoints),
     avaliar: (sessaoId: string, expressao: string) =>
       ipcRenderer.invoke('debug:avaliar', sessaoId, expressao),
+    editar: (sessaoId: string, nome: string, expressao: string) =>
+      ipcRenderer.invoke('debug:editar', sessaoId, nome, expressao),
     leituraNaoConfirmada: (perfilId: string, ativo: boolean) =>
       ipcRenderer.invoke('debug:leituraNaoConfirmada', perfilId, ativo),
-    restaurar: (perfilId: string, banco: string, rotina: string) =>
-      ipcRenderer.invoke('debug:restaurar', perfilId, banco, rotina),
+    restaurar: (
+      perfilId: string,
+      banco: string,
+      rotina: string,
+      tipo?: 'procedimento' | 'funcao' | 'trigger' | 'evento'
+    ) => ipcRenderer.invoke('debug:restaurar', perfilId, banco, rotina, tipo),
     encerrar: (sessaoId: string) => ipcRenderer.invoke('debug:encerrar', sessaoId),
     abrirJanela: (pedido) => ipcRenderer.invoke('debug:abrirJanela', pedido),
     pedidoJanela: () => ipcRenderer.invoke('debug:pedidoJanela'),
@@ -235,6 +241,7 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('favoritos:mover', favoritoId, pastaId)
   },
   app: {
+    versao: ipcRenderer.sendSync('app:versao') as string,
     pronto: () => ipcRenderer.send('app:pronto'),
     zoom: (tamanhoInterface: number) => ipcRenderer.send('ui:zoom', tamanhoInterface),
     reiniciar: () => ipcRenderer.send('app:reiniciar')

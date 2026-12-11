@@ -1,12 +1,14 @@
 # POC — Trace de rotinas MySQL/MariaDB
 
-**Atualização (10/12/2026):** cursores (`DECLARE CURSOR`/`OPEN`/`FETCH`/`CLOSE`),
+**Atualização (11/12/2026):** cursores (`DECLARE CURSOR`/`OPEN`/`FETCH`/`CLOSE`),
 `DECLARE CONDITION`, handlers simples ou `BEGIN...END`, break on exception de
-runtime, functions/triggers em modo trace e events como procedure temporária
-foram implementados depois deste POC. As seções marcadas como "fase futura",
-"próximos passos" ou "fora do escopo" ficam como **registro histórico**; o
-estado atual está em `docs/debugger-limites-e-melhorias.md`. O texto abaixo
-preserva o histórico do POC.
+runtime, functions/triggers em modo trace, events como procedure temporária,
+step into sob demanda, edição de variáveis, Immediate Window e
+`errno`/`SQLSTATE` nos erros foram implementados depois deste POC. As seções
+marcadas como "fase futura", "próximos passos" ou "fora do escopo" ficam como
+**registro histórico**; o estado atual está em
+`docs/debugger-limites-e-melhorias.md`. O texto abaixo preserva o histórico do
+POC.
 
 **Status:** fases 1–5 implementadas para o subconjunto — motor de trace,
 instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas),
@@ -14,8 +16,8 @@ breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,
 watches, avaliação de expressões, locais por frame, result sets/warnings, cópia
 temporária pelo editor, restauração verificada/manual e encerramento gracioso.
 Functions e triggers rodam em modo trace (sem pausa); events executam o corpo
-como procedure temporária. Faltam SQL dinâmico, edição de variáveis, GET_LOCK e
-testes E2E mais amplos (cursores/handlers já estão cobertos). Limites e roadmap em
+como procedure temporária. Faltam SQL dinâmico, GET_LOCK e testes E2E mais
+amplos (cursores/handlers já estão cobertos). Limites e roadmap em
 `docs/debugger-limites-e-melhorias.md`.
 **Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
 2026-12-10).
@@ -606,23 +608,22 @@ Cuidados:
 
 > **Nota histórica:** esta seção descreve o POC original. O estado atual está em
 > [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md). Step over,
-> breakpoints temporários/exception e step into sob demanda já foram
-> implementados; SQL dinâmico e edição de variáveis continuam fora do escopo.
+> breakpoints temporários/exception, step into sob demanda, edição de variáveis e
+> Immediate Window já foram implementados; SQL dinâmico continua fora do escopo.
 
 - Functions/triggers só têm trace (sem pausa); events, cursores, `DECLARE
   CONDITION` e handlers são suportados. SQL dinâmico é recusado com mensagem
   clara.
-- `CALL` de uma procedure fora do subconjunto continua como caixa-preta: F7 não
-  entra nela e F8 a trata como parte da instrução atual.
-- Não há step over dedicado; F7 avança uma instrução e entra em CALLs
-  instrumentados.
-- Não há edição de variáveis, watches de expressões persistentes nem
-  breakpoints temporários/exception. Result sets e warnings são capturados ao
-  final (não incrementalmente). O evaluator aceita uma expressão por vez, sem
-  `;`/comentários; expressões complexas rodam apenas no frame atual, e a
-  expressão roda na conexão de debug podendo chamar funções SQL.
-- Breakpoints são definidos no gutter do painel de debug, não no editor
-  principal.
+- Na época, `CALL` de uma procedure fora do subconjunto era caixa-preta e o F7
+  não entrava nela; hoje o step into sob demanda instrumenta o callee.
+- Na época não havia step over dedicado; hoje há F8/F10 e o step into sob
+  demanda. Watches de expressão persistentes seguem pendentes.
+- Na época não havia edição de variáveis, Immediate Window, breakpoints
+  temporários/exception. Hoje há edição, histórico e SQLSTATE/errno; result sets
+  e warnings continuam sendo capturados ao final (não incrementalmente).
+  O evaluator aceita uma expressão por vez, sem `;`/comentários.
+- Na época os breakpoints ficavam só no gutter do painel; hoje o editor
+  principal também tem gutter.
 - Variáveis declaradas em blocos aninhados aparecem no watcher somente dentro
   do bloco (o escopo é calculado pelo parser).
 - `ROW_COUNT()` após `SET`/`IF` não é significativo; só DML.
@@ -707,7 +708,7 @@ Já implementado nesta rodada:
 Próximos passos:
 
 - breakpoints condicionais e no gutter do editor principal (com source map);
-- watches de expressões persistentes e edição de variáveis;
+- watches de expressões persistentes;
 - ~~functions com `trace_fn`, triggers e events~~ (implementado em modo trace;
   events como procedure temporária);
 - leitura incremental de result sets durante a pausa (hoje são exibidos ao final);

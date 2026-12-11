@@ -91,6 +91,12 @@ const en = {
   'help.general': 'General',
   'help.editor': 'SQL editor',
   'help.tree': 'Object tree',
+  'help.debug': 'Debug window',
+  'help.debugStepIn': 'Step into (functions/triggers run in trace mode)',
+  'help.debugStepOver': 'Step over',
+  'help.debugStepOut': 'Step out',
+  'help.debugContinue': 'Continue to the next breakpoint',
+  'help.debugRunCursor': 'Run to the cursor',
   'help.grid': 'Results grid',
   'help.openConnections': 'Open the connections list',
   'help.newQuery': 'New query on the active connection',
@@ -411,7 +417,7 @@ const en = {
   'debug.status.cancelled': 'Cancelled',
   'debug.source': 'Source',
   'debug.parameters': 'Parameters',
-  'debug.noParameters': 'This procedure has no parameters.',
+  'debug.noParameters': 'This routine has no parameters.',
   'debug.collapseTimeline': 'Collapse timeline',
   'debug.expandTimeline': 'Expand timeline',
   'debug.resizeTimeline': 'Resize timeline',
@@ -433,6 +439,10 @@ const en = {
   'debug.guardOnce':
     'This warning appears once per remote server in each app run.',
   'debug.guardConfirm': 'Start debug',
+  'debug.testSql': 'Test SQL',
+  'debug.testSqlPlaceholder': "INSERT INTO tabela (coluna) VALUES ('valor');",
+  'debug.testSqlHint':
+    'DML executed on the trigger table to fire it. The transaction is rolled back by default.',
   'debug.restoreConflictTitle': 'Restore conflict',
   'debug.restoreConflictText':
     'The routine was changed in the editor during the debug session. Choose which version to keep.',
@@ -453,6 +463,8 @@ const en = {
   'debug.readUncommittedHint':
     'Lets the main window connections see changes that the debug routine has not committed yet.',
   'debug.status.idle': 'Ready',
+  'debug.sqlState': 'SQLSTATE',
+  'debug.errno': 'errno',
   'debug.layoutColumns': 'Columns layout',
   'debug.layoutTabs': 'Tabs layout',
   'debug.tab.locals': 'Locals',
@@ -475,15 +487,14 @@ const en = {
   'debug.noStack': 'No frame captured yet.',
   'debug.depth': 'depth {n}',
   'debug.insideRoutine': 'inside {nome}',
-  'debug.keyboard':
-    'F7 step in · F8 step over · Shift+F8 step out · F9 continue · F10 run to cursor',
   'debug.runToLine': 'Run to line {n}',
   'debug.stopping': 'Stopping…',
   'debug.confirmClose': 'Stop debugging and restore the original routine?',
   'debug.alreadyInstrumented':
     'This routine is already instrumented by another debug session. Stop it or restore the routine before continuing.',
-  'debug.debugSql': 'Debug procedure',
-  'debug.noProcedure': 'The active tab does not contain a CREATE PROCEDURE.',
+  'debug.debugSql': 'Debug routine',
+  'debug.noProcedure':
+    'The active tab does not contain a CREATE PROCEDURE, FUNCTION, TRIGGER or EVENT.',
   'debug.temporaryTitle': 'Debug copy of {nome}',
   'debug.temporaryBadge': 'temporary copy',
   'debug.temporaryHint':
@@ -521,6 +532,20 @@ const en = {
   'debug.evaluate': 'Evaluate',
   'debug.evaluatePlaceholder': 'Expression (e.g. v * 2)',
   'debug.evaluateHint': 'Pause execution to evaluate an expression in the current frame.',
+  'debug.immediate': 'Immediate window',
+  'debug.editVariablePlaceholder': 'New value or SQL expression',
+  'debug.editVariableHint': 'Applied to the local variable when execution resumes.',
+  'debug.editVariableFailed': 'Could not apply the value to the variable.',
+  'debug.applyEdit': 'Apply value',
+  'debug.cancel': 'Cancel',
+  'debug.evaluateHistory': 'Recent expressions',
+  'debug.clearHistory': 'Clear',
+  'debug.traceOnlyHint':
+    'Functions and triggers run in trace mode: breakpoints record hits and logpoints, but execution does not pause (MySQL locks the engine tables until the outer statement ends).',
+  'debug.traceOnlyEvaluate':
+    'Evaluation is not available in trace mode (functions and triggers).',
+  'debug.traceOnlyCondition':
+    'Breakpoint conditions are not evaluated for functions and triggers.',
   'debug.selectedFrame': 'selected frame',
   'debug.evaluateCurrentFrameOnly':
     'Expressions run in the current frame; in an outer frame only simple variables can be inspected.',
@@ -529,7 +554,7 @@ const en = {
 
 
   'ctx.create': 'Create',
-  'ctx.traceRoutine': 'Trace procedure',
+  'ctx.traceRoutine': 'Trace routine',
   'ctx.backupExport': 'Backup/Export',
   'ctx.dumpBanco': 'Backup Database As SQL Dump…',
   'ctx.copyDatabase': 'Copy Database…',
@@ -1109,6 +1134,12 @@ const ptBR: Record<ChaveI18n, string> = {
   'help.general': 'Geral',
   'help.editor': 'Editor SQL',
   'help.tree': 'Árvore de objetos',
+  'help.debug': 'Janela de debug',
+  'help.debugStepIn': 'Entrar na chamada (functions/triggers rodam em modo trace)',
+  'help.debugStepOver': 'Passar por cima',
+  'help.debugStepOut': 'Sair da chamada',
+  'help.debugContinue': 'Continuar até o próximo breakpoint',
+  'help.debugRunCursor': 'Executar até o cursor',
   'help.grid': 'Grade de resultados',
   'help.openConnections': 'Abre a lista de conexões',
   'help.newQuery': 'Nova consulta na conexão ativa',
@@ -1430,7 +1461,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.status.cancelled': 'Cancelada',
   'debug.source': 'Código',
   'debug.parameters': 'Parâmetros',
-  'debug.noParameters': 'Esta procedure não possui parâmetros.',
+  'debug.noParameters': 'Esta rotina não possui parâmetros.',
   'debug.collapseTimeline': 'Recolher linha do tempo',
   'debug.expandTimeline': 'Expandir linha do tempo',
   'debug.resizeTimeline': 'Redimensionar linha do tempo',
@@ -1452,6 +1483,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.guardOnce':
     'Este aviso aparece uma vez por servidor remoto em cada execução do app.',
   'debug.guardConfirm': 'Iniciar debug',
+  'debug.testSql': 'SQL de teste',
+  'debug.testSqlPlaceholder': "INSERT INTO tabela (coluna) VALUES ('valor');",
+  'debug.testSqlHint':
+    'DML executado na tabela do trigger para dispará-lo. A transação é revertida por padrão.',
   'debug.restoreConflictTitle': 'Conflito de restauração',
   'debug.restoreConflictText':
     'A rotina foi alterada no editor durante a sessão de debug. Escolha qual versão manter.',
@@ -1472,6 +1507,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.readUncommittedHint':
     'Permite que as conexões da janela principal vejam alterações que a rotina ainda não confirmou.',
   'debug.status.idle': 'Aguardando',
+  'debug.sqlState': 'SQLSTATE',
+  'debug.errno': 'errno',
   'debug.layoutColumns': 'Layout em colunas',
   'debug.layoutTabs': 'Layout em abas',
   'debug.tab.locals': 'Locais',
@@ -1494,15 +1531,14 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.noStack': 'Nenhum frame capturado ainda.',
   'debug.depth': 'profundidade {n}',
   'debug.insideRoutine': 'dentro de {nome}',
-  'debug.keyboard':
-    'F7 step in · F8 step over · Shift+F8 step out · F9 continuar · F10 até o cursor',
   'debug.runToLine': 'Executar até a linha {n}',
   'debug.stopping': 'Parando…',
   'debug.confirmClose': 'Parar o debug e restaurar a rotina original?',
   'debug.alreadyInstrumented':
     'Esta rotina já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.',
-  'debug.debugSql': 'Depurar procedure',
-  'debug.noProcedure': 'A aba ativa não contém um CREATE PROCEDURE.',
+  'debug.debugSql': 'Depurar rotina',
+  'debug.noProcedure':
+    'A aba ativa não contém um CREATE PROCEDURE, FUNCTION, TRIGGER ou EVENT.',
   'debug.temporaryTitle': 'Debug temporário de {nome}',
   'debug.temporaryBadge': 'cópia temporária',
   'debug.temporaryHint':
@@ -1540,6 +1576,20 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.evaluate': 'Avaliar',
   'debug.evaluatePlaceholder': 'Expressão (ex.: v * 2)',
   'debug.evaluateHint': 'Pause a execução para avaliar uma expressão no frame atual.',
+  'debug.immediate': 'Janela imediata',
+  'debug.editVariablePlaceholder': 'Novo valor ou expressão SQL',
+  'debug.editVariableHint': 'Aplicado à variável local quando a execução continuar.',
+  'debug.editVariableFailed': 'Não foi possível aplicar o valor à variável.',
+  'debug.applyEdit': 'Aplicar valor',
+  'debug.cancel': 'Cancelar',
+  'debug.evaluateHistory': 'Expressões recentes',
+  'debug.clearHistory': 'Limpar',
+  'debug.traceOnlyHint':
+    'Functions e triggers rodam em modo trace: breakpoints registram hits e logpoints, mas a execução não pausa (o MySQL mantém os locks das tabelas do engine até o fim do statement externo).',
+  'debug.traceOnlyEvaluate':
+    'A avaliação não está disponível em modo trace (functions e triggers).',
+  'debug.traceOnlyCondition':
+    'Condições de breakpoint não são avaliadas em functions e triggers.',
   'debug.selectedFrame': 'frame selecionado',
   'debug.evaluateCurrentFrameOnly':
     'Expressões rodam no frame atual; em um frame externo, só variáveis simples podem ser inspecionadas.',
@@ -1548,7 +1598,7 @@ const ptBR: Record<ChaveI18n, string> = {
 
 
   'ctx.create': 'Criar',
-  'ctx.traceRoutine': 'Depurar procedure',
+  'ctx.traceRoutine': 'Depurar rotina',
   'ctx.backupExport': 'Backup/Export',
   'ctx.dumpBanco': 'Backup do banco como dump SQL…',
   'ctx.copyDatabase': 'Copiar banco para…',

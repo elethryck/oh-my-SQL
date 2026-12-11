@@ -225,7 +225,11 @@ src/renderer/    React + Tailwind
   variante sem `PREPARE`/`EXECUTE` usada por functions e triggers (o MySQL
   recusa SQL dinâmico dentro deles); ela registra eventos/hits/logpoints mas
   **não pausa**, porque o statement externo mantém os locks MyISAM do engine
-  até terminar. A rotina raiz é instrumentada na abertura; callees são
+  até terminar. O `checkpoint` também atende pedidos de edição (`edit_*`):
+  avalia a expressão em um `SELECT` preparado e deixa o valor em
+  `@ohmy_dbg_edit_result`; o instrumentador gera o bloco que aplica no local
+  após o retorno do checkpoint. Eventos de exceção gravam `err_no` e
+  `sql_state`. A rotina raiz é instrumentada na abertura; callees são
   instrumentados **sob demanda** no F7 (`instrumentarSobDemanda` em `debug.ts`):
   o main lê o `SHOW CREATE` do `CALL` atual, aplica o DDL em uma conexão
   auxiliar e o callee abre o próprio frame (`frameProprio`), com fonte/pontos
@@ -243,7 +247,8 @@ src/renderer/    React + Tailwind
   recusado. `DialogoDebug` é aberto por **Trace routine** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
-  vivo, watches fixados, avaliação de expressão, locais por frame, result
+  vivo, watches fixados, avaliação de expressão, **edição de variável** e
+  **Immediate Window** com histórico, locais por frame, result
   sets/warnings, pilha e `OUT`/`INOUT`. O rodapé do painel tem uma barra de
   ícones (estilo Android Studio) com restart, stop, resume, pause (próximo
   checkpoint), step over/in/out, run to cursor e mute de breakpoints, com
@@ -252,8 +257,9 @@ src/renderer/    React + Tailwind
   **janela separada** (BrowserWindow própria, maximizada), com o código no
   centro e abas Locais/Breaks/Watch/Pilha/Trace à direita. Em janelas largas, o
   botão de layout alterna para **colunas**: Parâmetros/Breakpoints à esquerda,
-  código no centro, Locals/Watches/Evaluate/Pilha à direita e a timeline em uma
-  coluna fixa à direita, redimensionável; ao recolher, a coluna some e sobra um
+  código no centro, Locals/Watches/Immediate window/Pilha à direita e a
+  timeline em uma coluna fixa à direita, redimensionável; ao recolher, a coluna
+  some e sobra um
   botão flutuante no canto inferior direito. A escolha do layout persiste em
   `oh-my-sql:debug-layout`, a largura em `oh-my-sql:debug-timeline-width` e o
   estado recolhido em `oh-my-sql:debug-timeline-collapsed`.
@@ -326,9 +332,10 @@ src/renderer/    React + Tailwind
   (processo morto) a partir de `routines`. A versão do engine fica em
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
   em `debug-sql.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
-  `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
-  Ainda faltam suporte interativo a functions/triggers (bloqueado pelos locks
-  MyISAM e pela proibição de SQL dinâmico), edição de variáveis e GET_LOCK. O
+  `debug:comando`, `debug:breakpoints`, `debug:avaliar`, `debug:editar` e
+  `debug:encerrar`. Ainda faltam suporte interativo a functions/triggers
+  (bloqueado pelos locks MyISAM e pela proibição de SQL dinâmico), breakpoint
+  de dados, leitura incremental de result sets e GET_LOCK. O
   engine tem suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
   8/5.7/5.5, MariaDB e esse E2E (com xvfb).
@@ -730,7 +737,8 @@ do projeto.
 Checklist mínimo de release:
 
 - `package.json` (`version`) e `CHANGELOG.md` na mesma versão;
-- README sem números de versão fixos, com link de instalação e documentação;
+- README com a versão atual apenas na seção de estado/release, com link de
+  instalação e documentação;
 - docs do debugger com `ENGINE_VERSION` e status de release atuais;
 - links relativos, imagens e comandos conferidos;
 - prints compatíveis com a interface da versão.

@@ -2,10 +2,11 @@
 
 **Status:** debugger interativo para procedures e events; functions e triggers
 em modo trace. Cópia temporária a partir do editor, breakpoints (inclusive
-condicionais/hit count/logpoint) no editor e no painel, step in/over/out, run to
-cursor, watcher, watches, avaliação de expressões, locais por frame, result sets
-e recuperação/restauração.
-**Data:** 2026-12-10.
+condicionais/hit count/logpoint) no editor e no painel, step in/over/out sob
+demanda, run to cursor, watcher, watches, avaliação e edição de variáveis,
+Immediate Window com histórico, `errno`/`SQLSTATE` nos erros, locais por frame,
+result sets e recuperação/restauração.
+**Data:** 2026-12-11.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.
 
 Este documento registra o que ainda falta e a ordem sugerida para chegar perto
@@ -103,7 +104,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   um aviso.
 - Watches são de variáveis; **watch de expressão persistente** ainda não existe.
 - Evaluate aceita **uma expressão**, sem `;`/comentários, com timeout de ~4 s.
-- Sem edição de variáveis, “set value” ou Immediate Window com histórico.
+- **Editar variável** e **Immediate Window** com histórico estão disponíveis no
+  frame atual pausado (procedures/events). Functions/triggers em modo trace não
+  editam. O Immediate Window executa uma expressão por vez, sem múltiplas
+  instruções; a edição é aplicada à variável local quando a execução continua.
 - Valores são strings; sem expansão de JSON/objetos, hex/binário, BLOB ou
   decimais de alta precisão; o JSON do watcher é truncado em 8 KB por variável.
 - O evaluator roda como o definer do `ohmy_dbg.checkpoint`
@@ -118,7 +122,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
   expressões não entram na instrumentação.
 - Result sets e `SHOW WARNINGS` são capturados/expostos ao final da execução;
   não há leitura incremental de result sets durante a pausa.
-- Sem SQLSTATE detalhado/stack trace da rotina.
+- O **SQLSTATE/errno** do erro aparece na timeline e no rodapé, com a pilha do
+  chamadas no painel. Não há exportação dedicada de stack trace.
 - `ROW_COUNT` aparece só nos eventos `after` de DML.
 
 ### 2.5 Cópia temporária do editor
@@ -188,7 +193,8 @@ Limitações:
 - Abas **Locais/Breaks/Watch/Pilha/Trace**, **Saída** para result sets/warnings,
   filtro no trace e contadores implementados; o trace pode ser copiado ou
   exportado em JSON e mostra o intervalo desde o evento anterior.
-- Sem Debug Console/Immediate Window.
+- O **Immediate Window** executa uma expressão por vez (com histórico); não é
+  um Debug Console multi-statement.
 - Erros do engine em português mesmo no idioma inglês.
 - Sem personalização de atalhos.
 - O botão de debug da barra aparece quando a aba ativa tem um `CREATE` de
@@ -224,7 +230,8 @@ Pendências priorizadas e guardrails do editor inline:
 - [x] **Locals por frame**: snapshots por frame e seleção na pilha; Evaluate
   simples em frame externo, expressões no frame atual.
 - [x] **Result sets e warnings**: captura do `CALL` e `SHOW WARNINGS`.
-  (Faltam SQLSTATE/stack trace e leitura incremental.)
+  (SQLSTATE/errno estruturados; a leitura incremental de result sets segue
+  pendente.)
 - [x] **Restauração segura**: verificação do SHOW CREATE aplicado e
   “Restaurar manualmente”.
 - [x] **Encerramento gracioso**: no `before-quit`, para sessões, restaura e só
@@ -244,10 +251,11 @@ Pendências priorizadas e guardrails do editor inline:
 
 - [x] Step into sob demanda em CALL caixa-preta: callees são instrumentados no
   F7, com frame próprio e DDL em conexão auxiliar.
-- [ ] Pause real de rotina em execução (marcar “pausar no próximo checkpoint”;
-  para statement longo, KILL QUERY com aviso).
-- [ ] Editar variáveis e Immediate Window com histórico; watches de expressão
-  persistentes.
+- [x] **Limite documentado — pause em statement longo**: o MySQL não suspende
+  nem retoma um statement; o Stop cancela via `KILL QUERY` e a pausa ocorre no
+  próximo checkpoint.
+- [x] Editar variáveis locais no frame pausado e Immediate Window com
+  histórico; watches de expressão persistentes continuam pendentes.
 - [x] Functions, triggers e events: functions/triggers em modo trace
   (`checkpoint_fn`, sem pausa por causa dos locks MyISAM); triggers com DML de
   teste; events via procedure temporária (pausa e Evaluate). Falta o suporte

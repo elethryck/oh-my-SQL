@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '10'
+export const ENGINE_VERSION = '12'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.events (
   row_count      BIGINT       NULL,
   variables_json LONGTEXT     NULL,
   message        TEXT         NULL,
+  err_no         INT          NULL,
+  sql_state      VARCHAR(5)   NULL,
   occurred_at    DATETIME  NOT NULL,
   INDEX idx_events_session (session_id, id)
 ) ENGINE=MyISAM
@@ -78,6 +80,12 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.control (
   eval_status    VARCHAR(16)  NULL,
   eval_result    LONGTEXT     NULL,
   eval_error     TEXT         NULL,
+  edit_id        BIGINT       NOT NULL DEFAULT 0,
+  edit_name      VARCHAR(64)  NULL,
+  edit_expr      TEXT         NULL,
+  edit_status    VARCHAR(16)  NULL,
+  edit_result    LONGTEXT     NULL,
+  edit_error     TEXT         NULL,
   abort_reason   VARCHAR(64)  NULL,
   updated_at     DATETIME  NOT NULL,
   INDEX idx_control_status (status)
@@ -130,7 +138,9 @@ CREATE PROCEDURE ${SCHEMA}.trace(
   IN p_line        INT,
   IN p_row_count   BIGINT,
   IN p_vars        LONGTEXT,
-  IN p_message     TEXT
+  IN p_message     TEXT,
+  IN p_err_no      INT,
+  IN p_sql_state   VARCHAR(5)
 )
 SQL SECURITY DEFINER
 BEGIN
@@ -153,10 +163,10 @@ BEGIN
     IF v_event_count < v_max_events THEN
       INSERT INTO ${SCHEMA}.events
         (session_id, frame_id, event, module_name, stmt_id, line_no,
-         row_count, variables_json, message, occurred_at)
+         row_count, variables_json, message, err_no, sql_state, occurred_at)
       VALUES
         (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-         p_row_count, p_vars, p_message, NOW());
+         p_row_count, p_vars, p_message, p_err_no, p_sql_state, NOW());
 
       UPDATE ${SCHEMA}.control
          SET event_count = event_count + 1
@@ -194,6 +204,11 @@ BEGIN
   DECLARE v_ultimo_eval   BIGINT       DEFAULT 0;
   DECLARE v_eval_expr     TEXT         DEFAULT NULL;
   DECLARE v_eval_status   VARCHAR(16)  DEFAULT NULL;
+  DECLARE v_edit_id       BIGINT       DEFAULT 0;
+  DECLARE v_ultimo_edit   BIGINT       DEFAULT 0;
+  DECLARE v_edit_nome     VARCHAR(64)  DEFAULT NULL;
+  DECLARE v_edit_expr     TEXT         DEFAULT NULL;
+  DECLARE v_edit_status   VARCHAR(16)  DEFAULT NULL;
   DECLARE v_sql           TEXT         DEFAULT NULL;
   DECLARE v_msg           TEXT         DEFAULT NULL;
   DECLARE v_bp_cond       TEXT         DEFAULT NULL;
@@ -297,6 +312,7 @@ BEGIN
             SET v_pausar = 0;
           ELSEIF v_bp_cond IS NOT NULL AND v_bp_cond <> '' THEN
             SET v_bp_ok = 0;
+            -- __INICIO_CONDICAO__
 
             BEGIN
               DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -327,6 +343,7 @@ BEGIN
             IF v_bp_ok = 1 THEN
               SET v_pausar = 1;
             END IF;
+            -- __FIM_CONDICAO__
           ELSE
             SET v_pausar = 1;
           END IF;
@@ -339,6 +356,7 @@ BEGIN
         SET @ohmy_dbg_exception = 0;
       END IF;
 
+      -- __INICIO_PAUSA__
       IF v_pausar = 1 THEN
         IF v_bp_temp = 1 THEN
           DELETE FROM ${SCHEMA}.breakpoints
@@ -356,8 +374,10 @@ BEGIN
 
         SET v_inicio = NOW();
         pausa: WHILE v_pausar = 1 DO
-          SELECT eval_id, eval_expr, eval_status
-            INTO v_eval_id, v_eval_expr, v_eval_status
+          SELECT eval_id, eval_expr, eval_status,
+                 edit_id, edit_name, edit_expr, edit_status
+            INTO v_eval_id, v_eval_expr, v_eval_status,
+                 v_edit_id, v_edit_nome, v_edit_expr, v_edit_status
             FROM ${SCHEMA}.control
            WHERE session_id = v_session;
 
@@ -365,6 +385,7 @@ BEGIN
             SET v_ultimo_eval = v_eval_id;
 
             IF v_eval_status = 'pending' AND v_eval_expr IS NOT NULL THEN
+              -- __INICIO_EVAL__
               BEGIN
                 DECLARE EXIT HANDLER FOR SQLEXCEPTION
                 BEGIN
@@ -393,6 +414,49 @@ BEGIN
                    SET eval_status = 'done',
                        eval_result = CAST(@ohmy_dbg_eval_result AS CHAR),
                        eval_error = NULL, updated_at = NOW()
+                 WHERE session_id = v_session;
+              END;
+              -- __FIM_EVAL__
+            END IF;
+          END IF;
+
+          IF v_edit_id > v_ultimo_edit THEN
+            SET v_ultimo_edit = v_edit_id;
+
+            IF v_edit_status = 'pending'
+               AND v_edit_nome IS NOT NULL
+               AND v_edit_expr IS NOT NULL THEN
+              BEGIN
+                DECLARE EXIT HANDLER FOR SQLEXCEPTION
+                BEGIN
+                  __CAPTURA_ERRO__
+                  UPDATE ${SCHEMA}.control
+                     SET edit_status = 'error', edit_error = v_msg,
+                         edit_result = NULL, updated_at = NOW()
+                   WHERE session_id = v_session;
+                END;
+
+                SET @ohmy_dbg_edit_result = NULL;
+                SET @ohmy_dbg_edit_sql = CONCAT(
+                  'SELECT ', v_edit_expr, ' INTO @ohmy_dbg_edit_result'
+                );
+
+                BEGIN
+                  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+                  DEALLOCATE PREPARE ohmy_dbg_edit_stmt;
+                END;
+
+                PREPARE ohmy_dbg_edit_stmt FROM @ohmy_dbg_edit_sql;
+                EXECUTE ohmy_dbg_edit_stmt;
+                DEALLOCATE PREPARE ohmy_dbg_edit_stmt;
+
+                SET @ohmy_dbg_edit_nome = v_edit_nome;
+                SET @ohmy_dbg_edit_aplicar = 1;
+
+                UPDATE ${SCHEMA}.control
+                   SET edit_status = 'done',
+                       edit_result = CAST(@ohmy_dbg_edit_result AS CHAR),
+                       edit_error = NULL, updated_at = NOW()
                  WHERE session_id = v_session;
               END;
             END IF;
@@ -427,6 +491,7 @@ BEGIN
            SET status = 'running', updated_at = NOW()
          WHERE session_id = v_session;
       END IF;
+      -- __FIM_PAUSA__
     END IF;
   END IF;
 END
@@ -519,13 +584,74 @@ export function suportaGetDiagnostics(versao: string): boolean {
   return maior > 5 || (maior === 5 && menor >= 6)
 }
 
-export function criarCheckpoint(detalhado: boolean): string {
-  return CRIAR_CHECKPOINT.replace(
+/**
+ * Variante do checkpoint para functions e triggers. O MySQL recusa qualquer
+ * PREPARE/EXECUTE (mesmo em ramo não executado) quando a procedure é chamada
+ * de dentro de uma function ou trigger. Além disso, o statement externo mantém
+ * os locks das tabelas MyISAM até terminar, então a segunda conexão não
+ * consegue ler/escrever o controle enquanto a rotina está pausada. Por isso
+ * esta variante só registra eventos/breakpoints (modo trace) e não pausa; ela
+ * também não avalia expressões.
+ */
+function recortar(
+  texto: string,
+  inicio: string,
+  fim: string,
+  substituicao: string
+): string {
+  const a = texto.indexOf(inicio)
+  const b = texto.indexOf(fim, a + inicio.length)
+  if (a === -1 || b === -1) return texto
+  return texto.slice(0, a) + substituicao + texto.slice(b + fim.length)
+}
+
+export function criarCheckpoint(detalhado: boolean, simples = false): string {
+  let sql = CRIAR_CHECKPOINT.replaceAll(
     '__CAPTURA_ERRO__',
     detalhado
       ? 'GET DIAGNOSTICS CONDITION 1 v_msg = MESSAGE_TEXT;'
       : "SET v_msg = 'Expressao invalida';"
   )
+
+  if (simples) {
+    sql = sql.replace(
+      `CREATE PROCEDURE ${SCHEMA}.checkpoint(`,
+      `CREATE PROCEDURE ${SCHEMA}.checkpoint_fn(`
+    )
+    sql = recortar(
+      sql,
+      '-- __INICIO_CONDICAO__',
+      '-- __FIM_CONDICAO__',
+      '            SET v_pausar = 1;'
+    )
+    sql = recortar(
+      sql,
+      '-- __INICIO_EVAL__',
+      '-- __FIM_EVAL__',
+      `              UPDATE ${SCHEMA}.control
+                 SET eval_status = 'error',
+                     eval_error = 'Avaliacao de expressoes nao esta disponivel dentro de functions e triggers.',
+                     eval_result = NULL, updated_at = NOW()
+               WHERE session_id = v_session;`
+    )
+    sql = recortar(
+      sql,
+      '-- __INICIO_PAUSA__',
+      '-- __FIM_PAUSA__',
+      '      -- Modo trace: functions e triggers nao pausam (SQL dinamico e' +
+        ' COMMIT sao proibidos no statement externo).'
+    )
+
+    // Protege contra a remoção acidental dos marcadores: SQL dinâmico dentro
+    // de function/trigger falha em runtime (erro 1336).
+    if (/\b(PREPARE|EXECUTE|DEALLOCATE)\b/.test(sql)) {
+      throw new Error(
+        'checkpoint_fn não pode conter SQL dinâmico; confira os marcadores do template.'
+      )
+    }
+  }
+
+  return sql
 }
 
 /**

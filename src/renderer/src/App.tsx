@@ -50,7 +50,8 @@ import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import {
   extrairProcedureDeSql,
   gerarNomeTemporario,
-  renomearProcedure
+  renomearProcedure,
+  type TipoRotina
 } from '@shared/instrumentador-procedure'
 import type { ChaveI18n } from '@shared/i18n'
 import { useI18n } from './i18n'
@@ -3056,15 +3057,22 @@ export default function App(): JSX.Element {
     }
 
     const banco = procedureDaAba.banco ?? abaAtiva.banco ?? bancoAtivo
-    const rotina = gerarNomeTemporario(procedureDaAba.nome)
+    const tipo = procedureDaAba.tipo
+    const temporaria = tipo === 'procedimento' || tipo === 'funcao'
+    const rotina = temporaria
+      ? gerarNomeTemporario(procedureDaAba.nome)
+      : procedureDaAba.nome
     const chave = `${conexaoAtiva.perfil.id}:${banco}:${procedureDaAba.nome}`
     abrirJanelaDebug({
       perfilId: conexaoAtiva.id,
       banco,
       rotina,
-      ddlOriginal: renomearProcedure(procedureDaAba.ddl, rotina),
+      tipo,
+      ddlOriginal: temporaria
+        ? renomearProcedure(procedureDaAba.ddl, rotina, tipo)
+        : procedureDaAba.ddl,
       fonteExibicao: procedureDaAba.ddl,
-      temporaria: true,
+      temporaria,
       rotuloOriginal: procedureDaAba.nome,
       capturarExcecoes: suportaSignal(conexaoAtiva.sessao.versao),
       chaveBreakpoints: chave,
@@ -3150,11 +3158,20 @@ export default function App(): JSX.Element {
           aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
           aoDepurarObjeto={(banco, objeto) => {
             if (!conexaoAtiva?.sessao) return
+            if (
+              !['procedimento', 'funcao', 'trigger', 'evento'].includes(
+                objeto.tipo
+              )
+            ) {
+              return
+            }
+            const tipo = objeto.tipo as TipoRotina
             const chave = `${conexaoAtiva.perfil.id}:${banco}:${objeto.nome}`
             abrirJanelaDebug({
               perfilId: conexaoAtiva.id,
               banco,
               rotina: objeto.nome,
+              tipo,
               capturarExcecoes: suportaSignal(conexaoAtiva.sessao.versao),
               chaveBreakpoints: chave,
               breakpoints: breakpointsPorRotina[chave] ?? []

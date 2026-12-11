@@ -12,6 +12,9 @@
 
 export type ModoParametro = 'IN' | 'OUT' | 'INOUT'
 
+/** Rotinas que o instrumentador aceita. */
+export type TipoRotina = 'procedimento' | 'funcao' | 'trigger' | 'evento'
+
 export interface ParametroProcedure {
   nome: string
   modo: ModoParametro
@@ -55,6 +58,21 @@ export interface OpcoesInstrumentacao {
   instrumentadas?: string[]
   /** Envolve instruções em handler de SQLEXCEPTION (MySQL 5.6+). */
   capturarExcecoes?: boolean
+  /** Tipo do objeto (padrão: procedure). */
+  tipo?: TipoRotina
+  /**
+   * Nome da procedure do engine usada nos checkpoints. Functions e triggers
+   * não aceitam SQL dinâmico, então usam `checkpoint_fn`; os demais usam
+   * `checkpoint` (que também avalia breakpoints condicionais e expressões).
+   */
+  checkpoint?: string
+  /** Módulo exibido nos pontos (padrão: `banco.rotina`). */
+  modulo?: string
+  /**
+   * Abre/fecha o frame dentro da própria rotina. Usado no step into sob
+   * demanda, quando o chamador foi instrumentado sem conhecer o callee.
+   */
+  frameProprio?: boolean
 }
 
 export interface ProcedureInstrumentada {
@@ -243,6 +261,9 @@ class Instrumentador {
   private readonly banco: string
   private readonly saida: string[] = []
   private readonly capturarExcecoes: boolean
+  private readonly tipo: TipoRotina
+  private readonly checkpoint: string
+  private readonly frameProprio: boolean
   private proximoId = 1
   private instrucoes = 0
   /** A rotina declara handler? Então as chamadas internas são isoladas. */
@@ -257,11 +278,18 @@ class Instrumentador {
     this.texto = texto
     this.tokens = tokenizar(texto)
     this.banco = banco
-    this.modulo = `${banco}.${rotina}`
+    this.modulo = opcoes.modulo ?? `${banco}.${rotina}`
     this.instrumentadas = new Set(
       (opcoes.instrumentadas ?? [this.modulo]).map((modulo) => modulo.toLowerCase())
     )
     this.capturarExcecoes = opcoes.capturarExcecoes === true
+    this.tipo = opcoes.tipo ?? 'procedimento'
+    this.checkpoint =
+      opcoes.checkpoint ??
+      (this.tipo === 'funcao' || this.tipo === 'trigger'
+        ? 'checkpoint_fn'
+        : 'checkpoint')
+    this.frameProprio = opcoes.frameProprio === true
 
     let posicao = -1
     while ((posicao = texto.indexOf('\n', posicao + 1)) !== -1) {
@@ -293,10 +321,19 @@ class Instrumentador {
       ? this.linha(this.tokens[raiz.proximo].inicio)
       : this.linha(this.tokens[fimCorpo].inicio)
 
+    if (this.frameProprio) {
+      this.emitirChamadaDebug(
+        `CALL ohmy_dbg.enter_frame('${escaparString(this.modulo)}', ${linhaEntrada}, ${this.serializarVariaveis(
+          escopoRaiz
+        )});`,
+        1
+      )
+    }
+
     this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${linhaEntrada}, NULL, ${this.serializarVariaveis(
         escopoRaiz
-      )}, NULL);`,
+      )}, NULL, NULL, NULL);`,
       1
     )
 
@@ -306,9 +343,13 @@ class Instrumentador {
     this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('exit', '${escaparString(this.modulo)}', 0, ${this.linha(
         this.tokens[fimCorpo].inicio
-      )}, NULL, ${this.serializarVariaveis(escopoRaiz)}, NULL);`,
+      )}, NULL, ${this.serializarVariaveis(escopoRaiz)}, NULL, NULL, NULL);`,
       1
     )
+
+    if (this.frameProprio) {
+      this.emitirChamadaDebug('CALL ohmy_dbg.leave_frame();', 1)
+    }
 
     const cabecalho = this.texto.slice(0, this.tokens[inicioCorpo].inicio).trimEnd()
     const rodape = this.texto.slice(this.tokens[fimCorpo].inicio).trim()
@@ -323,14 +364,30 @@ class Instrumentador {
     }
   }
 
+  private palavraObjeto(): string {
+    switch (this.tipo) {
+      case 'funcao':
+        return 'FUNCTION'
+      case 'trigger':
+        return 'TRIGGER'
+      case 'evento':
+        return 'EVENT'
+      default:
+        return 'PROCEDURE'
+    }
+  }
+
   private lerParametros(): ParametroProcedure[] {
-    const indiceProcedure = this.tokens.findIndex(
-      (token) => token.palavra === 'PROCEDURE'
-    )
-    if (indiceProcedure === -1) throw erro('Não foi possível localizar a procedure.')
+    if (this.tipo === 'trigger' || this.tipo === 'evento') return []
+
+    const palavra = this.palavraObjeto()
+    const indiceObjeto = this.tokens.findIndex((token) => token.palavra === palavra)
+    if (indiceObjeto === -1) {
+      throw erro(`Não foi possível localizar o ${palavra.toLowerCase()}.`)
+    }
 
     let abre = -1
-    for (let i = indiceProcedure + 1; i < this.tokens.length; i++) {
+    for (let i = indiceObjeto + 1; i < this.tokens.length; i++) {
       if (this.tokens[i].valor === '(') {
         abre = i
         break
@@ -396,18 +453,17 @@ class Instrumentador {
   }
 
   private localizarCorpo(): { inicio: number; fim: number } {
-    const indiceProcedure = this.tokens.findIndex(
-      (token) => token.palavra === 'PROCEDURE'
-    )
+    const palavra = this.palavraObjeto()
+    const indiceObjeto = this.tokens.findIndex((token) => token.palavra === palavra)
     let inicio = -1
-    for (let i = indiceProcedure + 1; i < this.tokens.length; i++) {
+    for (let i = indiceObjeto + 1; i < this.tokens.length; i++) {
       if (this.tokens[i].palavra === 'BEGIN') {
         inicio = i
         break
       }
     }
     if (inicio === -1) {
-      throw erro('A procedure não possui um bloco BEGIN...END.')
+      throw erro('A rotina não possui um bloco BEGIN...END.')
     }
 
     const fim = this.encontrarFimBloco(inicio)
@@ -985,11 +1041,37 @@ class Instrumentador {
     }
 
     this.emitirChamadaDebug(
-      `CALL ohmy_dbg.checkpoint('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.serializarVariaveis(
+      `CALL ohmy_dbg.${this.checkpoint}('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.serializarVariaveis(
         escopo
       )});`,
       nivel
     )
+
+    // Edição de variável: o checkpoint avalia a expressão e marca
+    // @ohmy_dbg_edit_aplicar; o valor é aplicado aqui, no código da rotina.
+    const editaveis = [...new Set(escopo)].filter((nome) =>
+      Boolean(variavelDebug(nome))
+    )
+    if (this.checkpoint !== 'checkpoint_fn' && editaveis.length > 0) {
+      this.emitir('IF @ohmy_dbg_edit_aplicar = 1 THEN', nivel)
+      this.emitir('  BEGIN', nivel)
+      this.emitir(
+        '    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;',
+        nivel
+      )
+      for (const nome of editaveis) {
+        this.emitir(
+          `    IF @ohmy_dbg_edit_nome = '${escaparString(
+            nome
+          )}' THEN SET ${identificador(nome)} = @ohmy_dbg_edit_result; END IF;`,
+          nivel
+        )
+      }
+      this.emitir('  END;', nivel)
+      this.emitir('  SET @ohmy_dbg_edit_aplicar = 0;', nivel)
+      this.emitir('  SET @ohmy_dbg_edit_nome = NULL;', nivel)
+      this.emitir('END IF;', nivel)
+    }
   }
 
   private emitirTrace(
@@ -1003,7 +1085,7 @@ class Instrumentador {
     this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('${evento}', '${escaparString(this.modulo)}', ${id}, ${linha}, ${contagem}, ${this.serializarVariaveis(
         escopo
-      )}, NULL);`,
+      )}, NULL, NULL, NULL);`,
       nivel
     )
   }
@@ -1156,13 +1238,13 @@ class Instrumentador {
     this.emitir('  @ohmy_dbg_err_msg = MESSAGE_TEXT;', nivel + 2)
     this.emitir('IF @ohmy_dbg_session IS NOT NULL THEN', nivel + 2)
     this.emitir(
-      `  CALL ohmy_dbg.trace('exception', '${modulo}', ${id}, ${linha}, NULL, ${variaveis}, CONCAT('ERRO ', IFNULL(@ohmy_dbg_err_no, ''), ' (', IFNULL(@ohmy_dbg_err_state, ''), '): ', IFNULL(@ohmy_dbg_err_msg, '')));`,
+      `  CALL ohmy_dbg.trace('exception', '${modulo}', ${id}, ${linha}, NULL, ${variaveis}, CONCAT('ERRO ', IFNULL(@ohmy_dbg_err_no, ''), ' (', IFNULL(@ohmy_dbg_err_state, ''), '): ', IFNULL(@ohmy_dbg_err_msg, '')), @ohmy_dbg_err_no, @ohmy_dbg_err_state);`,
       nivel + 2
     )
     this.emitir('  IF @ohmy_dbg_parar_excecao = 1 THEN', nivel + 2)
     this.emitir('    SET @ohmy_dbg_exception = 1;', nivel + 2)
     this.emitir(
-      `    CALL ohmy_dbg.checkpoint('before', '${modulo}', ${id}, ${linha}, ${variaveis});`,
+      `    CALL ohmy_dbg.${this.checkpoint}('before', '${modulo}', ${id}, ${linha}, ${variaveis});`,
       nivel + 2
     )
     this.emitir('    SET @ohmy_dbg_exception = 0;', nivel + 2)
@@ -1286,10 +1368,12 @@ export function reescreverExpressao(
 }
 
 export interface ProcedureExtraida {
-  /** DDL do CREATE PROCEDURE, sem DROP/comandos anteriores. */
+  /** DDL do CREATE da rotina, sem DROP/comandos anteriores. */
   ddl: string
   nome: string
   banco: string | null
+  /** Tipo do objeto extraído. */
+  tipo: TipoRotina
   /** Linha (1-based) do CREATE no SQL original do editor. */
   inicioLinha: number
 }
@@ -1302,12 +1386,20 @@ function nomeDoToken(token: Token | undefined): string | null {
   return token.palavra ? token.valor : null
 }
 
-/** Extrai o CREATE PROCEDURE de um script de edição (DROP + CREATE etc.). */
+const PALAVRAS_ROTINA: Record<string, TipoRotina> = {
+  PROCEDURE: 'procedimento',
+  FUNCTION: 'funcao',
+  TRIGGER: 'trigger',
+  EVENT: 'evento'
+}
+
+/** Extrai o CREATE de uma procedure/function/trigger/event de um script. */
 export function extrairProcedureDeSql(sql: string): ProcedureExtraida | null {
   const tokens = tokenizar(sql)
 
   for (let i = 0; i < tokens.length; i++) {
-    if (tokens[i].palavra !== 'PROCEDURE') continue
+    if (!PALAVRAS_ROTINA[tokens[i].palavra]) continue
+    const tipo = PALAVRAS_ROTINA[tokens[i].palavra]
 
     let create = -1
     for (let j = i - 1; j >= 0; j--) {
@@ -1389,6 +1481,7 @@ export function extrairProcedureDeSql(sql: string): ProcedureExtraida | null {
       ddl: sql.slice(tokens[create].inicio, fimChar).trim(),
       nome,
       banco,
+      tipo,
       inicioLinha: sql.slice(0, tokens[create].inicio).split('\n').length
     }
   }
@@ -1396,15 +1489,27 @@ export function extrairProcedureDeSql(sql: string): ProcedureExtraida | null {
   return null
 }
 
-/** Troca o nome da procedure no CREATE, preservando o schema se qualificado. */
-export function renomearProcedure(ddl: string, novoNome: string): string {
+/** Troca o nome da rotina no CREATE, preservando o schema se qualificado. */
+export function renomearProcedure(
+  ddl: string,
+  novoNome: string,
+  tipo: TipoRotina = 'procedimento'
+): string {
+  const palavra: Record<TipoRotina, string> = {
+    procedimento: 'PROCEDURE',
+    funcao: 'FUNCTION',
+    trigger: 'TRIGGER',
+    evento: 'EVENT'
+  }
   const tokens = tokenizar(ddl)
-  const indice = tokens.findIndex((token) => token.palavra === 'PROCEDURE')
-  if (indice === -1) throw erro('CREATE PROCEDURE não encontrado.')
+  const indice = tokens.findIndex(
+    (token) => token.palavra === palavra[tipo]
+  )
+  if (indice === -1) throw erro('CREATE da rotina não encontrado.')
 
   const primeiro = tokens[indice + 1]
   if (!nomeDoToken(primeiro)) {
-    throw erro('Nome da procedure não encontrado.')
+    throw erro('Nome da rotina não encontrado.')
   }
 
   const qualificado =
@@ -1416,6 +1521,53 @@ export function renomearProcedure(ddl: string, novoNome: string): string {
     identificador(novoNome) +
     ddl.slice(nomeToken.fim)
   )
+}
+
+/**
+ * Constrói um CREATE PROCEDURE a partir do corpo de um CREATE EVENT.
+ *
+ * Events não aceitam `ALTER EVENT ... AT NOW()` no fluxo de debug (o scheduler
+ * roda em outra sessão) e o corpo pode usar SQL dinâmico. Rodar o corpo como
+ * procedure na conexão de debug resolve os dois pontos. O prefixo até o `DO` é
+ * trocado preservando a contagem de linhas, então os breakpoints continuam
+ * alinhados ao texto original do evento exibido na interface.
+ */
+export function eventoComoProcedimento(
+  ddl: string,
+  banco: string,
+  nome: string
+): string {
+  const tokens = tokenizar(ddl)
+  const indiceEvento = tokens.findIndex((token) => token.palavra === 'EVENT')
+  if (indiceEvento === -1) throw erro('CREATE EVENT não encontrado.')
+
+  let inicioCorpo = -1
+  for (let i = indiceEvento + 1; i < tokens.length; i++) {
+    if (tokens[i].palavra === 'BEGIN') {
+      inicioCorpo = i
+      break
+    }
+  }
+  if (inicioCorpo === -1) {
+    throw erro('O evento precisa usar um bloco BEGIN...END para ser depurado.')
+  }
+
+  let marcaDo: Token | null = null
+  for (let i = inicioCorpo - 1; i > indiceEvento; i--) {
+    if (tokens[i].palavra === 'DO') {
+      marcaDo = tokens[i]
+      break
+    }
+  }
+  if (!marcaDo) throw erro('Não foi possível localizar o DO do evento.')
+
+  const prefixo = ddl.slice(0, marcaDo.fim)
+  const quebras = (prefixo.match(/\n/g) ?? []).length
+  const novoPrefixo =
+    `CREATE PROCEDURE ${identificador(banco)}.${identificador(nome)}()` +
+    '\n'.repeat(quebras)
+
+  return novoPrefixo + ddl.slice(marcaDo.fim)
 }
 
 /** Nome único para a cópia temporária usada ao depurar o editor. */
@@ -1432,7 +1584,7 @@ export function gerarNomeTemporario(nome: string): string {
 }
 
 const MARCADOR_INSTRUMENTADO =
-  /CALL\s+ohmy_dbg\.(checkpoint|enter_frame|leave_frame|trace)\b/i
+  /CALL\s+ohmy_dbg\.(checkpoint_fn|checkpoint|enter_frame|leave_frame|trace)\b/i
 
 /** Detecta uma rotina que já passou pelo instrumentador (ou ficou órfã). */
 export function ddlPareceInstrumentada(ddl: string): boolean {

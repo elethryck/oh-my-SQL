@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ddlPareceInstrumentada,
+  eventoComoProcedimento,
   extrairProcedureDeSql,
   gerarNomeTemporario,
   instrumentarProcedure,
@@ -243,4 +244,123 @@ test('detecta DDL já instrumentado e nome temporário não colide com o origina
   const primeiro = gerarNomeTemporario('p')
   const segundo = gerarNomeTemporario('p')
   assert.notEqual(primeiro, segundo)
+})
+
+test('instrumenta functions, triggers e events', () => {
+  const funcao = `CREATE FUNCTION db.f(IN x INT) RETURNS INT DETERMINISTIC
+BEGIN
+  RETURN x + 1;
+END`
+  const resultadoFuncao = instrumentarProcedure('db', 'f', funcao, {
+    tipo: 'funcao'
+  })
+  assert.equal(resultadoFuncao.parametros[0]?.nome, 'x')
+  assert.ok(resultadoFuncao.pontos.some((ponto) => ponto.texto.startsWith('RETURN')))
+  assert.match(resultadoFuncao.ddl, /RETURNS INT/)
+
+  const trigger = `CREATE TRIGGER db.tr BEFORE INSERT ON db.t FOR EACH ROW
+BEGIN
+  SET NEW.id = 1;
+END`
+  const resultadoTrigger = instrumentarProcedure('db', 'tr', trigger, {
+    tipo: 'trigger'
+  })
+  assert.deepEqual(resultadoTrigger.parametros, [])
+  assert.ok(resultadoTrigger.pontos.some((ponto) => ponto.texto.startsWith('SET')))
+
+  const evento = `CREATE EVENT db.e ON SCHEDULE EVERY 1 DAY DO
+BEGIN
+  SET @x = 1;
+END`
+  const resultadoEvento = instrumentarProcedure('db', 'e', evento, {
+    tipo: 'evento'
+  })
+  assert.deepEqual(resultadoEvento.parametros, [])
+  assert.ok(resultadoEvento.pontos.some((ponto) => ponto.texto.startsWith('SET')))
+})
+
+test('extrai e renomeia function, trigger e event', () => {
+  const funcao = `CREATE FUNCTION db.f(IN x INT) RETURNS INT DETERMINISTIC
+BEGIN
+  RETURN x + 1;
+END`
+  const extraida = extrairProcedureDeSql(funcao)
+  assert.equal(extraida?.tipo, 'funcao')
+  const renomeada = renomearProcedure(extraida!.ddl, 'f_temp', 'funcao')
+  assert.match(renomeada, /FUNCTION db\.`f_temp`/)
+
+  const trigger = `CREATE TRIGGER db.tr BEFORE INSERT ON db.t FOR EACH ROW
+BEGIN
+  SET NEW.id = 1;
+END`
+  assert.equal(extrairProcedureDeSql(trigger)?.tipo, 'trigger')
+  assert.match(renomearProcedure(trigger, 'tr_temp', 'trigger'), /TRIGGER db\.`tr_temp`/)
+
+  const evento = `CREATE EVENT db.e ON SCHEDULE EVERY 1 DAY DO
+BEGIN
+  SET @x = 1;
+END`
+  assert.equal(extrairProcedureDeSql(evento)?.tipo, 'evento')
+  assert.match(renomearProcedure(evento, 'e_temp', 'evento'), /EVENT db\.`e_temp`/)
+})
+
+test('converte event em procedure preservando as linhas', () => {
+  const ddl = `CREATE DEFINER=\`root\`@\`localhost\` EVENT \`e\` ON SCHEDULE EVERY 1 DAY
+DO BEGIN
+  SET @x = 1;
+  IF @x = 1 THEN
+    SET @x = 2;
+  END IF;
+END`
+  const convertido = eventoComoProcedimento(ddl, 'db', '__ohmy_dbg_e_t')
+  assert.match(convertido, /^CREATE PROCEDURE `db`\.`__ohmy_dbg_e_t`\(\)/)
+  const linhasOriginais = ddl.split('\n')
+  const linhasConvertidas = convertido.split('\n')
+  assert.equal(linhasConvertidas.length, linhasOriginais.length)
+  assert.equal(linhasConvertidas[2], linhasOriginais[2])
+  assert.equal(linhasConvertidas[4], linhasOriginais[4])
+
+  const instrumentado = instrumentarProcedure(
+    'db',
+    '__ohmy_dbg_e_t',
+    convertido,
+    { modulo: 'db.e' }
+  )
+  assert.ok(
+    instrumentado.pontos.every((ponto) => ponto.modulo === 'db.e')
+  )
+  assert.ok(instrumentado.pontos.some((ponto) => ponto.linha === 3))
+})
+
+test('frameProprio abre e fecha o frame dentro da rotina', () => {
+  const ddl = `CREATE PROCEDURE db.p(IN x INT)
+BEGIN
+  SET @y = x;
+END`
+  const resultado = instrumentarProcedure('db', 'p', ddl, {
+    frameProprio: true
+  })
+  const entrada = resultado.ddl.indexOf('ohmy_dbg.enter_frame')
+  const traceEntrada = resultado.ddl.indexOf("trace('enter'")
+  const traceSaida = resultado.ddl.indexOf("trace('exit'")
+  const saida = resultado.ddl.indexOf('ohmy_dbg.leave_frame')
+  assert.ok(entrada > -1)
+  assert.ok(entrada < traceEntrada)
+  assert.ok(traceSaida < saida)
+})
+
+test('gera o bloco que aplica a edição de variável no próximo checkpoint', () => {
+  const ddl = `CREATE PROCEDURE db.p(INOUT v INT, IN x VARCHAR(20))
+BEGIN
+  SET v = v + 1;
+END`
+  const normal = instrumentarProcedure('db', 'p', ddl)
+  assert.match(normal.ddl, /@ohmy_dbg_edit_aplicar = 1/)
+  assert.match(normal.ddl, /IF @ohmy_dbg_edit_nome = 'v' THEN SET `v` = @ohmy_dbg_edit_result/)
+  assert.match(normal.ddl, /SET @ohmy_dbg_edit_aplicar = 0/)
+
+  const trace = instrumentarProcedure('db', 'p', ddl, {
+    checkpoint: 'checkpoint_fn'
+  })
+  assert.doesNotMatch(trace.ddl, /@ohmy_dbg_edit_aplicar/)
 })

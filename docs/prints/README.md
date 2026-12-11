@@ -4,9 +4,9 @@ Imagens usadas na seção **Telas** do README. Mantenha os nomes fixos; o README
 referencia estes caminhos e o bloco está entre os marcadores
 `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
 
-> **Pendente de recaptura:** as imagens atuais são anteriores à 0.75.0 e ainda
-> mostram a seleção de banco com faixa de fundo. Recapture-as com a versão atual
-> seguindo o roteiro abaixo; a seção **Telas** do README não precisa mudar.
+> **Capturas atualizadas em 11/12/2026** com a versão 0.76.0. O roteiro abaixo
+> continua valendo para futuras recapturas; a seção **Telas** do README não
+> precisa mudar.
 
 ## Arquivos
 

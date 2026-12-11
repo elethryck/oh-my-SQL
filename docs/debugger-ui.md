@@ -29,7 +29,7 @@ Em janelas largas há um layout em **colunas**; em janelas menores, o layout em
 
 - Esquerda: **Parâmetros** e **Breakpoints**.
 - Centro: **Código** (com Código/Saída).
-- Direita: **Locals/Watcher**, **Watches**, **Evaluate** e **Pilha**.
+- Direita: **Locals/Watcher**, **Watches**, **Immediate window** e **Pilha**.
 - Direita (depois de Locals/Watches/Pilha): **timeline em coluna fixa**,
   redimensionável. O cabeçalho recolhe a coluna; ela some e deixa um botão
   flutuante no canto inferior direito para reabrir. A largura é arrastável e
@@ -99,6 +99,13 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - **F7 sob demanda**: se o `CALL` atual ainda é caixa-preta, o main instrumenta
   o callee em uma conexão auxiliar; a janela troca a fonte e os pontos para o
   módulo novo e a pilha mostra o frame do callee.
+- **Editar variável**: no painel Locals, clique no valor de um local (frame
+  atual e sessão pausada) para abrir o editor; o valor ou expressão é aplicado
+  quando a execução continua. Functions/triggers em modo trace não editam.
+- **Immediate window**: o painel de Evaluate mantém as últimas expressões no
+  `localStorage`; `↑`/`↓` no campo e a lista de recentes reutilizam a expressão.
+- **Erros estruturados**: eventos de exceção trazem `errno`/`SQLSTATE` na
+  timeline e no rodapé, junto da mensagem e da pilha de chamadas.
 - Se a rotina mudar durante o debug, a janela abre um diálogo de conflito com
   **Manter minha versão**, **Restaurar original** e **Cancelar**.
 
@@ -134,6 +141,6 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
 P0 concluído (guard remoto, E2E da UI, MySQL 5.7/5.5 no CI, no-rollback/READ
-UNCOMMITTED, trace, conflito e sessão única). No P1 seguem o suporte
-interativo a functions/triggers, SQL dinâmico, edição de variáveis e immediate
-window.
+UNCOMMITTED, trace, conflito e sessão única). No P1 seguem breakpoint de dados,
+watches de expressão persistentes, leitura incremental de result sets, suporte
+interativo a functions/triggers e SQL dinâmico.

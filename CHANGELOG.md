@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.76.0 — 2026-12-12
 
 ### Abas
 
@@ -85,7 +85,7 @@
   `renderer/.../DialogoDebug.tsx`, `renderer/.../App.tsx` e
   `renderer/.../ArvoreObjetos.tsx`; testes em `tests/instrumentador.test.ts`,
   `tests/debug-engine.test.ts` e `tests/e2e/debug-ui.mjs`.
-- **Step into sob demanda** (2026-12-10): a abertura instrumenta apenas a
+- **Step into sob demanda** (2026-12-11): a abertura instrumenta apenas a
   rotina raiz. No **F7** sobre um `CALL` ainda não instrumentado, o main lê o
   `SHOW CREATE` do callee, aplica o DDL em uma conexão auxiliar e o callee abre
   o próprio frame (`frameProprio`, com `enter_frame`/`leave_frame`); a janela
@@ -94,6 +94,21 @@
   `main/db/debug.ts`, `shared/tipos.ts` e
   `renderer/.../DialogoDebug.tsx`; testes em `tests/instrumentador.test.ts`,
   `tests/debug-engine.test.ts` e `tests/e2e/debug-ui.mjs`.
+- **SQLSTATE/errno estruturados** (2026-12-11): eventos de exceção guardam
+  `err_no`/`sql_state`; o `trace` recebe os dois campos e a UI mostra `SQLSTATE`
+  e `errno` na timeline e no rodapé, com a pilha de chamadas disponível no
+  painel. Engine v12
+  (colunas migradas em `garantirAmbiente`). Arquivos: `main/db/debug-sql.ts`,
+  `main/db/debug.ts`, `shared/instrumentador-procedure.ts`, `shared/tipos.ts`,
+  `shared/i18n.ts` e `DialogoDebug.tsx`; teste no engine.
+- **Editar variável e Immediate Window** (2026-12-11): clicar no valor de um
+  local pausado abre o editor; o `checkpoint` avalia a expressão e entrega o
+  valor ao bloco gerado pelo instrumentador, que aplica no local quando a
+  execução continua (`control.edit_*`). O Immediate Window mantém histórico em
+  `localStorage` e aceita `↑`/`↓`; functions/triggers em trace não editam.
+  Arquivos: `main/db/debug.ts`, `main/ipc.ts`, `preload/index.ts`,
+  `shared/instrumentador-procedure.ts`, `shared/tipos.ts`, `shared/i18n.ts` e
+  `DialogoDebug.tsx`; testes no engine e E2E da UI.
 - **Ajustes na janela de debug**: o resumo de instruções/variáveis saiu da
   linha visível do cabeçalho (onde truncava) e virou tooltip do título; o aviso
   de cópia temporária (**temporary copy · …**) ficou ao lado do nome da rotina,
@@ -244,8 +259,7 @@
   stop e limite de eventos contra um servidor real; roda com
   `OHMY_DEBUG_TEST_PORT` e é pulado por padrão. O CI cobre MySQL 8.0, 5.7,
   5.5 e MariaDB, além do E2E da UI; MySQL 5.1 segue validado manualmente.
-- Ainda fora do escopo: SQL dinâmico, edição de variáveis, immediate window e
-  step back.
+- Ainda fora do escopo: SQL dinâmico e step back.
 
 ### Versão
 

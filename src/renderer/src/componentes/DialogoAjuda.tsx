@@ -57,6 +57,16 @@ const SECOES: Secao[] = [
     ]
   },
   {
+    titulo: 'help.debug',
+    itens: [
+      { acao: 'help.debugStepIn', teclas: ['F7'] },
+      { acao: 'help.debugStepOver', teclas: ['F8'] },
+      { acao: 'help.debugStepOut', teclas: ['Shift+F8'] },
+      { acao: 'help.debugContinue', teclas: ['F9'] },
+      { acao: 'help.debugRunCursor', teclas: ['F10'] }
+    ]
+  },
+  {
     titulo: 'help.grid',
     itens: [
       { acao: 'help.gridNavigate', teclas: ['↑', '↓', '←', '→'] },

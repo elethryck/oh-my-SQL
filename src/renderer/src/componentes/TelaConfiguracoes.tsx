@@ -8,7 +8,6 @@ import {
   TAMANHO_EDITOR,
   TAMANHO_INTERFACE
 } from '@shared/fontes'
-import { marca } from '../marca'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -273,7 +272,7 @@ export default function TelaConfiguracoes({
             <div className="flex items-center justify-between gap-6">
               <div>
                 <p className={titulo}>
-                  {t('settings.version', { versao: marca.versao })}
+                  {t('settings.version', { versao: window.ohMySql.app.versao })}
                 </p>
                 <p className={detalhe}>{t('settings.updatesHint')}</p>
               </div>
