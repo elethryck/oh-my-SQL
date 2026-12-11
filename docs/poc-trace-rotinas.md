@@ -16,8 +16,9 @@ breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,
 watches, avaliação de expressões, locais por frame, result sets/warnings, cópia
 temporária pelo editor, restauração verificada/manual e encerramento gracioso.
 Functions e triggers rodam em modo trace (sem pausa); events executam o corpo
-como procedure temporária. Faltam SQL dinâmico, GET_LOCK e testes E2E mais
-amplos (cursores/handlers já estão cobertos). Limites e roadmap em
+como procedure temporária. SQL dinâmico é executado como caixa-preta. Faltam
+GET_LOCK e testes E2E mais amplos (cursores/handlers já estão cobertos). Limites
+e roadmap em
 `docs/debugger-limites-e-melhorias.md`.
 **Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
 2026-12-10).
@@ -608,12 +609,12 @@ Cuidados:
 
 > **Nota histórica:** esta seção descreve o POC original. O estado atual está em
 > [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md). Step over,
-> breakpoints temporários/exception, step into sob demanda, edição de variáveis e
-> Immediate Window já foram implementados; SQL dinâmico continua fora do escopo.
+> breakpoints temporários/exception, step into sob demanda, edição de variáveis,
+> Immediate Window e SQL dinâmico como caixa-preta já foram implementados.
 
 - Functions/triggers só têm trace (sem pausa); events, cursores, `DECLARE
-  CONDITION` e handlers são suportados. SQL dinâmico é recusado com mensagem
-  clara.
+  CONDITION` e handlers são suportados. Na época, SQL dinâmico era recusado;
+  hoje ele roda como caixa-preta (sem instrumentar o SQL gerado).
 - Na época, `CALL` de uma procedure fora do subconjunto era caixa-preta e o F7
   não entrava nela; hoje o step into sob demanda instrumenta o callee.
 - Na época não havia step over dedicado; hoje há F8/F10 e o step into sob

@@ -35,6 +35,8 @@ quando mexermos no editor inline. O estado da UI está em
   variável; o checkpoint compara o valor serializado e pausa quando ele muda.
 - **Watches de expressão**: o painel Watches aceita variáveis ou expressões,
   persiste a lista no `localStorage` e reavalia as expressões a cada pausa.
+- **SQL dinâmico em caixa-preta**: `PREPARE`/`EXECUTE`/`DEALLOCATE` são pontos
+  normais; o SQL gerado não recebe checkpoints e a janela mostra um aviso.
 - Alternância editor ↔ debugger pela `StatusBar` e pelo botão `Monitor`.
 - Breakpoints do gutter vão no payload da janela; alterações na janela de debug
   voltam para a janela principal via IPC/localStorage.
@@ -92,7 +94,8 @@ quando mexermos no editor inline. O estado da UI está em
   (MySQL 5.6+).
 - [x] **Cursores e handlers**: `DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`,
   `DECLARE CONDITION` e handlers simples/`BEGIN...END` são aceitos. O corpo do
-  handler não recebe checkpoints; SQL dinâmico continua recusado.
+  handler não recebe checkpoints. SQL dinâmico (`PREPARE`/`EXECUTE`/
+  `DEALLOCATE`) é aceito como caixa-preta, sem instrumentar o SQL gerado.
 - [x] **Step into sob demanda** em `CALL` caixa-preta: o callee é instrumentado
   no F7, em conexão auxiliar, e usa `frameProprio`; o E2E cobre o fluxo.
 - **Limite — pause em statement longo**: o MySQL não suspende nem retoma um statement em
@@ -128,7 +131,7 @@ quando mexermos no editor inline. O estado da UI está em
    `sql_mode`/charset/`DEFINER`, respeitando os guardrails do editor inline
    abaixo.
 3. **Suporte interativo a functions/triggers** (hoje em modo trace; bloqueado
-   pelos locks MyISAM e pela proibição de SQL dinâmico) e SQL dinâmico.
+   pelos locks MyISAM e pela proibição de SQL dinâmico dentro deles).
 4. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
    fizer sentido.
 

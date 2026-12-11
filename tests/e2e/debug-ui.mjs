@@ -115,6 +115,16 @@ try {
     END
   `)
   await conexao.query(`
+    CREATE PROCEDURE e2e_debug.proc_dyn()
+    BEGIN
+      SET @e2e_dyn_sql = 'SET @e2e_dyn = 7';
+      PREPARE s FROM @e2e_dyn_sql;
+      EXECUTE s;
+      DEALLOCATE PREPARE s;
+      SET @e2e_dyn = 8;
+    END
+  `)
+  await conexao.query(`
     CREATE PROCEDURE e2e_debug.proc_edit(INOUT v INT)
     BEGIN
       SET v = v + 1;

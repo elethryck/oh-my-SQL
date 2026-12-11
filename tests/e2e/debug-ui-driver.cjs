@@ -304,6 +304,53 @@ async function executar() {
     falhar('trigger não concluiu o trace')
   }
 
+  // SQL dinâmico: PREPARE/EXECUTE são caixa-preta; o restante é depurável.
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_dyn"]')`
+    ))
+  ) {
+    falhar('procedure proc_dyn não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_dyn"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do proc_dyn não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('proc_dyn não pausou no primeiro checkpoint')
+  }
+  if (!(await jsDebug(`document.body.innerText.includes('black box')`))) {
+    falhar('aviso de SQL dinâmico como caixa-preta não apareceu')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('proc_dyn não concluiu')
+  }
+
   // Edição de variável: aplica um valor no local antes do próximo statement.
   if (
     !(await esperarPor(

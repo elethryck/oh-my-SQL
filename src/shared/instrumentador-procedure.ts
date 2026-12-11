@@ -4,7 +4,8 @@
  * Suporta o subconjunto do POC: parâmetros IN/OUT/INOUT, blocos BEGIN...END
  * aninhados, DECLARE de variáveis, instruções simples (SET/SELECT INTO/DML/CALL/
  * SIGNAL/LEAVE/ITERATE) e os controles IF/ELSEIF/ELSE, CASE, WHILE, REPEAT e
- * LOOP com labels. Cursores, handlers e SQL dinâmico são recusados.
+ * LOOP com labels. Cursores e handlers são aceitos; SQL dinâmico é tratado
+ * como caixa-preta (o SQL gerado em runtime não é instrumentado).
  *
  * A instrumentação preserva as linhas originais: cada checkpoint recebe a linha
  * do código original, que é o que a interface usa.
@@ -931,13 +932,6 @@ class Instrumentador {
       .trim()
 
     const linhaInstrucao = this.linha(this.tokens[inicio].inicio)
-    const dinamico = /^(PREPARE|EXECUTE|DEALLOCATE)\b/i.exec(texto)
-    if (dinamico) {
-      throw erro(
-        `SQL dinâmico (${dinamico[1].toUpperCase()}) não é suportado pelo debugger na linha ${linhaInstrucao}; a instrução é montada em tempo de execução e não pode ser instrumentada.`
-      )
-    }
-
     if (/^(IF|CASE|WHILE|LOOP|REPEAT|BEGIN)\b/i.test(texto)) {
       throw erro(
         `Constructo fora do escopo do debugger na linha ${linhaInstrucao}: ${texto.slice(0, 80)}`
@@ -945,7 +939,7 @@ class Instrumentador {
     }
 
     if (
-      !/^(SET|SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN|LEAVE|ITERATE|DO|GET|RESIGNAL|OPEN|FETCH|CLOSE)\b/i.test(
+      !/^(SET|SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN|LEAVE|ITERATE|DO|GET|RESIGNAL|OPEN|FETCH|CLOSE|PREPARE|EXECUTE|DEALLOCATE)\b/i.test(
         texto
       )
     ) {

@@ -246,8 +246,10 @@ src/renderer/    React + Tailwind
   `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
   `LEAVE`/`ITERATE`, `OPEN`/`FETCH`/`CLOSE` e blocos aninhados); cursores,
   `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são aceitos (o corpo
-  do handler não é instrumentado). SQL dinâmico (`PREPARE`/`EXECUTE`) segue
-  recusado. `DialogoDebug` é aberto por **Trace routine** no menu da árvore e
+  do handler não é instrumentado). SQL dinâmico (`PREPARE`/`EXECUTE`/
+  `DEALLOCATE`) é aceito como caixa-preta: os checkpoints ficam ao redor, sem
+  instrumentar o SQL gerado, e a janela mostra um aviso. `DialogoDebug` é aberto
+  por **Trace routine** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
   vivo, watches de variável ou expressão persistidos, **breakpoint de dados**
@@ -338,8 +340,8 @@ src/renderer/    React + Tailwind
   em `debug-sql.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar`, `debug:editar` e
   `debug:encerrar`. Ainda faltam suporte interativo a functions/triggers
-  (bloqueado pelos locks MyISAM e pela proibição de SQL dinâmico), breakpoint
-  de dados, leitura incremental de result sets e GET_LOCK. O
+  (bloqueado pelos locks MyISAM e pela proibição de SQL dinâmico), leitura
+  incremental de result sets e GET_LOCK. O
   engine tem suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
   8/5.7/5.5, MariaDB e esse E2E (com xvfb).

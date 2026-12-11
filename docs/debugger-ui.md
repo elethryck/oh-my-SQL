@@ -116,6 +116,9 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   `localStorage`; `↑`/`↓` no campo e a lista de recentes reutilizam a expressão.
 - **Erros estruturados**: eventos de exceção trazem `errno`/`SQLSTATE` na
   timeline e no rodapé, junto da mensagem e da pilha de chamadas.
+- **SQL dinâmico**: `PREPARE`/`EXECUTE`/`DEALLOCATE` aparecem como pontos
+  normais; a janela avisa que a SQL gerada roda como caixa-preta (sem
+  breakpoints/snapshots dentro dela).
 - Se a rotina mudar durante o debug, a janela abre um diálogo de conflito com
   **Manter minha versão**, **Restaurar original** e **Cancelar**.
 
@@ -151,6 +154,6 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
 P0 concluído (guard remoto, E2E da UI, MySQL 5.7/5.5 no CI, no-rollback/READ
-UNCOMMITTED, trace, conflito e sessão única). No P1 seguem breakpoint de dados,
-watches de expressão persistentes, leitura incremental de result sets, suporte
-interativo a functions/triggers e SQL dinâmico.
+UNCOMMITTED, trace, conflito e sessão única). No P1 seguem leitura incremental
+de result sets, suporte interativo a functions/triggers, atalhos configuráveis,
+lock entre instâncias e `sql_mode`/charset/`DEFINER`.

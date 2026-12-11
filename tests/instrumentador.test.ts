@@ -110,7 +110,7 @@ END`
   assert.match(resultado.ddl, /DECLARE chave, chavetmp VARCHAR\(44\)/)
 })
 
-test('aceita cursores, condições e handlers; recusa SQL dinâmico', () => {
+test('aceita cursores, condições, handlers e SQL dinâmico como caixa-preta', () => {
   const cursor = `CREATE PROCEDURE db.p()
 BEGIN
   DECLARE v INT DEFAULT 0;
@@ -173,10 +173,10 @@ BEGIN
   EXECUTE s;
 END`
 
-  assert.throws(
-    () => instrumentarProcedure('db', 'p', dinamico),
-    /SQL dinâmico \(PREPARE\) não é suportado.*linha 3/i
-  )
+  const resultadoDinamico = instrumentarProcedure('db', 'p', dinamico)
+  assert.ok(resultadoDinamico.pontos.some((ponto) => ponto.texto.startsWith('PREPARE')))
+  assert.ok(resultadoDinamico.pontos.some((ponto) => ponto.texto.startsWith('EXECUTE')))
+  assert.match(resultadoDinamico.ddl, /PREPARE s FROM 'SELECT 1';/)
 })
 
 test('captura exceções de runtime com handler e RESIGNAL', () => {

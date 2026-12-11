@@ -1160,3 +1160,68 @@ END`
     }
   }
 )
+
+test(
+  'executa PREPARE/EXECUTE como caixa-preta',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_dinamico()
+BEGIN
+  SET @probe_sql = 'SET @probe_dinamico = 7';
+  PREPARE probe_stmt FROM @probe_sql;
+  EXECUTE probe_stmt;
+  DEALLOCATE PREPARE probe_stmt;
+  SET @probe_depois = 1;
+END`
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_dinamico',
+        ddl
+      )
+      for (const comando of ['PREPARE', 'EXECUTE', 'DEALLOCATE']) {
+        assert.ok(
+          instrumentada.pontos.some((ponto) =>
+            ponto.texto.startsWith(comando)
+          ),
+          `${comando} não virou ponto`
+        )
+      }
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step', {
+        rotina: 'probe_dinamico',
+        chamada: `CALL ${SCHEMA}.probe_dinamico()`
+      })
+      await esperarPausa(conexao, sessao, instrumentada.pontos[0]?.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      const [valores] = await sessao.executor.query(
+        'SELECT @probe_dinamico AS dinamico, @probe_depois AS depois'
+      )
+      const valor = (
+        valores as Array<{ dinamico: number; depois: number }>
+      )[0]
+      assert.equal(Number(valor?.dinamico), 7)
+      assert.equal(Number(valor?.depois), 1)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)

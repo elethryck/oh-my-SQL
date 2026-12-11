@@ -40,6 +40,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - **Breakpoint de dados**: clique no ícone de atividade ao lado de um local para
   pausar quando o valor mudar; o checkpoint compara o HEX serializado com o
   último snapshot.
+- **SQL dinâmico em caixa-preta**: `PREPARE`/`EXECUTE`/`DEALLOCATE` viram pontos
+  normais; o SQL montado em runtime não recebe checkpoints.
 - `OUT`/`INOUT` finais, `ROW_COUNT()` nos eventos de DML.
 - Result sets da rotina e `SHOW WARNINGS` no painel.
 - Restauração com verificação do SHOW CREATE aplicado, restauração manual e
@@ -66,8 +68,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   necessário `log_bin_trust_function_creators`.
 - Cursores, `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são
   aceitos; o corpo do handler não é instrumentado. SQL dinâmico
-  (`PREPARE`/`EXECUTE`) continua recusado, com mensagem que aponta o constructo
-  e a linha (a instrução gerada em tempo de execução não pode ser instrumentada).
+  (`PREPARE`/`EXECUTE`/`DEALLOCATE`) é aceito como **caixa-preta**: os
+  checkpoints ficam ao redor, mas o SQL gerado em runtime não é instrumentado;
+  a janela mostra um aviso. DDL/`COMMIT` executados dinamicamente não são
+  desfeitos pelo rollback.
 - `CALL` de uma rotina com constructo fora do subconjunto continua
   **caixa-preta**: o F7 tenta instrumentar sob demanda e mostra o erro do
   instrumentador.

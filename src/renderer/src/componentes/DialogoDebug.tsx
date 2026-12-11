@@ -1059,6 +1059,9 @@ export default function DialogoDebug({
   }, [])
 
   const fonteVisivel = fontes[moduloVisivel] ?? definicao
+  const temDinamico = pontos.some((ponto) =>
+    /^(PREPARE|EXECUTE|DEALLOCATE)\b/i.test(ponto.texto)
+  )
   const linhasCodigo = useMemo(
     () => fonteVisivel.split('\n'),
     [fonteVisivel]
@@ -1834,6 +1837,11 @@ export default function DialogoDebug({
               {semPausa && (
                 <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
                   {t('debug.traceOnlyHint')}
+                </p>
+              )}
+              {temDinamico && (
+                <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
+                  {t('debug.dynamicHint')}
                 </p>
               )}
 

@@ -40,6 +40,9 @@
 - Events exigem corpo `BEGIN...END`; triggers pedem o DML de teste no painel.
 - O passo a passo é entre instruções: não há pausa no meio de um `UPDATE`/
   `SELECT` longo nem leitura incremental de result sets.
+- SQL dinâmico (`PREPARE`/`EXECUTE`/`DEALLOCATE`) roda como caixa-preta: o SQL
+  gerado não recebe breakpoints e DDL/`COMMIT` executados por ele não são
+  desfeitos pelo rollback.
 - A edição de variáveis, o Immediate Window e o breakpoint de dados funcionam no
   frame atual pausado de procedures/events; functions/triggers em modo trace não
   pausam nem editam. Watches de expressão são reavaliados a cada pausa, não ao

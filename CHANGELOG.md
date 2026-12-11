@@ -22,10 +22,12 @@
   expressões, persiste a lista por rotina e reavalia as expressões a cada pausa
   usando o canal de Evaluate; variáveis simples continuam lendo o snapshot.
   `DialogoDebug.tsx`, `shared/i18n.ts`; E2E cobre `1 + 1` no frame pausado.
-- **Diagnóstico de construtor fora do escopo** (2026-12-11): ao encontrar
-  `PREPARE`/`EXECUTE`/`DEALLOCATE`, o instrumentador informa o constructo e a
-  linha exata, em vez da mensagem genérica. `instrumentador-procedure.ts` e
-  teste unitário.
+- **SQL dinâmico em caixa-preta** (2026-12-11): `PREPARE`/`EXECUTE`/
+  `DEALLOCATE` passaram a ser aceitos como instruções comuns: o instrumentador
+  coloca checkpoints ao redor, mas não instrumenta o SQL gerado. A janela mostra
+  um aviso; o restante da rotina (cursor, controle de fluxo, variáveis e CALLs)
+  continua depurável. `instrumentador-procedure.ts`, `DialogoDebug.tsx`,
+  `i18n.ts`; testes unitário, de engine e E2E.
 
 ## 0.76.0 — 2026-12-11
 

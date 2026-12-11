@@ -562,6 +562,8 @@ const en = {
   'debug.clearHistory': 'Clear',
   'debug.traceOnlyHint':
     'Functions and triggers run in trace mode: breakpoints record hits and logpoints, but execution does not pause (MySQL locks the engine tables until the outer statement ends).',
+  'debug.dynamicHint':
+    'This routine uses dynamic SQL. PREPARE/EXECUTE/DEALLOCATE run as a black box: checkpoints stay around them, but the generated SQL does not receive breakpoints or variable snapshots.',
   'debug.traceOnlyEvaluate':
     'Evaluation is not available in trace mode (functions and triggers).',
   'debug.traceOnlyCondition':
@@ -1626,6 +1628,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.clearHistory': 'Limpar',
   'debug.traceOnlyHint':
     'Functions e triggers rodam em modo trace: breakpoints registram hits e logpoints, mas a execução não pausa (o MySQL mantém os locks das tabelas do engine até o fim do statement externo).',
+  'debug.dynamicHint':
+    'Esta rotina usa SQL dinâmico. PREPARE/EXECUTE/DEALLOCATE rodam como caixa-preta: os checkpoints ficam ao redor, mas o SQL gerado não recebe breakpoints nem snapshots de variáveis.',
   'debug.traceOnlyEvaluate':
     'A avaliação não está disponível em modo trace (functions e triggers).',
   'debug.traceOnlyCondition':
