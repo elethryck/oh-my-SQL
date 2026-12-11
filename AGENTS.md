@@ -250,8 +250,13 @@ src/renderer/    React + Tailwind
   comandos de gerenciamento continuam livres, então dá para consultar dados
   enquanto a rotina está pausada. A `StatusBar` mostra um chip clicável com a
   rotina/estado e leva de volta ao debugger; o botão `Monitor` no cabeçalho do
-  debugger leva ao editor. Só uma janela/sessão ativa por vez: com
-  `running`/`paused`, o botão de depurar fica desabilitado. A integração com o
+  debugger leva ao editor e reativa a conexão/aba da rotina original. Só uma
+  janela/sessão ativa por vez: enquanto a janela está preparada ou a sessão está
+  em `running`/`paused`, a conexão e o banco do debug ficam travados. Trocar
+  `bancoSelecionado`, fechar ou reconectar essa conexão é bloqueado com
+  `debug.lockDatabase`/`debug.lockConnection`; outras conexões continuam livres
+  para consulta. A `BarraConexoes` marca a conexão em debug com o ícone de bug e
+  a árvore mostra **Banco travado durante o debug**. A integração com o
   editor é só o gutter de breakpoints: os pontos vão no payload e mudanças
   feitas na janela de debug voltam para a janela principal via IPC (e para o
   `localStorage` compartilhado). O gutter do editor

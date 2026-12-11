@@ -32,7 +32,8 @@ import {
   Table2,
   Trash2,
   X,
-  Zap
+  Zap,
+  Lock
 } from 'lucide-react'
 import type {
   DetalhesTabela,
@@ -63,6 +64,8 @@ interface Props {
   revisaoMetadados: Record<string, number>
   revisaoEventScheduler: Record<string, number>
   aoLimparEsquema: (perfilId: string) => void
+  /** Debug ativo nesta conexão: o banco selecionado fica travado. */
+  bloqueioBanco?: boolean
   aoCriar: (banco: string, tipo: TipoObjeto, tabela?: string) => void
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
@@ -192,6 +195,7 @@ export default function ArvoreObjetos({
   revisaoMetadados,
   revisaoEventScheduler,
   aoLimparEsquema,
+  bloqueioBanco,
   aoCriar,
   aoNovaConsultaEm,
   aoDumpBanco,
@@ -1231,6 +1235,13 @@ export default function ArvoreObjetos({
         </button>
       </div>
 
+      {bloqueioBanco && (
+        <div className="mx-2 mb-1 flex items-center gap-1.5 rounded border border-alerta/40 bg-alerta/10 px-2 py-1 text-[10px] text-alerta">
+          <Lock size={10} className="shrink-0" />
+          <span>{t('debug.lockActive')}</span>
+        </div>
+      )}
+
       {erro && (
         <p className="mx-2 mb-1 rounded border border-erro/40 bg-erro/10 px-2 py-1 text-[11px] text-erro">
           {erro}
@@ -1246,6 +1257,9 @@ export default function ArvoreObjetos({
           const aberto = bancosAbertos.has(banco)
           const lista = objetos[banco] ?? []
           const sistema = ESQUEMAS_SISTEMA.has(banco.toLowerCase())
+          const bancoTravado = Boolean(
+            bloqueioBanco && bancoSelecionado && banco !== bancoSelecionado
+          )
 
           return (
             <div key={banco}>
@@ -1267,8 +1281,15 @@ export default function ArvoreObjetos({
                 <button
                   onClick={() => selecionarBanco(banco)}
                   onFocus={() => focarBanco(banco)}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left text-xs"
-                  title={t('tree.use', { database: banco })}
+                  disabled={bancoTravado}
+                  className={`flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left text-xs ${
+                    bancoTravado ? 'cursor-not-allowed opacity-50' : ''
+                  }`}
+                  title={
+                    bancoTravado
+                      ? t('debug.lockDatabase')
+                      : t('tree.use', { database: banco })
+                  }
                   data-arvore={`banco:${banco}`}
                   data-arvore-expansivel="true"
                   data-arvore-aberto={aberto ? 'true' : 'false'}

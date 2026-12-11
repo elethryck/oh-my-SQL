@@ -417,6 +417,11 @@ const en = {
   'debug.resizeTimeline': 'Resize timeline',
   'debug.focusMain': 'Switch to editor',
   'debug.focusDebug': 'Switch to debugger',
+  'debug.lockDatabase': 'Finish the debug session to change the database.',
+  'debug.lockConnection':
+    'Finish the debug session to close or reconnect this connection.',
+  'debug.lockActive': 'Database locked while debugging',
+  'debug.connectionBadge': 'Connection being debugged',
   'debug.status.idle': 'Ready',
   'debug.layoutColumns': 'Columns layout',
   'debug.layoutTabs': 'Tabs layout',
@@ -1399,6 +1404,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.resizeTimeline': 'Redimensionar linha do tempo',
   'debug.focusMain': 'Alternar para o editor',
   'debug.focusDebug': 'Alternar para o debugger',
+  'debug.lockDatabase': 'Finalize o debug para trocar de banco.',
+  'debug.lockConnection':
+    'Finalize o debug para fechar ou reconectar esta conexão.',
+  'debug.lockActive': 'Banco travado durante o debug',
+  'debug.connectionBadge': 'Conexão em debug',
   'debug.status.idle': 'Aguardando',
   'debug.layoutColumns': 'Layout em colunas',
   'debug.layoutTabs': 'Layout em abas',

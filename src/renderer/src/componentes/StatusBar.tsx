@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Bug, Loader2, Unlink } from 'lucide-react'
+import { Bug, Loader2, Lock, Unlink } from 'lucide-react'
 import type { StatusJanelaDebug } from '@shared/tipos'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -8,6 +8,7 @@ interface Props {
   conexao: ConexaoAberta | null
   totalConexoes: number
   debug?: StatusJanelaDebug | null
+  travado?: boolean
   aoFocarDebug?: () => void
 }
 
@@ -15,6 +16,7 @@ export default function StatusBar({
   conexao,
   totalConexoes,
   debug,
+  travado,
   aoFocarDebug
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -85,9 +87,14 @@ export default function StatusBar({
             type="button"
             onClick={aoFocarDebug}
             className={`flex min-w-0 items-center gap-1 rounded px-1 py-px transition hover:bg-painel2 ${corDebug}`}
-            title={t('debug.focusDebug')}
+            title={
+              travado
+                ? `${t('debug.focusDebug')} — ${t('debug.lockActive')}`
+                : t('debug.focusDebug')
+            }
           >
             <Bug size={10} className="shrink-0" />
+            {travado && <Lock size={9} className="shrink-0" />}
             <span className="max-w-[18rem] truncate font-mono text-[10px]">
               {debug.rotulo}
             </span>

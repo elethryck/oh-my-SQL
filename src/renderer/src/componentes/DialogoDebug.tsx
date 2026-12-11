@@ -639,9 +639,21 @@ export default function DialogoDebug({
     window.ohMySql.debug.janelaStatus({
       rotulo: rotuloModulo(estado?.moduloAtual ?? moduloVisivel),
       status: estado?.status ?? 'idle',
+      conexaoId: perfilId,
+      banco,
+      rotina: rotuloOriginal ?? rotina,
       modulo: estado?.moduloAtual ?? moduloVisivel
     })
-  }, [estado?.status, estado?.moduloAtual, moduloVisivel, temporaria, rotuloOriginal])
+  }, [
+    banco,
+    estado?.moduloAtual,
+    estado?.status,
+    moduloVisivel,
+    perfilId,
+    rotina,
+    rotuloOriginal,
+    temporaria
+  ])
 
   useEffect(() => {
     return () => {

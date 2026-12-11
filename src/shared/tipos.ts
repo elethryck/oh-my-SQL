@@ -269,6 +269,11 @@ export interface StatusJanelaDebug {
   rotulo: string
   status: EstadoSessaoDebug | 'idle'
   perfilId?: string
+  /** Conexão de onde o debug foi aberto (id da aba/sessão). */
+  conexaoId?: string
+  /** Banco e rotina originais, para o Monitor voltar ao contexto certo. */
+  banco?: string
+  rotina?: string
   modulo?: string | null
 }
 
@@ -813,6 +818,10 @@ export interface ApiOhMySql {
     /** Recebe mudanças de estado da janela de debug. */
     aoStatusJanela: (
       ouvinte: (status: StatusJanelaDebug | null) => void
+    ) => () => void
+    /** Recebe, ao clicar em Monitor, o contexto para reativar no editor. */
+    aoVoltarPrincipal: (
+      ouvinte: (status: StatusJanelaDebug) => void
     ) => () => void
     /** Avisa quando a janela de debug ficou visível na tela. */
     aoJanelaMostrada: (ouvinte: () => void) => () => void

@@ -179,6 +179,14 @@ export function registrarJanelaDebug(opcoes: OpcoesJanelaDebug = {}): void {
     janela.focus()
   })
 
+  // O botão Monitor foca a principal; avisa o renderer qual conexão/rotina
+  // reativar para o usuário não voltar em outra aba.
+  ipcMain.on('debug:focarPrincipal', () => {
+    const principal = opcoesAtuais?.obterJanelaPrincipal?.()
+    if (!principal || principal.isDestroyed() || !status) return
+    principal.webContents.send('debug:voltar-principal', status)
+  })
+
   ipcMain.on(
     'debug:janelaStatus',
     (evento, novo: StatusJanelaDebug | null) => {

@@ -299,6 +299,13 @@ export default function App(): JSX.Element {
   const [debugJanelaStatus, setDebugJanelaStatus] =
     useState<StatusJanelaDebug | null>(null)
   const [abrindoDebug, setAbrindoDebug] = useState(false)
+  const debugConexaoId =
+    debugJanelaStatus?.conexaoId ?? debugJanelaStatus?.perfilId ?? null
+  const debugTravado = Boolean(
+    debugConexaoId &&
+      debugJanelaStatus &&
+      !['done', 'error', 'cancelled'].includes(debugJanelaStatus.status)
+  )
   const [breakpointsPorRotina, setBreakpointsPorRotina] = useState<
     Record<string, BreakpointDebug[]>
   >(() => carregarBreakpoints())
@@ -896,6 +903,11 @@ export default function App(): JSX.Element {
    * ignora a pergunta (remoção do perfil, descarte de workspace). */
   const fecharConexao = useCallback(
     async (conexaoId: string, forcar = false) => {
+      if (debugTravado && debugConexaoId === conexaoId) {
+        avisar('alerta', t('debug.lockConnection'))
+        return
+      }
+
       if (!forcar) {
         const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
         const sujas = conexao?.abas.filter(abaModificada) ?? []
@@ -912,7 +924,13 @@ export default function App(): JSX.Element {
 
       await fecharConexaoAgora(conexaoId)
     },
-    [fecharConexaoAgora]
+    [
+      avisar,
+      debugConexaoId,
+      debugTravado,
+      fecharConexaoAgora,
+      t
+    ]
   )
 
   const abrirHistorico = useCallback(() => {
@@ -951,20 +969,39 @@ export default function App(): JSX.Element {
     [avisar, t]
   )
 
+  const podeSelecionarBanco = useCallback(
+    (conexaoId: string, banco?: string): boolean => {
+      if (!(debugTravado && debugConexaoId === conexaoId)) return true
+
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      if (banco === undefined || conexao?.bancoSelecionado === banco) return true
+
+      avisar('alerta', t('debug.lockDatabase'))
+      return false
+    },
+    [avisar, debugConexaoId, debugTravado, t]
+  )
+
   const selecionarBanco = useCallback(
     (banco: string) => {
       const ativa = conexaoAtivaRef.current
       if (!ativa) return
+      if (!podeSelecionarBanco(ativa, banco)) return
 
       atualizarConexao(ativa, (conexao) => ({ ...conexao, bancoSelecionado: banco }))
     },
-    [atualizarConexao]
+    [atualizarConexao, podeSelecionarBanco]
   )
 
   const reconectar = useCallback(
     async (conexaoId: string) => {
       const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
       if (!conexao) return
+
+      if (debugTravado && debugConexaoId === conexaoId) {
+        avisar('alerta', t('debug.lockConnection'))
+        return
+      }
 
       if (precisaSenha(conexao.perfil)) {
         setSenhaPendente({ perfil: conexao.perfil, conexaoIds: [conexao.id] })
@@ -976,7 +1013,7 @@ export default function App(): JSX.Element {
         avisar('erro', t('toast.restoreFailed', { names: conexao.perfil.nome }))
       }
     },
-    [avisar, conectarPerfil, t]
+    [avisar, conectarPerfil, debugConexaoId, debugTravado, t]
   )
 
   const limparEsquema = useCallback((perfilId: string): void => {
@@ -1535,6 +1572,7 @@ export default function App(): JSX.Element {
     (banco: string, tabela: string) => {
       const alvo = conexaoAtivaRef.current
       if (!alvo || !conexoesRef.current.find((c) => c.id === alvo)?.sessao) return
+      if (!podeSelecionarBanco(alvo, banco)) return
 
       const aba: AbaConsulta = {
         id: novoId(),
@@ -1561,13 +1599,14 @@ export default function App(): JSX.Element {
 
       void executarAba(alvo, aba.id, aba.sql, { inicio: 0, fim: aba.sql.length }, true)
     },
-    [executarAba]
+    [executarAba, podeSelecionarBanco]
   )
 
   const abrirDefinicao = useCallback(
     (banco: string, objeto: ObjetoBanco) => {
       const alvo = conexaoAtivaRef.current
       if (!alvo || !conexoesRef.current.find((c) => c.id === alvo)?.sessao) return
+      if (!podeSelecionarBanco(alvo, banco)) return
 
       const verbo: Record<TipoObjeto, string> = {
         tabela: 'TABLE',
@@ -1604,13 +1643,14 @@ export default function App(): JSX.Element {
 
       void executarAba(alvo, aba.id, sql, { inicio: 0, fim: sql.length })
     },
-    [executarAba]
+    [executarAba, podeSelecionarBanco]
   )
 
   const criarObjeto = useCallback(
     (banco: string, tipo: TipoObjeto, tabela?: string) => {
       const alvo = conexaoAtivaRef.current
       if (!alvo) return
+      if (!podeSelecionarBanco(alvo, banco)) return
 
       const rotulo: Record<TipoObjeto, ChaveI18n> = {
         tabela: 'ctx.createTable',
@@ -1656,13 +1696,14 @@ export default function App(): JSX.Element {
         )
       )
     },
-    [t]
+    [podeSelecionarBanco, t]
   )
 
   const abrirEdicao = useCallback(
     async (banco: string, objeto: ObjetoBanco) => {
       const alvo = conexaoAtivaRef.current
       if (!alvo || !conexoesRef.current.find((c) => c.id === alvo)?.sessao) return
+      if (!podeSelecionarBanco(alvo, banco)) return
 
       try {
         const definicao = await desembrulhar(
@@ -1712,7 +1753,7 @@ export default function App(): JSX.Element {
         avisar('erro', mensagemDe(falha))
       }
     },
-    [avisar, t]
+    [avisar, podeSelecionarBanco, t]
   )
 
   /**
@@ -1744,6 +1785,7 @@ export default function App(): JSX.Element {
     (banco: string) => {
       const alvo = conexaoAtivaRef.current
       if (!alvo) return
+      if (!podeSelecionarBanco(alvo, banco)) return
 
       setConexoes((lista) =>
         lista.map((conexao) => {
@@ -1768,7 +1810,7 @@ export default function App(): JSX.Element {
         })
       )
     },
-    [t]
+    [podeSelecionarBanco, t]
   )
 
   const cancelarAba = useCallback(
@@ -2812,6 +2854,36 @@ export default function App(): JSX.Element {
     const cancelarMostrada = window.ohMySql.debug.aoJanelaMostrada(() => {
       if (ativo) setAbrindoDebug(false)
     })
+    const cancelarVoltar = window.ohMySql.debug.aoVoltarPrincipal((status) => {
+      if (!ativo) return
+      const conexaoId = status.conexaoId ?? status.perfilId
+      if (!conexaoId) return
+
+      setConexaoAtivaId(conexaoId)
+      if (!status.banco || !status.rotina) return
+
+      setConexoes((lista) =>
+        lista.map((conexao) => {
+          if (conexao.id !== conexaoId) return conexao
+
+          const alvo =
+            conexao.abas.find((aba) => {
+              if (aba.tipo !== 'consulta') return false
+              const procedure = extrairProcedureDeSql(aba.sql)
+              if (!procedure || procedure.nome !== status.rotina) return false
+              const banco = procedure.banco ?? aba.banco ?? ''
+              return !status.banco || banco === status.banco
+            }) ??
+            conexao.abas.find((aba) =>
+              aba.titulo
+                .toLowerCase()
+                .includes(`${status.banco}.${status.rotina}`.toLowerCase())
+            )
+
+          return alvo ? { ...conexao, abaAtiva: alvo.id } : conexao
+        })
+      )
+    })
     void (async () => {
       try {
         const resposta = await window.ohMySql.debug.statusJanela()
@@ -2824,6 +2896,7 @@ export default function App(): JSX.Element {
       ativo = false
       cancelar()
       cancelarMostrada()
+      cancelarVoltar()
     }
   }, [])
 
@@ -3018,6 +3091,7 @@ export default function App(): JSX.Element {
       <div className="flex min-h-0 flex-1">
         <BarraLateral
           conexao={conexaoAtiva}
+          bloqueioBanco={debugTravado && debugConexaoId === conexaoAtiva?.id}
           aoAbrirTabela={abrirTabela}
           aoSelecionarBanco={selecionarBanco}
           aoAbrirDefinicao={abrirDefinicao}
@@ -3087,6 +3161,8 @@ export default function App(): JSX.Element {
               aoAbrirTunel={abrirTunel}
               tuneis={tuneisAtivos}
               tuneisErros={tuneisErros}
+              debugConexaoId={debugConexaoId}
+              debugTravado={debugTravado}
             />
           )}
 
@@ -3168,6 +3244,7 @@ export default function App(): JSX.Element {
         conexao={conexaoAtiva}
         totalConexoes={conexoes.length}
         debug={debugJanelaStatus}
+        travado={debugTravado}
         aoFocarDebug={() => window.ohMySql.debug.focarJanela()}
       />
 

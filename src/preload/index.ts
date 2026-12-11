@@ -120,6 +120,15 @@ const api: ApiOhMySql = {
       return () =>
         ipcRenderer.removeListener('debug:janela-status', manipulador)
     },
+    aoVoltarPrincipal: (ouvinte) => {
+      const manipulador = (
+        _evento: IpcRendererEvent,
+        status: import('../shared/tipos').StatusJanelaDebug
+      ): void => ouvinte(status)
+      ipcRenderer.on('debug:voltar-principal', manipulador)
+      return () =>
+        ipcRenderer.removeListener('debug:voltar-principal', manipulador)
+    },
     aoJanelaMostrada: (ouvinte) => {
       const manipulador = (): void => ouvinte()
       ipcRenderer.on('debug:janela-mostrada', manipulador)

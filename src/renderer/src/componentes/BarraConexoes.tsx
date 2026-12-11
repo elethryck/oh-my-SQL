@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { Cable, Loader2, Plus, Unlink, X } from 'lucide-react'
+import { Bug, Cable, Loader2, Plus, Unlink, X } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
 
@@ -13,6 +13,8 @@ interface Props {
   aoAbrirTunel: (conexaoId: string) => void
   tuneis: Record<string, { host: string; porta: number }>
   tuneisErros: Record<string, string>
+  debugConexaoId?: string | null
+  debugTravado?: boolean
 }
 
 export default function BarraConexoes({
@@ -24,7 +26,9 @@ export default function BarraConexoes({
   aoAbrirTela,
   aoAbrirTunel,
   tuneis,
-  tuneisErros
+  tuneisErros,
+  debugConexaoId,
+  debugTravado
 }: Props): JSX.Element {
   const { t } = useI18n()
 
@@ -45,6 +49,9 @@ export default function BarraConexoes({
           iguais.length > 1
             ? `${conexao.perfil.nome} (${indice})`
             : conexao.perfil.nome
+        const emDebug = Boolean(
+          debugTravado && debugConexaoId === conexao.id
+        )
 
         return (
           <div
@@ -84,6 +91,13 @@ export default function BarraConexoes({
               >
                 {nome}
               </span>
+              {emDebug && (
+                <Bug
+                  size={10}
+                  className="shrink-0 text-alerta"
+                  aria-label={t('debug.connectionBadge')}
+                />
+              )}
             </button>
 
             {conexao.perfil.ssh && conexao.sessao && (

@@ -70,6 +70,12 @@
 
 ### Debug
 
+- **Sessão única com contexto travado**: enquanto a janela de debug está
+  preparada ou a sessão está `running`/`paused`, a conexão e o banco do debug
+  não podem ser trocados, fechados ou reconectados. Outras conexões continuam
+  livres para consulta. A conexão em debug ganha o ícone de bug na
+  `BarraConexoes`, a árvore mostra “Banco travado durante o debug” e o botão
+  **Monitor** volta para a conexão/aba da rotina original.
 - **Debugger interativo de procedures**: o painel **Trace procedure** agora
   pausa a execução e aceita **F7** (step in), **F8** (step over),
   **Shift+F8** (step out), **F9** (continuar até o próximo breakpoint) e

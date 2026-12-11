@@ -1,10 +1,11 @@
 # Debugger — janela separada e layouts
 
 **Status:** o debugger abre em uma **janela própria**, maximizada. A janela
-principal continua livre para editar SQL, trocar de banco, usar dump/backup e
-demais recursos; a única integração é o gutter de breakpoints. Em janelas
-largas há um layout em **colunas**; em janelas menores, o layout em **abas**.
-A escolha alterna por um botão no cabeçalho e persiste em
+principal continua livre para editar SQL, consultar dados em outras conexões,
+usar dump/backup e demais recursos; a única integração é o gutter de
+breakpoints. A conexão/banco de origem do debug fica travado durante a sessão.
+Em janelas largas há um layout em **colunas**; em janelas menores, o layout em
+**abas**. A escolha alterna por um botão no cabeçalho e persiste em
 `oh-my-sql:debug-layout`.
 
 ## Por que uma janela separada
@@ -42,7 +43,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - A `StatusBar` da janela principal mostra um chip clicável com a rotina e o
   estado (`Aguardando`, `Pausada`, `Executando`, `Concluída`, `Erro`).
   - Clicar no chip foca a janela de debug.
-- No cabeçalho da janela de debug, o botão **Monitor** alterna para o editor.
+- No cabeçalho da janela de debug, o botão **Monitor** alterna para o editor e
+  reativa a conexão/aba da rotina original.
 - Com a sessão pausada, o editor principal continua disponível para consultas
   (`SELECT`), inspeção de dados, triggers, tabelas etc. em outra conexão/aba.
 - Com status `running`/`paused`, o botão de depurar da janela principal fica
@@ -50,6 +52,17 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - O engine verifica o hash da DDL instrumentada antes de restaurar; se a rotina
   tiver sido alterada na janela principal, a restauração não sobrescreve
   silenciosamente e reporta o conflito.
+
+## Contexto travado (sessão única)
+
+- Enquanto a janela de debug está preparada ou a sessão está `running`/`paused`,
+  a conexão e o banco de origem ficam travados.
+- Na conexão travada, trocar o banco, fechar ou reconectar mostra
+  `debug.lockDatabase`/`debug.lockConnection` e não altera o alvo.
+- A árvore mostra **Banco travado durante o debug** e os outros bancos ficam
+  desabilitados; a `BarraConexoes` marca a conexão com o ícone de bug.
+- Outras conexões continuam livres para consulta; ao terminar, cancelar ou
+  falhar a sessão, o travamento é liberado automaticamente.
 
 ## Breakpoints e o editor principal
 

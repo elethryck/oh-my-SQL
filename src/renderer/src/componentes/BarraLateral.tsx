@@ -45,6 +45,8 @@ interface Props {
   aoLimparEsquema: (perfilId: string) => void
   aoAjustarZoom: (delta: number) => void
   revisaoArvore: RevisaoArvore | null
+  /** Debug ativo nesta conexão: trava a troca de banco. */
+  bloqueioBanco?: boolean
 }
 
 export default function BarraLateral({
@@ -68,7 +70,8 @@ export default function BarraLateral({
   revisaoEventScheduler,
   aoLimparEsquema,
   aoAjustarZoom,
-  revisaoArvore
+  revisaoArvore,
+  bloqueioBanco
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [largura, setLargura] = useState(() => {
@@ -194,6 +197,7 @@ export default function BarraLateral({
           revisaoMetadados={revisaoMetadados}
           revisaoEventScheduler={revisaoEventScheduler}
           aoLimparEsquema={aoLimparEsquema}
+          bloqueioBanco={bloqueioBanco}
           aoAjustarZoom={aoAjustarZoom}
           revisaoArvore={revisaoArvore}
         />

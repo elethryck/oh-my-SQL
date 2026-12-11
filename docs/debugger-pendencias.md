@@ -26,6 +26,10 @@ quando mexermos no editor inline. O estado da UI está em
 - O botão de bug e os breakpoints usam o banco da aba ativa
   (`procedureDaAba.banco ?? abaAtiva.banco ?? bancoAtivo`), então a remoção de
   `AbaConsulta.seguranca` não mudou o alvo da rotina.
+- Uma sessão por vez (decidido): enquanto a janela está preparada ou em
+  `running`/`paused`, a conexão e o banco do debug ficam travados. O `Monitor`
+  reativa a conexão e a aba da rotina; outras conexões continuam livres para
+  consultar dados.
 - `npm test`: 31 testes, 30 passando, 1 integração pulada por padrão. O CI roda
   unitários e a integração do engine em MySQL 8 e MariaDB.
 
@@ -50,9 +54,10 @@ quando mexermos no editor inline. O estado da UI está em
 - **Conflito de restauração**: a verificação de hash evita sobrescrever
   alterações feitas no editor, mas a UI ainda mostra o conflito como erro
   genérico; falta um fluxo guiado de “manter minha versão”/“restaurar original”.
-- **Uma sessão por vez**: só existe uma janela/sessão ativa. Abrir outro debug
-  com sessão em andamento é recusado; falta decidir se múltiplas sessões serão
-  suportadas (dashboard) ou se a política continua uma por vez.
+- **Uma sessão por vez**: decidido manter uma janela/sessão. Com a janela
+  preparada ou a sessão `running`/`paused`, a conexão e o banco do debug ficam
+  travados; outras conexões podem ser usadas para consulta. O `Monitor` volta
+  para a conexão/aba da rotina.
 
 ### P1 — funcionalidades de debugger maduro
 
