@@ -2,8 +2,9 @@
 
 **Atualização (11/12/2026):** cursores (`DECLARE CURSOR`/`OPEN`/`FETCH`/`CLOSE`),
 `DECLARE CONDITION`, handlers simples ou `BEGIN...END`, break on exception de
-runtime, functions/triggers em modo trace, events como procedure temporária,
-step into sob demanda, edição de variáveis, Immediate Window e
+runtime, functions/triggers em modo trace ou convertidos em procedure temporária,
+events como procedure temporária, step into sob demanda, edição de variáveis,
+Immediate Window, watch pelo painel Locals, result sets incrementais e
 `errno`/`SQLSTATE` nos erros foram implementados depois deste POC. As seções
 marcadas como "fase futura", "próximos passos" ou "fora do escopo" ficam como
 **registro histórico**; o estado atual está em
@@ -72,7 +73,8 @@ a ideia é a mesma: a rotina real roda no servidor e o trace registra o estado.
 
 ### Fora do escopo (por agora)
 
-- Suporte interativo a functions/triggers (apenas modo trace).
+- Suporte interativo a functions/triggers (apenas modo trace na época; depois
+  implementado via conversão para procedure temporária).
 - SQL dinâmico (`PREPARE`/`EXECUTE`).
 - Edição de variáveis, watches de expressões persistentes e exibição dos result
   sets da rotina.
@@ -471,7 +473,8 @@ de blocos/instruções e os nomes declarados. Ainda assim, é um parser de verda
 - delimitação de blocos para `LEAVE`/`ITERATE` e para o trace;
 - rejeição de SQL dinâmico, functions/triggers e constructs fora do escopo na
   versão inicial; cursores e handlers são aceitos desde 10/12/2026 e, hoje,
-  SQL dinâmico roda como caixa-preta e functions/triggers usam trace.
+  SQL dinâmico roda como caixa-preta e functions/triggers usam trace ou
+  conversão para procedure temporária.
 
 Não usar o `dividirDeclaracoes`/tokenizador do formatador como parser de rotina:
 ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
@@ -559,7 +562,8 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
   continuar, **F10** até o cursor e **Stop**; os atalhos são capturados no
   painel e não executam a consulta do editor.
 - **Watches**: variáveis fixadas pelo usuário, atualizadas a cada evento.
-- **Result sets/warnings**: grids compactos exibidos ao final da execução.
+- **Result sets/warnings**: grids compactos; no app atual, cada result set
+  aparece na aba **Saída** assim que chega, inclusive durante a pausa.
 - **Hover**: passar o mouse em uma variável do frame exibido mostra
   `nome = valor` no tooltip; fora do frame atual não há valor para mostrar.
 - **Evaluate**: avalia uma expressão SQL no frame pausado, usando as variáveis
@@ -615,16 +619,18 @@ Cuidados:
 > breakpoints temporários/exception, step into sob demanda, edição de variáveis,
 > Immediate Window e SQL dinâmico como caixa-preta já foram implementados.
 
-- Functions/triggers só têm trace (sem pausa); events, cursores, `DECLARE
-  CONDITION` e handlers são suportados. Na época, SQL dinâmico era recusado;
-  hoje ele roda como caixa-preta (sem instrumentar o SQL gerado).
+- Na época, functions/triggers só tinham trace (sem pausa); hoje podem ser
+  convertidos em procedure temporária para passo a passo, e o disparo real
+  continua em trace. Events, cursores, `DECLARE CONDITION` e handlers são
+  suportados. Na época, SQL dinâmico era recusado; hoje ele roda como
+  caixa-preta (sem instrumentar o SQL gerado).
 - Na época, `CALL` de uma procedure fora do subconjunto era caixa-preta e o F7
   não entrava nela; hoje o step into sob demanda instrumenta o callee.
 - Na época não havia step over dedicado; hoje há F8/F10 e o step into sob
   demanda. Watches de expressão persistentes também já existem.
 - Na época não havia edição de variáveis, Immediate Window, breakpoints
-  temporários/exception. Hoje há edição, histórico e SQLSTATE/errno; result sets
-  e warnings continuam sendo capturados ao final (não incrementalmente).
+  temporários/exception. Hoje há edição, histórico, SQLSTATE/errno e result sets
+  publicados na aba **Saída** assim que chegam, inclusive durante a pausa.
   O evaluator aceita uma expressão por vez, sem `;`/comentários.
 - Na época os breakpoints ficavam só no gutter do painel; hoje o editor
   principal também tem gutter.
@@ -718,9 +724,9 @@ Próximos passos:
 
 - breakpoints condicionais e no gutter do editor principal (com source map);
 - watches de expressões persistentes;
-- ~~functions com `trace_fn`, triggers e events~~ (implementado em modo trace;
-  events como procedure temporária);
-- leitura incremental de result sets durante a pausa (hoje são exibidos ao final);
+- ~~functions com `trace_fn`, triggers e events~~ (implementado; functions e
+  triggers também via procedure temporária, e events como procedure);
+- ~~leitura incremental de result sets durante a pausa~~ (implementada);
 - step over dedicado e “pause” assíncrono sem esperar o próximo checkpoint;
 - limites configuráveis de eventos/variáveis e limpeza automática das tabelas;
 - compile/uncompile persistente ou instrumentação sob demanda;

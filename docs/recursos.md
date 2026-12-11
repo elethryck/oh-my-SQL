@@ -16,7 +16,9 @@ mudou.
 > **Status:** o debugger faz parte do app desde a **0.76.0**. A **0.77.0**
 > adicionou breakpoint de dados, watches de expressão e SQL dinâmico como
 > caixa-preta; a **0.78.0** adiciona a depuração de functions como procedure
-> temporária.
+> temporária. As mudanças de `## Não lançado` (cores personalizadas no
+> `config.json`, trigger como procedure, result sets incrementais, watch pelo
+> painel Locals e atalhos do debugger) ainda não têm release.
 
 O menu de contexto de procedures, functions, triggers e events na árvore tem
 **Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
@@ -26,17 +28,23 @@ pilha, watches, avaliação de expressões e timeline. Procedures e events pausa
 normalmente. Functions e triggers podem ser depurados passo a passo com
 **Debug as procedure (step by step)**: o corpo vira uma procedure temporária,
 sem alterar o original. No trigger, cada `NEW.col`/`OLD.col` usado no corpo vira
-um parâmetro de entrada com o tipo da coluna. Sem a conversão, o disparo real de
-functions/triggers fica em **modo trace** (registra eventos, hits e logpoints,
-sem pausar), por restrição do MySQL; triggers pedem o DML que os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
-into sob demanda), com o frame dele na pilha; a cadeia de chamadas não é
-preparada na abertura. Variáveis locais podem ser **editadas** no frame pausado,
-o **Immediate window** guarda o histórico de expressões e os erros mostram
-`errno`/`SQLSTATE` com a pilha. O painel **Locals** permite **breakpoint de
-dados** (pausa quando o valor da variável muda) e o painel **Watches** aceita
-variáveis ou expressões reavaliadas a cada pausa. `PREPARE`/`EXECUTE`/
-`DEALLOCATE` rodam como **caixa-preta**: os checkpoints ficam ao redor, mas o
-SQL gerado em runtime não recebe breakpoints.
+um parâmetro de entrada com o tipo da coluna; o campo **Preencher a partir de
+INSERT** lê um `INSERT` que insere uma única linha e completa os `NEW.*` com os
+literais, usando o default da coluna quando o campo não aparece (o SQL não é
+executado).
+Sem a conversão, o disparo real de functions/triggers fica em **modo trace**
+(registra eventos, hits e logpoints, sem pausar), por restrição do MySQL;
+triggers pedem o DML que os dispara. No **F7 sobre um `CALL`**, o callee é
+instrumentado na hora (step into sob demanda), com o frame dele na pilha; a
+cadeia de chamadas não é preparada na abertura. Variáveis locais podem ser
+**editadas** no frame pausado, o **Immediate window** guarda o histórico de
+expressões e os erros mostram `errno`/`SQLSTATE` com a pilha. O painel **Locals**
+permite **breakpoint de dados** (pausa quando o valor da variável muda) e o
+ícone de **olho** fixa/remove a variável dos watches; o painel **Watches**
+continua aceitando variáveis ou expressões digitadas, reavaliadas a cada pausa.
+Os result sets do `CALL` aparecem na aba **Saída** assim que chegam, inclusive
+durante a pausa. `PREPARE`/`EXECUTE`/`DEALLOCATE` rodam como **caixa-preta**: os
+checkpoints ficam ao redor, mas o SQL gerado em runtime não recebe breakpoints.
 
 Detalhes da janela e do fluxo em [debugger-ui.md](debugger-ui.md); limitações e
 roadmap em [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md) e
@@ -75,7 +83,7 @@ de cor têm uma bolinha multicolor que abre um popover com abas Hex e Mixer,
 campo hexadecimal e conta-gotas; a cor aplicada fica salva na linha (com um
 ponto de identificação) e pode ser aplicada, substituída ou excluída no
 popover. O mesmo seletor atende os campos de cor do editor de temas. As cores
-personalizadas ficam no `config.json` e vão no backup.
+personalizadas (até 8) ficam no `config.json` e vão no backup.
 Renomear, recolorir ou excluir uma pasta não remove as conexões — ao excluir, os perfis
 continuam salvos em **Sem pasta**. As pastas e os vínculos ficam em
 `perfis.json` e vão no backup portátil.
@@ -148,10 +156,11 @@ aba é encerrada e recriada na próxima execução.
 ## Configurações com busca
 
 A engrenagem da barra superior abre as configurações em uma **sidebar**
-(Geral, Aparência, Workspace, Backup e Atualizações). A busca no topo filtra os
-ajustes por título e descrição e mostra o caminho da seção; o conteúdo aparece
-à direita. A tela reúne idioma, fontes e tamanhos da interface/editor, tema,
-preferências de workspace, backup `.ohmysql` e a verificação de atualizações.
+(Geral, Aparência, Workspace, Backup, Debugger e Atualizações). A busca no topo
+filtra os ajustes por título e descrição e mostra o caminho da seção; o conteúdo
+aparece à direita. A tela reúne idioma, fontes e tamanhos da interface/editor,
+editor de tema, preferências de workspace, backup `.ohmysql`, preset de atalhos
+do debugger e a verificação de atualizações.
 
 ## Árvore de objetos
 
@@ -210,9 +219,10 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.78.0** — atualizado em 11/12/2026 e validado contra um MariaDB
-12.3.4 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
-com SQL compatível com MySQL 5.1:
+**Versão publicada 0.78.0** — atualizada em 11/12/2026 e validada contra um
+MariaDB 12.3.4 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e
+8.0.46, com SQL compatível com MySQL 5.1. O código atual inclui também o que
+está em `## Não lançado`:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
   senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
@@ -253,8 +263,7 @@ com SQL compatível com MySQL 5.1:
   `SHOW TRIGGERS`), árvore recarregada após DDL e cache de autocomplete
   invalidado.
 - Configurações e ajuda em sidebar com busca; a ajuda separa os atalhos em
-  Geral, Editor SQL, Árvore, Debug e Grade. Em Configurações → Debugger, escolha
-  o preset de atalhos Clássico ou estilo VS.
+  Geral, Editor SQL, Árvore, Debug e Grade.
 - Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
   SQL e atualizações via GitHub Releases.
 - **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao

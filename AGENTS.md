@@ -352,8 +352,10 @@ src/renderer/    React + Tailwind
   alterada. Functions e triggers podem ser convertidos em procedure temporária
   pela opção **Debug as procedure**; no trigger, cada `NEW.col`/`OLD.col` usado
   no corpo vira parâmetro `IN` com o tipo da coluna. No mock, o campo
-  **Preencher a partir de INSERT** lê um INSERT de uma linha e preenche os
-  `NEW.*`; campos ausentes usam o default da coluna quando possível
+  **Preencher a partir de INSERT** lê um INSERT que insere uma única linha e
+  preenche os `NEW.*`; campos ausentes usam o default da coluna quando possível
+  (literal, `AUTO_INCREMENT` = 0, `CURRENT_TIMESTAMP`/`CURDATE`/`CURTIME`), e
+  expressões ou colunas geradas ficam para preenchimento manual
   (`shared/trigger-insert.ts`). Sem a conversão, o disparo real fica em modo
   trace (`checkpoint_fn`); events usam o corpo como procedure temporária. A
   tabela `routines` marca a
@@ -675,9 +677,9 @@ src/renderer/    React + Tailwind
   **Conta-gotas** (`EyeDropper`). As cores personalizadas ficam em
   `Preferencias.coresPersonalizadas` (`config.json`, até 8, incluídas no
   backup); a linha marca as salvas com um ponto e o popover permite aplicar,
-  substituir pela cor atual ou excluir. A variante `campo` é usada nos campos
-  de cor do editor de temas. Usado na cor da conexão, nas pastas
-  (`ModalPerfil`/`TelaConexoes`) e no editor de temas.
+  substituir pela cor atual ou excluir. A variante `campo` é usada nos 26 campos
+  de cor do editor de temas e preserva o alfa existente. Usado na cor da conexão,
+  nas pastas (`ModalPerfil`/`TelaConexoes`) e no editor de temas.
 - **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH**;
   os campos de SSH, exposição e jump ficam na seção SSH. A seção Conexão tem o
   seletor de **pasta** (`PastaConexao`) com criação inline (nome + cor,

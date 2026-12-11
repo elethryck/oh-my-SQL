@@ -32,8 +32,8 @@
   coluna quando possível (literal, `AUTO_INCREMENT` = 0,
   `CURRENT_TIMESTAMP`/`CURDATE`/`CURTIME`). Expressões e colunas geradas ficam
   para preenchimento manual; o SQL não é executado.
-  `shared/trigger-insert.ts`, `DialogoDebug.tsx`, `main/db/debug.ts` e i18n;
-  testes unitários e E2E.
+  `shared/trigger-insert.ts`, `shared/instrumentador-procedure.ts`,
+  `DialogoDebug.tsx`, `main/db/debug.ts` e i18n; testes unitários e E2E.
 - **Trigger como procedure** (2026-12-11): a opção **Debug as procedure** agora
   atende triggers. O corpo é convertido em procedure temporária e cada
   `NEW.col`/`OLD.col` usado no corpo vira um parâmetro `IN` com o tipo real da

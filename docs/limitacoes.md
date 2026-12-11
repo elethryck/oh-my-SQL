@@ -35,13 +35,18 @@
 
 ## Debugger
 
-- Functions e triggers rodam em **modo trace** (eventos, hits e logpoints, sem
-  pausa); nesses tipos, condição de breakpoint e Evaluate não são avaliados.
-  Functions podem ser depuradas passo a passo marcando **Debug as procedure**,
-  que executa uma procedure temporária; triggers continuam só em trace.
-- Events exigem corpo `BEGIN...END`; triggers pedem o DML de teste no painel.
+- Functions e triggers **não pausam no disparo real** (modo trace): registram
+  eventos, hits e logpoints, mas condição de breakpoint e Evaluate não são
+  avaliados. Para depurar a lógica, use **Debug as procedure (step by step)**,
+  que executa uma procedure temporária sem alterar o original; no trigger, cada
+  `NEW.col`/`OLD.col` vira parâmetro `IN` com o tipo da coluna.
+- Events exigem corpo `BEGIN...END`; no disparo real de triggers, informe o DML
+  de teste no painel. No mock, **Preencher a partir de INSERT** lê um INSERT que
+  insere uma única linha e usa os defaults da coluna quando o campo não vem no
+  comando; o SQL não é executado.
 - O passo a passo é entre instruções: não há pausa no meio de um `UPDATE`/
-  `SELECT` longo nem leitura incremental de result sets.
+  `SELECT` longo. Result sets são publicados na aba **Saída** assim que chegam,
+  inclusive durante a pausa.
 - SQL dinâmico (`PREPARE`/`EXECUTE`/`DEALLOCATE`) e comandos DDL/
   administrativos (`CREATE`/`DROP`/`ALTER`/`TRUNCATE`/`KILL`) rodam como
   caixa-preta: não recebem breakpoints internos. DDL/`TRUNCATE`/`COMMIT` não são
@@ -53,9 +58,9 @@
   os planos; isso exige `SUPER`. Sem a permissão, o debug mostra o erro real
   orientando a aumentar o limite.
 - A edição de variáveis, o Immediate Window e o breakpoint de dados funcionam no
-  frame atual pausado de procedures/events; functions/triggers em modo trace não
-  pausam nem editam. Watches de expressão são reavaliados a cada pausa, não ao
-  vivo durante a execução.
+  frame atual pausado de procedures/events e de functions/triggers convertidos em
+  procedure; no disparo real em trace não há frame pausado para editar. Watches
+  de expressão são reavaliados a cada pausa, não ao vivo durante a execução.
 - O debug usa `GET_LOCK` por `banco.rotina` para impedir duas instâncias do app
   ao mesmo tempo; a conexão de debug aplica o `sql_mode`/charset da rotina.
 - Use somente em servidor de testes: a rotina fica temporariamente instrumentada

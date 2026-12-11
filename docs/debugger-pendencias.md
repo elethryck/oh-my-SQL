@@ -22,7 +22,10 @@ quando mexermos no editor inline. O estado da UI está em
   temporária). Functions e triggers podem ser convertidos em procedure
   temporária pela opção **Debug as procedure**; no trigger, cada
   `NEW.col`/`OLD.col` usado no corpo vira parâmetro `IN` com o tipo real da
-  coluna. Sem a conversão, o disparo real fica em modo trace (`checkpoint_fn`).
+  coluna. No mock, **Preencher a partir de INSERT** completa os `NEW.*` com os
+  literais e usa o default da coluna quando o campo não aparece; o ícone de olho
+  no painel **Locals** fixa/remove a variável dos watches. Sem a conversão, o
+  disparo real fica em modo trace (`checkpoint_fn`).
 - Cópia temporária a partir do editor, restauração com verificação de hash,
   restauração manual e encerramento gracioso.
 - **Step into sob demanda**: só a rotina raiz é instrumentada na abertura; no F7
@@ -168,7 +171,7 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
    entre instâncias, `sql_mode`/charset e depuração passo a passo de
    functions/triggers via conversão para procedure. O disparo real de triggers
    continua em trace, por limite do MySQL.
-4. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
+2. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
    fizer sentido.
 
 ## Guardrails para o editor inline

@@ -9,7 +9,7 @@ src/
     ipc.ts         handlers IPC com resposta padronizada
     menu.ts        menu nativo da aplicação
     perfis.ts      perfis salvos + cifra de senha
-    config.ts      preferências, idioma e tema
+    config.ts      preferências, idioma e cores personalizadas
     workspace.ts   sessões, abas e recuperação após queda
     favoritos.ts   favoritos de SQL
     backup.ts      backup portátil .ohmysql
@@ -24,6 +24,7 @@ src/
       designer.ts  estrutura completa para o designer de tabelas
       debug.ts     sessões, breakpoints e restauração do debugger
       debug-sql.ts schema e procedures do engine ohmy_dbg
+      resultados.ts leitura incremental dos result sets do CALL
       ssh.ts       túnel SSH, jump host e porta local
       auth-old-password.ts plugin mysql_old_password
     dump/
@@ -45,9 +46,12 @@ src/
     modelos-sql.ts scaffolds de CREATE
     designer-sql.ts validação e geração de CREATE/ALTER
     temas.ts       paletas da interface e da sintaxe
+    cores.ts       validação e lista das cores personalizadas
     fontes.ts      fontes e tamanhos
     formatador-sql.ts formatação (F12)
     instrumentador-procedure.ts instrumentação do debugger
+    trigger-insert.ts leitura do INSERT que preenche o mock de trigger
+    atalhos-debug.ts presets de atalhos do debugger
     debug-guard.ts confirmação de hosts remotos no debug
     restauracao-script.ts recuperação de DDL por script
     tunel.ts       endereço/porta padrão da exposição SSH

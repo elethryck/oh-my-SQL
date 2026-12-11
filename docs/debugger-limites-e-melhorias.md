@@ -6,8 +6,8 @@ temporária a partir do editor, breakpoints (inclusive
 condicionais/hit count/logpoint) no editor e no painel, **breakpoints de dados**,
 step in/over/out sob demanda, run to cursor, watcher, watches de variável ou
 expressão, avaliação e edição de variáveis, Immediate Window com histórico,
-`errno`/`SQLSTATE` nos erros, locais por frame, result sets e
-recuperação/restauração.
+`errno`/`SQLSTATE` nos erros, locais por frame, result sets publicados durante a
+pausa e recuperação/restauração.
 **Data:** 2026-12-11.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.
 
@@ -93,8 +93,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
   tratamento dedicado.
 - Result sets e warnings aparecem na aba **Saída**; cada result set é limitado a
   200 linhas.
-- `sql_mode`, charset/collation e `DEFINER` não são registrados/restaurados
-  explicitamente.
+- O `sql_mode` e o par charset/collation da rotina são aplicados na conexão de
+  debug; o `DEFINER` é preservado no DDL. Ainda assim, privilégios do definer e
+  diferenças de `SQL SECURITY` podem mudar o comportamento.
 - `COMMIT`/`ROLLBACK`/DDL dentro da rotina podem encerrar a transação; o
   rollback padrão não desfaz esses efeitos.
 
@@ -173,8 +174,9 @@ Limitações:
   `__ohmy_dbg_...`; a UI traduz o rótulo para o nome original.
 - Se o app cair, a cópia fica no servidor até a próxima limpeza de órfãs
   (`debug:preparar`/início de outra sessão).
-- Não há confirmação de “a cópia é descartável”; o usuário precisa saber que
-  está depurando o SQL atual, não a rotina salva.
+- Uma faixa fixa avisa que a cópia é temporária, que a rotina original não é
+  alterada e que a cópia será removida; não há um checkbox de confirmação antes
+  de abrir.
 
 ### 2.6 Recuperação, concorrência e segurança
 
@@ -185,7 +187,9 @@ Limitações:
   **Restaurar manualmente** (com confirmação).
 - O encerramento normal do app para as sessões ativas, espera a restauração e
   só então fecha.
-- Não há lock entre **instâncias** do app; o lock é por processo.
+- O lock entre instâncias do app usa `GET_LOCK` por `banco.rotina` na própria
+  conexão de debug; a segunda instância recebe um aviso em vez de instrumentar a
+  mesma rotina.
 - Queda abrupta (SIGKILL) ainda deixa sessão/cópia órfã até a próxima limpeza.
 - Fechar a aba de conexão durante o debug pode quebrar a restauração.
 - Hosts remotos (banco, SSH ou jump) pedem confirmação uma vez por servidor em
@@ -222,7 +226,8 @@ Limitações:
 - O **Immediate Window** executa uma expressão por vez (com histórico); não é
   um Debug Console multi-statement.
 - Erros do engine em português mesmo no idioma inglês.
-- Sem personalização de atalhos.
+- Atalhos configuráveis apenas entre os presets Clássico e VS, sem
+  remapeamento tecla a tecla.
 - O botão de debug da barra aparece quando a aba ativa tem um `CREATE` de
   procedure, function, trigger ou event.
 
@@ -264,11 +269,9 @@ Pendências priorizadas e guardrails do editor inline:
 - [x] **Limites e retenção**: truncamento de variáveis (8 KB), result sets
   (200 linhas), retenção de 7 dias, limite de 100k eventos/sessão e timeout de
   pausa configurável em `control`.
-- [x] **Baixa latência**: polling reduzido para 20 ms (configurável); `GET_LOCK`
-  não foi adotado porque o lock nomeado pertence à sessão e não pode ser
-  liberado pela conexão de comando.
-- [ ] **Otimizar**: só espelhar variáveis em user variables quando
-  watch/eval estiverem habilitados; batching de eventos.
+- [x] **Baixa latência**: polling reduzido para 20 ms (configurável); o lock
+  entre instâncias usa `GET_LOCK` na própria conexão de debug, liberado por ela
+  ao encerrar.
 - [x] **Testes**: `npm test` cobre parser/instrumentador; o engine roda em
   MySQL 8/5.7/5.5 e MariaDB no CI e o E2E da UI roda com xvfb/MariaDB.
 
@@ -283,19 +286,20 @@ Pendências priorizadas e guardrails do editor inline:
   e watches de expressão persistentes.
 - [x] Functions, triggers e events: functions/triggers podem ser convertidos
   em procedure temporária (**Debug as procedure**); no trigger, `NEW.col`/
-  `OLD.col` viram parâmetros `IN` com o tipo da coluna. O disparo real continua
-  em trace (`checkpoint_fn`, DML de teste). Events via procedure temporária
-  (pausa e Evaluate).
+  `OLD.col` viram parâmetros `IN` com o tipo da coluna e o mock aceita
+  **Preencher a partir de INSERT**, com defaults da coluna para campos
+  ausentes. O disparo real continua em trace (`checkpoint_fn`, DML de teste).
+  Events via procedure temporária (pausa e Evaluate).
 - [x] Breakpoints de dados (parar quando uma variável observada mudar).
 - [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no
   trace, cópia/exportação JSON e duração por evento.
 - [x] Tema/idioma ao vivo e posição/tamanho da janela persistidos.
 - [x] Atalhos configuráveis e modo “VS-like” opcional (F5/F10/F11/Shift+F11).
-- [~] Guard de produção (confirmação por host remoto) resolvido; lock entre
-  instâncias do app ainda pendente.
-- [ ] Registrar/restaurar `sql_mode`, charset/collation e `DEFINER`; avisar
-  sobre `COMMIT`/DDL.
-- [ ] Confirmação/indicação mais forte de que a cópia temporária é descartável.
+- [x] Guard de produção (confirmação por host remoto) e lock entre instâncias
+  do app (`GET_LOCK` por `banco.rotina`).
+- [x] Aplicar `sql_mode` e charset/collation da rotina e preservar o `DEFINER`
+  no DDL. `COMMIT`/DDL continuam fora do rollback (limite do servidor).
+- [x] Aviso forte de que a cópia temporária é descartável (faixa fixa na janela).
 
 ### P2 — avançado
 
@@ -311,6 +315,8 @@ Pendências priorizadas e guardrails do editor inline:
 - [ ] Source maps do código instrumentado para o original e valores inline no
   gutter.
 - [ ] Result sets em grids com exportação e comparação.
+- [ ] Otimização de snapshots: espelhar variáveis em user variables só quando
+  watch/eval estiverem habilitados; batching de eventos.
 
 ## 4. Limites fundamentais
 

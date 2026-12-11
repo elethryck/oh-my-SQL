@@ -31,9 +31,10 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
   **Mixer**, **Aplicar** e **Conta-gotas**. No **Mixer**, arraste no quadrado
   para saturação/valor e na faixa para a matiz (as setas também funcionam com a
   faixa focada). A cor aplicada entra na linha como uma bolinha com um ponto e
-  fica salva para as próximas conexões. No popover, a seção **Cores salvas**
-  permite aplicar, substituir pela cor atual ou excluir. O mesmo seletor é
-  usado nos campos de cor do editor de temas, e as cores salvas vão no backup.
+  fica salva em **Cores salvas** (até 8), disponível aos demais seletores. No
+  popover, a seção **Cores salvas** permite aplicar, substituir pela cor atual ou
+  excluir. O seletor atende também os campos de cor do editor de temas, e as
+  cores salvas vão no backup.
 - Durante uma execução, o painel de resultados mostra **Running…** com um botão
   **Cancel** (também há um botão de parar na barra superior). Cada aba usa sua
   própria conexão; o cancelamento atinge só aquela consulta e as outras abas
@@ -95,11 +96,10 @@ redimensioná-la (200–560 px); a largura fica salva entre sessões.
 ## Configurações
 
 O botão de engrenagem abre a tela de configurações em uma **sidebar** com
-**Geral**, **Aparência**, **Workspace**, **Backup** e **Atualizações**, e a
-configuração escolhida aparece à direita. Em **Debugger** você escolhe o preset
-de atalhos **Clássico** (F7/F8/F9/F10) ou **estilo VS** (F5/F10/F11). A **busca**
-no topo da sidebar procura
-por título/descrição do ajuste e leva à categoria correspondente.
+**Geral**, **Aparência**, **Workspace**, **Backup**, **Debugger** e
+**Atualizações**, e a configuração escolhida aparece à direita. A **busca** no
+topo da sidebar procura por título/descrição do ajuste e leva à categoria
+correspondente.
 
 - **Geral** — idioma, inglês (padrão) ou português;
 - **Aparência** — fonte e tamanho da interface (escala real do app, 13 = 100%)
@@ -107,13 +107,17 @@ por título/descrição do ajuste e leva à categoria correspondente.
 - **Workspace** — salvar ao fechar, restaurar ao abrir e descartar o workspace
   salvo (scripts não salvos são perdidos);
 - **Backup** — exportar/importar o `.ohmysql`;
+- **Debugger** — preset de atalhos **Clássico** (F7/F8/F9/F10, com Shift+F8 e
+  Shift+F5) ou **estilo VS** (F11/F10/F5/Ctrl+F10, com Shift+F11 e Shift+F5);
 - **Atualizações** — versão instalada e verificação manual.
 
 O limite de linhas da grade fica no rodapé do resultado, não nas configurações:
 ele é salvo em `config.json` e vale para as próximas execuções.
 
-As preferências ficam em `config.json`, junto do idioma e do tema, na pasta de
-dados do usuário; o workspace em si fica em `workspace.json` no mesmo lugar.
+As preferências ficam em `config.json`, junto do idioma e das cores
+personalizadas, na pasta de dados do usuário; o workspace em si fica em
+`workspace.json` no mesmo lugar. O tema selecionado e a largura da barra lateral
+ficam no `localStorage`.
 
 ## Sessões salvas e workspace
 
@@ -713,7 +717,8 @@ Em **Configurações → Backup** há **Export backup** e **Import backup**:
 
 - o backup é um único arquivo `.ohmysql`;
 - inclui conexões (hosts, usuários, senhas, chaves SSH e pastas com cores),
-  favoritos e pastas, workspace, configurações e temas importados;
+  favoritos e pastas, workspace, configurações (incluindo as cores
+  personalizadas) e temas importados;
 - o conteúdo é comprimido e cifrado com **AES-256-GCM**, usando uma chave
   derivada da sua **passphrase** (`scrypt`); sem a passphrase o arquivo não pode
   ser aberto;
@@ -776,9 +781,10 @@ e o step into sob demanda estão em [debugger-ui.md](debugger-ui.md).
 Um trigger pode ser depurado de duas formas, escolhidas na janela de debug:
 
 **Trace (disparo real)** — é o modo padrão, com a opção **Depurar como
-procedure** desmarcada:
+procedure (passo a passo)** desmarcada:
 
-1. Abra o trigger na árvore e use **Depurar rotina** (ou F6 → botão de bug).
+1. Abra o trigger na árvore e use **Depurar rotina** (Trace routine) ou F6 →
+   botão de bug.
 2. No painel **Parâmetros**, preencha o **SQL de teste** que dispara o trigger
    (por exemplo, `INSERT INTO tabela (coluna) VALUES ('valor');`).
 3. Inicie. O trigger executa de verdade, mas **não pausa**: a aba **Trace**
@@ -793,13 +799,15 @@ passo)**:
 
 1. O corpo do trigger vira uma procedure temporária; cada `NEW.col`/`OLD.col`
    usado no corpo aparece em **Parâmetros** com o tipo da coluna.
-2. No campo **Preencher a partir de INSERT**, cole um `INSERT` de uma linha na
-   tabela do trigger (por exemplo,
+2. No campo **Preencher a partir de INSERT**, cole um `INSERT` que insere uma
+   única linha na tabela do trigger (por exemplo,
    `INSERT INTO produto (preco) VALUES (150);`) e clique em **Preencher**.
    O SQL **não é executado**: os literais preenchem os `NEW.*`. Campos ausentes
    usam o default da coluna quando possível (literal, `AUTO_INCREMENT` = 0,
    `CURRENT_TIMESTAMP`/`CURDATE`/`CURTIME`); expressões e colunas geradas ficam
-   para preenchimento manual. A lista de colunas é obrigatória.
+   para preenchimento manual. Informe a lista de colunas ou use
+   `INSERT ... SET`; o comando precisa inserir uma única linha e apontar para a
+   tabela do trigger.
 3. Ajuste o que faltar (por exemplo, `OLD.*` em triggers de UPDATE) e inicie: a
    sessão pausa e permite F7/F8/F9/F10, breakpoints (inclusive condicionais/hit
    count/logpoint), Locals, watches, Evaluate e edição de variável.
@@ -857,8 +865,9 @@ enquanto muda:
   estados, seleção) e os 13 da **sintaxe** (fundo do editor, texto, comentário,
   palavra-chave, string, número, função, tipo, gutter…);
 - use o seletor de cor (o mesmo popover Hex/Mixer/conta-gotas das conexões) ou
-  digite o hex (`#rgb`, `#rrggbb` ou `#rrggbbaa`); as cores usadas entram na
-  lista de cores personalizadas, que fica no `config.json` e vai no backup;
+  digite o hex (`#rgb`, `#rrggbb` ou `#rrggbbaa`); a cor aplicada pelo seletor
+  entra na lista de cores personalizadas, que fica no `config.json` e vai no
+  backup;
 - **Restaurar a base** volta todas as cores; **Cancelar** desfaz a prévia;
 - **Salvar tema** cria um tema `personalizado` em `temas.json`, seleciona-o e o
   coloca em **Custom** no seletor de temas.
