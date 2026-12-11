@@ -490,6 +490,23 @@ function corEvento(evento: string): string {
   }
 }
 
+function traduzirParametrosMock(
+  expressao: string,
+  rotulos: Record<string, string>
+): string {
+  let saida = expressao
+  for (const [nome, rotulo] of Object.entries(rotulos)) {
+    const ponto = rotulo.indexOf('.')
+    if (ponto <= 0) continue
+    const origem = rotulo.slice(0, ponto)
+    const coluna = rotulo.slice(ponto + 1)
+    const escapada = coluna.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const regex = new RegExp(`\\b${origem}\\.${escapada}\\b`, 'gi')
+    saida = saida.replace(regex, nome)
+  }
+  return saida
+}
+
 export default function DialogoDebug({
   perfilId,
   banco,
@@ -970,7 +987,10 @@ export default function DialogoDebug({
       for (const expressao of expressoes) {
         try {
           const dados = await desembrulhar(
-            window.ohMySql.debug.avaliar(sessaoId, expressao)
+            window.ohMySql.debug.avaliar(
+              sessaoId,
+              traduzirParametrosMock(expressao, rotulosParametros)
+            )
           )
           if (!ativo) return
           setValoresWatches((atuais) => ({
@@ -1628,7 +1648,10 @@ export default function DialogoDebug({
 
     try {
       const resultado = await desembrulhar(
-        window.ohMySql.debug.avaliar(sessaoId, texto)
+        window.ohMySql.debug.avaliar(
+          sessaoId,
+          traduzirParametrosMock(texto, rotulosParametros)
+        )
       )
       setAvaliacao(resultado)
       if (resultado.erro) setErroAvaliacao(resultado.erro)
@@ -2284,6 +2307,7 @@ export default function DialogoDebug({
                     <FragmentoVariavel
                       key={nome}
                       nome={nome}
+                      rotulo={rotulosParametros[nome] ?? nome}
                       valor={formatarValor(valor)}
                       mudou={mudados.has(nome)}
                       aoEditar={
@@ -2323,7 +2347,7 @@ export default function DialogoDebug({
                 >
                   <div className="flex items-center gap-1">
                     <span className="shrink-0 font-mono text-[10px] text-suave">
-                      {variavelEditando} =
+                      {rotulosParametros[variavelEditando] ?? variavelEditando} =
                     </span>
                     <input
                       autoFocus
@@ -3341,6 +3365,7 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
 
 function FragmentoVariavel({
   nome,
+  rotulo,
   valor,
   mudou,
   aoEditar,
@@ -3348,6 +3373,7 @@ function FragmentoVariavel({
   dadoAtivo
 }: {
   nome: string
+  rotulo?: string
   valor: string
   mudou: boolean
   aoEditar?: () => void
@@ -3361,7 +3387,7 @@ function FragmentoVariavel({
         data-var-atual={nome}
         className={`truncate ${mudou ? 'text-alerta' : 'text-suave'}`}
       >
-        {nome}
+        {rotulo ?? nome}
       </span>
       <span
         className={`group flex min-w-0 items-center gap-1 ${

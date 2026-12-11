@@ -771,6 +771,43 @@ preencha os valores em **Parâmetros** antes de iniciar. Sem a conversão,
 functions/triggers rodam em modo trace (sem pausa). A janela, os atalhos F7–F10
 e o step into sob demanda estão em [debugger-ui.md](debugger-ui.md).
 
+### Debug de triggers: trace e mock
+
+Um trigger pode ser depurado de duas formas, escolhidas na janela de debug:
+
+**Trace (disparo real)** — é o modo padrão, com a opção **Depurar como
+procedure** desmarcada:
+
+1. Abra o trigger na árvore e use **Depurar rotina** (ou F6 → botão de bug).
+2. No painel **Parâmetros**, preencha o **SQL de teste** que dispara o trigger
+   (por exemplo, `INSERT INTO tabela (coluna) VALUES ('valor');`).
+3. Inicie. O trigger executa de verdade, mas **não pausa**: a aba **Trace**
+   mostra os eventos, hits de breakpoint, logpoints, erros e linhas afetadas.
+   Condições de breakpoint e Evaluate não são avaliados nesse modo.
+4. A transação é revertida por padrão (a menos que **Não fazer ROLLBACK no
+   final** esteja marcado). Use um banco de teste: DDL, `TRUNCATE` e `COMMIT`
+   não são desfeitos pelo rollback.
+
+**Mock (Debug as procedure)** — marque **Depurar como procedure (passo a
+passo)**:
+
+1. O corpo do trigger vira uma procedure temporária; cada `NEW.col`/`OLD.col`
+   usado no corpo aparece em **Parâmetros** com o tipo da coluna.
+2. Preencha os valores (por exemplo, `NEW.preco = 100`), deixando vazio o que
+   deve ser `NULL`.
+3. Inicie: a sessão pausa e permite F7/F8/F9/F10, breakpoints (inclusive
+   condicionais/hit count/logpoint), Locals, watches, Evaluate e edição de
+   variável.
+4. O trigger original **não é disparado nem alterado**. As atribuições a
+   `NEW.col` mudam a variável local do mock; o valor resultante aparece em
+   **Locals**. O corpo precisa usar `BEGIN...END`; SQL dinâmico dentro do
+   trigger continua caixa-preta.
+
+Use o **mock** para validar a lógica (condições, cálculos, laços) e o **trace**
+para validar o disparo real, locks e efeitos na tabela. O mock roda com os
+privilégios do usuário da conexão de debug, não necessariamente com o `DEFINER`
+original do trigger.
+
 A edição de objetos é protegida: o app guarda a definição original antes de
 executar. Como DDL não participa de transação, se o novo `CREATE` falhar depois
 do `DROP`, a definição original é restaurada automaticamente. Se a restauração
