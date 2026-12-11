@@ -72,8 +72,10 @@ seletor para mudar de pasta sem abrir o formulário. O formulário de conexão
 também tem o seletor de pasta e cria uma pasta na hora (nome + cor); ao abrir
 uma conexão a partir de uma pasta selecionada, ela já vem marcada. Os seletores
 de cor têm uma bolinha multicolor que abre um popover com abas Hex e Mixer,
-campo hexadecimal e conta-gotas; a cor aplicada fica salva na linha para
-reutilizar.
+campo hexadecimal e conta-gotas; a cor aplicada fica salva na linha (com um
+ponto de identificação) e pode ser aplicada, substituída ou excluída no
+popover. O mesmo seletor atende os campos de cor do editor de temas. As cores
+personalizadas ficam no `config.json` e vão no backup.
 Renomear, recolorir ou excluir uma pasta não remove as conexões — ao excluir, os perfis
 continuam salvos em **Sem pasta**. As pastas e os vínculos ficam em
 `perfis.json` e vão no backup portátil.
@@ -260,7 +262,8 @@ com SQL compatível com MySQL 5.1:
 - **Abas reordenáveis**: arraste abas de conexão ou de consulta para trocar a
   ordem; a ordem fica no workspace.
 - **Backup portátil** `.ohmysql` com passphrase (conexões, senhas, chaves SSH,
-  pastas de conexões com cor, favoritos/pastas, workspace, config e temas),
+  pastas de conexões com cor, favoritos/pastas, workspace, config (incluindo
+  cores personalizadas) e temas),
   além de abrir/salvar/inserir arquivos `.sql` com `Ctrl+S`.
 - **SSH agent** e bastions com `keyboard-interactive`, além de chave/senha por
   salto e jump host.

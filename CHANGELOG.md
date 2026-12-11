@@ -10,14 +10,15 @@
   com criação de pasta na hora (nome e cor). Ao abrir uma nova conexão a partir
   de uma pasta selecionada, o formulário já vem com ela marcada.
   `ModalPerfil.tsx`, `TelaConexoes.tsx`, `App.tsx` e `i18n.ts`.
-- **Cor personalizada** (2026-12-11): os seletores de cor da conexão e das
-  pastas ganharam uma bolinha multicolor que abre um popover com **campo
-  hexadecimal**, **Aplicar** e **Conta-gotas** (`EyeDropper`), com abas
-  **Hex** e **Mixer** (quadrado de saturação/valor e faixa de matiz). A cor
-  aplicada entra na linha como bolinha extra e fica salva em `localStorage`
-  para as próximas conexões (até 8; clique com o botão direito remove).
-  `SeletorCor.tsx`, `cores-personalizadas.ts`, `shared/cores.ts`,
-  `ModalPerfil.tsx` e `TelaConexoes.tsx`.
+- **Cor personalizada** (2026-12-11): os seletores de cor da conexão, das
+  pastas e do editor de temas usam um popover com abas **Hex** e **Mixer**
+  (quadrado de saturação/valor + faixa de matiz), campo hexadecimal,
+  **Aplicar** e **Conta-gotas** (`EyeDropper`). As cores aplicadas entram na
+  linha de bolinhas, marcadas com um ponto, e ficam em
+  `Preferencias.coresPersonalizadas` (`config.json`, até 8, incluídas no
+  backup). O popover lista as cores salvas para aplicar, substituir pela cor
+  atual ou excluir. `SeletorCor.tsx`, `shared/cores.ts`, `ModalPerfil.tsx`,
+  `TelaConexoes.tsx`, `DialogoEditorTema.tsx`, `main/config.ts` e `App.tsx`.
 
 ### Debug
 

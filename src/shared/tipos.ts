@@ -699,6 +699,8 @@ export interface Preferencias {
   limiteResultados: number
   /** Preset de atalhos da janela de debug. */
   atalhosDebug: 'classico' | 'vs'
+  /** Cores personalizadas reutilizáveis nos seletores (hex). */
+  coresPersonalizadas: string[]
 }
 
 /** Workspace salvo ao fechar o app: conexões, abas e scripts. */

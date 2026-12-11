@@ -204,7 +204,8 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   fonteEditor: FONTES_EDITOR[0].valor,
   tamanhoEditor: TAMANHO_EDITOR.padrao,
   limiteResultados: 500,
-  atalhosDebug: 'classico'
+  atalhosDebug: 'classico',
+  coresPersonalizadas: []
 }
 
 const CHAVE_BREAKPOINTS = 'oh-my-sql:debug-breakpoints'
@@ -3432,6 +3433,13 @@ export default function App(): JSX.Element {
           aoSalvarPasta={salvarPastaConexao}
           aoRemoverPasta={removerPastaConexao}
           aoMover={moverConexao}
+          coresPersonalizadas={preferencias.coresPersonalizadas}
+          aoMudarCoresPersonalizadas={(cores) =>
+            setPreferencias((atual) => ({
+              ...atual,
+              coresPersonalizadas: cores
+            }))
+          }
           aoNova={(pastaId) => {
             setTelaConexoes(false)
             setModal({ aberto: true, pastaInicial: pastaId })
@@ -3498,6 +3506,13 @@ export default function App(): JSX.Element {
           aoMudarPrevia={setTemaPrevia}
           aoSalvar={salvarTemaPersonalizado}
           aoFechar={fecharEditorTema}
+          coresPersonalizadas={preferencias.coresPersonalizadas}
+          aoMudarCoresPersonalizadas={(cores) =>
+            setPreferencias((atual) => ({
+              ...atual,
+              coresPersonalizadas: cores
+            }))
+          }
         />
       )}
 
@@ -3591,6 +3606,13 @@ export default function App(): JSX.Element {
           pastas={pastasConexoes}
           pastaInicial={modal.pastaInicial}
           aoSalvarPasta={salvarPastaConexao}
+          coresPersonalizadas={preferencias.coresPersonalizadas}
+          aoMudarCoresPersonalizadas={(cores) =>
+            setPreferencias((atual) => ({
+              ...atual,
+              coresPersonalizadas: cores
+            }))
+          }
           aoSalvar={salvarPerfil}
           aoConectar={conectarDoFormulario}
           aoFechar={() => setModal({ aberto: false })}

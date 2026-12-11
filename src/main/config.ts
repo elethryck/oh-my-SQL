@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from '../shared/i18n'
+import { normalizarListaCores } from '../shared/cores'
 import type { Preferencias } from '../shared/tipos'
 import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '../shared/fontes'
 
@@ -19,7 +20,8 @@ const PADRAO: Preferencias = {
   fonteEditor: FONTES_EDITOR[0].valor,
   tamanhoEditor: TAMANHO_EDITOR.padrao,
   limiteResultados: 500,
-  atalhosDebug: 'classico'
+  atalhosDebug: 'classico',
+  coresPersonalizadas: []
 }
 
 function numero(valor: unknown, padrao: number, minimo: number, maximo: number): number {
@@ -59,6 +61,7 @@ export function lerConfig(): Config {
         ),
         limiteResultados: numero(bruto.limiteResultados, PADRAO.limiteResultados, 0, 10_000_000),
         atalhosDebug: bruto.atalhosDebug === 'vs' ? 'vs' : 'classico',
+        coresPersonalizadas: normalizarListaCores(bruto.coresPersonalizadas),
         versaoIgnorada:
           typeof bruto.versaoIgnorada === 'string' ? bruto.versaoIgnorada : undefined
       }
@@ -97,7 +100,8 @@ export function preferencias(): Preferencias {
     fonteEditor: atual.fonteEditor,
     tamanhoEditor: atual.tamanhoEditor,
     limiteResultados: atual.limiteResultados,
-    atalhosDebug: atual.atalhosDebug
+    atalhosDebug: atual.atalhosDebug,
+    coresPersonalizadas: atual.coresPersonalizadas
   }
 }
 
@@ -141,7 +145,10 @@ export function definirPreferencias(parcial: Partial<Preferencias>): void {
         ? 'vs'
         : parcial.atalhosDebug === 'classico'
           ? 'classico'
-          : atual.atalhosDebug
+          : atual.atalhosDebug,
+    coresPersonalizadas: normalizarListaCores(
+      parcial.coresPersonalizadas ?? atual.coresPersonalizadas
+    )
   }
   gravar()
 }

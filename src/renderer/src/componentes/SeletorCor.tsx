@@ -2,30 +2,35 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type JSX,
   type KeyboardEvent as EventoTeclado,
   type PointerEvent as EventoPonteiro
 } from 'react'
-import { Pipette, X } from 'lucide-react'
-import { hexParaHsv, hsvParaHex, normalizarHex } from '@shared/cores'
+import { Pipette, RefreshCw, Trash2, X } from 'lucide-react'
+import {
+  adicionarCorNaLista,
+  hexParaHsv,
+  hsvParaHex,
+  LIMITE_CORES_PERSONALIZADAS,
+  normalizarHex,
+  normalizarListaCores,
+  removerCorDaLista,
+  substituirCorNaLista
+} from '@shared/cores'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
-import {
-  adicionarCorPersonalizada,
-  assinarCoresPersonalizadas,
-  coresPersonalizadas,
-  coresPersonalizadasVazias,
-  removerCorPersonalizada
-} from '../cores-personalizadas'
 
 interface Props {
   valor: string
   aoMudar: (cor: string) => void
+  coresPersonalizadas: string[]
+  aoMudarCoresPersonalizadas: (cores: string[]) => void
   /** Rótulo usado nos aria-labels; padrão: cor da conexão. */
   rotulo?: string
   /** `sm` para o seletor compacto de pasta. */
   tamanho?: 'sm' | 'md'
+  /** `campo` mostra só o swatch que abre o popover (editor de temas). */
+  variante?: 'linha' | 'campo'
 }
 
 interface ContaGotas {
@@ -35,8 +40,8 @@ interface ContaGotas {
 type ContaGotasCtor = new () => ContaGotas
 type AbaCor = 'hex' | 'mixer'
 
-const ALTURA_HEX = 230
-const ALTURA_MIXER = 340
+const ALTURA_HEX = 380
+const ALTURA_MIXER = 500
 
 function obterContaGotas(): ContaGotasCtor | null {
   const janela = window as unknown as { EyeDropper?: ContaGotasCtor }
@@ -68,25 +73,25 @@ function posicionarPopover(
 export default function SeletorCor({
   valor,
   aoMudar,
+  coresPersonalizadas,
+  aoMudarCoresPersonalizadas,
   rotulo,
-  tamanho = 'md'
+  tamanho = 'md',
+  variante = 'linha'
 }: Props): JSX.Element {
   const { t } = useI18n()
   const cores = marca.cores
   const atual = normalizarHex(valor) ?? cores[0]
-  const salvas = useSyncExternalStore(
-    assinarCoresPersonalizadas,
-    coresPersonalizadas,
-    coresPersonalizadasVazias
-  )
+  const salvas = normalizarListaCores(coresPersonalizadas)
   const extras = salvas.filter(
     (cor) => !cores.some((base) => base.toLowerCase() === cor)
   )
-  const atualSalva = extras.includes(atual)
+  const atualSalva = salvas.includes(atual)
   const personalizada =
     !cores.some((cor) => cor.toLowerCase() === atual) && !atualSalva
   const classe = tamanho === 'sm' ? 'size-3.5' : 'size-5'
   const espaco = tamanho === 'sm' ? 'gap-1.5' : 'gap-2'
+  const indicador = tamanho === 'sm' ? 'size-1' : 'size-1.5'
   const gradiente = `conic-gradient(${[...cores, cores[0]].join(', ')})`
   const rotuloCor = rotulo ?? t('form.color')
 
@@ -102,8 +107,8 @@ export default function SeletorCor({
   const temContaGotas = obterContaGotas() !== null
 
   const previa = normalizarHex(texto) ?? atual
-  const hsv = hexParaHsv(texto) ??
-    hexParaHsv(atual) ?? { h: matiz, s: 0, v: 0 }
+  const hsv =
+    hexParaHsv(texto) ?? hexParaHsv(atual) ?? { h: matiz, s: 0, v: 0 }
 
   useEffect(() => {
     if (ajusteMixer.current) {
@@ -138,12 +143,17 @@ export default function SeletorCor({
     }
   }
 
+  function guardarSalva(cor: string): void {
+    const proxima = adicionarCorNaLista(salvas, cor)
+    if (proxima !== salvas) aoMudarCoresPersonalizadas(proxima)
+  }
+
   function aplicar(cor: string, fecharApos = false): void {
     const normalizada = normalizarHex(cor)
     if (!normalizada) return
     aoMudar(normalizada)
     if (!cores.some((base) => base.toLowerCase() === normalizada)) {
-      adicionarCorPersonalizada(normalizada)
+      guardarSalva(normalizada)
     }
     if (fecharApos) fechar(true)
   }
@@ -155,6 +165,16 @@ export default function SeletorCor({
       return
     }
     aplicar(cor, true)
+  }
+
+  function removerSalva(cor: string): void {
+    aoMudarCoresPersonalizadas(removerCorDaLista(salvas, cor))
+  }
+
+  function substituirSalva(cor: string): void {
+    const nova = normalizarHex(texto)
+    if (!nova || nova === cor) return
+    aoMudarCoresPersonalizadas(substituirCorNaLista(salvas, cor, nova))
   }
 
   function mudarSv(s: number, v: number): void {
@@ -292,78 +312,112 @@ export default function SeletorCor({
     }
   }, [aba, aberto])
 
+  const botaoCampo = (
+    <button
+      ref={gatilho}
+      type="button"
+      onClick={() => (aberto ? fechar() : abrir())}
+      className={
+        variante === 'campo'
+          ? `relative h-6 w-8 shrink-0 rounded border transition hover:border-marca ${
+              aberto ? 'border-marca' : 'border-borda'
+            }`
+          : `${classe} shrink-0 rounded-full border-2 transition hover:scale-110`
+      }
+      style={
+        variante === 'campo'
+          ? { backgroundColor: atual }
+          : {
+              background: gradiente,
+              borderColor: aberto ? 'var(--texto)' : 'transparent'
+            }
+      }
+      title={t('form.customColor')}
+      aria-label={
+        variante === 'campo' ? `${rotuloCor} ${atual}` : t('form.customColor')
+      }
+      aria-haspopup="dialog"
+      aria-expanded={aberto}
+      data-seletor-cor-abrir="true"
+    >
+      {variante === 'campo' && atualSalva && (
+        <span
+          className={`pointer-events-none absolute -right-0.5 -top-0.5 ${indicador} rounded-full border border-painel bg-texto`}
+        />
+      )}
+    </button>
+  )
+
   return (
-    <div className={`flex flex-wrap items-center ${espaco}`}>
-      {personalizada && (
+    <div
+      className={
+        variante === 'campo'
+          ? 'inline-flex'
+          : `flex flex-wrap items-center ${espaco}`
+      }
+    >
+      {variante === 'linha' && personalizada && (
         <button
           type="button"
           onClick={abrir}
-          className={`${classe} shrink-0 rounded-full border-2 transition hover:scale-110`}
+          className={`${classe} relative shrink-0 rounded-full border-2 transition hover:scale-110`}
           style={{
             backgroundColor: atual,
             borderColor: 'var(--texto)'
           }}
-          title={atual}
+          title={`${atual} — ${t('form.customColorNotSaved')}`}
           aria-label={`${rotuloCor} ${atual}`}
           data-cor-custom="true"
-        />
+        >
+          <span
+            className={`pointer-events-none absolute -right-0.5 -top-0.5 ${indicador} rounded-full border border-painel bg-texto`}
+          />
+        </button>
       )}
 
-      {cores.map((cor) => {
-        const selecionada = cor.toLowerCase() === atual
-        return (
-          <button
-            key={cor}
-            type="button"
-            onClick={() => aplicar(cor)}
-            className={`${classe} shrink-0 rounded-full border-2 transition hover:scale-110`}
-            style={{
-              backgroundColor: cor,
-              borderColor: selecionada ? 'var(--texto)' : 'transparent'
-            }}
-            aria-label={`${rotuloCor} ${cor}`}
-          />
-        )
-      })}
+      {variante === 'linha' &&
+        cores.map((cor) => {
+          const selecionada = cor.toLowerCase() === atual
+          return (
+            <button
+              key={cor}
+              type="button"
+              onClick={() => aplicar(cor)}
+              className={`${classe} shrink-0 rounded-full border-2 transition hover:scale-110`}
+              style={{
+                backgroundColor: cor,
+                borderColor: selecionada ? 'var(--texto)' : 'transparent'
+              }}
+              aria-label={`${rotuloCor} ${cor}`}
+            />
+          )
+        })}
 
-      {extras.map((cor) => {
-        const selecionada = cor === atual
-        return (
-          <button
-            key={cor}
-            type="button"
-            onClick={() => aplicar(cor)}
-            onContextMenu={(evento) => {
-              evento.preventDefault()
-              removerCorPersonalizada(cor)
-            }}
-            className={`${classe} shrink-0 rounded-full border-2 transition hover:scale-110`}
-            style={{
-              backgroundColor: cor,
-              borderColor: selecionada ? 'var(--texto)' : 'var(--borda)'
-            }}
-            title={`${cor} — ${t('form.removeColorHint')}`}
-            aria-label={`${rotuloCor} ${cor}`}
-            data-cor-salva={cor}
-          />
-        )
-      })}
+      {variante === 'linha' &&
+        extras.map((cor) => {
+          const selecionada = cor === atual
+          return (
+            <button
+              key={cor}
+              type="button"
+              onClick={() => aplicar(cor)}
+              className={`${classe} relative shrink-0 rounded-full border-2 transition hover:scale-110`}
+              style={{
+                backgroundColor: cor,
+                borderColor: selecionada ? 'var(--texto)' : 'var(--borda)'
+              }}
+              title={`${cor} — ${t('form.customColorHint')}`}
+              aria-label={`${rotuloCor} ${cor}`}
+              data-cor-salva={cor}
+            >
+              <span
+                className={`pointer-events-none absolute -right-0.5 -top-0.5 ${indicador} rounded-full border border-painel bg-texto`}
+              />
+            </button>
+          )
+        })}
 
-      <button
-        ref={gatilho}
-        type="button"
-        onClick={() => (aberto ? fechar() : abrir())}
-        className={`${classe} shrink-0 rounded-full border-2 transition hover:scale-110`}
-        style={{
-          background: gradiente,
-          borderColor: aberto ? 'var(--texto)' : 'transparent'
-        }}
-        title={t('form.customColor')}
-        aria-label={t('form.customColor')}
-        aria-haspopup="dialog"
-        aria-expanded={aberto}
-        data-seletor-cor-abrir="true"
-      />
+      {botaoCampo}
 
       {aberto && (
         <div
@@ -528,9 +582,85 @@ export default function SeletorCor({
             </button>
           </div>
 
-          <p className="mt-2 text-[10px] leading-relaxed text-suave">
-            {t('form.savedColorsHint')}
-          </p>
+          <div className="mt-2 border-t border-borda pt-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] uppercase tracking-wide text-suave/70">
+                {t('form.savedColors')}
+              </span>
+              <span className="text-[9px] tabular-nums text-suave/50">
+                {salvas.length}/{LIMITE_CORES_PERSONALIZADAS}
+              </span>
+            </div>
+
+            {salvas.length === 0 ? (
+              <p className="mt-1 text-[10px] leading-relaxed text-suave">
+                {t('form.noSavedColors')}
+              </p>
+            ) : (
+              <>
+                <div className="mt-1.5 max-h-24 space-y-1 overflow-y-auto pr-0.5">
+                  {salvas.map((cor) => {
+                    const corTexto = normalizarHex(texto)
+                    const selecionada = corTexto === cor
+                    const podeSubstituir =
+                      corTexto !== null && corTexto !== cor
+                    return (
+                      <div
+                        key={cor}
+                        className="flex items-center gap-1 rounded border border-borda/50 px-1 py-0.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => aplicar(cor, true)}
+                          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-0.5 py-0.5 text-left transition hover:bg-painel2"
+                          title={t('form.applySavedColor')}
+                        >
+                          <span
+                            className="size-3.5 shrink-0 rounded-full border"
+                            style={{
+                              backgroundColor: cor,
+                              borderColor: selecionada
+                                ? 'var(--texto)'
+                                : 'var(--borda)'
+                            }}
+                          />
+                          <span className="truncate font-mono text-[10px] uppercase text-suave">
+                            {cor}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => substituirSalva(cor)}
+                          disabled={!podeSubstituir}
+                          title={
+                            podeSubstituir
+                              ? `${t('form.replaceSavedColor')} ${corTexto}`
+                              : t('form.replaceSavedColor')
+                          }
+                          aria-label={t('form.replaceSavedColor')}
+                          className="grid size-5 shrink-0 place-items-center rounded text-suave transition hover:bg-painel2 hover:text-texto disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <RefreshCw size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removerSalva(cor)}
+                          title={t('form.deleteSavedColor')}
+                          aria-label={t('form.deleteSavedColor')}
+                          className="grid size-5 shrink-0 place-items-center rounded text-suave transition hover:bg-painel2 hover:text-erro"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+                <p className="mt-1.5 text-[9px] leading-relaxed text-suave/70">
+                  {t('form.savedColorsHint')}
+                </p>
+              </>
+            )}
+          </div>
         </div>
       )}
     </div>

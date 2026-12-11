@@ -377,7 +377,9 @@ src/renderer/    React + Tailwind
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
   pede reinício via `app:reiniciar`. Caminhos `arquivo` do workspace que não
-  existem no destino são limpos. IPC `backup:exportar/importar`; UI em
+  existem no destino são limpos. O `config.json` leva as cores personalizadas
+  (`coresPersonalizadas`), então elas vão no backup e voltam na importação.
+  IPC `backup:exportar/importar`; UI em
   Configurações → Backup (`DialogoBackup`).
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
   com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
@@ -659,10 +661,12 @@ src/renderer/    React + Tailwind
   `marca.cores`, as cores personalizadas salvas e uma bolinha multicolor que
   abre um popover ancorado no botão, com abas **Hex** e **Mixer** (quadrado
   de saturação/valor + faixa de matiz), campo hexadecimal, **Aplicar** e
-  **Conta-gotas** (`EyeDropper`). A cor aplicada entra na linha como amostra
-  reutilizável e fica em `localStorage` (`oh-my-sql:cores-personalizadas`, até
-  8); clique com o botão direito remove. Usado na cor da conexão e na cor das
-  pastas (`ModalPerfil` e `TelaConexoes`).
+  **Conta-gotas** (`EyeDropper`). As cores personalizadas ficam em
+  `Preferencias.coresPersonalizadas` (`config.json`, até 8, incluídas no
+  backup); a linha marca as salvas com um ponto e o popover permite aplicar,
+  substituir pela cor atual ou excluir. A variante `campo` é usada nos campos
+  de cor do editor de temas. Usado na cor da conexão, nas pastas
+  (`ModalPerfil`/`TelaConexoes`) e no editor de temas.
 - **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH**;
   os campos de SSH, exposição e jump ficam na seção SSH. A seção Conexão tem o
   seletor de **pasta** (`PastaConexao`) com criação inline (nome + cor,

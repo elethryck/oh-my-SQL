@@ -71,3 +71,52 @@ export function hsvParaHex(h: number, s: number, v: number): string {
       .padStart(2, '0')
   return `#${canal(r)}${canal(g)}${canal(b)}`
 }
+
+/** Quantidade máxima de cores personalizadas guardadas. */
+export const LIMITE_CORES_PERSONALIZADAS = 8
+
+/** Valida, remove duplicatas e limita uma lista de cores hexadecimais. */
+export function normalizarListaCores(valor: unknown): string[] {
+  if (!Array.isArray(valor)) return []
+  const vistos = new Set<string>()
+  const saida: string[] = []
+  for (const item of valor) {
+    if (typeof item !== 'string') continue
+    const cor = normalizarHex(item)
+    if (!cor || vistos.has(cor)) continue
+    vistos.add(cor)
+    saida.push(cor)
+    if (saida.length >= LIMITE_CORES_PERSONALIZADAS) break
+  }
+  return saida
+}
+
+/** Adiciona uma cor no início da lista, sem duplicar e respeitando o limite. */
+export function adicionarCorNaLista(lista: string[], cor: string): string[] {
+  const normalizada = normalizarHex(cor)
+  if (!normalizada || lista.includes(normalizada)) return lista
+  return [normalizada, ...lista].slice(0, LIMITE_CORES_PERSONALIZADAS)
+}
+
+export function removerCorDaLista(lista: string[], cor: string): string[] {
+  const normalizada = normalizarHex(cor)
+  if (!normalizada) return lista
+  return lista.filter((item) => item !== normalizada)
+}
+
+/** Troca uma cor da lista pela nova, preservando a posição e removendo duplicatas. */
+export function substituirCorNaLista(
+  lista: string[],
+  antiga: string,
+  nova: string
+): string[] {
+  const alvo = normalizarHex(antiga)
+  const cor = normalizarHex(nova)
+  if (!alvo || !cor) return lista
+  const resultado: string[] = []
+  for (const item of lista) {
+    const valor = item === alvo ? cor : item
+    if (!resultado.includes(valor)) resultado.push(valor)
+  }
+  return resultado.slice(0, LIMITE_CORES_PERSONALIZADAS)
+}

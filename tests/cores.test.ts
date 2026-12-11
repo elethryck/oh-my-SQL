@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  adicionarCorNaLista,
   ehHex,
   hexParaHsv,
   hsvParaHex,
-  normalizarHex
+  normalizarHex,
+  normalizarListaCores,
+  removerCorDaLista,
+  substituirCorNaLista
 } from '../src/shared/cores.ts'
 
 test('normaliza cores hexadecimais', () => {
@@ -34,4 +38,23 @@ test('converte entre hex e HSV', () => {
     assert.ok(hsv)
     assert.equal(hsvParaHex(hsv.h, hsv.s, hsv.v), cor)
   }
+})
+
+test('gerencia a lista de cores personalizadas', () => {
+  assert.deepEqual(normalizarListaCores(['#ABC', '#aabbcc', 'x', '#123456']), [
+    '#aabbcc',
+    '#123456'
+  ])
+  assert.deepEqual(normalizarListaCores('nada'), [])
+  assert.deepEqual(adicionarCorNaLista(['#123456'], '#ABCDEF'), ['#abcdef', '#123456'])
+  assert.deepEqual(adicionarCorNaLista(['#123456'], '#123456'), ['#123456'])
+  assert.deepEqual(removerCorDaLista(['#123456', '#abcdef'], '#123456'), ['#abcdef'])
+  assert.deepEqual(
+    substituirCorNaLista(['#123456', '#abcdef'], '#123456', '#00ff00'),
+    ['#00ff00', '#abcdef']
+  )
+  assert.deepEqual(
+    substituirCorNaLista(['#123456', '#abcdef'], '#123456', '#abcdef'),
+    ['#abcdef']
+  )
 })

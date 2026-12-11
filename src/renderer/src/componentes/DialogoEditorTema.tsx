@@ -4,6 +4,7 @@ import type { Paleta, PaletaEditor, Tema } from '@shared/temas'
 import type { ChaveI18n } from '@shared/i18n'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import SeletorCor from './SeletorCor'
 
 interface Props {
   temaInicial: Tema
@@ -11,6 +12,8 @@ interface Props {
   aoMudarPrevia: (tema: Tema | null) => void
   aoSalvar: (tema: Tema) => Promise<void>
   aoFechar: () => void
+  coresPersonalizadas: string[]
+  aoMudarCoresPersonalizadas: (cores: string[]) => void
 }
 
 const COR_VALIDA = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
@@ -70,6 +73,17 @@ function corHex6(cor: string): string {
   return '#000000'
 }
 
+/** Mantém o alfa do valor original ao trocar apenas o RGB pelo popover. */
+function comAlfa(original: string, rgb: string): string {
+  const valor = String(original ?? '').trim()
+  if (/^#[0-9a-f]{8}$/i.test(valor)) return `${rgb}${valor.slice(7)}`
+  if (/^#[0-9a-f]{4}$/i.test(valor)) {
+    const alfa = valor.slice(4)
+    return `${rgb}${alfa}${alfa}`
+  }
+  return rgb
+}
+
 function ehClaro(cor: string): boolean {
   const hex = corHex6(cor).slice(1)
   const canais = [0, 2, 4].map((inicio) => parseInt(hex.slice(inicio, inicio + 2), 16) / 255)
@@ -84,7 +98,9 @@ export default function DialogoEditorTema({
   temas,
   aoMudarPrevia,
   aoSalvar,
-  aoFechar
+  aoFechar,
+  coresPersonalizadas,
+  aoMudarCoresPersonalizadas
 }: Props): JSX.Element {
   const { t } = useI18n()
   const editando = Boolean(temaInicial.personalizado)
@@ -267,23 +283,24 @@ export default function DialogoEditorTema({
                   : editor[campoAtual.chave as keyof PaletaEditor]
 
               return (
-                <label
+                <div
                   key={`${aba}:${campoAtual.chave}`}
                   className="flex items-center gap-2 rounded-md border border-borda/60 px-2 py-1.5"
                 >
-                  <input
-                    type="color"
-                    value={corHex6(valor)}
-                    onChange={(evento) => {
-                      const cor = evento.target.value
+                  <SeletorCor
+                    variante="campo"
+                    valor={corHex6(valor)}
+                    aoMudar={(cor) => {
+                      const nova = comAlfa(valor, cor)
                       if (aba === 'interface') {
-                        setPaleta((atual) => ({ ...atual, [campoAtual.chave]: cor }))
+                        setPaleta((atual) => ({ ...atual, [campoAtual.chave]: nova }))
                       } else {
-                        setEditor((atual) => ({ ...atual, [campoAtual.chave]: cor }))
+                        setEditor((atual) => ({ ...atual, [campoAtual.chave]: nova }))
                       }
                     }}
-                    className="h-6 w-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
-                    aria-label={t(campoAtual.rotulo)}
+                    coresPersonalizadas={coresPersonalizadas}
+                    aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                    rotulo={t(campoAtual.rotulo)}
                   />
                   <span className="min-w-0 flex-1 truncate text-[11px]">
                     {t(campoAtual.rotulo)}
@@ -299,9 +316,10 @@ export default function DialogoEditorTema({
                       }
                     }}
                     spellCheck={false}
+                    aria-label={t(campoAtual.rotulo)}
                     className="w-24 shrink-0 rounded border border-borda bg-fundo px-1.5 py-0.5 font-mono text-[10px] text-texto outline-none transition focus:border-marca"
                   />
-                </label>
+                </div>
               )
             })}
           </div>

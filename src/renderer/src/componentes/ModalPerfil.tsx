@@ -21,6 +21,8 @@ interface Props {
   /** Pasta pré-selecionada ao criar uma conexão a partir da tela de conexões. */
   pastaInicial?: string
   aoSalvarPasta: (nome: string, id?: string, cor?: string) => Promise<PastaConexao>
+  coresPersonalizadas: string[]
+  aoMudarCoresPersonalizadas: (cores: string[]) => void
   aoSalvar: (perfil: Perfil) => Promise<void>
   aoConectar: (perfil: Perfil) => Promise<void>
   aoFechar: () => void
@@ -39,6 +41,8 @@ export default function ModalPerfil({
   pastas,
   pastaInicial,
   aoSalvarPasta,
+  coresPersonalizadas,
+  aoMudarCoresPersonalizadas,
   aoSalvar,
   aoConectar,
   aoFechar
@@ -591,6 +595,10 @@ export default function ModalPerfil({
                         <SeletorCor
                           valor={corPasta}
                           aoMudar={setCorPasta}
+                          coresPersonalizadas={coresPersonalizadas}
+                          aoMudarCoresPersonalizadas={
+                            aoMudarCoresPersonalizadas
+                          }
                           rotulo={t('conn.folderColor')}
                           tamanho="sm"
                         />
@@ -670,7 +678,12 @@ export default function ModalPerfil({
                   <span className="text-[11px] font-medium uppercase tracking-wide text-suave">
                     {t('form.color')}
                   </span>
-                  <SeletorCor valor={cor} aoMudar={setCor} />
+                  <SeletorCor
+                    valor={cor}
+                    aoMudar={setCor}
+                    coresPersonalizadas={coresPersonalizadas}
+                    aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                  />
                 </div>
               </div>
             ) : (

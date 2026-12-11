@@ -30,9 +30,10 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
 - Nos seletores de cor, a bolinha multicolor abre um popover com abas **Hex** e
   **Mixer**, **Aplicar** e **Conta-gotas**. No **Mixer**, arraste no quadrado
   para saturação/valor e na faixa para a matiz (as setas também funcionam com a
-  faixa focada). A cor aplicada entra na linha como uma bolinha extra e fica
-  salva para as próximas conexões; clique com o botão direito numa cor salva
-  para removê-la.
+  faixa focada). A cor aplicada entra na linha como uma bolinha com um ponto e
+  fica salva para as próximas conexões. No popover, a seção **Cores salvas**
+  permite aplicar, substituir pela cor atual ou excluir. O mesmo seletor é
+  usado nos campos de cor do editor de temas, e as cores salvas vão no backup.
 - Durante uma execução, o painel de resultados mostra **Running…** com um botão
   **Cancel** (também há um botão de parar na barra superior). Cada aba usa sua
   própria conexão; o cancelamento atinge só aquela consulta e as outras abas
@@ -811,7 +812,9 @@ enquanto muda:
 - edite os 13 tokens da **interface** (fundo, painéis, borda, textos, marca,
   estados, seleção) e os 13 da **sintaxe** (fundo do editor, texto, comentário,
   palavra-chave, string, número, função, tipo, gutter…);
-- use o seletor de cor ou digite o hex (`#rgb`, `#rrggbb` ou `#rrggbbaa`);
+- use o seletor de cor (o mesmo popover Hex/Mixer/conta-gotas das conexões) ou
+  digite o hex (`#rgb`, `#rrggbb` ou `#rrggbbaa`); as cores usadas entram na
+  lista de cores personalizadas, que fica no `config.json` e vai no backup;
 - **Restaurar a base** volta todas as cores; **Cancelar** desfaz a prévia;
 - **Salvar tema** cria um tema `personalizado` em `temas.json`, seleciona-o e o
   coloca em **Custom** no seletor de temas.

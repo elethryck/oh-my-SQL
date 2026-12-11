@@ -244,9 +244,17 @@ const en = {
   'form.apply': 'Apply',
   'form.eyedropper': 'Pick from screen',
   'form.eyedropperUnavailable': 'Eyedropper unavailable',
-  'form.removeColorHint': 'Right-click to remove',
+  'form.customColorHint':
+    'Custom color — manage it in the color popover.',
+  'form.customColorNotSaved':
+    'Custom color (not saved) — click to save.',
+  'form.savedColors': 'Saved colors',
+  'form.noSavedColors': 'Pick a custom color to save it here.',
   'form.savedColorsHint':
-    'Picked colors are saved in the row for later connections. Right-click one to remove it.',
+    'Click to apply; use the icons to replace with the current color or delete.',
+  'form.applySavedColor': 'Apply saved color',
+  'form.replaceSavedColor': 'Replace with current color',
+  'form.deleteSavedColor': 'Delete saved color',
   'form.section.connection': 'Connection',
   'form.section.connectionHint': 'Server, credentials and defaults.',
   'form.section.ssh': 'SSH',
@@ -1402,9 +1410,17 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.apply': 'Aplicar',
   'form.eyedropper': 'Conta-gotas',
   'form.eyedropperUnavailable': 'Conta-gotas indisponível',
-  'form.removeColorHint': 'Clique com o botão direito para remover',
+  'form.customColorHint':
+    'Cor personalizada — gerencie no popover de cor.',
+  'form.customColorNotSaved':
+    'Cor personalizada (não salva) — clique para salvar.',
+  'form.savedColors': 'Cores salvas',
+  'form.noSavedColors': 'Escolha uma cor personalizada para salvá-la aqui.',
   'form.savedColorsHint':
-    'As cores escolhidas ficam salvas na linha para as próximas conexões. Clique com o botão direito para remover.',
+    'Clique para aplicar; use os ícones para substituir pela cor atual ou excluir.',
+  'form.applySavedColor': 'Aplicar cor salva',
+  'form.replaceSavedColor': 'Substituir pela cor atual',
+  'form.deleteSavedColor': 'Excluir cor salva',
   'form.section.connection': 'Conexão',
   'form.section.connectionHint': 'Servidor, credenciais e padrões.',
   'form.section.ssh': 'SSH',

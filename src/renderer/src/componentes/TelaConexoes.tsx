@@ -41,6 +41,8 @@ interface Props {
   ) => Promise<PastaConexao | void>
   aoRemoverPasta: (id: string) => Promise<void>
   aoMover: (perfilId: string, pastaId: string | null) => Promise<void>
+  coresPersonalizadas: string[]
+  aoMudarCoresPersonalizadas: (cores: string[]) => void
   aoNova: (pastaId?: string) => void
   aoFechar: () => void
 }
@@ -64,6 +66,8 @@ export default function TelaConexoes({
   aoSalvarPasta,
   aoRemoverPasta,
   aoMover,
+  coresPersonalizadas,
+  aoMudarCoresPersonalizadas,
   aoNova,
   aoFechar
 }: Props): JSX.Element {
@@ -360,6 +364,8 @@ export default function TelaConexoes({
                         atual ? { ...atual, cor } : atual
                       )
                     }
+                    coresPersonalizadas={coresPersonalizadas}
+                    aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
                     rotulo={t('conn.folderColor')}
                     tamanho="sm"
                   />
