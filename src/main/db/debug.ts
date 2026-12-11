@@ -1298,6 +1298,62 @@ function perfilIdDoPedido(pedido: PedidoTrace): string {
   return pedido.perfilId
 }
 
+const PACOTE_DEBUG_BYTES = 64 * 1024 * 1024
+const LIMITE_AJUSTE_PACOTE = 4 * 1024
+
+interface AjustePacoteDebug {
+  restaurar: () => Promise<void>
+}
+
+/**
+ * Rotinas grandes geram um CREATE PROCEDURE temporário acima do
+ * max_allowed_packet (o padrão do MySQL 5.1 é 1 MB). A variável global é
+ * ajustada antes de abrir a conexão de debug — conexões abertas antes mantêm o
+ * limite antigo — e restaurada depois de aplicar os planos. Exige SUPER.
+ */
+async function ajustarPacoteDebug(
+  pedido: PedidoInicioDebug
+): Promise<AjustePacoteDebug> {
+  const semAjuste: AjustePacoteDebug = { restaurar: async () => undefined }
+  if ((pedido.ddlOriginal?.length ?? 0) < LIMITE_AJUSTE_PACOTE) {
+    return semAjuste
+  }
+
+  try {
+    const meta = obterMeta(pedido.perfilId)
+    const [linhas] = await meta.query(
+      'SELECT @@GLOBAL.max_allowed_packet AS valor'
+    )
+    const atual = Number(
+      (linhas as Array<{ valor?: unknown }>)[0]?.valor
+    )
+    if (!Number.isFinite(atual) || atual <= 0 || atual >= PACOTE_DEBUG_BYTES) {
+      return semAjuste
+    }
+
+    await meta.query(
+      `SET GLOBAL max_allowed_packet = ${PACOTE_DEBUG_BYTES}`
+    )
+    let restaurado = false
+
+    return {
+      restaurar: async () => {
+        if (restaurado) return
+        restaurado = true
+        await meta
+          .query(
+            `SET GLOBAL max_allowed_packet = ${Math.trunc(atual)}`
+          )
+          .catch(() => undefined)
+      }
+    }
+  } catch {
+    // Sem SUPER ou servidor sem permissão: segue com o limite atual e deixa o
+    // erro real aparecer se a rotina for grande demais.
+    return semAjuste
+  }
+}
+
 /** Inicia uma sessão interativa; o CALL fica bloqueado nos checkpoints. */
 export async function iniciarTraceInterativo(
   pedido: PedidoInicioDebug
@@ -1317,7 +1373,14 @@ export async function iniciarTraceInterativo(
   const conexaoId = `debug-${randomUUID()}`
   const sessaoId = randomUUID()
   const frameId = randomUUID()
-  const conexao = await conexaoDaAba(pedido.perfilId, conexaoId, pedido.banco)
+  const ajustePacote = await ajustarPacoteDebug(pedido)
+  let conexao: Connection
+  try {
+    conexao = await conexaoDaAba(pedido.perfilId, conexaoId, pedido.banco)
+  } catch (falha) {
+    await ajustePacote.restaurar()
+    throw falha
+  }
   let planos: PlanoRotina[] = []
 
   try {
@@ -1469,6 +1532,10 @@ export async function iniciarTraceInterativo(
       }
     }
 
+    // Os CREATEs grandes já foram enviados; a conexão de debug mantém o
+    // limite alto nesta sessão mesmo após restaurar o global.
+    await ajustePacote.restaurar()
+
     await conexao.query(
       `INSERT INTO ${SCHEMA}.control
          (session_id, action, cursor_stmt, cursor_line, cursor_module,
@@ -1523,6 +1590,8 @@ export async function iniciarTraceInterativo(
       modulos: planos.map((plano) => plano.modulo)
     }
   } catch (falha) {
+    await ajustePacote.restaurar()
+
     if (planos.some((plano) => plano.aplicada)) {
       const erroRestauracao = await restaurarPlanos(conexao, planos).catch(
         (erro) => mensagemDe(erro)
@@ -1536,7 +1605,23 @@ export async function iniciarTraceInterativo(
     } else {
       await fecharConexaoAba(pedido.perfilId, conexaoId).catch(() => undefined)
     }
+    const mensagem = mensagemDe(falha)
+    if (/packet bigger|max_allowed_packet|ER_NET_PACKET_TOO_LARGE/i.test(mensagem)) {
+      const tamanho = Math.max(
+        0,
+        ...planos.map((plano) => plano.instrumentada.ddl.length)
+      )
+      throw new Error(
+        `A instrumentação da rotina gerou um SQL de aproximadamente ${(
+          tamanho /
+          1024 /
+          1024
+        ).toFixed(1)} MB, acima do max_allowed_packet do servidor. O app tentou elevá-lo temporariamente; confirme se o usuário tem privilégio SUPER. Detalhe: ${mensagem}`
+      )
+    }
     throw falha
+  } finally {
+    await ajustePacote.restaurar()
   }
 }
 

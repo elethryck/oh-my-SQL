@@ -255,7 +255,10 @@ src/renderer/    React + Tailwind
   `RENAME`/`KILL`) e transações (`START TRANSACTION`/`COMMIT`/`ROLLBACK`/
   `SAVEPOINT`/`RELEASE`) são aceitos como caixa-preta: os checkpoints ficam ao
   redor, sem instrumentar o conteúdo. DDL/`TRUNCATE`/`COMMIT` não são desfeitos
-  pelo rollback. Declarações com precisão separada por espaço
+  pelo rollback. Rotinas com DDL a partir de 4 KB têm o
+  `max_allowed_packet` global elevado para 64 MB antes de abrir a conexão de
+  debug e restaurado depois de aplicar os planos (exige `SUPER`; sem isso, o
+  erro real é exibido). Declarações com precisão separada por espaço
   (`DECIMAL(12, 2)`) são reconhecidas. Functions podem ser
   depuradas passo a passo com **Debug as procedure**: `funcaoComoProcedimento`
   troca a function por uma procedure temporária (parâmetro `OUT`

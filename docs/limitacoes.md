@@ -48,9 +48,10 @@
   desfeitos pelo rollback, inclusive quando executados diretamente pela rotina.
 - Rotinas muito grandes: a instrumentação repete o snapshot das variáveis em
   cada checkpoint; em rotinas com muitos pontos/variáveis o `CREATE` temporário
-  pode ultrapassar o `max_allowed_packet` do servidor. Na base `retguarda` (125 -
-  Dev, limite de 1 MB) 13 rotinas chegam a ~4 MB. Aumente o limite no servidor
-  ou reduza a rotina para depurá-las.
+  pode ultrapassar o `max_allowed_packet`. O app eleva o limite global para
+  64 MB antes de abrir a conexão de debug e restaura o valor depois de aplicar
+  os planos; isso exige `SUPER`. Sem a permissão, o debug mostra o erro real
+  orientando a aumentar o limite.
 - A edição de variáveis, o Immediate Window e o breakpoint de dados funcionam no
   frame atual pausado de procedures/events; functions/triggers em modo trace não
   pausam nem editam. Watches de expressão são reavaliados a cada pausa, não ao

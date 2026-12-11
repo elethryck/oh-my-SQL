@@ -140,8 +140,9 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
 - **Limite de tamanho**: 13 rotinas geram `CREATE PROCEDURE` acima do
   `max_allowed_packet` de 1 MB do servidor (até ~4 MB, em especial
   `scanntech_promocao_v4`, `promocao_dinamica_v4` e `scanntech_promocao_v3`).
-  Com `max_allowed_packet` em 64 MB e uma conexão nova, a maior delas cria
-  normalmente; o app ainda não ajusta esse limite automaticamente.
+  O app agora eleva o `max_allowed_packet` global para 64 MB antes de abrir a
+  conexão de debug e restaura o valor depois de aplicar os planos (exige
+  `SUPER`); a maior delas foi validada de ponta a ponta.
 - O erro “tipo da variável não reconhecido” vinha de declarações com espaço
   depois da vírgula (`DECIMAL(12, 2)`, `DOUBLE(10, 2)`), corrigido no
   instrumentador.

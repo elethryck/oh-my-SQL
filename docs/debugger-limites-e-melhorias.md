@@ -82,9 +82,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   instrumentador.
 - Limite de 24 módulos instrumentados por sessão.
 - Rotinas muito grandes podem gerar um `CREATE PROCEDURE` acima do
-  `max_allowed_packet` do servidor (a serialização de variáveis é repetida em
-  cada checkpoint). Em `retguarda` (125 - Dev, 1 MB) 13 rotinas chegam a ~4 MB;
-  o debug falha com packet too large até o limite ser aumentado.
+  `max_allowed_packet` (a serialização de variáveis é repetida em cada
+  checkpoint). O debug eleva o limite global para 64 MB antes de abrir a
+  conexão e restaura depois de aplicar os planos; exige `SUPER`. Em `retguarda`
+  (125 - Dev, 1 MB) 13 rotinas chegam a ~4 MB.
 - Parâmetros são enviados como texto; BLOB/binário e tipos exóticos não têm
   tratamento dedicado.
 - Result sets e warnings aparecem na aba **Saída**; cada result set é limitado a

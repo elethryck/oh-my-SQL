@@ -33,6 +33,12 @@
   `DOUBLE(10, 2)` e equivalentes passam a ser reconhecidos nas declarações;
   antes o instrumentador recusava a rotina com “tipo da variável não
   reconhecido”. `instrumentador-procedure.ts`; teste unitário.
+- **Ajuste temporário de `max_allowed_packet`** (2026-12-11): ao abrir o debug
+  de uma rotina com DDL a partir de 4 KB, o app eleva o limite global para
+  64 MB antes de abrir a conexão de debug e restaura o valor original depois de
+  criar os planos. Cobre rotinas cujo `CREATE PROCEDURE` instrumentado passa do
+  limite padrão de 1 MB (ex.: `scanntech_promocao_v4`, ~4 MB). Exige `SUPER`;
+  sem permissão, o erro real é exibido com orientação. `main/db/debug.ts`.
 - **DDL e comandos administrativos como caixa-preta** (2026-12-11):
   `CREATE`/`DROP`/`ALTER`/`TRUNCATE`/`RENAME`, `KILL`, `START TRANSACTION`,
   `COMMIT`, `ROLLBACK`, `SAVEPOINT` e `RELEASE` passam a ser aceitos como
