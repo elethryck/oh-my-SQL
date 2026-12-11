@@ -288,7 +288,9 @@ src/renderer/    React + Tailwind
   botão flutuante no canto inferior direito. A escolha do layout persiste em
   `oh-my-sql:debug-layout`, a largura em `oh-my-sql:debug-timeline-width` e o
   estado recolhido em `oh-my-sql:debug-timeline-collapsed`.
-  A aba **Saída** troca o código pelos result sets/warnings; a linha do tempo
+  A aba **Saída** troca o código pelos result sets/warnings; a aba
+  **Cobertura** agrega hits, tempo aproximado (segundos) e linhas
+  executadas/não executadas por instrução; a linha do tempo
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. Ao abrir, o botão de bug mostra spinner até a janela ficar visível
   (`debug:janela-mostrada`) e a janela exibe um loader; o aviso da cópia

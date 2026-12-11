@@ -304,8 +304,8 @@ Pendências priorizadas e guardrails do editor inline:
 ### P2 — avançado
 
 - [ ] Time travel/replay da timeline e step back aproximado.
-- [ ] Coverage/profiling: hit counts, tempo por instrução, linhas não
-  executadas.
+- [x] Coverage/profiling: hits, tempo aproximado por instrução (precisão de
+  segundos) e linhas executadas/não executadas na aba **Cobertura**.
 - [ ] Edit and continue: no MySQL/MariaDB não existe nativamente; o máximo é
   recompilar e reiniciar de um checkpoint, perdendo o estado.
 - [ ] Múltiplas sessões em um dashboard, debug remoto via SSH, “Just My Code” e

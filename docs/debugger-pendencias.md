@@ -138,7 +138,8 @@ quando mexermos no editor inline. O estado da UI está em
 
 - Múltiplas sessões/dashboard, debug remoto via SSH, “Just My Code”.
 - Time travel/replay e step back aproximado.
-- Coverage/profiling: hit counts, tempo por instrução, linhas não executadas.
+- [x] Coverage/profiling: hits, tempo aproximado por instrução (segundos) e
+  linhas executadas/não executadas na aba **Cobertura**.
 - Edit and continue (recompilar/reiniciar de um checkpoint; sem estado nativo).
 - Debug Console completo, inspeção de JSON/BLOB.
 - Source map do código instrumentado para o original e valores inline no gutter.
@@ -171,8 +172,10 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
    entre instâncias, `sql_mode`/charset e depuração passo a passo de
    functions/triggers via conversão para procedure. O disparo real de triggers
    continua em trace, por limite do MySQL.
-2. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
-   fizer sentido.
+2. **P2 avançado**: a cobertura (hits, linhas executadas/não executadas e tempo
+   aproximado) já está na aba **Cobertura**. Seguem múltiplas sessões/dashboard,
+   source map, result sets em grids com exportação/comparação e a otimização de
+   snapshots/batching.
 
 ## Guardrails para o editor inline
 

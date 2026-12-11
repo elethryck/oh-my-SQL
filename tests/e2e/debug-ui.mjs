@@ -100,6 +100,7 @@ try {
     BEGIN
       SELECT 42 AS antes;
       SELECT SLEEP(20) AS espera;
+      SELECT 43 AS depois;
     END
   `)
   await conexao.query(`

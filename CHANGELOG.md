@@ -22,6 +22,10 @@
 
 ### Debug
 
+- **Cobertura (P2)** (2026-12-11): nova aba **Cobertura** no debugger com
+  instruções executadas/não executadas, hits por linha e tempo aproximado
+  (precisão de segundos), agrupados por módulo. Os hits são cumulativos mesmo
+  com o limite de eventos da timeline. `DialogoDebug.tsx` e i18n; E2E cobre.
 - **Watch pelo painel Locals** (2026-12-11): o ícone de olho ao lado de cada
   variável adiciona/remove o watch fixo sem digitar o nome; o campo do painel
   **Watches** continua para expressões ou nomes digitados. `DialogoDebug.tsx` e

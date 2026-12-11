@@ -127,6 +127,29 @@ async function executar() {
     falhar('result set incremental não apareceu durante a pausa')
   }
 
+  // Coverage: pontos executados e um ponto ainda não executado (SELECT depois).
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('coverage')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-cobertura-ponto]'))`,
+      10_000
+    ))
+  ) {
+    falhar('aba Coverage não mostrou pontos instrumentados')
+  }
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('not executed')`
+    ))
+  ) {
+    falhar('coverage não mostrou ponto não executado')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('locals')); b?.click(); return Boolean(b) })()`
+  )
+
   if (
     !(await esperarPor(
       `document.body.innerText.includes('Database locked while debugging')`

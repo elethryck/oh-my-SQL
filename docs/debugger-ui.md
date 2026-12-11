@@ -121,6 +121,16 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   ao lado de cada variável adiciona/remove o watch fixo sem digitar o nome; o
   campo digitável continua disponível para expressões ou nomes digitados.
 
+## Cobertura
+
+- A aba **Cobertura** agrega os eventos do trace por instrução instrumentada:
+  linha, hits, tempo aproximado (precisão de segundos dos eventos) e status
+  **Executado**/**Não executado**.
+- A barra superior mostra `X/Y` instruções executadas e quantas não foram
+  executadas; a lista é agrupada por módulo e atualiza durante a sessão.
+- Os hits são cumulativos mesmo com o limite de 600 eventos da timeline; o tempo
+  é uma aproximação, não um profiler de CPU.
+
 ## Trace e restauração
 
 - A timeline copia/exporta os eventos em JSON e mostra o intervalo desde o

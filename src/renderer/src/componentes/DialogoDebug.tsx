@@ -27,6 +27,7 @@ import {
   Rows3,
   RotateCcw,
   Square,
+  Target,
   X
 } from 'lucide-react'
 import {
@@ -95,7 +96,7 @@ function finalizado(status: string | undefined): boolean {
   return status === 'done' || status === 'error' || status === 'cancelled'
 }
 
-type AbaDock = 'locais' | 'breaks' | 'watch' | 'pilha' | 'trace'
+type AbaDock = 'locais' | 'breaks' | 'watch' | 'pilha' | 'trace' | 'cobertura'
 type LayoutDebug = 'abas' | 'colunas'
 
 const CHAVE_LAYOUT_DEBUG = 'oh-my-sql:debug-layout'
@@ -492,6 +493,23 @@ function corEvento(evento: string): string {
   }
 }
 
+function formatarTempoCobertura(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '—'
+  if (ms < 1000) return '<1s'
+  return `${Math.round(ms / 1000)}s`
+}
+
+function textoCobertura(
+  texto: string,
+  rotulos: Record<string, string>
+): string {
+  let saida = texto
+  for (const [nome, rotulo] of Object.entries(rotulos)) {
+    saida = saida.split(nome).join(rotulo)
+  }
+  return saida
+}
+
 function traduzirParametrosMock(
   expressao: string,
   rotulos: Record<string, string>
@@ -539,6 +557,9 @@ export default function DialogoDebug({
   const [estado, setEstado] = useState<EstadoDebug | null>(null)
   const [frameSelecionado, setFrameSelecionado] = useState<string | null>(null)
   const [eventos, setEventos] = useState<EventoTrace[]>([])
+  const [coberturaEventos, setCoberturaEventos] = useState<
+    Map<string, { hits: number; tempoMs: number; inicio: number | null }>
+  >(new Map())
   const [pontos, setPontos] = useState<PontoInstrumentacao[]>([])
   const [fontes, setFontes] = useState<Record<string, string>>({})
   const [moduloVisivel, setModuloVisivel] = useState(moduloRaiz)
@@ -918,6 +939,37 @@ export default function DialogoDebug({
           const ultimo = dados.eventos[dados.eventos.length - 1]
           ultimoEventoRef.current = ultimo.id
           setEventos((lista) => [...lista, ...dados.eventos].slice(-600))
+          setCoberturaEventos((atual) => {
+            const proximo = new Map(atual)
+            for (const evento of dados.eventos) {
+              if (
+                evento.instrucao === null ||
+                evento.instrucao === undefined
+              ) {
+                continue
+              }
+              const chave = `${evento.modulo}:${evento.instrucao}`
+              const anterior = proximo.get(chave)
+              const item = anterior
+                ? { ...anterior }
+                : { hits: 0, tempoMs: 0, inicio: null }
+              if (evento.evento === 'before') {
+                item.hits += 1
+                item.inicio = Date.parse(evento.em)
+              } else if (
+                evento.evento === 'after' &&
+                item.inicio !== null
+              ) {
+                const fim = Date.parse(evento.em)
+                if (Number.isFinite(fim) && Number.isFinite(item.inicio)) {
+                  item.tempoMs += Math.max(0, fim - item.inicio)
+                }
+                item.inicio = null
+              }
+              proximo.set(chave, item)
+            }
+            return proximo
+          })
         }
         if (dados.modulosNovos?.length) {
           const novos = dados.modulosNovos
@@ -1233,6 +1285,37 @@ export default function DialogoDebug({
     return tempos
   }, [eventos])
 
+  const cobertura = useMemo(() => {
+    const modulos = new Map<
+      string,
+      Array<{ ponto: PontoInstrumentacao; hits: number; tempoMs: number }>
+    >()
+    for (const ponto of pontos) {
+      const dados = coberturaEventos.get(`${ponto.modulo}:${ponto.id}`)
+      const lista = modulos.get(ponto.modulo) ?? []
+      lista.push({
+        ponto,
+        hits: dados?.hits ?? 0,
+        tempoMs: dados?.tempoMs ?? 0
+      })
+      modulos.set(ponto.modulo, lista)
+    }
+    for (const lista of modulos.values()) {
+      lista.sort(
+        (a, b) => a.ponto.linha - b.ponto.linha || a.ponto.id - b.ponto.id
+      )
+    }
+    return [...modulos.entries()].sort(([a], [b]) => a.localeCompare(b))
+  }, [coberturaEventos, pontos])
+
+  const totalPontos = pontos.length
+  const pontosExecutados = cobertura.reduce(
+    (total, [, lista]) =>
+      total + lista.filter((item) => item.hits > 0).length,
+    0
+  )
+  const pontosNaoExecutados = totalPontos - pontosExecutados
+
   function eventosExportaveis(): Array<EventoTrace & { delta: string | null }> {
     return eventos.map((evento) => ({
       ...evento,
@@ -1363,6 +1446,7 @@ export default function DialogoDebug({
     setEstado(null)
     setFrameSelecionado(null)
     setEventos([])
+    setCoberturaEventos(new Map())
     setMudados(new Set())
     setPainelPrincipal('codigo')
     setParando(false)
@@ -2871,6 +2955,117 @@ export default function DialogoDebug({
             </section>
   )
 
+  const secaoCobertura = (
+<section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
+              <div className="flex items-center gap-1.5 border-b border-borda/60 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                <Target size={11} className="text-marca" />
+                {t('debug.coverage')}
+                {totalPontos > 0 && (
+                  <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                    {t('debug.coverageSummary', {
+                      executados: pontosExecutados,
+                      total: totalPontos
+                    })}
+                  </span>
+                )}
+              </div>
+
+              {totalPontos > 0 && (
+                <div className="px-2.5 pt-1.5">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-borda/50">
+                    <div
+                      className="h-full rounded-full bg-ok transition-all"
+                      style={{
+                        width: `${(pontosExecutados / totalPontos) * 100}%`
+                      }}
+                    />
+                  </div>
+                  {pontosNaoExecutados > 0 && (
+                    <p className="mt-1 text-[9px] text-alerta">
+                      {t('debug.coverageNotExecuted', {
+                        n: pontosNaoExecutados
+                      })}
+                    </p>
+                  )}
+                  <p className="mt-0.5 text-[8px] leading-snug text-suave/50">
+                    {t('debug.coverageTimeHint')}
+                  </p>
+                </div>
+              )}
+
+              <div className="min-h-0 flex-1 space-y-2 overflow-auto p-2">
+                {totalPontos === 0 ? (
+                  <p className="text-[10px] text-suave/70">
+                    {t('debug.noCoverage')}
+                  </p>
+                ) : (
+                  cobertura.map(([modulo, lista]) => (
+                    <div key={modulo}>
+                      <p
+                        className="mb-0.5 truncate text-[9px] font-semibold uppercase tracking-wide text-suave/60"
+                        title={modulo}
+                      >
+                        {rotuloModulo(modulo)}
+                      </p>
+                      <div className="space-y-0.5">
+                        {lista.map(({ ponto, hits, tempoMs }) => (
+                          <div
+                            key={`${ponto.modulo}:${ponto.id}`}
+                            data-cobertura-ponto={`${ponto.modulo}:${ponto.id}`}
+                            className={`flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[9px] ${
+                              hits > 0
+                                ? 'bg-ok/5 text-texto'
+                                : 'bg-painel/30 text-suave/60'
+                            }`}
+                            title={ponto.texto}
+                          >
+                            <span className="w-8 shrink-0 text-right text-suave/70">
+                              L{ponto.linha}
+                            </span>
+                            <span
+                              className={`min-w-0 flex-1 truncate ${
+                                hits > 0 ? 'text-texto' : 'text-suave/50'
+                              }`}
+                            >
+                              {textoCobertura(
+                                ponto.texto.trim(),
+                                rotulosParametros
+                              ) || ponto.tipo}
+                            </span>
+                            <span
+                              className="w-8 shrink-0 text-right tabular-nums"
+                              title={t('debug.coverageHits')}
+                            >
+                              {hits}
+                            </span>
+                            <span
+                              className="w-10 shrink-0 text-right tabular-nums text-suave/60"
+                              title={t('debug.coverageTime')}
+                            >
+                              {formatarTempoCobertura(tempoMs)}
+                            </span>
+                            <span
+                              className={`w-3 shrink-0 text-center ${
+                                hits > 0 ? 'text-ok' : 'text-suave/30'
+                              }`}
+                              title={
+                                hits > 0
+                                  ? t('debug.covered')
+                                  : t('debug.notCovered')
+                              }
+                            >
+                              {hits > 0 ? '●' : '○'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+  )
+
   const secaoTrace = (
 <section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
               <div className="flex items-center gap-1 border-b border-borda/60">
@@ -3176,7 +3371,8 @@ export default function DialogoDebug({
                     ['breaks', 'debug.tab.breaks'],
                     ['watch', 'debug.tab.watch'],
                     ['pilha', 'debug.tab.stack'],
-                    ['trace', 'debug.tab.trace']
+                    ['trace', 'debug.tab.trace'],
+                    ['cobertura', 'debug.tab.coverage']
                   ] as const).map(([aba, chave]) => (
                     <button
                       key={aba}
@@ -3199,6 +3395,11 @@ export default function DialogoDebug({
                           {eventosVisiveis.length}
                         </span>
                       )}
+                      {aba === 'cobertura' && totalPontos > 0 && (
+                        <span className="ml-1 font-mono text-[8px] opacity-70">
+                          {pontosExecutados}/{totalPontos}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -3219,6 +3420,7 @@ export default function DialogoDebug({
                   )}
                   {abaDock === 'pilha' && secaoPilha}
                   {abaDock === 'trace' && secaoTrace}
+                  {abaDock === 'cobertura' && secaoCobertura}
                 </div>
               </aside>
             </div>
@@ -3237,6 +3439,7 @@ export default function DialogoDebug({
                   {secaoWatches}
                   {secaoAvaliacao}
                   {secaoPilha}
+                  {secaoCobertura}
                 </aside>
 
                 {!timelineRecolhida && (

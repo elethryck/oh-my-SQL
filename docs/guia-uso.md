@@ -773,8 +773,9 @@ procedure (step by step)** no painel de parâmetros: o corpo é convertido em um
 procedure temporária, sem alterar o original. Em um trigger, cada `NEW.col`/
 `OLD.col` usado no corpo vira um parâmetro de entrada com o tipo da coluna;
 preencha os valores em **Parâmetros** antes de iniciar. Sem a conversão,
-functions/triggers rodam em modo trace (sem pausa). A janela, os atalhos F7–F10
-e o step into sob demanda estão em [debugger-ui.md](debugger-ui.md).
+functions/triggers rodam em modo trace (sem pausa). A aba **Cobertura** mostra o que já foi executado, os hits e o tempo aproximado
+por instrução, além das linhas que ainda não passaram. A janela, os atalhos
+F7–F10 e o step into sob demanda estão em [debugger-ui.md](debugger-ui.md).
 
 ### Debug de triggers: trace e mock
 

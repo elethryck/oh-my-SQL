@@ -43,7 +43,8 @@ permite **breakpoint de dados** (pausa quando o valor da variável muda) e o
 ícone de **olho** fixa/remove a variável dos watches; o painel **Watches**
 continua aceitando variáveis ou expressões digitadas, reavaliadas a cada pausa.
 Os result sets do `CALL` aparecem na aba **Saída** assim que chegam, inclusive
-durante a pausa. `PREPARE`/`EXECUTE`/`DEALLOCATE` rodam como **caixa-preta**: os
+durante a pausa. A aba **Cobertura** mostra linhas executadas/não executadas,
+hits e tempo aproximado por instrução. `PREPARE`/`EXECUTE`/`DEALLOCATE` rodam como **caixa-preta**: os
 checkpoints ficam ao redor, mas o SQL gerado em runtime não recebe breakpoints.
 
 Detalhes da janela e do fluxo em [debugger-ui.md](debugger-ui.md); limitações e
