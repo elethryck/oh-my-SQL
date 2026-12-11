@@ -702,7 +702,7 @@ test(
       const capturar = suportaGetDiagnostics(versaoServidor)
 
       // Function: o checkpoint_fn registra o evento e segue; nao pausa.
-      const ddlFuncao = `CREATE FUNCTION ${SCHEMA}.probe_fn(IN x INT)
+      const ddlFuncao = `CREATE FUNCTION ${SCHEMA}.probe_fn(x INT)
 RETURNS INT DETERMINISTIC
 BEGIN
   RETURN x * 2;
