@@ -175,6 +175,24 @@ END`
   assert.throws(() => instrumentarProcedure('db', 'p', dinamico), /escopo/i)
 })
 
+test('captura exceções de runtime com handler e RESIGNAL', () => {
+  const ddl = `CREATE PROCEDURE db.p()
+BEGIN
+  INSERT INTO t VALUES (1);
+END`
+
+  const comCaptura = instrumentarProcedure('db', 'p', ddl, {
+    capturarExcecoes: true
+  })
+  assert.match(comCaptura.ddl, /DECLARE EXIT HANDLER FOR SQLEXCEPTION/)
+  assert.match(comCaptura.ddl, /GET DIAGNOSTICS CONDITION 1/)
+  assert.match(comCaptura.ddl, /CALL ohmy_dbg\.trace\('exception'/)
+  assert.match(comCaptura.ddl, /RESIGNAL;/)
+
+  const semCaptura = instrumentarProcedure('db', 'p', ddl)
+  assert.doesNotMatch(semCaptura.ddl, /RESIGNAL;/)
+})
+
 test('extrai e renomeia CREATE PROCEDURE de um script de edição', () => {
   const script = `-- Editar: db.p
 DROP PROCEDURE IF EXISTS \`db\`.\`p\`;

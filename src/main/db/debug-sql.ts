@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '9'
+export const ENGINE_VERSION = '10'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -331,6 +331,12 @@ BEGIN
             SET v_pausar = 1;
           END IF;
         END IF;
+      END IF;
+
+      -- Handler de exceção de runtime marca esta variável e chama o checkpoint.
+      IF @ohmy_dbg_exception = 1 THEN
+        SET v_pausar = 1;
+        SET @ohmy_dbg_exception = 0;
       END IF;
 
       IF v_pausar = 1 THEN

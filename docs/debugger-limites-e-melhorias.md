@@ -61,8 +61,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
   estática (sem interpolação de variáveis); o hit count pausa a partir da
   N-ésima execução. Breakpoints podem ser ativados/desativados e temporários
   (somem após a primeira pausa).
-- Break on exception limitado: pausa antes de `SIGNAL`/`RESIGNAL`; erros de
-  runtime (duplicate key, deadlock etc.) não pausam antes, só no final.
+- Break on exception: pausa antes de `SIGNAL`/`RESIGNAL` e em erros de runtime
+  (duplicate key, deadlock etc.) no MySQL 5.6+, reemitindo o erro ao continuar.
 - Ainda não há “break when variable changes” nem breakpoint no gutter com linha
   atual no editor durante a sessão (o painel continua sendo a superfície de
   debug).
@@ -195,8 +195,8 @@ Pendências priorizadas e guardrails do editor inline:
   (Linha atual/run-to-cursor no editor continuam no painel.)
 - [x] **Breakpoints avançados**: condição, hit count, logpoint,
   ativar/desativar e temporário.
-- [x] **Break on exception limitado**: pausa antes de `SIGNAL`/`RESIGNAL`.
-  (Falta pausar em erros de runtime no ponto exato.)
+- [x] **Break on exception**: pausa antes de `SIGNAL`/`RESIGNAL` e em erros de
+  runtime (MySQL 5.6+), com reemissão via `RESIGNAL`.
 - [x] **Locals por frame**: snapshots por frame e seleção na pilha; Evaluate
   simples em frame externo, expressões no frame atual.
 - [x] **Result sets e warnings**: captura do `CALL` e `SHOW WARNINGS`.

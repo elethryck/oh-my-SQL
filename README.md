@@ -102,10 +102,12 @@ desde o início e o play verde inicia a sessão. O código usa
 as cores de sintaxe do tema e, ao passar o mouse sobre uma
 variável do frame atual, o tooltip mostra o valor dela. Procedures com
 **cursores** (`DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`) e handlers
-`NOT FOUND` são aceitas; o corpo do handler não recebe breakpoints. Breakpoints podem ser
+`NOT FOUND` são aceitas; o corpo do handler não recebe breakpoints. Em MySQL 5.6+,
+erros de runtime (duplicate key, deadlock, etc.) pausam no statement e o erro
+original é reemitido ao continuar. Breakpoints podem ser
 criados no gutter do editor ou do painel, com condição, hit count, logpoint,
-ativação/desativação e modo temporário; há também um **break on exception
-limitado**, que pausa antes de `SIGNAL`/`RESIGNAL`; a
+ativação/desativação e modo temporário; o **break on exception** pausa antes de
+`SIGNAL`/`RESIGNAL` e em erros de runtime no MySQL 5.6+; a
 pilha mostra os locais de cada frame e os result sets/warnings da rotina
 aparecem ao final. O **watcher** mostra as variáveis do frame atual ao vivo; é possível
 fixar variáveis em **Watches** e avaliar expressões SQL no frame pausado. A

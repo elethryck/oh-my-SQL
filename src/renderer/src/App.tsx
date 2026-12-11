@@ -44,6 +44,7 @@ import {
 import { basesDoPerfil } from '@shared/bancos'
 import { opcoesTunel } from '@shared/tunel'
 import { hostsRemotosDebug } from '@shared/debug-guard'
+import { suportaSignal } from '@shared/sql-versao'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import {
@@ -3065,6 +3066,7 @@ export default function App(): JSX.Element {
       fonteExibicao: procedureDaAba.ddl,
       temporaria: true,
       rotuloOriginal: procedureDaAba.nome,
+      capturarExcecoes: suportaSignal(conexaoAtiva.sessao.versao),
       chaveBreakpoints: chave,
       breakpoints: breakpointsPorRotina[chave] ?? []
     })
@@ -3153,6 +3155,7 @@ export default function App(): JSX.Element {
               perfilId: conexaoAtiva.id,
               banco,
               rotina: objeto.nome,
+              capturarExcecoes: suportaSignal(conexaoAtiva.sessao.versao),
               chaveBreakpoints: chave,
               breakpoints: breakpointsPorRotina[chave] ?? []
             })

@@ -293,8 +293,10 @@ src/renderer/    React + Tailwind
   `debug:preparar` e o main relê o `SHOW CREATE` depois da limpeza de órfãs,
   para nunca instrumentar uma rotina que ficou instrumentada. O instrumentador
   espelha o escopo em `@ohmy_dbg_v_<nome>` antes de cada checkpoint; o
-  break on exception limitado (`pararEmExcecao`) cria breakpoints nos pontos
-  `signal` (SIGNAL/RESIGNAL); erros de runtime não pausam antes, só no fim. O
+  break on exception (`pararEmExcecao`) cria breakpoints nos pontos
+  `signal` (SIGNAL/RESIGNAL) e, em MySQL 5.6+, envolve cada statement em um
+  `EXIT HANDLER FOR SQLEXCEPTION` que registra o erro, pausa se solicitado e
+  reemite com `RESIGNAL`. O
   `checkpoint` pausado lê `eval_id`/`eval_expr` de `control`, roda um
   `SELECT <expr> INTO @ohmy_dbg_eval_result` preparado e grava
   `eval_status`/`eval_result`/`eval_error`. O botão de bug da barra superior
@@ -308,9 +310,8 @@ src/renderer/    React + Tailwind
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
   em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
-  Ainda faltam functions/triggers/events, edição de variáveis, break on
-  exception de erros de runtime e GET_LOCK. O engine tem
-  suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
+  Ainda faltam functions/triggers/events, edição de variáveis e GET_LOCK. O
+  engine tem suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
   8/5.7/5.5, MariaDB e esse E2E (com xvfb).
   Limites/roadmap em

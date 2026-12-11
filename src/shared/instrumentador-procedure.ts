@@ -53,6 +53,8 @@ export interface OpcoesInstrumentacao {
    * aponta para um deles, o instrumentador abre/fecha um frame ao redor.
    */
   instrumentadas?: string[]
+  /** Envolve instruções em handler de SQLEXCEPTION (MySQL 5.6+). */
+  capturarExcecoes?: boolean
 }
 
 export interface ProcedureInstrumentada {
@@ -240,6 +242,7 @@ class Instrumentador {
   private readonly modulo: string
   private readonly banco: string
   private readonly saida: string[] = []
+  private readonly capturarExcecoes: boolean
   private proximoId = 1
   private instrucoes = 0
   /** A rotina declara handler? Então as chamadas internas são isoladas. */
@@ -258,6 +261,7 @@ class Instrumentador {
     this.instrumentadas = new Set(
       (opcoes.instrumentadas ?? [this.modulo]).map((modulo) => modulo.toLowerCase())
     )
+    this.capturarExcecoes = opcoes.capturarExcecoes === true
 
     let posicao = -1
     while ((posicao = texto.indexOf('\n', posicao + 1)) !== -1) {
@@ -886,25 +890,27 @@ class Instrumentador {
     }
 
     const chamada = this.lerChamada(texto, inicio)
-    const tipo: TipoPonto = chamada
-      ? 'call'
-      : /^\s*(SIGNAL|RESIGNAL)\b/i.test(texto)
-        ? 'signal'
-        : 'simple'
+    const sinal = /^\s*(SIGNAL|RESIGNAL)\b/i.test(texto)
+    const tipo: TipoPonto = chamada ? 'call' : sinal ? 'signal' : 'simple'
     const id = this.novoPonto(inicio, tipo, texto, escopo)
     const linha = this.linha(this.tokens[inicio].inicio)
+    const chamadaInstrumentada =
+      Boolean(chamada) && this.instrumentadas.has(chamada!.modulo.toLowerCase())
 
     this.emitirCheckpoint(id, linha, escopo, nivel)
 
-    if (chamada && this.instrumentadas.has(chamada.modulo.toLowerCase())) {
+    if (chamadaInstrumentada) {
+      // O callee instrumentado tem o próprio handler de exceção; não duplica.
       this.emitirChamadaDebug(
-        `CALL ohmy_dbg.enter_frame('${escaparString(chamada.modulo)}', ${linha}, ${this.serializarVariaveis(
+        `CALL ohmy_dbg.enter_frame('${escaparString(chamada!.modulo)}', ${linha}, ${this.serializarVariaveis(
           escopo
         )});`,
         nivel
       )
       this.emitir(`${texto};`, nivel)
       this.emitirChamadaDebug('CALL ohmy_dbg.leave_frame();', nivel)
+    } else if (this.capturarExcecoes && !sinal) {
+      this.emitirComExcecao(texto, id, linha, escopo, nivel)
     } else {
       this.emitir(`${texto};`, nivel)
     }
@@ -1119,6 +1125,53 @@ class Instrumentador {
       i++
     }
     return this.consumirPontoVirgula(i)
+  }
+
+  /**
+   * Executa a instrução dentro de um bloco com EXIT HANDLER de SQLEXCEPTION:
+   * registra o erro, pausa se o usuário pediu break on exception e reemite a
+   * exceção original com RESIGNAL. Disponível apenas em MySQL 5.6+.
+   */
+  private emitirComExcecao(
+    texto: string,
+    id: number,
+    linha: number,
+    escopo: string[],
+    nivel: number
+  ): void {
+    if (!this.capturarExcecoes) {
+      this.emitir(`${texto};`, nivel)
+      return
+    }
+
+    const variaveis = this.serializarVariaveis(escopo)
+    const modulo = escaparString(this.modulo)
+
+    this.emitir('BEGIN', nivel)
+    this.emitir('DECLARE EXIT HANDLER FOR SQLEXCEPTION', nivel + 1)
+    this.emitir('BEGIN', nivel + 1)
+    this.emitir('GET DIAGNOSTICS CONDITION 1', nivel + 2)
+    this.emitir('  @ohmy_dbg_err_no = MYSQL_ERRNO,', nivel + 2)
+    this.emitir('  @ohmy_dbg_err_state = RETURNED_SQLSTATE,', nivel + 2)
+    this.emitir('  @ohmy_dbg_err_msg = MESSAGE_TEXT;', nivel + 2)
+    this.emitir('IF @ohmy_dbg_session IS NOT NULL THEN', nivel + 2)
+    this.emitir(
+      `  CALL ohmy_dbg.trace('exception', '${modulo}', ${id}, ${linha}, NULL, ${variaveis}, CONCAT('ERRO ', IFNULL(@ohmy_dbg_err_no, ''), ' (', IFNULL(@ohmy_dbg_err_state, ''), '): ', IFNULL(@ohmy_dbg_err_msg, '')));`,
+      nivel + 2
+    )
+    this.emitir('  IF @ohmy_dbg_parar_excecao = 1 THEN', nivel + 2)
+    this.emitir('    SET @ohmy_dbg_exception = 1;', nivel + 2)
+    this.emitir(
+      `    CALL ohmy_dbg.checkpoint('before', '${modulo}', ${id}, ${linha}, ${variaveis});`,
+      nivel + 2
+    )
+    this.emitir('    SET @ohmy_dbg_exception = 0;', nivel + 2)
+    this.emitir('  END IF;', nivel + 2)
+    this.emitir('END IF;', nivel + 2)
+    this.emitir('RESIGNAL;', nivel + 2)
+    this.emitir('END;', nivel + 1)
+    this.emitir(`${texto};`, nivel + 1)
+    this.emitir('END;', nivel)
   }
 
   /**

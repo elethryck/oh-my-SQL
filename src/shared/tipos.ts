@@ -287,6 +287,8 @@ export interface PedidoJanelaDebug {
   fonteExibicao?: string
   temporaria?: boolean
   rotuloOriginal?: string
+  /** O servidor suporta exceções de runtime (SIGNAL/RESIGNAL). */
+  capturarExcecoes?: boolean
   chaveBreakpoints: string
   breakpoints: BreakpointDebug[]
   tema: Tema
@@ -306,6 +308,8 @@ export interface PedidoInicioDebug {
   /** Valores iniciais de IN/INOUT; OUT é ignorado. */
   valores?: Record<string, string | null>
   rollback?: boolean
+  /** Instrumenta handlers de exceção de runtime (MySQL 5.6+). */
+  capturarExcecoes?: boolean
 }
 
 export interface ResultadoInicioDebug {

@@ -65,6 +65,7 @@ interface Props {
   fonteExibicao?: string
   temporaria?: boolean
   rotuloOriginal?: string
+  capturarExcecoes?: boolean
   breakpointsIniciais?: BreakpointDebug[]
   aoMudarBreakpoints?: (breakpoints: BreakpointDebug[]) => void
   aoFechar: () => void
@@ -441,6 +442,7 @@ function corEvento(evento: string): string {
     case 'call':
       return 'bg-alerta/15 text-alerta'
     case 'error':
+    case 'exception':
       return 'bg-erro/15 text-erro'
     default:
       return 'bg-ok/15 text-ok'
@@ -456,6 +458,7 @@ export default function DialogoDebug({
   fonteExibicao,
   temporaria,
   rotuloOriginal,
+  capturarExcecoes,
   breakpointsIniciais,
   aoMudarBreakpoints,
   aoFechar
@@ -735,7 +738,9 @@ export default function DialogoDebug({
         const fonte = fonteExibicao ?? texto
         setDefinicao(texto)
         setFontes({ [moduloRaiz]: fonte })
-        const dados = instrumentarProcedure(banco, rotina, texto)
+        const dados = instrumentarProcedure(banco, rotina, texto, {
+          capturarExcecoes: capturarExcecoes === true
+        })
         setInstrumentada(dados)
         setPontos(dados.pontos)
         setLinhaCursor({
@@ -753,7 +758,7 @@ export default function DialogoDebug({
     return () => {
       ativo = false
     }
-  }, [banco, ddlOriginal, fonteExibicao, perfilId, rotina, t])
+  }, [banco, capturarExcecoes, ddlOriginal, fonteExibicao, perfilId, rotina, t])
 
   const moduloAnterior = useRef(moduloRaiz)
 
@@ -1124,7 +1129,8 @@ export default function DialogoDebug({
           pararEmExcecao: pararEmExcecao && !breakpointsMudos,
           breakpoints: breakpointsMudos ? [] : [...breakpoints.values()],
           valores: valoresIniciais,
-          rollback: !manterAlteracoes
+          rollback: !manterAlteracoes,
+          capturarExcecoes: capturarExcecoes === true
         })
       )
       setPontos(dados.pontos)
@@ -1619,7 +1625,11 @@ export default function DialogoDebug({
                   })}
                   <label
                     className="flex items-center gap-1.5 text-[9px] text-suave"
-                    title={t('debug.breakOnSignalHint')}
+                    title={
+                      capturarExcecoes
+                        ? t('debug.breakOnSignalHint')
+                        : t('debug.breakOnSignalUnsupported')
+                    }
                   >
                     <input
                       type="checkbox"
@@ -1627,11 +1637,16 @@ export default function DialogoDebug({
                       onChange={(evento) =>
                         setPararEmExcecao(evento.target.checked)
                       }
-                      disabled={Boolean(sessaoId)}
+                      disabled={Boolean(sessaoId) || !capturarExcecoes}
                       className="size-3 accent-[var(--marca)]"
                     />
                     {t('debug.breakOnSignal')}
                   </label>
+                  {!capturarExcecoes && (
+                    <p className="text-[9px] text-suave/60">
+                      {t('debug.breakOnSignalUnsupported')}
+                    </p>
+                  )}
                   {!sessaoId && (
                     <p className="text-[9px] text-suave/60">{t('debug.paramHint')}</p>
                   )}

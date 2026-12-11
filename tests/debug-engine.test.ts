@@ -22,6 +22,7 @@ import {
   instrumentarProcedure,
   reescreverExpressao
 } from '../src/shared/instrumentador-procedure.ts'
+import { suportaSignal } from '../src/shared/sql-versao.ts'
 
 /**
  * Teste de integração do engine real. Só roda quando um servidor descartável
@@ -106,6 +107,7 @@ async function criarSessao(
     maxEvents?: number
     rotina?: string
     chamada?: string
+    pararEmExcecao?: boolean
   } = {}
 ): Promise<Sessao> {
   const id = randomUUID()
@@ -143,6 +145,9 @@ async function criarSessao(
   await executor.query('SET @ohmy_dbg_session = ?, @ohmy_dbg_frame = ?', [
     id,
     frame
+  ])
+  await executor.query('SET @ohmy_dbg_parar_excecao = ?', [
+    opcoes.pararEmExcecao ? 1 : 0
   ])
 
   let finalizar: (motivo: string) => void = () => undefined
@@ -566,6 +571,90 @@ END`
 
       const [total] = await sessao.executor.query('SELECT @total AS total')
       assert.equal(Number((total as Array<{ total: number }>)[0]?.total), 6)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+
+test(
+  'pausa em exceção de runtime e reemite o erro',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+      const [versao] = await conexao.query('SELECT VERSION() AS versao')
+      const textoVersao = String(
+        (versao as Array<{ versao?: string }>)[0]?.versao ?? ''
+      )
+      if (!suportaSignal(textoVersao)) return
+
+      await conexao.query(
+        `CREATE TABLE ${SCHEMA}.exc_itens (id INT PRIMARY KEY)`
+      )
+      await conexao.query(`INSERT INTO ${SCHEMA}.exc_itens VALUES (1)`)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_exc()
+BEGIN
+  INSERT INTO ${SCHEMA}.exc_itens VALUES (1);
+END`
+      const instrumentada = instrumentarProcedure(SCHEMA, 'probe_exc', ddl, {
+        capturarExcecoes: true
+      })
+      assert.match(instrumentada.ddl, /RESIGNAL;/)
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_exc',
+        chamada: `CALL ${SCHEMA}.probe_exc()`,
+        pararEmExcecao: true
+      })
+      const entrada = instrumentada.pontos[0]
+      await esperarPausa(conexao, sessao, entrada.linha)
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+
+      const limite = Date.now() + ESPERA
+      let excecao: Record<string, unknown> | undefined
+      while (Date.now() < limite) {
+        const [linhas] = await conexao.query(
+          `SELECT e.message, c.status
+             FROM ${SCHEMA}.events e
+             JOIN ${SCHEMA}.control c ON c.session_id = e.session_id
+            WHERE e.session_id = ? AND e.event = 'exception'
+            ORDER BY e.id DESC LIMIT 1`,
+          [sessao.id]
+        )
+        const linha = (linhas as Array<Record<string, unknown>>)[0]
+        if (linha && linha.status === 'paused') {
+          excecao = linha
+          break
+        }
+        await dormir(50)
+      }
+
+      assert.ok(excecao, 'pausa em exceção não apareceu')
+      assert.match(String(excecao?.message), /Duplicate|duplicad/i)
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.match(await esperarConclusao(sessao), /^erro:/)
     } finally {
       try {
         await pararTudo(conexao, sessoes)

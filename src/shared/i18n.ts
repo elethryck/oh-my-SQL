@@ -460,9 +460,11 @@ const en = {
   'debug.tab.watch': 'Watch',
   'debug.tab.stack': 'Stack',
   'debug.tab.trace': 'Trace',
-  'debug.breakOnSignal': 'Pause before SIGNAL',
+  'debug.breakOnSignal': 'Pause on exceptions',
   'debug.breakOnSignalHint':
-    'Limited break on exception: pauses before SIGNAL/RESIGNAL; runtime errors still stop at the end.',
+    'Pauses at SIGNAL/RESIGNAL and runtime errors (MySQL 5.6+). The original error is re-emitted after you continue.',
+  'debug.breakOnSignalUnsupported':
+    'Runtime exception breakpoints require MySQL 5.6+.',
   'debug.paramHint': 'IN/INOUT values are sent as text; leave blank for NULL.',
   'debug.inoutHint': 'initial value',
   'debug.outValues': 'OUT / INOUT after execution',
@@ -1477,9 +1479,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.tab.watch': 'Watch',
   'debug.tab.stack': 'Pilha',
   'debug.tab.trace': 'Trace',
-  'debug.breakOnSignal': 'Pausar antes de SIGNAL',
+  'debug.breakOnSignal': 'Pausar em exceções',
   'debug.breakOnSignalHint':
-    'Break on exception limitado: pausa antes de SIGNAL/RESIGNAL; erros de execução continuam parando só no final.',
+    'Pausa em SIGNAL/RESIGNAL e erros de runtime (MySQL 5.6+). O erro original é reemitido ao continuar.',
+  'debug.breakOnSignalUnsupported':
+    'Break on exceções de runtime exige MySQL 5.6+.',
   'debug.paramHint': 'Valores de IN/INOUT são enviados como texto; em branco = NULL.',
   'debug.inoutHint': 'valor inicial',
   'debug.outValues': 'OUT / INOUT após a execução',

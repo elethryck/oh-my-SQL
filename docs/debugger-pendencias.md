@@ -9,7 +9,7 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v9, compatível com MySQL 5.1+ (validado em 5.1.37 real,
+- Engine `ohmy_dbg` v10, compatível com MySQL 5.1+ (validado em 5.1.37 real,
   5.5.62, 8.0.46 e MariaDB 11.8).
 - Debugger em **janela separada**, maximizada. A janela principal continua
   livre para consultar dados, editar outros scripts e trocar de banco.
@@ -31,9 +31,9 @@ quando mexermos no editor inline. O estado da UI está em
   reativa a conexão e a aba da rotina; outras conexões continuam livres para
   consultar dados. O botão de debug e o `Trace procedure` da árvore ficam
   bloqueados enquanto houver sessão/janela ativa; sessões finalizadas liberam.
-- `npm test`: 35 testes, 33 passando, 2 integrações puladas por padrão. O CI
+- `npm test`: 38 testes, 35 passando, 3 integrações puladas por padrão. O CI
   roda unitários, a integração do engine em MySQL 8/5.7/5.5 e MariaDB (incluindo
-  cursor/handler) e o E2E da UI do debugger em MariaDB.
+  cursor/handler e exceção de runtime) e o E2E da UI do debugger em MariaDB.
 
 ## Pendências
 
@@ -65,8 +65,10 @@ quando mexermos no editor inline. O estado da UI está em
 - **Functions, triggers e events**: hoje o instrumentador aceita procedures.
   Functions exigem `trace_fn`/retorno; triggers precisam de `NEW`/`OLD` e
   disparo controlado; events exigem outro modelo de execução.
-- **Break on exception de runtime**: o break on `SIGNAL`/`RESIGNAL` existe, mas
-  erros como duplicate key/deadlock não pausam no ponto exato.
+- [x] **Break on exception de runtime**: além de `SIGNAL`/`RESIGNAL`, a rotina
+  é envolvida em `EXIT HANDLER FOR SQLEXCEPTION`; em erro de runtime o debugger
+  pausa no statement, registra a mensagem e reemite o erro com `RESIGNAL`
+  (MySQL 5.6+).
 - [x] **Cursores e handlers**: `DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`,
   `DECLARE CONDITION` e handlers simples/`BEGIN...END` são aceitos. O corpo do
   handler não recebe checkpoints; SQL dinâmico continua recusado.
@@ -99,7 +101,7 @@ quando mexermos no editor inline. O estado da UI está em
 2. Depois do editor: **testes E2E da UI** do debugger e **guard de produção**.
 3. Opção de análise de dados não confirmados (`no rollback`/`READ UNCOMMITTED`).
 4. Exportação/cópia da timeline e duração dos eventos.
-5. Functions/triggers/events e break on exception de runtime.
+5. Functions/triggers/events (break on exception de runtime já coberto).
 6. Múltiplas sessões/dashboard e source map no editor, se fizer sentido.
 
 ## Guardrails para o editor inline

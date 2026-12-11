@@ -70,6 +70,10 @@
 
 ### Debug
 
+- **Break on exception de runtime**: em MySQL 5.6+ cada statement é envolvido
+  em um `EXIT HANDLER FOR SQLEXCEPTION`; o debugger pausa no erro, registra
+  errno/SQLSTATE/mensagem e reemite o erro original com `RESIGNAL`. MySQL 5.5
+  continua sem pause em erro de runtime (sem `RESIGNAL`). Engine v10.
 - **Cursores**: procedures com `DECLARE CURSOR`, `OPEN`, `FETCH` e `CLOSE`,
   `DECLARE CONDITION` e handlers simples ou `BEGIN...END` agora são
   instrumentadas e depuráveis. O corpo do handler não recebe checkpoints; no

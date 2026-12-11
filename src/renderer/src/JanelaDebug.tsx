@@ -128,6 +128,7 @@ export default function JanelaDebug(): JSX.Element {
       fonteExibicao={pedido.fonteExibicao}
       temporaria={pedido.temporaria}
       rotuloOriginal={pedido.rotuloOriginal}
+      capturarExcecoes={pedido.capturarExcecoes}
       breakpointsIniciais={pedido.breakpoints}
       aoMudarBreakpoints={(breakpoints) => {
         salvarBreakpoints(pedido.chaveBreakpoints, breakpoints)

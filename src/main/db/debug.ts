@@ -542,7 +542,9 @@ async function montarPlano(
 
     let instrumentada: ProcedureInstrumentada
     try {
-      instrumentada = instrumentarProcedure(item.banco, item.rotina, item.ddl)
+      instrumentada = instrumentarProcedure(item.banco, item.rotina, item.ddl, {
+        capturarExcecoes: pedido.capturarExcecoes === true
+      })
     } catch (falha) {
       if (item.raiz) throw falha
       continue
@@ -581,7 +583,10 @@ async function montarPlano(
       plano.banco,
       plano.rotina,
       plano.original,
-      { instrumentadas: modulos }
+      {
+        instrumentadas: modulos,
+        capturarExcecoes: pedido.capturarExcecoes === true
+      }
     )
   }
 
@@ -830,8 +835,8 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
 
   try {
     await conexao.query(
-      'SET @ohmy_dbg_session = ?, @ohmy_dbg_frame = ?',
-      [sessao.sessaoId, sessao.frameId]
+      'SET @ohmy_dbg_session = ?, @ohmy_dbg_frame = ?, @ohmy_dbg_parar_excecao = ?',
+      [sessao.sessaoId, sessao.frameId, pedido.pararEmExcecao ? 1 : 0]
     )
 
     for (let i = 0; i < sessao.argumentos.length; i++) {
