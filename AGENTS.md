@@ -10,7 +10,8 @@ Cliente SQL desktop para **MySQL e MariaDB**, com versões para **Windows** e
 
 - Electron 45 + React 19 + TypeScript + Vite (via `electron-vite`) + Tailwind 4
 - `mysql2` no processo principal; CodeMirror 6 no editor; TanStack Virtual na grade
-- Empacotamento: `electron-builder` (NSIS no Windows, AppImage e `.deb` no Linux)
+- Empacotamento: `electron-builder` (NSIS/portable no Windows, AppImage, `.deb`
+  e `.rpm` no Linux)
 
 ## Estrutura
 
@@ -19,8 +20,10 @@ src/main/        processo principal (Node)
   index.ts       janela, menu, ciclo de vida
   ipc.ts         handlers IPC
   perfis.ts      conexões salvas + cifra de senha (safeStorage)
-  db/            sessoes.ts, metadados.ts, consulta.ts
-  exportar/      csv.ts
+  db/            sessoes.ts, metadados.ts, consulta.ts, edicao.ts,
+                 designer.ts, debug.ts, debug-sql.ts, ssh.ts,
+                 auth-old-password.ts
+  exportar/      grade.ts, insercoes.ts
   temas/         repositorio.ts, conversor.ts, cores.ts, jsonc.ts
 src/preload/     ponte contextBridge → window.ohMySql
 src/shared/      tipos compartilhados (tipos.ts, temas.ts)
@@ -90,7 +93,7 @@ src/renderer/    React + Tailwind
   quando a aba ainda se chamava `Query N`); `AbaConsulta.arquivo` e
   `AbaSalva.arquivo` são persistidos no workspace. Inserir abre o arquivo e
   chama `EditorSQLHandle.inserir` na seleção/cursor, sem criar aba. Os botões
-  ficam na barra de sub-abas (`PainelConexao`); o keymap `Mod-s` do CodeMirror
+  ficam no rodapé do editor (`botaoRodape`); o keymap `Mod-s` do CodeMirror
   chama `salvarAba`, que prioriza `arquivo`, depois `favoritoId` (via
   `favoritos:atualizarSql`, preservando título/observações) e, sem nenhum,
   abre o save dialog. `favoritoId` é preenchido ao carregar um favorito e ao
@@ -211,21 +214,33 @@ src/renderer/    React + Tailwind
   atual).
 - **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
   (sessões, frames, eventos, `control`, `breakpoints`, `routines` e `meta` em
-  MyISAM) e as procedures `trace`, `checkpoint`, `enter_frame`, `leave_frame`
-  e `abortar`. O `checkpoint` grava o evento `before`, atualiza a linha/frame
+  MyISAM) e as procedures `trace`, `checkpoint`, `checkpoint_fn`,
+  `enter_frame`, `leave_frame` e `abortar`. O `checkpoint` grava o evento
+  `before`, atualiza a linha/frame
   atuais e, quando a ação é `step_in`/`step_out`/`continue`/`run_cursor`/`stop`,
   bloqueia em um laço de `SLEEP(sleep_ms/1000)` (20 ms padrão) até o comando da
-  segunda conexão; os breakpoints são comparados por `modulo:linha`. `enter_frame`/`leave_frame` mantêm a pilha e
-  `@ohmy_dbg_frame` para `CALL`s instrumentados. A rotina raiz e as chamadas
-  são instrumentadas por `shared/instrumentador-procedure.ts`
-  (parâmetros `IN`/`OUT`/`INOUT`, `DECLARE` inclusive várias variáveis na mesma
+  segunda conexão; os breakpoints são comparados por `modulo:linha`.
+  `enter_frame`/`leave_frame` mantêm a pilha e `@ohmy_dbg_frame` (para `CALL`s
+  instrumentados e para o frame próprio do callee sob demanda). O `checkpoint_fn` é a
+  variante sem `PREPARE`/`EXECUTE` usada por functions e triggers (o MySQL
+  recusa SQL dinâmico dentro deles); ela registra eventos/hits/logpoints mas
+  **não pausa**, porque o statement externo mantém os locks MyISAM do engine
+  até terminar. A rotina raiz é instrumentada na abertura; callees são
+  instrumentados **sob demanda** no F7 (`instrumentarSobDemanda` em `debug.ts`):
+  o main lê o `SHOW CREATE` do `CALL` atual, aplica o DDL em uma conexão
+  auxiliar e o callee abre o próprio frame (`frameProprio`), com fonte/pontos
+  entregues à janela por `EstadoDebug.modulosNovos`. A instrumentação fica em
+  `shared/instrumentador-procedure.ts` (`PROCEDURE`, `FUNCTION`, `TRIGGER` e
+  `EVENT`; o corpo de um event é convertido em `CREATE PROCEDURE` temporário
+  por `eventoComoProcedimento`, preservando as linhas) com parâmetros
+  `IN`/`OUT`/`INOUT`, `DECLARE` inclusive várias variáveis na mesma
   linha e tipos com precisão como `VARCHAR(44)`/`DECIMAL(10,2)`, `SET`, DML,
   `SELECT INTO`, `CALL`,
   `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
   `LEAVE`/`ITERATE`, `OPEN`/`FETCH`/`CLOSE` e blocos aninhados); cursores,
   `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são aceitos (o corpo
   do handler não é instrumentado). SQL dinâmico (`PREPARE`/`EXECUTE`) segue
-  recusado. `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e
+  recusado. `DialogoDebug` é aberto por **Trace routine** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
   vivo, watches fixados, avaliação de expressão, locais por frame, result
@@ -252,7 +267,7 @@ src/renderer/    React + Tailwind
   pede confirmação e restaura a rotina. O editor principal, outros bancos e os
   comandos de gerenciamento continuam livres, então dá para consultar dados
   enquanto a rotina está pausada. A `StatusBar` mostra um chip clicável com a
-  rotina/estado e leva de volta ao debugger; o botão `Monitor` no cabeçalho do
+  rotina/estado e leva de volta ao debugger; o botão `Monitor` no rodapé do
   debugger leva ao editor e reativa a conexão/aba da rotina original. Só uma
   janela/sessão ativa por vez: enquanto a janela está preparada ou a sessão está
   em `running`/`paused`, a conexão e o banco do debug ficam travados. Trocar
@@ -261,7 +276,7 @@ src/renderer/    React + Tailwind
   para consulta. A `BarraConexoes` marca a conexão em debug com o ícone de bug e
   a árvore mostra **Banco travado durante o debug**. Enquanto houver sessão ou
   janela preparada, qualquer entrada de debug passa por `abrirJanelaDebug`, que
-  bloqueia e avisa; o botão de bug e **Trace procedure** da árvore ficam
+  bloqueia e avisa; o botão de bug e **Trace routine** da árvore ficam
   desabilitados, mesmo trocando de conexão. Sessões `done`/`error`/`cancelled`
   liberam a abertura de outra. Antes de abrir, hosts remotos (banco, SSH ou
   jump) pedem confirmação uma vez por servidor em cada execução; loopback não
@@ -300,17 +315,20 @@ src/renderer/    React + Tailwind
   `checkpoint` pausado lê `eval_id`/`eval_expr` de `control`, roda um
   `SELECT <expr> INTO @ohmy_dbg_eval_result` preparado e grava
   `eval_status`/`eval_result`/`eval_error`. O botão de bug da barra superior
-  extrai o primeiro `CREATE PROCEDURE` da aba ativa (inclusive edições não
-  salvas), gera `__ohmy_dbg_<nome>_<sufixo>`, instrumenta/executa essa cópia e a
-  dropa no final; a rotina original não é alterada. A tabela `routines` marca a
+  extrai o primeiro `CREATE PROCEDURE`/`FUNCTION`/`TRIGGER`/`EVENT` da aba
+  ativa (inclusive edições não salvas), gera `__ohmy_dbg_<nome>_<sufixo>`,
+  instrumenta/executa essa cópia e a dropa no final; a rotina original não é
+  alterada. Functions e triggers rodam em modo trace (`checkpoint_fn`); events
+  usam o corpo como procedure temporária. A tabela `routines` marca a
   cópia com `temporary=1` e a limpeza de órfãs apenas a dropa. O runner usa uma
   conexão dedicada, faz `ROLLBACK` por padrão e restaura todas as rotinas em
   `finally`; `garantirAmbiente` reexecuta a recuperação de sessões órfãs
   (processo morto) a partir de `routines`. A versão do engine fica em
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
-  em `debug.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
+  em `debug-sql.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar` e `debug:encerrar`.
-  Ainda faltam functions/triggers/events, edição de variáveis e GET_LOCK. O
+  Ainda faltam suporte interativo a functions/triggers (bloqueado pelos locks
+  MyISAM e pela proibição de SQL dinâmico), edição de variáveis e GET_LOCK. O
   engine tem suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
   8/5.7/5.5, MariaDB e esse E2E (com xvfb).
@@ -687,6 +705,108 @@ src/renderer/    React + Tailwind
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados).
 
+## Manutenção da documentação
+
+A documentação é parte do produto e deve acompanhar o código. A revisão não se
+limita ao `README.md`: abrange a documentação funcional e técnica em `docs/`, o
+`CHANGELOG.md`, as instruções de instalação/configuração, os prints e a versão
+do projeto.
+
+- **Nova funcionalidade**: toda funcionalidade nova passa por uma avaliação de
+  impacto documental antes de ser considerada concluída.
+- **Mudança de comportamento**: alterações visíveis ao usuário provocam revisão
+  dos documentos relacionados (README, docs, ajuda/atalhos e changelog).
+- **Mudança arquitetural**: alterações de arquitetura, fluxos internos ou
+  contratos técnicos devem ser refletidas na documentação técnica.
+- **Dependências e requisitos**: novas dependências, versões mínimas, sistemas
+  suportados ou mudanças de instalação/configuração atualizam as instruções
+  correspondentes.
+- **Antes de cada release**: a documentação passa por uma revisão de
+  consistência. `README`, documentação funcional, documentação técnica,
+  `CHANGELOG` e versão do `package.json` devem permanecer coerentes entre si.
+- **Impacto real**: nem toda alteração de código exige mudança documental; o
+  impacto deve ser avaliado, e a ausência de impacto registrada.
+
+Checklist mínimo de release:
+
+- `package.json` (`version`) e `CHANGELOG.md` na mesma versão;
+- README sem números de versão fixos, com link de instalação e documentação;
+- docs do debugger com `ENGINE_VERSION` e status de release atuais;
+- links relativos, imagens e comandos conferidos;
+- prints compatíveis com a interface da versão.
+
+Quando houver impacto documental relevante, o agente principal aciona o
+subagente `documentation-reviewer` (`.opencode/agents/documentation-reviewer.md`),
+que usa a skill `readme-maintainer`. O subagente tem foco exclusivo em
+documentação: audita, compara com a implementação, testes, configurações e
+releases, atualiza somente os documentos afetados e apresenta um relatório. Ele
+não implementa funcionalidades nem altera código de produção, testes ou build.
+Use o modo **Audit** para diagnóstico sem edições e **Maintain** para correções
+aprovadas.
+
+## Diretrizes de documentação
+
+### Filosofia do projeto
+
+O oh-my-SQL é um projeto open source desenvolvido inicialmente para uso pessoal,
+com o objetivo de compartilhar uma ferramenta útil com a comunidade e adquirir
+experiência durante seu desenvolvimento.
+
+A documentação deve refletir esse propósito. Não tratar o projeto como um
+produto comercial, não usar linguagem promocional exagerada e não criar conteúdo
+apenas para dar aparência de produto profissional.
+
+### README
+
+O README é a porta de entrada do projeto, não um manual técnico.
+
+Priorizar:
+
+- apresentação breve do projeto e seu propósito;
+- identificação clara dos principais diferenciais;
+- capturas de tela que demonstrem a aplicação;
+- instalação e primeiros passos;
+- compatibilidade e estado atual do projeto;
+- informações sobre contribuição e licença.
+
+As funcionalidades devem ser apresentadas de maneira objetiva,
+preferencialmente em poucas linhas, explicando o que fazem e qual benefício
+oferecem.
+
+Evitar:
+
+- descrições extensas de rotinas e procedimentos internos;
+- inventários excessivamente detalhados de funcionalidades;
+- explicações de implementação;
+- listas extensas de parâmetros e configurações;
+- repetição de informações já disponíveis em outros documentos.
+
+### Documentação complementar
+
+Detalhes técnicos e instruções operacionais devem ficar em documentos
+específicos dentro de `docs/`, quando houver necessidade real de documentá-los.
+
+A existência de uma funcionalidade complexa não significa automaticamente que
+ela precise de uma documentação extensa.
+
+Por exemplo, o debugger deve ser apresentado no README como um diferencial do
+aplicativo. Detalhes sobre breakpoints, execução passo a passo, inspeção de
+variáveis e procedimentos de depuração pertencem à documentação específica.
+
+### Critério editorial
+
+Sempre priorizar clareza, concisão e utilidade.
+
+Antes de adicionar conteúdo, avaliar:
+
+1. Essa informação ajuda alguém a entender ou utilizar o projeto?
+2. Ela precisa estar no README ou pertence a outro documento?
+3. Já existe informação equivalente em outro lugar?
+4. O nível de detalhe é proporcional à importância do assunto?
+
+Na dúvida, preferir uma explicação curta e um link para documentação
+complementar.
+
 ## Licença
 
 Apache License 2.0 (veja `LICENSE` e `NOTICE`). O crédito é obrigatório: preserve
@@ -752,5 +872,6 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
   virtualização dentro de Columns.
 - O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
   índices por expressão ainda não têm editor dedicado.
-- Sem túnel SSH; TLS apenas liga/desliga.
+- O túnel SSH cobre um jump host e ainda não verifica fingerprint/`known_hosts`;
+  TLS é apenas liga/desliga.
 - Temas `.tmTheme` (plist) importam a interface, não a sintaxe.

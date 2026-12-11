@@ -4,6 +4,10 @@ Imagens usadas na seção **Telas** do README. Mantenha os nomes fixos; o README
 referencia estes caminhos e o bloco está entre os marcadores
 `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
 
+> **Pendente de recaptura:** as imagens atuais são anteriores à 0.75.0 e ainda
+> mostram a seleção de banco com faixa de fundo. Recapture-as com a versão atual
+> seguindo o roteiro abaixo; a seção **Telas** do README não precisa mudar.
+
 ## Arquivos
 
 | Arquivo | Conteúdo |
@@ -60,5 +64,6 @@ Para refazer `tela-ssh-tunel.png`, `tela-editor-maiusculas.png`,
    local `13310` e deixe a dock visível.
 3. No formulário SSH, use hosts genéricos (`bastion.exemplo.com`,
    `jump.exemplo.com`) e a chave de teste.
-4. Simule a atualização para `0.70.0-beta.2` com notas reais do changelog.
+4. Simule a atualização para a versão atual do `package.json` (ou a próxima
+   versão) com notas reais do changelog.
 5. Mantenha os nomes dos arquivos; o README e este guia já apontam para eles.

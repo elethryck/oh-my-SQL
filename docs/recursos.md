@@ -1,0 +1,219 @@
+# Recursos e diferenciais
+
+## Comparação de linhas
+
+Recurso pouco comum em clientes SQL: marque duas ou mais linhas na grade
+(checkbox, `Ctrl` ou `Shift`) e clique em **Compare** no rodapé. O diálogo
+compara **coluna a coluna** e destaca somente os campos com valores diferentes,
+mostrando o valor de cada linha lado a lado. Funciona com **edições pendentes e
+linhas novas** antes de salvar, e o **Copy** copia a seleção em TSV (com
+cabeçalho e CRLF), pronta para Excel/Sheets. Bom para conferir o antes/depois de
+um `UPDATE`, comparar registros parecidos ou descobrir exatamente qual campo
+mudou.
+
+## Debug de rotinas
+
+> **Status:** o debugger está no código de desenvolvimento e **não faz parte do
+> release 0.75.0**. Ele será disponibilizado na próxima versão publicada.
+
+O menu de contexto de procedures, functions, triggers e events na árvore tem
+**Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
+uma **cópia temporária**, sem alterar a rotina original. A janela de debug abre
+separada e mantém o editor principal livre, com breakpoints, passo a passo,
+pilha, watches, avaliação de expressões e timeline. Procedures e events pausam
+normalmente; functions e triggers rodam em **modo trace** (registram eventos,
+hits e logpoints, sem pausar), por restrição do MySQL. Triggers pedem o DML que
+os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
+into sob demanda), com o frame dele na pilha; a cadeia de chamadas não é
+preparada na abertura.
+
+Detalhes da janela e do fluxo em [debugger-ui.md](debugger-ui.md); limitações e
+roadmap em [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md) e
+[debugger-pendencias.md](debugger-pendencias.md). Use somente em um servidor de
+testes: a rotina fica temporariamente instrumentada.
+
+## Workspace com controle fino
+
+O workspace fica em `workspace.json` com conexões, banco selecionado, abas,
+títulos e scripts. O controle é separado:
+
+- **Salvar workspace ao fechar** e **Restaurar workspace ao abrir** são opções
+  independentes;
+- **Saved workspace → Discard** fecha todas as conexões e abas atuais, limpa o
+  estado do app e descarta o workspace salvo (scripts não salvos são perdidos);
+- mesmo com as duas opções desligadas, **toda execução protege o workspace** em
+  segundo plano (gravação em fila + rename atômico, sem bloquear a interface);
+- a **conexão e a aba de script ativas** são lembradas ao executar e ao fechar
+  a janela (gravação síncrona no fechamento) e voltam selecionadas ao restaurar;
+- um marcador de sessão detecta queda abrupta (energia, travamento, kill) e
+  recupera a última aba usada;
+- a restauração abre até quatro conexões em paralelo; as que não respondem ficam
+  **fechadas**, com os scripts preservados e o botão **Reconnect**;
+- **resultados não são gravados** — somente os SQLs, que podem ser reexecutados
+  com `F9`.
+
+## Múltiplas sessões no mesmo servidor
+
+Cada conexão aberta é uma sessão própria (`ConexaoAberta.id`), mesmo quando usa
+o mesmo perfil/servidor. Abrir o mesmo perfil cria outra aba, com sufixos
+`(1)`, `(2)`; cada uma tem seu banco selecionado, suas abas de consulta e sua
+thread independente. Salvar um perfil já aberto atualiza/reconecta todas as
+instâncias.
+
+## Cancelamento que não trava
+
+Cada aba de script executa numa **conexão MySQL própria**, então consultas em
+abas diferentes rodam em paralelo — uma consulta lenta não bloqueia a outra.
+O botão **Cancel** aparece só na aba cuja consulta está rodando (na grade e na
+barra superior) e usa `KILL QUERY` na thread daquela aba. As demais abas
+continuam; se a rede caiu e o KILL não puder ser enviado, apenas a conexão da
+aba é encerrada e recriada na próxima execução.
+
+## Resultados sob controle
+
+- Grade virtualizada com cabeçalho fixo, tipo por coluna, `NULL` distinto de
+  string vazia e colunas redimensionáveis. Um clique no título da coluna ordena
+  a exibição (ascendente → descendente → sem ordenação), sem reexecutar a
+  consulta; `NULL` fica no fim e linhas novas vão para o final enquanto a
+  ordenação estiver ativa.
+- O ícone de **funil** na barra da grade abre o filtro local: coluna (com busca),
+  condição e valor, com **Adicionar condição** para combinar várias colunas em
+  **E** ou **OU**. O filtro age só nas linhas já carregadas (não reexecuta o
+  SQL); linhas novas e com edições pendentes continuam visíveis.
+- Limite padrão de **500 linhas**; um campo **Rows/Linhas** no rodapé permite
+  trocar o valor e recarregar com `Enter`. **0 desativa o truncamento** e mostra
+  tudo (a responsabilidade por valores altos é do usuário).
+- Sem `LIMIT` declarado, o app acrescenta `LIMIT 501` **no servidor** para não
+  baixar a tabela inteira. Com `LIMIT` na instrução, o valor digitado prevalece.
+- Navegação por teclado: setas, `Home`/`End`, `Ctrl+Home`/`Ctrl+End`,
+  `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
+- `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
+  em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
+- No **rodapé do editor**, os botões de arquivo abrem um `.sql` do disco em uma
+  nova aba (título = nome do arquivo, truncado com `...`), salvam a aba ativa no
+  mesmo arquivo (ou pedem o caminho na primeira vez) e inserem o conteúdo de um
+  arquivo na posição do cursor. `Ctrl+S`/`Cmd+S` no editor salvam a aba ativa;
+  se ela veio de um favorito, a gravação vai para o favorito. A barra de
+  sub-abas fica só com as abas e o botão **+**; com muitas abas o favorito e os
+  botões de arquivo não somem com a rolagem.
+- **Ctrl + roda do mouse** ajusta a fonte: sobre o editor, o tamanho do SQL;
+  sobre a árvore de objetos, o tamanho da interface. O valor fica gravado nas
+  configurações; sem o modificador, a roda rola o conteúdo normalmente.
+
+## Busca e navegação em todo o app
+
+- Digitar com o foco na árvore leva o texto ao filtro; `Ctrl+F` foca a busca do
+  contexto do nó: o filtro do grupo (Tables, Views, Procedures…) ou a busca de
+  Columns quando o nó é uma coluna ou uma tabela/view aberta; no nó do banco,
+  foca o filtro de bancos.
+- Nos filtros da árvore, `↓` com o cursor no **fim** do texto sai do campo e
+  seleciona o primeiro resultado (objeto do grupo, coluna ou banco); `↑` no
+  **início** volta para o cabeçalho do grupo/da seção. No meio da palavra as
+  setas movem o cursor normalmente.
+- Columns tem busca por nome/tipo; Indexes e Triggers são selecionáveis e
+  navegáveis por setas.
+- No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
+  idioma da interface e vira um cartão compacto no rodapé do editor.
+- `F12` formata a seleção/instrução no layout Oracle.
+
+## Table Designer com busca
+
+O designer cobre colunas, índices, chaves estrangeiras, engine/charset/collation
+e comentário, com abas e prévia do SQL. A aba **Columns** tem filtro por nome,
+tipo ou comentário, contador de resultados, `Ctrl+F` para focar e `Esc` para
+limpar. A linha em edição continua visível mesmo que deixe de casar com o
+filtro; o índice original é preservado para editar/remover a coluna certa.
+
+## Backup, cópia e importação
+
+- Dump SQL por objeto, com estrutura/dados/ambos, DROP, INSERT em lote ou linha
+  a linha, `DEFINER`, BLOB em HEX, `max_allowed_packet` e progresso/cancelamento.
+- Cópia entre conexões ou bancos, com criação do destino, seleção por objeto e
+  triggers; streaming.
+- Importação `.sql` em streaming, com `DELIMITER`, progresso e opção de parar no
+  primeiro erro.
+
+## SSH com jump host e porta local
+
+- Conexão MySQL por túnel SSH, com **jump host (ProxyJump / `ssh -J`)** opcional.
+- Chave privada e passphrase ficam no **cofre do sistema** (`safeStorage`); a
+  interface só recebe o nome da chave e os indicadores de segredo guardado.
+- Na aba da conexão, o ícone de cabo abre o **túnel local**: escolha endereço e
+  porta e exponha a mesma conexão SSH para o ERP, scripts ou outras ferramentas
+  usarem as credenciais MySQL.
+- Aviso ao escutar fora de `127.0.0.1`; use Tailscale/VPN em vez de expor à
+  rede.
+
+<p align="center">
+  <a href="prints/tela-ssh-tunel.png"><img src="prints/tela-ssh-tunel.png" width="49%" alt="Conexão SSH com dock de túneis ativos"></a>
+  <a href="prints/tela-ssh-perfil.png"><img src="prints/tela-ssh-perfil.png" width="49%" alt="Cadastro de conexão com SSH e jump host"></a>
+</p>
+<p align="center"><sub>À esquerda: conexão SSH com a dock de túneis ativos (13310) e a aba Local Demo selecionada. À direita: cadastro com servidor SSH, chave no cofre e jump host.</sub></p>
+
+## Palavras-chave automáticas no editor
+
+Ao digitar um delimitador (espaço, `(`, `,`, operador ou `Enter`) depois de uma
+palavra-chave ou função MySQL, o editor converte a palavra para maiúsculas
+(`select` → `SELECT`, `count(` → `COUNT(`). Strings, comentários e
+identificadores entre crases não são alterados.
+
+<p align="center">
+  <a href="prints/tela-editor-maiusculas.png"><img src="prints/tela-editor-maiusculas.png" width="70%" alt="Editor com palavras-chave em maiúsculas"></a>
+</p>
+<p align="center"><sub>O SQL estava sendo digitado em minúsculas; as palavras-chave/funções foram convertidas automaticamente.</sub></p>
+
+## Estado atual
+
+**Versão 0.75.0** — atualizado em 09/12/2026 e validado contra um MariaDB
+11.8.8 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
+com SQL compatível com MySQL 5.1:
+
+- Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
+  senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
+  perfil e SSL/TLS liga/desliga.
+- Abas de conexão com múltiplas sessões no mesmo perfil/servidor; cada uma com
+  sub-abas de consulta, banco e thread próprios. Salvar uma conexão nova ou
+  alterada abre/reconecta a sessão automaticamente.
+- Árvore de objetos com categorias, contagem, filtro por escopo, busca por
+  digitação, navegação por teclado e detalhes de tabela (Columns, Indexes,
+  Triggers) com seleção, busca de colunas e navegação por setas.
+- Designer de tabelas com abas (Colunas/Índices/FKs/Opções/SQL), busca de
+  colunas, validação e geração de `CREATE`/`ALTER`.
+- Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema, execução
+  por seleção/instrução/script, formatação Oracle, palavras-chave em maiúsculas
+  ao digitar e busca/substituição localizada (`Ctrl+F`/`Ctrl+H`), inclusive em
+  tela cheia.
+- Conexão por **SSH com jump host**, chave/passphrase no cofre e porta local
+  opcional para o ERP usar o mesmo túnel.
+- Grade virtualizada com cópia de célula, navegação por teclado, edição inline
+  por chave primária, inserção/duplicação/exclusão de linhas, prévia com
+  `EXPLAIN` para lotes e **comparação de linhas**. Avisos do servidor (como um
+  texto truncado em coluna numérica) aparecem em um **toast âmbar clicável**
+  com a mensagem completa.
+- **Histórico de operações** por conexão: o botão de relógio na barra superior
+  abre uma aba em estilo **log de console** com SQLs executados e o SQL real das
+  edições inline (`UPDATE`/`INSERT`/`DELETE`), horário, duração, linhas e erros.
+  A aba pode ser fechada e reaberta; **Clear history** limpa o histórico.
+- Limite de resultados configurável (500 padrão, 0 = tudo), aplicado no servidor
+  para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
+- Cancelamento por aba com `KILL QUERY` na conexão daquela aba; abas diferentes
+  executam em paralelo e o cancelamento de uma não afeta as outras.
+- Backup/dump, cópia de banco e importação `.sql` com progresso e cancelamento.
+- Workspace com salvar/restaurar independentes, descarte, proteção em toda
+  execução, recuperação de queda abrupta e reconexão de abas.
+- Metadados em segundo plano (pool separado, cache de 60 s, prefetch,
+  `SHOW TRIGGERS`), árvore recarregada após DDL e cache de autocomplete
+  invalidado.
+- Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
+  SQL e atualizações via GitHub Releases.
+- **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao
+  vivo, 13 tokens de interface + 13 de sintaxe e temas personalizados.
+- **Backup portátil** `.ohmysql` com passphrase (conexões, senhas, chaves SSH,
+  favoritos/pastas, workspace, config e temas), além de favoritos em pastas e
+  abrir/salvar/inserir arquivos `.sql` com `Ctrl+S`.
+- **SSH agent** e bastions com `keyboard-interactive`, além de chave/senha por
+  salto e jump host.
+- **Alvos AppImage, `.deb` e `.rpm`**; atualização silenciosa no Windows e via
+  `dnf`/`apt` no Linux.
+- **Detecção de queda de conexão** (túnel/rede) com aba fechada, árvore limpa e
+  reconexão pela barra lateral ou pela lista de conexões.

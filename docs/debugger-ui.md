@@ -43,8 +43,10 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - A `StatusBar` da janela principal mostra um chip clicável com a rotina e o
   estado (`Aguardando`, `Pausada`, `Executando`, `Concluída`, `Erro`).
   - Clicar no chip foca a janela de debug.
-- No cabeçalho da janela de debug, o botão **Monitor** alterna para o editor e
-  reativa a conexão/aba da rotina original.
+- Na barra de ferramentas do **rodapé** da janela de debug, o botão **Monitor**
+  alterna para o editor e reativa a conexão/aba da rotina original. Ele fica
+  próximo do chip da `StatusBar` na janela principal, então a ida e a volta
+  usam a mesma região da tela.
 - Com a sessão pausada, o editor principal continua disponível para consultas
   (`SELECT`), inspeção de dados, triggers, tabelas etc. em outra conexão/aba.
 - Com status `running`/`paused`, o botão de depurar da janela principal fica
@@ -78,6 +80,12 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - Procedure com cursor: `DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`,
   `DECLARE CONDITION` e handlers são aceitos. O corpo do handler não recebe
   breakpoints/checkpoints.
+- Functions e triggers exibem um aviso de **modo trace**: os eventos, hits e
+  logpoints são registrados, mas a sessão não pausa (condição de breakpoint e
+  Evaluate ficam desabilitados). Triggers pedem o **SQL de teste** que dispara o
+  trigger.
+- Events usam o corpo como procedure temporária; a fonte exibida continua sendo
+  o `CREATE EVENT` e o event original não é alterado.
 - **Break on exceptions**: em MySQL 5.6+ cada statement ganha um `EXIT HANDLER
   FOR SQLEXCEPTION`; o debugger pausa no erro, mostra a mensagem e reemite a
   exceção com `RESIGNAL`.
@@ -88,6 +96,9 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 - A timeline copia/exporta os eventos em JSON e mostra o intervalo desde o
   evento anterior. `em` vem do MySQL com precisão de segundos.
+- **F7 sob demanda**: se o `CALL` atual ainda é caixa-preta, o main instrumenta
+  o callee em uma conexão auxiliar; a janela troca a fonte e os pontos para o
+  módulo novo e a pilha mostra o frame do callee.
 - Se a rotina mudar durante o debug, a janela abre um diálogo de conflito com
   **Manter minha versão**, **Restaurar original** e **Cancelar**.
 
@@ -111,7 +122,7 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 - Abrir pela árvore ou pelo botão de bug cria/reaproveita a janela de debug.
 - Uma sessão ativa por vez: enquanto houver janela preparada ou sessão ativa, o
-  botão de debug e **Trace procedure** ficam bloqueados e qualquer segunda
+  botão de debug e **Trace routine** ficam bloqueados e qualquer segunda
   abertura mostra um aviso.
 - Fechar a janela com sessão pausada pede confirmação no main e restaura a
   rotina antes de destruir a janela.
@@ -123,6 +134,6 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
 P0 concluído (guard remoto, E2E da UI, MySQL 5.7/5.5 no CI, no-rollback/READ
-UNCOMMITTED, trace, conflito e sessão única). No P1 seguem
-functions/triggers/events, SQL dinâmico, edição de variáveis e immediate
+UNCOMMITTED, trace, conflito e sessão única). No P1 seguem o suporte
+interativo a functions/triggers, SQL dinâmico, edição de variáveis e immediate
 window.

@@ -1,16 +1,20 @@
 # POC — Trace de rotinas MySQL/MariaDB
 
 **Atualização (10/12/2026):** cursores (`DECLARE CURSOR`/`OPEN`/`FETCH`/`CLOSE`),
-`DECLARE CONDITION` e handlers simples ou `BEGIN...END` passaram a ser aceitos;
-o corpo do handler não é instrumentado. O texto abaixo preserva o histórico do
-POC.
+`DECLARE CONDITION`, handlers simples ou `BEGIN...END`, break on exception de
+runtime, functions/triggers em modo trace e events como procedure temporária
+foram implementados depois deste POC. As seções marcadas como "fase futura",
+"próximos passos" ou "fora do escopo" ficam como **registro histórico**; o
+estado atual está em `docs/debugger-limites-e-melhorias.md`. O texto abaixo
+preserva o histórico do POC.
 
 **Status:** fases 1–5 implementadas para o subconjunto — motor de trace,
 instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas),
 breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,
 watches, avaliação de expressões, locais por frame, result sets/warnings, cópia
 temporária pelo editor, restauração verificada/manual e encerramento gracioso.
-Faltam functions, triggers, SQL dinâmico, edição de variáveis, GET_LOCK e
+Functions e triggers rodam em modo trace (sem pausa); events executam o corpo
+como procedure temporária. Faltam SQL dinâmico, edição de variáveis, GET_LOCK e
 testes E2E mais amplos (cursores/handlers já estão cobertos). Limites e roadmap em
 `docs/debugger-limites-e-melhorias.md`.
 **Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
@@ -63,8 +67,7 @@ a ideia é a mesma: a rotina real roda no servidor e o trace registra o estado.
 
 ### Fora do escopo (por agora)
 
-- Functions, triggers e events.
-- Cursors e `DECLARE ... HANDLER`/`CONTINUE`/`EXIT`.
+- Suporte interativo a functions/triggers (apenas modo trace).
 - SQL dinâmico (`PREPARE`/`EXECUTE`).
 - Edição de variáveis, watches de expressões persistentes e exibição dos result
   sets da rotina.
@@ -534,7 +537,7 @@ ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
 
 ## 9. UI (implementada)
 
-- Ação **Trace procedure** no menu de contexto da rotina abre o `DialogoDebug`.
+- Ação **Trace routine** no menu de contexto da rotina abre o `DialogoDebug`.
 - O painel mostra o **código original** com números de linha e um gutter:
   linhas executáveis têm um ponto; clicar alterna o breakpoint (antes ou
   durante a sessão). A linha atual fica destacada e há um badge
@@ -601,8 +604,14 @@ Cuidados:
 
 ## 11. Limitações do POC
 
-- Functions, triggers, events, cursors, handlers e SQL dinâmico ainda não são
-  suportados (o instrumentador recusa com mensagem clara).
+> **Nota histórica:** esta seção descreve o POC original. O estado atual está em
+> [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md). Step over,
+> breakpoints temporários/exception e step into sob demanda já foram
+> implementados; SQL dinâmico e edição de variáveis continuam fora do escopo.
+
+- Functions/triggers só têm trace (sem pausa); events, cursores, `DECLARE
+  CONDITION` e handlers são suportados. SQL dinâmico é recusado com mensagem
+  clara.
 - `CALL` de uma procedure fora do subconjunto continua como caixa-preta: F7 não
   entra nela e F8 a trata como parte da instrução atual.
 - Não há step over dedicado; F7 avança uma instrução e entra em CALLs
@@ -681,7 +690,7 @@ funções/triggers) é um projeto de vários meses.
 9. Estratégia de parser: scanner próprio para o subconjunto vs. gramática ANTLR
    de MySQL (mais completa, mais pesada).
 
-## 15. Evolução para debugger interativo
+## 15. Evolução para debugger interativo (histórico)
 
 Já implementado nesta rodada:
 
@@ -699,7 +708,8 @@ Próximos passos:
 
 - breakpoints condicionais e no gutter do editor principal (com source map);
 - watches de expressões persistentes e edição de variáveis;
-- functions com `trace_fn`, triggers e events;
+- ~~functions com `trace_fn`, triggers e events~~ (implementado em modo trace;
+  events como procedure temporária);
 - leitura incremental de result sets durante a pausa (hoje são exibidos ao final);
 - step over dedicado e “pause” assíncrono sem esperar o próximo checkpoint;
 - limites configuráveis de eventos/variáveis e limpeza automática das tabelas;

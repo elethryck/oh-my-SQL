@@ -9,7 +9,7 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v10, compatível com MySQL 5.1+ (validado em 5.1.37 real,
+- Engine `ohmy_dbg` v11, compatível com MySQL 5.1+ (validado em 5.1.37 real,
   5.5.62, 8.0.46 e MariaDB 11.8).
 - Debugger em **janela separada**, maximizada. A janela principal continua
   livre para consultar dados, editar outros scripts e trocar de banco.
@@ -18,8 +18,14 @@ quando mexermos no editor inline. O estado da UI está em
   direito.
 - Breakpoints com condição, hit count, logpoint, ativar/desativar, temporário e
   pausa antes de `SIGNAL`/`RESIGNAL`.
+- Procedures e events pausam normalmente (o event roda como procedure
+  temporária). Functions e triggers rodam em modo trace (`checkpoint_fn`), sem
+  pausa, por restrição do MySQL.
 - Cópia temporária a partir do editor, restauração com verificação de hash,
   restauração manual e encerramento gracioso.
+- **Step into sob demanda**: só a rotina raiz é instrumentada na abertura; no F7
+  sobre um `CALL`, o callee é lido, instrumentado em conexão auxiliar e abre o
+  próprio frame (`frameProprio`). A janela recebe fonte/pontos do módulo novo.
 - Alternância editor ↔ debugger pela `StatusBar` e pelo botão `Monitor`.
 - Breakpoints do gutter vão no payload da janela; alterações na janela de debug
   voltam para a janela principal via IPC/localStorage.
@@ -29,11 +35,14 @@ quando mexermos no editor inline. O estado da UI está em
 - Uma sessão por vez (decidido): enquanto a janela está preparada ou em
   `running`/`paused`, a conexão e o banco do debug ficam travados. O `Monitor`
   reativa a conexão e a aba da rotina; outras conexões continuam livres para
-  consultar dados. O botão de debug e o `Trace procedure` da árvore ficam
+  consultar dados. O botão de debug e o `Trace routine` da árvore ficam
   bloqueados enquanto houver sessão/janela ativa; sessões finalizadas liberam.
-- `npm test`: 38 testes, 35 passando, 3 integrações puladas por padrão. O CI
+- `npm test`: suíte unitária e estática; as integrações que dependem de
+  `OHMY_DEBUG_TEST_PORT` são puladas por padrão. O CI
   roda unitários, a integração do engine em MySQL 8/5.7/5.5 e MariaDB (incluindo
-  cursor/handler e exceção de runtime) e o E2E da UI do debugger em MariaDB.
+  cursor/handler, exceção de runtime, function/trigger em modo trace e event
+  como procedure) e o E2E da UI do debugger em MariaDB (procedure, event,
+  function, trigger e step into sob demanda).
 
 ## Pendências
 
@@ -62,9 +71,11 @@ quando mexermos no editor inline. O estado da UI está em
 
 ### P1 — funcionalidades de debugger maduro
 
-- **Functions, triggers e events**: hoje o instrumentador aceita procedures.
-  Functions exigem `trace_fn`/retorno; triggers precisam de `NEW`/`OLD` e
-  disparo controlado; events exigem outro modelo de execução.
+- [x] **Functions, triggers e events**: functions/triggers em modo trace com
+  `checkpoint_fn` (sem SQL dinâmico); triggers com DML de teste; events
+  convertidos em procedure temporária (linhas preservadas), com pausa e
+  Evaluate. Falta suporte interativo a functions/triggers, bloqueado pelos
+  locks MyISAM do statement externo e pela proibição de SQL dinâmico.
 - [x] **Break on exception de runtime**: além de `SIGNAL`/`RESIGNAL`, a rotina
   é envolvida em `EXIT HANDLER FOR SQLEXCEPTION`; em erro de runtime o debugger
   pausa no statement, registra a mensagem e reemite o erro com `RESIGNAL`
@@ -72,8 +83,8 @@ quando mexermos no editor inline. O estado da UI está em
 - [x] **Cursores e handlers**: `DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`,
   `DECLARE CONDITION` e handlers simples/`BEGIN...END` são aceitos. O corpo do
   handler não recebe checkpoints; SQL dinâmico continua recusado.
-- **Step into sob demanda** em `CALL` caixa-preta: hoje só entra em callees já
-  instrumentados.
+- [x] **Step into sob demanda** em `CALL` caixa-preta: o callee é instrumentado
+  no F7, em conexão auxiliar, e usa `frameProprio`; o E2E cobre o fluxo.
 - **Pause em statement longo**: a pausa só ocorre no próximo checkpoint; para
   um `UPDATE`/`SELECT` longo não há interrupção suave.
 - **Editar variáveis / Immediate Window** com histórico e watches de expressão
@@ -96,18 +107,20 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Próximos passos recomendados
 
-1. **Melhorias no editor inline** (prioridade atual), respeitando os guardrails
+1. **Pause em statement longo**, respeitando os guardrails do editor inline
    abaixo.
-2. Depois do editor: **testes E2E da UI** do debugger e **guard de produção**.
-3. Opção de análise de dados não confirmados (`no rollback`/`READ UNCOMMITTED`).
-4. Exportação/cópia da timeline e duração dos eventos.
-5. Functions/triggers/events (break on exception de runtime já coberto).
-6. Múltiplas sessões/dashboard e source map no editor, se fizer sentido.
+2. **Editar variáveis/Immediate Window** e **breakpoint de dados**.
+3. **SQLSTATE/stack trace** nos erros e leitura incremental de result sets.
+4. **Suporte interativo a functions/triggers** (hoje em modo trace; bloqueado
+   pelos locks MyISAM e pela proibição de SQL dinâmico) e SQL dinâmico.
+5. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
+   fizer sentido.
 
 ## Guardrails para o editor inline
 
 O debugger compartilha com o editor apenas o gutter de breakpoints e a extração
-do `CREATE PROCEDURE`; o restante vive na janela separada. Ao mexer no editor:
+do `CREATE` de procedures/functions/triggers/events; o restante vive na janela
+separada. Ao mexer no editor:
 
 - **Não quebrar o gutter**:
   - `EditorSQL` recebe `linhasBreakpoint`, `aoAlternarBreakpoint` e
@@ -120,12 +133,13 @@ do `CREATE PROCEDURE`; o restante vive na janela separada. Ao mexer no editor:
     `ignorarAte`, `log`, `ativo`, `temporario`.
 - **Não quebrar a cópia temporária**: o botão de bug usa
   `extrairProcedureDeSql`, `renomearProcedure` e `gerarNomeTemporario`; o
-  payload da janela usa `perfilId`, `banco`, `rotina`, `ddlOriginal`,
-  `fonteExibicao`, `temporaria`, `rotuloOriginal` e `chaveBreakpoints`.
+  payload da janela usa `perfilId`, `banco`, `rotina`, `tipo`, `ddlOriginal`,
+  `fonteExibicao`, `temporaria`, `rotuloOriginal`, `capturarExcecoes`,
+  `chaveBreakpoints` e (no start) `testeSql`.
 - **Mapa de linhas**: o debug aberto pela árvore só destaca/associa a aba
   quando a aba da mesma rotina está ativa; se o editor inline mudar a forma
   como `DROP/CREATE`/comentários entram no documento, revisar o mapa
-  `CREATE PROCEDURE` → linha do debug.
+  `CREATE` (procedure/function/trigger/event) → linha do debug.
 - **Editor principal X debugger**: o debugger é uma janela separada; não
   reintroduzir overlay modal/read-only no editor sem uma decisão explícita.
 - **Seleção/execução**: mudanças inline não podem alterar o contrato de

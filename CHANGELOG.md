@@ -70,6 +70,39 @@
 
 ### Debug
 
+- **Functions, triggers e events** (2026-12-10): o instrumentador e o runner
+  passaram a aceitar os quatro tipos de rotina. Functions e triggers executam
+  em **modo trace** (eventos, hits e logpoints, sem pausa) porque o MySQL
+  proíbe SQL dinâmico dentro deles e mantém os locks MyISAM do engine até o fim
+  do statement externo; para isso o engine ganhou a procedure `checkpoint_fn`,
+  sem `PREPARE`/`EXECUTE`. O corpo de um event é convertido em um `CREATE
+  PROCEDURE` temporário preservando as linhas, então events pausam, avaliam
+  expressões e restauram como as procedures. Em functions e triggers, a
+  condição de breakpoint não é avaliada e o Evaluate fica desabilitado;
+  triggers exigem o DML de disparo no painel. Engine v11. Arquivos:
+  `shared/instrumentador-procedure.ts`, `main/db/debug-sql.ts`,
+  `main/db/debug.ts`, `shared/tipos.ts`, `shared/i18n.ts`,
+  `renderer/.../DialogoDebug.tsx`, `renderer/.../App.tsx` e
+  `renderer/.../ArvoreObjetos.tsx`; testes em `tests/instrumentador.test.ts`,
+  `tests/debug-engine.test.ts` e `tests/e2e/debug-ui.mjs`.
+- **Step into sob demanda** (2026-12-10): a abertura instrumenta apenas a
+  rotina raiz. No **F7** sobre um `CALL` ainda não instrumentado, o main lê o
+  `SHOW CREATE` do callee, aplica o DDL em uma conexão auxiliar e o callee abre
+  o próprio frame (`frameProprio`, com `enter_frame`/`leave_frame`); a janela
+  recebe fonte/pontos do módulo novo via `EstadoDebug.modulosNovos`. Recursão
+  usa um frame por invocação. Arquivos: `shared/instrumentador-procedure.ts`,
+  `main/db/debug.ts`, `shared/tipos.ts` e
+  `renderer/.../DialogoDebug.tsx`; testes em `tests/instrumentador.test.ts`,
+  `tests/debug-engine.test.ts` e `tests/e2e/debug-ui.mjs`.
+- **Ajustes na janela de debug**: o resumo de instruções/variáveis saiu da
+  linha visível do cabeçalho (onde truncava) e virou tooltip do título; o aviso
+  de cópia temporária (**temporary copy · …**) ficou ao lado do nome da rotina,
+  em vez de alinhado à direita, e o botão **Monitor** saiu do cabeçalho para a
+  barra de ferramentas do rodapé, perto do chip da `StatusBar` da janela
+  principal. A dica escrita de atalhos do cabeçalho foi removida; os atalhos
+  continuam nos tooltips dos botões e na ajuda. A ajuda (F1) ganhou a seção
+  **Debug window** com F7–F10 e a nota de modo trace. `DialogoDebug.tsx`,
+  `DialogoAjuda.tsx` e `i18n.ts`.
 - **Break on exception de runtime**: em MySQL 5.6+ cada statement é envolvido
   em um `EXIT HANDLER FOR SQLEXCEPTION`; o debugger pausa no erro, registra
   errno/SQLSTATE/mensagem e reemite o erro original com `RESIGNAL`. MySQL 5.5
@@ -103,10 +136,10 @@
   `BarraConexoes`, a árvore mostra “Banco travado durante o debug” e o botão
   **Monitor** volta para a conexão/aba da rotina original.
 - **Sem segunda sessão**: com uma sessão ativa ou janela preparada, o botão de
-  debug e o **Trace procedure** da árvore ficam bloqueados, mesmo após trocar
+  debug e o **Trace routine** da árvore ficam bloqueados, mesmo após trocar
   de conexão; qualquer chamada passa por `abrirJanelaDebug` e recebe o aviso
   para finalizar a sessão atual. Sessões concluídas/erro/canceladas liberam.
-- **Debugger interativo de procedures**: o painel **Trace procedure** agora
+- **Debugger interativo de rotinas**: o painel **Trace routine** agora
   pausa a execução e aceita **F7** (step in), **F8** (step over),
   **Shift+F8** (step out), **F9** (continuar até o próximo breakpoint) e
   **F10** (executar até o cursor), com botões equivalentes.
@@ -118,7 +151,8 @@
   chamada, a fonte dela é exibida (e a pilha permite voltar). Breakpoints são
   por módulo/linha, inclusive nas procedures chamadas.
 - **Debug de cópia temporária pelo editor**: o botão de bug da barra superior
-  extrai o `CREATE PROCEDURE` da aba ativa (mesmo com edições não salvas), cria
+  extrai o `CREATE` de procedure/function/trigger/event da aba ativa (mesmo com
+  edições não salvas), cria
   uma cópia `__ohmy_dbg_...`, instrumenta e executa a cópia, e a dropa no final.
   A rotina original não é alterada; se o app cair, a limpeza de órfãs remove a
   cópia.
@@ -181,9 +215,9 @@
   instrumentada por uma queda anterior.
 - Instrumentador reescrito para procedures com parâmetros `IN`/`OUT`/`INOUT`,
   blocos `BEGIN...END` aninhados, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`,
-  `LOOP` com labels, `LEAVE`/`ITERATE` e `CALL` como caixa-preta. Procedures
-  chamadas por `CALL` também são instrumentadas e viram frames, permitindo step
-  in/out entre elas; chamadas fora do subconjunto continuam como caixa-preta.
+  `LOOP` com labels, `LEAVE`/`ITERATE` e `CALL` entre rotinas instrumentadas.
+  Procedures chamadas por `CALL` viram frames, permitindo step in/out entre
+  elas; chamadas fora do subconjunto continuam como caixa-preta.
 - Recuperação de sessões órfãs: ao iniciar o engine, sessões `running` de um
   processo que morreu são encerradas, as rotinas originais são restauradas a
   partir de `ohmy_dbg.routines` e a sessão é marcada como encerrada.
@@ -202,17 +236,33 @@
 - **Recuperação de órfãs mais robusta**: a limpeza de sessões de um processo
   morto agora roda antes do DDL do engine e espera o `KILL` encerrar a thread,
   evitando travar em metadata lock de um checkpoint pausado.
-- **Break on exception limitado**: a opção `pararEmExcecao` cria
-  breakpoints nos pontos `SIGNAL`/`RESIGNAL`, permitindo inspecionar variáveis
-  antes do erro; erros de runtime continuam parando apenas no final.
+- **Break on exception**: a opção `pararEmExcecao` cria breakpoints nos pontos
+  `SIGNAL`/`RESIGNAL` e, em MySQL 5.6+, pausa no erro de runtime antes de
+  reemitir; no 5.5, sem `RESIGNAL`, o erro só aparece no final.
 - **Teste de integração do engine** (`tests/debug-engine.test.ts`): cobre
   pausa, step, condição/hit/log, breakpoint temporário, run to cursor, timeout,
   stop e limite de eventos contra um servidor real; roda com
-  `OHMY_DEBUG_TEST_PORT` e é pulado por padrão. O CI roda unitários e a
-  integração em MySQL 8 e MariaDB; validado também em MySQL 5.5.
-- Ainda fora do escopo: functions/triggers/events, cursores, handlers, SQL
-  dinâmico, edição de variáveis, break on exception, matriz MySQL 8 e testes
-  automatizados de engine/UI.
+  `OHMY_DEBUG_TEST_PORT` e é pulado por padrão. O CI cobre MySQL 8.0, 5.7,
+  5.5 e MariaDB, além do E2E da UI; MySQL 5.1 segue validado manualmente.
+- Ainda fora do escopo: SQL dinâmico, edição de variáveis, immediate window e
+  step back.
+
+### Versão
+
+- A versão exibida em Configurações agora vem de `app.getVersion()`
+  (`package.json`), eliminando a cópia em `src/renderer/src/marca.ts` e a
+  divergência entre a versão do pacote e a mostrada na interface. Arquivos:
+  `src/main/ipc.ts`, `src/preload/index.ts`, `src/shared/tipos.ts`,
+  `src/renderer/src/componentes/TelaConfiguracoes.tsx`, `src/renderer/src/marca.ts`
+  e `README.md`.
+
+### Documentação
+
+- O README foi reduzido a porta de entrada e o manual operacional passou para
+  `docs/guia-uso.md`, com `docs/instalacao.md`, `docs/recursos.md`,
+  `docs/arquitetura.md`, `docs/release.md` e `docs/limitacoes.md`. O índice fica
+  em `docs/README.md`. Também foram corrigidas referências obsoletas do debugger
+  e do `AGENTS.md`.
 
 ## 0.75.0 — 2026-12-09
 

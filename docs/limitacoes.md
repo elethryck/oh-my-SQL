@@ -1,0 +1,61 @@
+# Limitações e roadmap
+
+## Limitações conhecidas
+
+- Sem paginação de resultados (o limite configurável e o `0` = tudo cobrem o
+  caso; páginas com `LIMIT/OFFSET` estão no backlog).
+- Sem importação de CSV (a importação de SQL já existe).
+- A árvore carrega os detalhes da tabela ao expandir; Columns tem busca, mas
+  tabelas com milhares de colunas ainda podem pedir virtualização interna.
+- Sem assinatura de código no Windows; o instalador e as atualizações podem
+  mostrar avisos do SmartScreen até o certificado ser configurado.
+- O túnel SSH aceita **um jump host** (`-J`) e ainda não valida a impressão
+  digital (fingerprint) da chave do servidor; use redes/hosts confiáveis.
+- A porta local exposta é uma facilidade para o ERP: escutar em `0.0.0.0` ou em
+  um IP de rede expõe o banco a quem alcançar essa porta. Prefira
+  `127.0.0.1`/Tailscale e desative quando não estiver usando.
+- O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
+  índices por expressão ainda não têm editor dedicado.
+- A importação executa um comando por vez; arquivos que abusem de um único INSERT
+  gigante dependem do `max_allowed_packet` do servidor de destino.
+- A edição inline exige chave primária e só altera linhas cujas colunas da chave
+  estejam no resultado; junções e agregações ficam em somente leitura até o
+  usuário escolher a tabela com o seletor.
+- A autenticação `mysql_old_password` depende de o servidor permitir o método
+  antigo; é insegura e não funciona em MySQL 5.7+ com autenticação antiga
+  removida.
+- A exportação usa os valores já carregados na grade (até o limite exibido).
+- O túnel SSH cobre um jump host e não verifica fingerprint/`known_hosts`; TLS é
+  apenas um interruptor liga/desliga.
+- Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas
+  BLOB são exportadas pela representação textual do grid, não pelo binário
+  original (para binários, use o dump do banco).
+- Temas com sintaxe em `.tmTheme` (plist) não são lidos: a interface é importada,
+  a sintaxe cai no padrão do tema.
+
+## Debugger
+
+- Functions e triggers rodam em **modo trace** (eventos, hits e logpoints, sem
+  pausa); nesses tipos, condição de breakpoint e Evaluate não são avaliados.
+- Events exigem corpo `BEGIN...END`; triggers pedem o DML de teste no painel.
+- O passo a passo é entre instruções: não há pausa no meio de um `UPDATE`/
+  `SELECT` longo nem leitura incremental de result sets.
+- Use somente em servidor de testes: a rotina fica temporariamente instrumentada
+  e é restaurada ao final. O step into sob demanda instrumenta o callee no F7.
+
+Detalhes e roadmap em [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md)
+e [debugger-pendencias.md](debugger-pendencias.md).
+
+## Próximas implementações previstas
+
+1. **Importação de CSV** — arquivo, delimitador e mapeamento de colunas,
+   inserindo em lote e reaproveitando o progresso/cancelamento da importação SQL.
+2. **Túnel SSH e TLS configurável** — CA/cliente e verificação de identidade,
+   além do liga/desliga atual.
+3. **Editor de índices** com prefixo e expressões, e suporte à sintaxe de temas
+   `.tmTheme`.
+4. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
+   anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
+5. **Release e assinatura** — workflow de build/publicação já preparado; definir
+   SignPath.io ou outro certificado para o Windows.
+6. **SSH mais seguro** — fingerprint/known_hosts e suporte a mais de um jump.

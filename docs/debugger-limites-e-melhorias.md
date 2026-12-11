@@ -1,10 +1,10 @@
-# Debugger de procedures — limites atuais e evolução
+# Debugger de rotinas — limites atuais e evolução
 
-**Status:** debugger interativo implementado para o subconjunto de procedures;
-cópia temporária a partir do editor, breakpoints (inclusive condicionais/hit
-count/logpoint) no editor e no painel, step in/over/out, run to cursor,
-watcher, watches, avaliação de expressões, locais por frame, result sets e
-recuperação/restauração.
+**Status:** debugger interativo para procedures e events; functions e triggers
+em modo trace. Cópia temporária a partir do editor, breakpoints (inclusive
+condicionais/hit count/logpoint) no editor e no painel, step in/over/out, run to
+cursor, watcher, watches, avaliação de expressões, locais por frame, result sets
+e recuperação/restauração.
 **Data:** 2026-12-10.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.
 
@@ -15,13 +15,21 @@ POC continua em `docs/poc-trace-rotinas.md`.
 ## 1. O que já existe
 
 - Procedures com parâmetros `IN`/`OUT`/`INOUT`.
+- Functions e triggers em **modo trace**: os eventos, hits e logpoints são
+  registrados, mas a execução não pausa. O engine usa `checkpoint_fn`, sem SQL
+  dinâmico, porque o statement externo mantém os locks MyISAM até terminar.
+- Events: o corpo é convertido em uma procedure temporária (linhas preservadas)
+  na conexão de debug, então pausa, step, breakpoints condicionais e Evaluate
+  funcionam como em uma procedure. O event original não é alterado.
 - `BEGIN...END` aninhado, `DECLARE`, `SET`, `SELECT INTO`, DML, `CALL`,
   `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
   `LEAVE`/`ITERATE`, `DO`, `GET DIAGNOSTICS`, `RESIGNAL` e `WITH`.
 - Breakpoints por linha no **editor principal** e no painel, persistidos por
   rotina; condição, hit count e logpoint no painel.
 - F7 step in, F8 step over, Shift+F8 step out, F9 continuar e F10 executar até o
-  cursor.
+  cursor. O **step into é sob demanda**: callees não são preparados na abertura;
+  no F7 sobre um `CALL`, o app lê o `SHOW CREATE`, instrumenta em uma conexão
+  auxiliar e o callee abre o próprio frame (`enter_frame`/`leave_frame`).
 - Pilha de chamadas, código do frame atual, syntax highlighting do tema e
   tooltip com o valor da variável no hover.
 - Watcher automático, watches fixados (variáveis) e Evaluate de uma expressão
@@ -39,16 +47,28 @@ POC continua em `docs/poc-trace-rotinas.md`.
 
 ### 2.1 Escopo de objetos e SQL
 
-- Somente **procedures**. Functions, triggers e events não são depuráveis.
+- Functions e triggers **não pausam**: o MySQL recusa SQL dinâmico dentro deles
+  e o statement externo segura os locks MyISAM do engine até o fim, então a
+  segunda conexão não conseguiria falar com o checkpoint pausado. Nesses tipos,
+  breakpoints condicionais não são avaliados (o hit é registrado) e o Evaluate
+  fica desabilitado.
+- Triggers precisam do **DML de teste** no painel para disparar; a transação é
+  revertida por padrão. `NEW`/`OLD` não aparecem no watcher.
+- Events exigem corpo `BEGIN...END` e permissão para criar procedures
+  temporárias; o `event_scheduler` não é usado. O event original não é alterado.
+- Functions exigem permissão de `CREATE ROUTINE`; com binlog ligado pode ser
+  necessário `log_bin_trust_function_creators`.
 - Cursores, `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são
   aceitos; o corpo do handler não é instrumentado e SQL dinâmico
   (`PREPARE`/`EXECUTE`) continua recusado.
-- `CALL` de uma rotina fora do subconjunto continua **caixa-preta**: F7 não
-  entra nela.
+- `CALL` de uma rotina com constructo fora do subconjunto continua
+  **caixa-preta**: o F7 tenta instrumentar sob demanda e mostra o erro do
+  instrumentador.
 - Limite de 24 módulos instrumentados por sessão.
 - Parâmetros são enviados como texto; BLOB/binário e tipos exóticos não têm
   tratamento dedicado.
-- Result sets produzidos pela rotina não são exibidos.
+- Result sets e warnings aparecem na aba **Saída**; cada result set é limitado a
+  200 linhas.
 - `sql_mode`, charset/collation e `DEFINER` não são registrados/restaurados
   explicitamente.
 - `COMMIT`/`ROLLBACK`/DDL dentro da rotina podem encerrar a transação; o
@@ -71,7 +91,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - O passo a passo só acontece **entre instruções** (checkpoints). Não dá para
   pausar no meio de um `UPDATE`/`SELECT` longo.
 - Sem step back, “set next statement” ou “jump to line”.
-- Sem step into forçado para rotina caixa-preta.
+- Step into cobre `CALL` de procedures; funções chamadas dentro de expressões
+  não são instrumentadas.
 
 ### 2.3 Variáveis e evaluation
 
@@ -93,7 +114,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - A pilha mostra os frames instrumentados e os **locais de cada frame** (último
   snapshot); clicar no frame troca o código e o watcher.
 - Evaluate complexo continua restrito ao frame atual (ver 2.3).
-- Sem “step into on demand” para uma procedure ainda não instrumentada.
+- O step into sob demanda cobre `CALL` de procedures; funções chamadas dentro de
+  expressões não entram na instrumentação.
 - Result sets e `SHOW WARNINGS` são capturados/expostos ao final da execução;
   não há leitura incremental de result sets durante a pausa.
 - Sem SQLSTATE detalhado/stack trace da rotina.
@@ -101,14 +123,15 @@ POC continua em `docs/poc-trace-rotinas.md`.
 
 ### 2.5 Cópia temporária do editor
 
-Implementada: a aba ativa precisa conter um `CREATE PROCEDURE`; o app extrai o
-CREATE, gera `__ohmy_dbg_<nome>_<sufixo>`, instrumenta/executa a cópia e a
-remove no final. O original não é alterado.
+Implementada: a aba ativa precisa conter um `CREATE` de procedure, function,
+trigger ou event; o app extrai o CREATE, gera `__ohmy_dbg_<nome>_<sufixo>`,
+instrumenta/executa a cópia e a remove no final. O original não é alterado.
 
 Limitações:
 
-- Só o **primeiro** `CREATE PROCEDURE` da aba é usado.
-- `DROP PROCEDURE` e outros comandos antes do CREATE são ignorados.
+- Só o **primeiro** `CREATE` de rotina da aba é usado.
+- `DROP PROCEDURE`/`DROP FUNCTION`/`DROP TRIGGER`/`DROP EVENT` e outros comandos
+  antes do CREATE são ignorados.
 - Se o CREATE não tiver `DEFINER`, a cópia é criada com o definer do usuário
   atual; isso pode diferir do definer da rotina original.
 - Grants/definer da rotina original não são copiados automaticamente; o usuário
@@ -134,7 +157,8 @@ Limitações:
 - Não há lock entre **instâncias** do app; o lock é por processo.
 - Queda abrupta (SIGKILL) ainda deixa sessão/cópia órfã até a próxima limpeza.
 - Fechar a aba de conexão durante o debug pode quebrar a restauração.
-- Não há confirmação/guard de produção nem lista de hosts permitidos.
+- Hosts remotos (banco, SSH ou jump) pedem confirmação uma vez por servidor em
+  cada execução; loopback não pergunta (`shared/debug-guard.ts`).
 - Timeout de pausa de ~5 min; sem configuração.
 - O evaluator pode executar subqueries/funções com os privilégios do definer.
 
@@ -162,24 +186,24 @@ Limitações:
   cursor, mute), inspirada no Android Studio; aparece desde a abertura e o play
   verde inicia a sessão.
 - Abas **Locais/Breaks/Watch/Pilha/Trace**, **Saída** para result sets/warnings,
-  filtro no trace e contadores implementados. Faltam exportação/cópia do trace
-  e duração dos eventos.
+  filtro no trace e contadores implementados; o trace pode ser copiado ou
+  exportado em JSON e mostra o intervalo desde o evento anterior.
 - Sem Debug Console/Immediate Window.
 - Erros do engine em português mesmo no idioma inglês.
 - Sem personalização de atalhos.
-- O botão de debug da barra só aparece quando a aba ativa tem um
-  `CREATE PROCEDURE`.
+- O botão de debug da barra aparece quando a aba ativa tem um `CREATE` de
+  procedure, function, trigger ou event.
 
 ### 2.9 Compatibilidade e testes
 
 - SQL compatível com **MySQL 5.1**: sem `DATETIME(6)`/`NOW(6)`,
   `JSON_OBJECT`, `SIGNAL` ou `GET DIAGNOSTICS` obrigatório; stop via
   `ohmy_dbg.abortar` e variáveis em HEX. Validado em MySQL 5.1 (manual), 5.5.62,
-  8.0.46 e MariaDB. O CI cobre MySQL 8 e MariaDB; a matriz 5.1/5.7 continua
-  manual.
+  8.0.46 e MariaDB. O CI cobre MySQL 8.0, 5.7, 5.5 e MariaDB; a matriz 5.1
+  continua manual.
 - Há suíte de integração do engine (`tests/debug-engine.test.ts`, acionada por
-  `OHMY_DEBUG_TEST_PORT`) e testes estáticos de compatibilidade. A UI ainda não
-  tem testes E2E automatizados.
+  `OHMY_DEBUG_TEST_PORT`), testes estáticos de compatibilidade e E2E da UI
+  (`tests/e2e/debug-ui.mjs`, com xvfb).
 - `DEFINER`, `SQL SECURITY`, `sql_mode` e collation podem mudar o comportamento
   entre ambientes.
 
@@ -218,14 +242,16 @@ Pendências priorizadas e guardrails do editor inline:
 
 ### P1 — cara de debugger maduro
 
-- [ ] Step into sob demanda em CALL caixa-preta (instrumentar o callee no
-  momento do F7).
+- [x] Step into sob demanda em CALL caixa-preta: callees são instrumentados no
+  F7, com frame próprio e DDL em conexão auxiliar.
 - [ ] Pause real de rotina em execução (marcar “pausar no próximo checkpoint”;
   para statement longo, KILL QUERY com aviso).
 - [ ] Editar variáveis e Immediate Window com histórico; watches de expressão
   persistentes.
-- [ ] Functions, triggers e events (`trace_fn`, `NEW`/`OLD`, disparo controlado
-  de DML/evento).
+- [x] Functions, triggers e events: functions/triggers em modo trace
+  (`checkpoint_fn`, sem pausa por causa dos locks MyISAM); triggers com DML de
+  teste; events via procedure temporária (pausa e Evaluate). Falta o suporte
+  interativo a functions/triggers.
 - [ ] Breakpoints de dados (parar quando uma variável mudar).
 - [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no
   trace, cópia/exportação JSON e duração por evento.
