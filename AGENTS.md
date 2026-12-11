@@ -188,8 +188,10 @@ src/renderer/    React + Tailwind
   rodapé e devolve o foco ao CodeMirror; o documento não é remontado.
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
   `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
-  CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`) e
-  preferências de workspace ficam em `config.json`
+  CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`),
+  **atalhos do debugger** (`atalhosDebug`: `classico`/`vs`, lidos pela janela
+  de debug; `shared/atalhos-debug.ts`) e preferências de workspace ficam em
+  `config.json`
   (processo principal, IPC `config:*` e `idioma:*`); o renderer usa o valor do
   config como fonte da verdade no arranque e só começa a gravar depois de
   hidratar.
@@ -653,6 +655,10 @@ src/renderer/    React + Tailwind
   `ConexaoAberta.bancos` para exibir só os escolhidos; em branco, todos. A lupa
   do formulário chama `conexoes:bancos`, que abre uma conexão temporária, lista
   os bancos acessíveis e fecha; duplo clique adiciona ao campo.
+- **Cores**: o seletor compartilhado `SeletorCor.tsx` mostra a paleta de
+  `marca.cores` e uma bolinha multicolor que abre o `input[type=color]`; a cor
+  personalizada vira uma amostra extra selecionada. Usado na cor da conexão e
+  na cor das pastas (`ModalPerfil` e `TelaConexoes`).
 - **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH**;
   os campos de SSH, exposição e jump ficam na seção SSH. A seção Conexão tem o
   seletor de **pasta** (`PastaConexao`) com criação inline (nome + cor,

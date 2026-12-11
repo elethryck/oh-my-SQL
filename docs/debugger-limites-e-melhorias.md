@@ -285,7 +285,7 @@ Pendências priorizadas e guardrails do editor inline:
 - [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no
   trace, cópia/exportação JSON e duração por evento.
 - [x] Tema/idioma ao vivo e posição/tamanho da janela persistidos.
-- [ ] Atalhos configuráveis e modo “VS-like” opcional (F5/F10/F11/Shift+F11).
+- [x] Atalhos configuráveis e modo “VS-like” opcional (F5/F10/F11/Shift+F11).
 - [~] Guard de produção (confirmação por host remoto) resolvido; lock entre
   instâncias do app ainda pendente.
 - [ ] Registrar/restaurar `sql_mode`, charset/collation e `DEFINER`; avisar

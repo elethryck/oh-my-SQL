@@ -1,6 +1,7 @@
 import { useMemo, useState, type JSX } from 'react'
 import {
   Archive,
+  Bug,
   Check,
   Download,
   Languages,
@@ -38,6 +39,7 @@ type CategoriaConfig =
   | 'aparencia'
   | 'workspace'
   | 'backup'
+  | 'debug'
   | 'atualizacoes'
 
 interface Categoria {
@@ -77,6 +79,12 @@ const CATEGORIAS: Categoria[] = [
     titulo: 'settings.backup',
     descricao: 'settings.backupDesc',
     icone: <Archive size={14} />
+  },
+  {
+    id: 'debug',
+    titulo: 'settings.debug',
+    descricao: 'settings.debugDesc',
+    icone: <Bug size={14} />
   },
   {
     id: 'atualizacoes',
@@ -129,6 +137,11 @@ const AJUSTES: Ajuste[] = [
     categoria: 'backup',
     titulo: 'settings.importBackup',
     detalhe: 'settings.backupHint'
+  },
+  {
+    categoria: 'debug',
+    titulo: 'settings.debugShortcuts',
+    detalhe: 'settings.debugShortcutsHint'
   },
   {
     categoria: 'atualizacoes',
@@ -415,6 +428,46 @@ export default function TelaConfiguracoes({
     </div>
   )
 
+  const conteudoDebug = (
+    <div className="space-y-3">
+      <div className="overflow-hidden rounded-lg border border-borda">
+        {(['classico', 'vs'] as const).map((opcao) => {
+          const ativa = preferencias.atalhosDebug === opcao
+          return (
+            <button
+              key={opcao}
+              onClick={() =>
+                aoMudarPreferencias({ ...preferencias, atalhosDebug: opcao })
+              }
+              className="flex w-full items-start gap-3 border-b border-borda/50 px-3 py-3 text-left text-xs transition last:border-0 hover:bg-painel2"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium text-texto">
+                  {t(
+                    opcao === 'classico'
+                      ? 'settings.debugClassic'
+                      : 'settings.debugVs'
+                  )}
+                </span>
+                <span className="mt-0.5 block text-[11px] leading-relaxed text-suave">
+                  {t(
+                    opcao === 'classico'
+                      ? 'settings.debugClassicHint'
+                      : 'settings.debugVsHint'
+                  )}
+                </span>
+              </span>
+              {ativa && <Check size={13} className="mt-0.5 shrink-0 text-marca" />}
+            </button>
+          )
+        })}
+      </div>
+      <p className="text-[11px] leading-relaxed text-suave">
+        {t('settings.debugShortcutsHint')}
+      </p>
+    </div>
+  )
+
   const conteudoAtualizacoes = (
     <div className="rounded-lg border border-borda p-3">
       <div className="flex items-center justify-between gap-6">
@@ -441,6 +494,7 @@ export default function TelaConfiguracoes({
     aparencia: conteudoAparencia,
     workspace: conteudoWorkspace,
     backup: conteudoBackup,
+    debug: conteudoDebug,
     atualizacoes: conteudoAtualizacoes
   }
 

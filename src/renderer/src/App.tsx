@@ -203,7 +203,8 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   tamanhoInterface: TAMANHO_INTERFACE.padrao,
   fonteEditor: FONTES_EDITOR[0].valor,
   tamanhoEditor: TAMANHO_EDITOR.padrao,
-  limiteResultados: 500
+  limiteResultados: 500,
+  atalhosDebug: 'classico'
 }
 
 const CHAVE_BREAKPOINTS = 'oh-my-sql:debug-breakpoints'

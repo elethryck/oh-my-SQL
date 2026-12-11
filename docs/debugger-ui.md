@@ -35,6 +35,9 @@ Em janelas largas há um layout em **colunas**; em janelas menores, o layout em
   flutuante no canto inferior direito para reabrir. A largura é arrastável e
   persistida em `oh-my-sql:debug-timeline-width`.
 
+Os atalhos seguem o preset de Configurações → Debugger: **Clássico**
+(F7/F8/Shift+F8/F9/F10) ou **estilo VS** (F11/F10/Shift+F11/F5/Ctrl+F10).
+
 O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 `localStorage` compartilhado e vale para as próximas aberturas.
 

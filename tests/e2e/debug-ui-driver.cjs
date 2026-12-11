@@ -153,7 +153,7 @@ async function executar() {
   }
 
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Stop'); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
   )
   if (
     !(await esperarPor(
@@ -538,7 +538,7 @@ async function executar() {
     falhar('step into sob demanda não criou o frame do callee')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Stop'); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
   )
   if (
     !(await esperarPor(

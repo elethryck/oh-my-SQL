@@ -33,7 +33,12 @@ export function montarMenu(idioma: Idioma): void {
         { label: t('menu.zoomOut'), role: 'zoomOut' },
         { label: t('menu.resetZoom'), role: 'resetZoom' },
         { type: 'separator' },
-        { label: t('menu.fullscreen'), role: 'togglefullscreen' }
+        {
+          label: t('menu.fullscreen'),
+          role: 'togglefullscreen',
+          // F11 fica livre para o modo VS-like do debugger.
+          accelerator: 'Ctrl+F11'
+        }
       ]
     },
     {

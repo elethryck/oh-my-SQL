@@ -82,7 +82,8 @@ const GRUPOS: Grupo[] = [
       { acao: 'help.debugStepOver', teclas: ['F8'] },
       { acao: 'help.debugStepOut', teclas: ['Shift+F8'] },
       { acao: 'help.debugContinue', teclas: ['F9'] },
-      { acao: 'help.debugRunCursor', teclas: ['F10'] }
+      { acao: 'help.debugRunCursor', teclas: ['F10'] },
+      { acao: 'help.debugVs', teclas: ['F5', 'F10', 'F11', 'Shift+F11'] }
     ]
   },
   {

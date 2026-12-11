@@ -27,6 +27,9 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
   porta local ficam em **SSH**. Em **Conexão**, o seletor de pasta define onde a
   conexão aparece; o **+** cria uma pasta na hora, com nome e cor. Se a conexão
   for aberta a partir de uma pasta selecionada na lista, ela já vem marcada.
+- Nos seletores de cor, a bolinha multicolor abre a paleta do sistema para
+  escolher uma **cor personalizada**; ela aparece como uma amostra extra na
+  linha.
 - Durante uma execução, o painel de resultados mostra **Running…** com um botão
   **Cancel** (também há um botão de parar na barra superior). Cada aba usa sua
   própria conexão; o cancelamento atinge só aquela consulta e as outras abas
@@ -89,7 +92,9 @@ redimensioná-la (200–560 px); a largura fica salva entre sessões.
 
 O botão de engrenagem abre a tela de configurações em uma **sidebar** com
 **Geral**, **Aparência**, **Workspace**, **Backup** e **Atualizações**, e a
-configuração escolhida aparece à direita. A **busca** no topo da sidebar procura
+configuração escolhida aparece à direita. Em **Debugger** você escolhe o preset
+de atalhos **Clássico** (F7/F8/F9/F10) ou **estilo VS** (F5/F10/F11). A **busca**
+no topo da sidebar procura
 por título/descrição do ajuste e leva à categoria correspondente.
 
 - **Geral** — idioma, inglês (padrão) ou português;

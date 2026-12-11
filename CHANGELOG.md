@@ -10,9 +10,19 @@
   com criação de pasta na hora (nome e cor). Ao abrir uma nova conexão a partir
   de uma pasta selecionada, o formulário já vem com ela marcada.
   `ModalPerfil.tsx`, `TelaConexoes.tsx`, `App.tsx` e `i18n.ts`.
+- **Cor personalizada** (2026-12-11): os seletores de cor da conexão e das
+  pastas ganharam uma bolinha multicolor que abre a paleta do sistema; a cor
+  escolhida vira uma amostra extra selecionada. `SeletorCor.tsx`,
+  `ModalPerfil.tsx` e `TelaConexoes.tsx`.
 
 ### Debug
 
+- **Atalhos configuráveis / VS-like** (2026-12-11): Configurações → Debugger
+  permite escolher **Clássico** (F7/F8/Shift+F8/F9/F10) ou **estilo VS**
+  (F11/F10/Shift+F11/F5/Ctrl+F10). A janela de debug lê a preferência ao abrir
+  e ao voltar o foco; a barra de ícones e a ajuda refletem o preset.
+  `shared/atalhos-debug.ts`, `DialogoDebug.tsx`, `TelaConfiguracoes.tsx`,
+  `main/config.ts` e `i18n.ts`; teste unitário.
 - **Lock entre instâncias** (2026-12-11): a conexão de debug adquire
   `GET_LOCK` por `banco.rotina`; outra instância do app não consegue depurar a
   mesma rotina ao mesmo tempo. O lock é liberado no encerramento e cai junto com

@@ -56,6 +56,11 @@ import {
   type TipoRotina
 } from '@shared/instrumentador-procedure'
 import type { Tema } from '@shared/temas'
+import {
+  acaoAtalhoDebug,
+  atalhosDebug,
+  type ModoAtalhosDebug
+} from '@shared/atalhos-debug'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
@@ -545,6 +550,7 @@ export default function DialogoDebug({
   const [valores, setValores] = useState<Record<string, string>>({})
   const [pararEmExcecao, setPararEmExcecao] = useState(false)
   const [comoProcedimento, setComoProcedimento] = useState(false)
+  const [modoAtalhos, setModoAtalhos] = useState<ModoAtalhosDebug>('classico')
   const [testeSql, setTesteSql] = useState('')
   const [linhaCursor, setLinhaCursor] = useState<{
     modulo: string
@@ -1106,6 +1112,7 @@ export default function DialogoDebug({
   }, [moduloVisivel, pontos])
 
   const pausado = estado?.status === 'paused'
+  const atalhos = atalhosDebug(modoAtalhos)
   const temSaida = Boolean(
     estado && (estado.resultados.length > 0 || estado.avisos.length > 0)
   )
@@ -1232,26 +1239,35 @@ export default function DialogoDebug({
   })
 
   useEffect(() => {
+    let ativo = true
+    function ler(): void {
+      void window.ohMySql.config
+        .obter()
+        .then((resposta) => {
+          if (!ativo || !resposta.ok) return
+          setModoAtalhos(
+            resposta.dados.atalhosDebug === 'vs' ? 'vs' : 'classico'
+          )
+        })
+        .catch(() => undefined)
+    }
+    ler()
+    window.addEventListener('focus', ler)
+    return () => {
+      ativo = false
+      window.removeEventListener('focus', ler)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!sessaoId || !pausado) return
 
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.repeat) return
 
-      // O painel é modal: durante a pausa F7–F10 valem mesmo que o foco ainda
-      // esteja no editor atrás dele. Os campos de parâmetro ficam desabilitados
-      // quando a sessão está ativa.
-      const acao: AcaoDebug | null =
-        evento.key === 'F7'
-          ? 'step'
-          : evento.key === 'F8'
-            ? evento.shiftKey
-              ? 'step_out'
-              : 'step_over'
-            : evento.key === 'F9'
-              ? 'continue'
-              : evento.key === 'F10'
-                ? 'run_cursor'
-                : null
+      // O painel é modal: durante a pausa os atalhos valem mesmo que o foco
+      // ainda esteja no editor atrás dele. O preset vem das Configurações.
+      const acao = acaoAtalhoDebug(evento, modoAtalhos)
       if (!acao) return
 
       evento.preventDefault()
@@ -1262,7 +1278,7 @@ export default function DialogoDebug({
 
     window.addEventListener('keydown', aoTeclar, true)
     return () => window.removeEventListener('keydown', aoTeclar, true)
-  }, [pausado, pontoCursor, sessaoId])
+  }, [modoAtalhos, pausado, pontoCursor, sessaoId])
 
   async function alternarLeitura(valor: boolean): Promise<void> {
     setLeituraNaoConfirmada(valor)
@@ -3028,6 +3044,7 @@ export default function DialogoDebug({
 
             <IconeBarra
               rotulo={t('debug.stop')}
+              atalho={atalhos.stop}
               ativo={ativo && !parando && !reiniciando}
               onClick={() => void enviar('stop')}
             >
@@ -3038,7 +3055,7 @@ export default function DialogoDebug({
 
             <IconeBarra
               rotulo={sessaoId ? t('debug.continue') : t('debug.start')}
-              atalho={sessaoId ? 'F9' : undefined}
+              atalho={sessaoId ? atalhos.continue : undefined}
               ativo={playAtivo && !parando && !reiniciando}
               onClick={() => void iniciarOuContinuar()}
             >
@@ -3067,7 +3084,7 @@ export default function DialogoDebug({
 
             <IconeBarra
               rotulo={t('debug.stepOver')}
-              atalho="F8"
+              atalho={atalhos.stepOver}
               ativo={pausado && !parando && !reiniciando}
               onClick={() => void enviar('step_over')}
             >
@@ -3076,7 +3093,7 @@ export default function DialogoDebug({
 
             <IconeBarra
               rotulo={t('debug.stepIn')}
-              atalho="F7"
+              atalho={atalhos.stepIn}
               ativo={pausado && !parando && !reiniciando}
               onClick={() => void enviar('step')}
             >
@@ -3085,7 +3102,7 @@ export default function DialogoDebug({
 
             <IconeBarra
               rotulo={t('debug.stepOut')}
-              atalho="Shift+F8"
+              atalho={atalhos.stepOut}
               ativo={pausado && !parando && !reiniciando}
               onClick={() => void enviar('step_out')}
             >
@@ -3100,7 +3117,7 @@ export default function DialogoDebug({
                   ? t('debug.runToLine', { n: pontoCursor.linha })
                   : t('debug.runCursor')
               }
-              atalho="F10"
+              atalho={atalhos.runCursor}
               ativo={
                 pausado && !parando && !reiniciando && Boolean(pontoCursor)
               }

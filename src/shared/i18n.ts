@@ -97,6 +97,8 @@ const en = {
   'help.debugStepOut': 'Step out',
   'help.debugContinue': 'Continue to the next breakpoint',
   'help.debugRunCursor': 'Run to the cursor',
+  'help.debugVs':
+    'VS-like preset: F5 continue, F10 step over, F11 step in, Shift+F11 step out, Ctrl+F10 run to cursor',
   'help.grid': 'Results grid',
   'help.openConnections': 'Open the connections list',
   'help.newQuery': 'New query on the active connection',
@@ -232,6 +234,7 @@ const en = {
   'form.err.sshPassword': 'Enter the SSH password.',
   'form.oldPassword': 'Old password (pre-4.1)',
   'form.color': 'Color',
+  'form.customColor': 'Custom color…',
   'form.section.connection': 'Connection',
   'form.section.connectionHint': 'Server, credentials and defaults.',
   'form.section.ssh': 'SSH',
@@ -358,6 +361,17 @@ const en = {
     'Checks GitHub for a new release. Beta builds also see pre-releases.',
   'settings.checkUpdates': 'Check for updates',
   'settings.backup': 'Backup',
+  'settings.debug': 'Debugger',
+  'settings.debugDesc': 'Debugger shortcut preset.',
+  'settings.debugShortcuts': 'Debugger shortcuts',
+  'settings.debugShortcutsHint':
+    'Choose the shortcut preset used by the debug window.',
+  'settings.debugClassic': 'Classic (Delphi-like)',
+  'settings.debugClassicHint':
+    'F7 step in, F8 step over, Shift+F8 step out, F9 continue, F10 run to cursor.',
+  'settings.debugVs': 'VS-like',
+  'settings.debugVsHint':
+    'F11 step in, F10 step over, Shift+F11 step out, F5 continue, Ctrl+F10 run to cursor.',
   'settings.backupHint':
     'Includes connections (with passwords and SSH keys), favorites, workspace, settings and themes. The file is protected by a password.',
   'settings.exportBackup': 'Export backup',
@@ -1229,6 +1243,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'help.debugStepOut': 'Sair da chamada',
   'help.debugContinue': 'Continuar até o próximo breakpoint',
   'help.debugRunCursor': 'Executar até o cursor',
+  'help.debugVs':
+    'Predefinição estilo VS: F5 continuar, F10 step over, F11 step in, Shift+F11 step out, Ctrl+F10 até o cursor',
   'help.grid': 'Grade de resultados',
   'help.openConnections': 'Abre a lista de conexões',
   'help.newQuery': 'Nova consulta na conexão ativa',
@@ -1364,6 +1380,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.err.sshPassword': 'Informe a senha SSH.',
   'form.oldPassword': 'Senha antiga (pré-4.1)',
   'form.color': 'Cor',
+  'form.customColor': 'Cor personalizada…',
   'form.section.connection': 'Conexão',
   'form.section.connectionHint': 'Servidor, credenciais e padrões.',
   'form.section.ssh': 'SSH',
@@ -1490,6 +1507,17 @@ const ptBR: Record<ChaveI18n, string> = {
     'Consulta o GitHub por uma nova versão. Builds beta também veem pré-releases.',
   'settings.checkUpdates': 'Verificar atualizações',
   'settings.backup': 'Backup',
+  'settings.debug': 'Debugger',
+  'settings.debugDesc': 'Predefinição de atalhos do debugger.',
+  'settings.debugShortcuts': 'Atalhos do debugger',
+  'settings.debugShortcutsHint':
+    'Escolha a predefinição usada pela janela de debug.',
+  'settings.debugClassic': 'Clássico (estilo Delphi)',
+  'settings.debugClassicHint':
+    'F7 step in, F8 step over, Shift+F8 step out, F9 continuar, F10 até o cursor.',
+  'settings.debugVs': 'Estilo VS',
+  'settings.debugVsHint':
+    'F11 step in, F10 step over, Shift+F11 step out, F5 continuar, Ctrl+F10 até o cursor.',
   'settings.backupHint':
     'Inclui conexões (com senhas e chaves SSH), favoritos, workspace, configurações e temas. O arquivo é protegido por uma senha.',
   'settings.exportBackup': 'Exportar backup',

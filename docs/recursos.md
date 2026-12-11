@@ -70,8 +70,9 @@ contador, igual à tela de favoritos. A sidebar tem **Todas**, **Sem pasta** e a
 pastas criadas; cada pasta pode ter nome e **cor**, e cada conexão tem um
 seletor para mudar de pasta sem abrir o formulário. O formulário de conexão
 também tem o seletor de pasta e cria uma pasta na hora (nome + cor); ao abrir
-uma conexão a partir de uma pasta selecionada, ela já vem marcada. Renomear,
-recolorir ou excluir uma pasta não remove as conexões — ao excluir, os perfis
+uma conexão a partir de uma pasta selecionada, ela já vem marcada. Os seletores
+de cor têm uma bolinha multicolor para escolher uma **cor personalizada**.
+Renomear, recolorir ou excluir uma pasta não remove as conexões — ao excluir, os perfis
 continuam salvos em **Sem pasta**. As pastas e os vínculos ficam em
 `perfis.json` e vão no backup portátil.
 
@@ -248,7 +249,8 @@ com SQL compatível com MySQL 5.1:
   `SHOW TRIGGERS`), árvore recarregada após DDL e cache de autocomplete
   invalidado.
 - Configurações e ajuda em sidebar com busca; a ajuda separa os atalhos em
-  Geral, Editor SQL, Árvore, Debug e Grade.
+  Geral, Editor SQL, Árvore, Debug e Grade. Em Configurações → Debugger, escolha
+  o preset de atalhos Clássico ou estilo VS.
 - Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
   SQL e atualizações via GitHub Releases.
 - **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao

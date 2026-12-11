@@ -13,6 +13,7 @@ import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
 import CamposSsh, { hopVazio, type SshHopForm } from './CamposSsh'
+import SeletorCor from './SeletorCor'
 
 interface Props {
   perfil?: PerfilPublico
@@ -587,20 +588,12 @@ export default function ModalPerfil({
                         <span className="text-[9px] uppercase tracking-wide text-suave/70">
                           {t('conn.folderColor')}
                         </span>
-                        {marca.cores.map((opcao) => (
-                          <button
-                            key={opcao}
-                            type="button"
-                            onClick={() => setCorPasta(opcao)}
-                            className="size-3.5 rounded-full border-2 transition hover:scale-110"
-                            style={{
-                              backgroundColor: opcao,
-                              borderColor:
-                                corPasta === opcao ? 'var(--texto)' : 'transparent'
-                            }}
-                            aria-label={`${t('conn.folderColor')} ${opcao}`}
-                          />
-                        ))}
+                        <SeletorCor
+                          valor={corPasta}
+                          aoMudar={setCorPasta}
+                          rotulo={t('conn.folderColor')}
+                          tamanho="sm"
+                        />
                       </div>
                       <div className="mt-1.5 flex justify-end gap-1">
                         <button
@@ -677,21 +670,7 @@ export default function ModalPerfil({
                   <span className="text-[11px] font-medium uppercase tracking-wide text-suave">
                     {t('form.color')}
                   </span>
-                  <div className="flex items-center gap-2">
-                    {marca.cores.map((opcao) => (
-                      <button
-                        key={opcao}
-                        type="button"
-                        onClick={() => setCor(opcao)}
-                        className="size-5 rounded-full border-2 transition hover:scale-110"
-                        style={{
-                          backgroundColor: opcao,
-                          borderColor: cor === opcao ? 'var(--texto)' : 'transparent'
-                        }}
-                        aria-label={`${t('form.color')} ${opcao}`}
-                      />
-                    ))}
-                  </div>
+                  <SeletorCor valor={cor} aoMudar={setCor} />
                 </div>
               </div>
             ) : (

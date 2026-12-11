@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import type { PastaConexao, PerfilPublico } from '@shared/tipos'
 import { marca } from '../marca'
+import SeletorCor from './SeletorCor'
 import { mensagemDe } from '../lib/api'
 import type { EstadoConexao } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -352,24 +353,16 @@ export default function TelaConexoes({
                   <span className="text-[9px] uppercase tracking-wide text-suave/70">
                     {t('conn.folderColor')}
                   </span>
-                  {marca.cores.map((cor) => (
-                    <button
-                      key={cor}
-                      type="button"
-                      onClick={() =>
-                        setFormPasta((atual) =>
-                          atual ? { ...atual, cor } : atual
-                        )
-                      }
-                      className="size-3.5 rounded-full border-2 transition hover:scale-110"
-                      style={{
-                        backgroundColor: cor,
-                        borderColor:
-                          formPasta.cor === cor ? 'var(--texto)' : 'transparent'
-                      }}
-                      aria-label={`${t('conn.folderColor')} ${cor}`}
-                    />
-                  ))}
+                  <SeletorCor
+                    valor={formPasta.cor}
+                    aoMudar={(cor) =>
+                      setFormPasta((atual) =>
+                        atual ? { ...atual, cor } : atual
+                      )
+                    }
+                    rotulo={t('conn.folderColor')}
+                    tamanho="sm"
+                  />
                 </div>
 
                 <div className="mt-1.5 flex justify-end gap-1">

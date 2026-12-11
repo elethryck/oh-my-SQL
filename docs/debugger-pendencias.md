@@ -107,6 +107,8 @@ quando mexermos no editor inline. O estado da UI está em
   o par charset/collation gravados na rotina (`information_schema.ROUTINES` ou
   `mysql.proc` no 5.1); o `DEFINER` continua no DDL.
 - [x] **Aviso forte de cópia temporária**: faixa fixa na janela de debug.
+- [x] **Atalhos configuráveis / modo VS-like**: Configurações → Debugger escolhe
+  Clássico ou VS-like; a janela de debug e a ajuda refletem o preset.
 - **Limite — pause em statement longo**: o MySQL não suspende nem retoma um statement em
   execução; o **Stop** cancela via `KILL QUERY` e a pausa acontece no próximo
   checkpoint. É um limite do servidor, não uma pendência de implementação.
@@ -157,8 +159,8 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
 ## Próximos passos recomendados
 
 1. **Leitura incremental de result sets** durante a pausa.
-2. **Atalhos configuráveis / modo VS-like**, respeitando os guardrails do
-   editor inline abaixo.
+2. **Leitura incremental de result sets** e suporte interativo a triggers
+   permanecem os itens abertos do P1.
 3. **Suporte interativo a triggers** (functions já podem ser depuradas via
    conversão para procedure; triggers seguem em trace, bloqueados pelos locks
    MyISAM e pela proibição de SQL dinâmico dentro deles).
