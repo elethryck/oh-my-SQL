@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.78.0 — 2026-12-11
 
 ### Ajuda
 

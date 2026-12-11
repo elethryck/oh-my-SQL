@@ -26,8 +26,8 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
 
 - **Debug de rotinas** — debugger integrado para investigar procedures e
   events, com execução passo a passo, breakpoints (inclusive de dados), watches
-  de expressão, inspeção e edição de variáveis. Chegou na 0.76.0; a 0.77.0
-  adiciona breakpoint de dados e watches de expressão.
+  de expressão, inspeção e edição de variáveis. Functions também podem ser
+  depuradas como procedure temporária. Chegou na 0.76.0 e evolui a cada versão.
 - **Comparação de linhas** — marque registros na grade e veja lado a lado apenas
   os campos diferentes, inclusive com edições pendentes.
 - **Workspace sob controle** — salvar e restaurar independentes, descarte,
@@ -43,7 +43,7 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.77.0** — atualizada em 11/12/2026 e validada contra um MariaDB 12.3.4
+**Versão 0.78.0** — atualizada em 11/12/2026 e validada contra um MariaDB 12.3.4
 real. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
 compatível com MySQL 5.1.
 

@@ -5,7 +5,7 @@ nomes fixos; o README referencia as telas principais e o bloco está entre os
 marcadores `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
 
 > **Capturas atualizadas em 11/12/2026**; o print de atualização mostra a versão
-> **0.77.0**. O roteiro abaixo continua valendo para futuras recapturas; a seção
+> **0.78.0**. O roteiro abaixo continua valendo para futuras recapturas; a seção
 > **Telas** do README não precisa mudar.
 
 ## Arquivos

@@ -13,9 +13,10 @@ mudou.
 
 ## Debug de rotinas
 
-> **Status:** o debugger faz parte do app desde a **0.76.0**; a **0.77.0**
-> adiciona breakpoint de dados, watches de expressão e SQL dinâmico como
-> caixa-preta.
+> **Status:** o debugger faz parte do app desde a **0.76.0**. A **0.77.0**
+> adicionou breakpoint de dados, watches de expressão e SQL dinâmico como
+> caixa-preta; a **0.78.0** adiciona a depuração de functions como procedure
+> temporária.
 
 O menu de contexto de procedures, functions, triggers e events na árvore tem
 **Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
@@ -202,7 +203,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão 0.77.0** — atualizado em 11/12/2026 e validado contra um MariaDB
+**Versão 0.78.0** — atualizado em 11/12/2026 e validado contra um MariaDB
 12.3.4 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46,
 com SQL compatível com MySQL 5.1:
 
