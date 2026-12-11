@@ -12,8 +12,9 @@
   `ModalPerfil.tsx`, `TelaConexoes.tsx`, `App.tsx` e `i18n.ts`.
 - **Cor personalizada** (2026-12-11): os seletores de cor da conexão e das
   pastas ganharam uma bolinha multicolor que abre a paleta do sistema; a cor
-  escolhida vira uma amostra extra selecionada. `SeletorCor.tsx`,
-  `ModalPerfil.tsx` e `TelaConexoes.tsx`.
+  escolhida vira uma amostra extra selecionada. O `input[type=color]` fica
+  sobreposto ao botão clicado, então a paleta abre na posição do seletor (não
+  em 0,0). `SeletorCor.tsx`, `ModalPerfil.tsx` e `TelaConexoes.tsx`.
 
 ### Debug
 

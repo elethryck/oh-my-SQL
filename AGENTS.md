@@ -656,9 +656,10 @@ src/renderer/    React + Tailwind
   do formulário chama `conexoes:bancos`, que abre uma conexão temporária, lista
   os bancos acessíveis e fecha; duplo clique adiciona ao campo.
 - **Cores**: o seletor compartilhado `SeletorCor.tsx` mostra a paleta de
-  `marca.cores` e uma bolinha multicolor que abre o `input[type=color]`; a cor
-  personalizada vira uma amostra extra selecionada. Usado na cor da conexão e
-  na cor das pastas (`ModalPerfil` e `TelaConexoes`).
+  `marca.cores` e uma bolinha multicolor com o `input[type=color]` sobreposto
+  (`absolute inset-0`), para a paleta abrir na posição do clique em vez de 0,0;
+  a cor personalizada vira uma amostra extra selecionada. Usado na cor da
+  conexão e na cor das pastas (`ModalPerfil` e `TelaConexoes`).
 - **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH**;
   os campos de SSH, exposição e jump ficam na seção SSH. A seção Conexão tem o
   seletor de **pasta** (`PastaConexao`) com criação inline (nome + cor,

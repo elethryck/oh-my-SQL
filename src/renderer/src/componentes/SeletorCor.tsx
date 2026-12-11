@@ -1,4 +1,4 @@
-import { useRef, type JSX } from 'react'
+import type { JSX } from 'react'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
 
@@ -24,7 +24,6 @@ export default function SeletorCor({
   tamanho = 'md'
 }: Props): JSX.Element {
   const { t } = useI18n()
-  const input = useRef<HTMLInputElement>(null)
   const cores = marca.cores
   const atual = normalizar(valor, cores[0])
   const personalizada = !cores.some(
@@ -34,17 +33,11 @@ export default function SeletorCor({
   const gradiente = `conic-gradient(${[...cores, cores[0]].join(', ')})`
   const rotuloCor = rotulo ?? t('form.color')
 
-  function abrirPaleta(): void {
-    input.current?.click()
-  }
-
   return (
     <div className="flex items-center gap-2">
       {personalizada && (
-        <button
-          type="button"
-          onClick={abrirPaleta}
-          className={`${classe} shrink-0 rounded-full border-2 transition hover:scale-110`}
+        <label
+          className={`${classe} relative block shrink-0 cursor-pointer rounded-full border-2 transition hover:scale-110`}
           style={{
             backgroundColor: atual,
             borderColor: 'var(--texto)'
@@ -52,7 +45,15 @@ export default function SeletorCor({
           title={atual}
           aria-label={`${rotuloCor} ${atual}`}
           data-cor-custom="true"
-        />
+        >
+          <input
+            type="color"
+            value={atual}
+            onChange={(evento) => aoMudar(evento.target.value)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+            aria-label={`${rotuloCor} ${atual}`}
+          />
+        </label>
       )}
 
       {cores.map((cor) => {
@@ -72,27 +73,23 @@ export default function SeletorCor({
         )
       })}
 
-      <button
-        type="button"
-        onClick={abrirPaleta}
-        className={`${classe} shrink-0 rounded-full border-2 transition hover:scale-110`}
+      <label
+        className={`${classe} relative block shrink-0 cursor-pointer rounded-full border-2 transition hover:scale-110`}
         style={{
           background: gradiente,
           borderColor: 'transparent'
         }}
         title={t('form.customColor')}
         aria-label={t('form.customColor')}
-      />
-
-      <input
-        ref={input}
-        type="color"
-        value={atual}
-        onChange={(evento) => aoMudar(evento.target.value)}
-        className="pointer-events-none absolute size-0 opacity-0"
-        tabIndex={-1}
-        aria-hidden="true"
-      />
+      >
+        <input
+          type="color"
+          value={atual}
+          onChange={(evento) => aoMudar(evento.target.value)}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+          aria-label={t('form.customColor')}
+        />
+      </label>
     </div>
   )
 }
