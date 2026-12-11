@@ -43,7 +43,8 @@ import type {
   AvaliacaoDebug,
   BreakpointDebug,
   EstadoDebug,
-  EventoTrace
+  EventoTrace,
+  ResultadoDebug
 } from '@shared/tipos'
 import {
   ddlPareceInstrumentada,
@@ -58,6 +59,11 @@ import {
   type TriggerConvertida
 } from '@shared/instrumentador-procedure'
 import { lerInsertTrigger, valorDefaultColuna } from '@shared/trigger-insert'
+import {
+  resultadoParaCsv,
+  resultadoParaJson,
+  resultadoParaTsv
+} from '@shared/resultado-debug'
 import type { Tema } from '@shared/temas'
 import {
   acaoAtalhoDebug,
@@ -3684,9 +3690,66 @@ export default function DialogoDebug({
 
 function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
   const { t } = useI18n()
+  const [mensagem, setMensagem] = useState<{
+    texto: string
+    erro: boolean
+  } | null>(null)
+
+  useEffect(() => {
+    if (!mensagem) return
+    const timer = window.setTimeout(() => setMensagem(null), 2500)
+    return () => window.clearTimeout(timer)
+  }, [mensagem])
+
+  async function copiarResultado(resultado: ResultadoDebug): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(resultadoParaTsv(resultado))
+      setMensagem({ texto: t('debug.resultCopied'), erro: false })
+    } catch (falha) {
+      setMensagem({ texto: mensagemDe(falha), erro: true })
+    }
+  }
+
+  async function exportarResultado(
+    resultado: ResultadoDebug,
+    formato: 'csv' | 'json',
+    indice: number
+  ): Promise<void> {
+    setMensagem(null)
+    try {
+      const salvo = await desembrulhar(
+        window.ohMySql.arquivo.salvar({
+          conteudo:
+            formato === 'csv'
+              ? resultadoParaCsv(resultado)
+              : resultadoParaJson(resultado),
+          nomeSugerido: `resultado-${indice}.${formato}`
+        })
+      )
+      if (salvo) {
+        setMensagem({
+          texto: t('debug.resultExported', { name: salvo.nome }),
+          erro: false
+        })
+      }
+    } catch (falha) {
+      setMensagem({ texto: mensagemDe(falha), erro: true })
+    }
+  }
 
   return (
     <div className="min-h-0 flex-1 space-y-2 overflow-auto p-2">
+      {mensagem && (
+        <p
+          className={`rounded border px-2 py-1 text-[10px] ${
+            mensagem.erro
+              ? 'border-erro/40 bg-erro/10 text-erro'
+              : 'border-ok/40 bg-ok/10 text-ok'
+          }`}
+        >
+          {mensagem.texto}
+        </p>
+      )}
               {estado.avisos.length > 0 && (
                 <div className="mb-2">
                   <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-alerta">
@@ -3704,7 +3767,11 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
               )}
 
               {estado.resultados.map((resultado, indice) => (
-                <div key={indice} className="mb-2 last:mb-0">
+                <div
+                  key={indice}
+                  className="mb-2 last:mb-0"
+                  data-resultado={indice + 1}
+                >
                   <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] text-suave">
                     <span className="font-semibold uppercase tracking-wider">
                       {t('debug.resultSet', { n: indice + 1 })}
@@ -3717,6 +3784,39 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
                         {t('debug.resultTruncated', { n: 200 })}
                       </span>
                     )}
+                    <div className="ml-auto flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => void copiarResultado(resultado)}
+                        className="rounded p-0.5 text-suave transition hover:text-texto"
+                        title={t('debug.copyResult')}
+                        aria-label={t('debug.copyResult')}
+                      >
+                        <Copy size={10} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void exportarResultado(resultado, 'csv', indice + 1)
+                        }
+                        className="rounded p-0.5 text-suave transition hover:text-texto"
+                        title={t('debug.exportResultCsv')}
+                        aria-label={t('debug.exportResultCsv')}
+                      >
+                        <Download size={10} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void exportarResultado(resultado, 'json', indice + 1)
+                        }
+                        className="rounded p-0.5 text-suave transition hover:text-texto"
+                        title={t('debug.exportResultJson')}
+                        aria-label={t('debug.exportResultJson')}
+                      >
+                        <Braces size={10} />
+                      </button>
+                    </div>
                   </div>
                   <div className="overflow-auto rounded border border-borda/60">
                     <table className="border-collapse font-mono text-[10px]">

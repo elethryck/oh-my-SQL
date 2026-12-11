@@ -143,7 +143,8 @@ quando mexermos no editor inline. O estado da UI está em
 - Edit and continue (recompilar/reiniciar de um checkpoint; sem estado nativo).
 - Debug Console completo, inspeção de JSON/BLOB.
 - Source map do código instrumentado para o original e valores inline no gutter.
-- Result sets em grids com exportação/comparação.
+- [~] Result sets em grids: cópia TSV e exportação CSV/JSON prontas; falta a
+  comparação entre result sets.
 
 ## Varredura da base `retguarda` (125 - Dev)
 

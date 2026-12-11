@@ -314,7 +314,8 @@ Pendências priorizadas e guardrails do editor inline:
   inspeção de JSON/BLOB.
 - [ ] Source maps do código instrumentado para o original e valores inline no
   gutter.
-- [ ] Result sets em grids com exportação e comparação.
+- [~] Result sets em grids: cópia TSV e exportação CSV/JSON prontas; a
+  comparação entre result sets segue pendente.
 - [ ] Otimização de snapshots: espelhar variáveis em user variables só quando
   watch/eval estiverem habilitados; batching de eventos.
 

@@ -290,7 +290,8 @@ src/renderer/    React + Tailwind
   estado recolhido em `oh-my-sql:debug-timeline-collapsed`.
   A aba **Saída** troca o código pelos result sets/warnings; a aba
   **Cobertura** agrega hits, tempo aproximado (segundos) e linhas
-  executadas/não executadas por instrução; a linha do tempo
+  executadas/não executadas por instrução; cada result set da **Saída** copia
+  TSV e exporta CSV/JSON; a linha do tempo
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. Ao abrir, o botão de bug mostra spinner até a janela ficar visível
   (`debug:janela-mostrada`) e a janela exibe um loader; o aviso da cópia

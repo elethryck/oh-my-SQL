@@ -1,6 +1,6 @@
 // Driver de E2E carregado pelo main somente quando OH_MY_SQL_E2E_DRIVER aponta
 // para este arquivo. Ele não entra no bundle de produção.
-const { app, BrowserWindow } = require('electron')
+const { app, BrowserWindow, clipboard } = require('electron')
 
 const userData = process.env.OH_MY_SQL_E2E_USERDATA
 if (userData) app.setPath('userData', userData)
@@ -125,6 +125,30 @@ async function executar() {
     ))
   ) {
     falhar('result set incremental não apareceu durante a pausa')
+  }
+
+  // Cópia/exportação do result set (a cópia vai para o clipboard do sistema).
+  if (
+    !(await jsDebug(
+      `Boolean(document.querySelector('[data-resultado="1"] button[title="Copy result (TSV)"]'))`
+    ))
+  ) {
+    falhar('botão de copiar result set não apareceu')
+  }
+  await jsDebug(
+    `(() => { const b=document.querySelector('[data-resultado="1"] button[title="Copy result (TSV)"]'); b?.click(); return Boolean(b) })()`
+  )
+  await ESPERA(400)
+  const copiado = String(await clipboard.readText())
+  if (!copiado.includes('antes') || !copiado.includes('42')) {
+    falhar('cópia TSV do result set não chegou ao clipboard')
+  }
+  if (
+    !(await jsDebug(
+      `Boolean(document.querySelector('[data-resultado="1"] button[title="Export CSV"]') && document.querySelector('[data-resultado="1"] button[title="Export JSON"]'))`
+    ))
+  ) {
+    falhar('botões de exportar CSV/JSON não apareceram')
   }
 
   // Coverage: pontos executados e um ponto ainda não executado (SELECT depois).

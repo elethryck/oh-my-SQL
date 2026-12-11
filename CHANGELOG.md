@@ -22,6 +22,10 @@
 
 ### Debug
 
+- **Exportação de result sets (P2)** (2026-12-11): cada result set da aba
+  **Saída** pode ser copiado como TSV para o clipboard ou exportado em CSV/JSON
+  pelo diálogo de salvar. `shared/resultado-debug.ts`, `DialogoDebug.tsx` e
+  i18n; testes unitários e E2E cobrem a cópia TSV e a presença das exportações.
 - **Cobertura (P2)** (2026-12-11): nova aba **Cobertura** no debugger com
   instruções executadas/não executadas, hits por linha e tempo aproximado
   (precisão de segundos), agrupados por módulo. Os hits são cumulativos mesmo

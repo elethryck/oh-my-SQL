@@ -135,6 +135,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 - A timeline copia/exporta os eventos em JSON e mostra o intervalo desde o
   evento anterior. `em` vem do MySQL com precisão de segundos.
+- Na aba **Saída**, cada result set tem **Copy** (TSV para o clipboard),
+  **Export CSV** e **Export JSON**; a exportação usa o diálogo de salvar do app.
 - **F7 sob demanda**: se o `CALL` atual ainda é caixa-preta, o main instrumenta
   o callee em uma conexão auxiliar; a janela troca a fonte e os pontos para o
   módulo novo e a pilha mostra o frame do callee.
