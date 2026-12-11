@@ -1179,10 +1179,16 @@ BEGIN
   DEALLOCATE PREPARE probe_stmt;
   SET @probe_depois = 1;
 END`
+      const [infoVersao] = await conexao.query('SELECT VERSION() AS versao')
+      const versaoServidor = String(
+        (infoVersao as Array<{ versao?: string }>)[0]?.versao ?? ''
+      )
+      const capturar = suportaGetDiagnostics(versaoServidor)
       const instrumentada = instrumentarProcedure(
         SCHEMA,
         'probe_dinamico',
-        ddl
+        ddl,
+        { capturarExcecoes: capturar }
       )
       for (const comando of ['PREPARE', 'EXECUTE', 'DEALLOCATE']) {
         assert.ok(
