@@ -417,7 +417,15 @@ src/renderer/    React + Tailwind
   `focarFiltroGrupo` para os demais objetos/grupos (abre o grupo e foca o input
   `data-filtro-grupo`) e `focarFiltroPrincipal` no nó do banco ou fora da
   árvore. Índices/triggers de tabela caem no filtro do grupo Tables. Se o foco
-  já está num input de busca, só seleciona o texto.
+  já está num input de busca, só seleciona o texto. `Ctrl+C` no nó focado copia
+  o nome (banco, objeto, coluna, índice ou trigger). `Delete`/`Backspace`
+  abre o `DialogoExcluirObjeto` para o nó focado (tabela, view, rotina,
+  trigger, evento ou índice): o diálogo mostra o SQL de `comandoExclusao`
+  (`shared/exclusao-arvore.ts`), avisa que a ação é irreversível e exige digitar
+  o nome do objeto para habilitar **Excluir permanentemente**. A exclusão passa
+  por `consulta.executar`, invalida o cache do esquema e publica uma
+  `RevisaoArvore`. O mesmo comando aparece no menu de contexto, que alinha os
+  atalhos à direita (`Enter`, `F6`, `Ctrl+C`, `Del`).
 - **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
   `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
   do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao

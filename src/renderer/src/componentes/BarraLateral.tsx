@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type JSX } from 'react'
 import { ArrowRight, Database, Loader2, RefreshCw, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
 import type { ConexaoAberta, OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
+import type { AlvoExclusao } from '@shared/exclusao-arvore'
 import { useI18n } from '../i18n'
 import ArvoreObjetos from './ArvoreObjetos'
 
@@ -33,12 +34,7 @@ interface Props {
     tabela: string,
     opcoes?: OpcoesDesignerTabela
   ) => void
-  aoDroparIndice: (
-    banco: string,
-    tabela: string,
-    indice: string,
-    primario: boolean
-  ) => void
+  aoSolicitarExclusao: (alvo: AlvoExclusao) => void
   aoReconectar: () => void
   revisaoMetadados: Record<string, number>
   revisaoEventScheduler: Record<string, number>
@@ -66,7 +62,7 @@ export default function BarraLateral({
   aoCopiarBanco,
   aoCriarTabela,
   aoEditarTabela,
-  aoDroparIndice,
+  aoSolicitarExclusao,
   aoReconectar,
   revisaoMetadados,
   revisaoEventScheduler,
@@ -196,7 +192,7 @@ export default function BarraLateral({
           aoCopiarBanco={aoCopiarBanco}
           aoCriarTabela={aoCriarTabela}
           aoEditarTabela={aoEditarTabela}
-          aoDroparIndice={aoDroparIndice}
+          aoSolicitarExclusao={aoSolicitarExclusao}
           revisaoMetadados={revisaoMetadados}
           revisaoEventScheduler={revisaoEventScheduler}
           aoLimparEsquema={aoLimparEsquema}

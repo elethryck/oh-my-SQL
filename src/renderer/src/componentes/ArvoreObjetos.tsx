@@ -43,6 +43,7 @@ import type {
 } from '@shared/tipos'
 import type { OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
 import type { ChaveI18n } from '@shared/i18n'
+import type { AlvoExclusao } from '@shared/exclusao-arvore'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
@@ -78,12 +79,8 @@ interface Props {
     tabela: string,
     opcoes?: OpcoesDesignerTabela
   ) => void
-  aoDroparIndice: (
-    banco: string,
-    tabela: string,
-    indice: string,
-    primario: boolean
-  ) => void
+  /** Abre o diálogo destrutivo para excluir um nó da árvore. */
+  aoSolicitarExclusao: (alvo: AlvoExclusao) => void
   /** Ctrl/Cmd + roda: +1 aumenta, -1 diminui a fonte da interface. */
   aoAjustarZoom: (delta: number) => void
   revisaoArvore: RevisaoArvore | null
@@ -205,7 +202,7 @@ export default function ArvoreObjetos({
   aoCopiarBanco,
   aoCriarTabela,
   aoEditarTabela,
-  aoDroparIndice,
+  aoSolicitarExclusao,
   aoAjustarZoom,
   revisaoArvore
 }: Props): JSX.Element {
@@ -851,6 +848,22 @@ export default function ArvoreObjetos({
     aoEditarObjeto(banco, { nome, tipo })
   }
 
+  /** Nome exibido pelo nó, para o Ctrl+C copiar o identificador. */
+  function nomeDoNo(id: string): string | null {
+    const partes = id.split(':')
+    const prefixo = partes[0]
+    if (prefixo === 'banco') return partes[1] || null
+    if (
+      prefixo === 'objeto' ||
+      prefixo === 'indice' ||
+      prefixo === 'coluna' ||
+      prefixo === 'trigger'
+    ) {
+      return partes.slice(3).join(':') || null
+    }
+    return null
+  }
+
   function aoTeclarArvore(evento: EventoTeclado<HTMLDivElement>): void {
     // Com qualquer modal aberto, o foco pode continuar na árvore; não deixa
     // teclas (Esc, filtro, setas) vazarem para trás do diálogo.
@@ -901,6 +914,25 @@ export default function ArvoreObjetos({
       alvoOriginal instanceof HTMLSelectElement ||
       alvoOriginal.isContentEditable
 
+    const noFocado = alvoOriginal.closest<HTMLElement>('[data-arvore]')
+    const idFocado = noFocado?.dataset.arvore
+
+    // Ctrl/Cmd+C sobre o nó copia o nome do objeto, como no menu.
+    if (
+      !editavel &&
+      idFocado &&
+      (evento.ctrlKey || evento.metaKey) &&
+      evento.key.toLowerCase() === 'c'
+    ) {
+      const nome = nomeDoNo(idFocado)
+      if (nome) {
+        evento.preventDefault()
+        evento.stopPropagation()
+        void navigator.clipboard.writeText(nome)
+        return
+      }
+    }
+
     // Datilografia com o foco na árvore manda o texto para o campo de filtro.
     if (
       !editavel &&
@@ -923,6 +955,50 @@ export default function ArvoreObjetos({
     if (!id) return
 
     const elemento = atual
+
+    if (
+      (evento.key === 'Delete' || evento.key === 'Backspace') &&
+      !editavel &&
+      !bloqueioBanco
+    ) {
+      const partes = id.split(':')
+      const prefixo = partes[0]
+      const banco = partes[1]
+
+      if (prefixo === 'objeto' && banco) {
+        evento.preventDefault()
+        evento.stopPropagation()
+        const tipo = partes[2] as TipoObjeto
+        const nome = partes.slice(3).join(':')
+        if (tipo && nome) aoSolicitarExclusao({ tipo, banco, nome })
+        return
+      }
+
+      if (prefixo === 'indice' && banco) {
+        evento.preventDefault()
+        evento.stopPropagation()
+        const tabela = partes[2]
+        const nome = partes.slice(3).join(':')
+        if (tabela && nome) {
+          aoSolicitarExclusao({
+            tipo: 'indice',
+            banco,
+            tabela,
+            nome,
+            primario: elemento.dataset.arvorePrimario === 'true'
+          })
+        }
+        return
+      }
+
+      if (prefixo === 'trigger' && banco) {
+        evento.preventDefault()
+        evento.stopPropagation()
+        const nome = partes.slice(3).join(':')
+        if (nome) aoSolicitarExclusao({ tipo: 'trigger', banco, nome })
+        return
+      }
+    }
 
     if (evento.key === 'Enter' && id.startsWith('objeto:')) {
       const partes = id.split(':')
@@ -1015,6 +1091,7 @@ export default function ArvoreObjetos({
         {
           rotulo: t('ctx.editIndex'),
           icone: Pencil,
+          atalho: 'F6',
           aoClicar: () =>
             aoEditarTabela(alvo.banco, alvo.tabela, {
               aba: alvo.indice.primario ? 'colunas' : 'indices',
@@ -1022,22 +1099,33 @@ export default function ArvoreObjetos({
             })
         },
         {
-          rotulo: t('ctx.dropIndex'),
-          icone: Trash2,
-          aoClicar: () =>
-            aoDroparIndice(
-              alvo.banco,
-              alvo.tabela,
-              alvo.indice.nome,
-              alvo.indice.primario
-            )
-        },
-        {
           rotulo: t('ctx.manageIndexes'),
           icone: KeyRound,
-          separadorAntes: true,
           aoClicar: () =>
             aoEditarTabela(alvo.banco, alvo.tabela, { aba: 'indices' })
+        },
+        {
+          rotulo: t('ctx.copyName'),
+          icone: Copy,
+          separadorAntes: true,
+          atalho: 'Ctrl+C',
+          aoClicar: () => void navigator.clipboard.writeText(alvo.indice.nome)
+        },
+        {
+          rotulo: t('ctx.dropIndex'),
+          icone: Trash2,
+          separadorAntes: true,
+          destrutivo: true,
+          atalho: 'Del',
+          desabilitado: bloqueioBanco,
+          aoClicar: () =>
+            aoSolicitarExclusao({
+              tipo: 'indice',
+              banco: alvo.banco,
+              tabela: alvo.tabela,
+              nome: alvo.indice.nome,
+              primario: alvo.indice.primario
+            })
         }
       ]
     }
@@ -1121,6 +1209,7 @@ export default function ArvoreObjetos({
             {
               rotulo: t('ctx.viewData'),
               icone: Eye,
+              atalho: 'Enter',
               aoClicar: () => aoAbrirTabela(alvo.banco, alvo.objeto.nome)
             }
           ]
@@ -1130,6 +1219,7 @@ export default function ArvoreObjetos({
             {
               rotulo: t('ctx.designTable'),
               icone: Table2,
+              atalho: 'F6',
               aoClicar: () => aoEditarTabela(alvo.banco, alvo.objeto.nome)
             }
           ]
@@ -1137,6 +1227,7 @@ export default function ArvoreObjetos({
       {
         rotulo: t('ctx.viewDefinition'),
         icone: FileCode,
+        atalho: abreDados ? undefined : 'Enter',
         aoClicar: () => aoAbrirDefinicao(alvo.banco, alvo.objeto)
       },
       ...(editavel
@@ -1144,6 +1235,7 @@ export default function ArvoreObjetos({
             {
               rotulo: t('ctx.edit'),
               icone: Pencil,
+              atalho: 'F6',
               aoClicar: () => aoEditarObjeto(alvo.banco, alvo.objeto)
             }
           ]
@@ -1163,7 +1255,22 @@ export default function ArvoreObjetos({
         rotulo: t('ctx.copyName'),
         icone: Copy,
         separadorAntes: true,
+        atalho: 'Ctrl+C',
         aoClicar: () => void navigator.clipboard.writeText(alvo.objeto.nome)
+      },
+      {
+        rotulo: t('ctx.deleteObject'),
+        icone: Trash2,
+        separadorAntes: true,
+        destrutivo: true,
+        atalho: 'Del',
+        desabilitado: bloqueioBanco,
+        aoClicar: () =>
+          aoSolicitarExclusao({
+            tipo: alvo.objeto.tipo,
+            banco: alvo.banco,
+            nome: alvo.objeto.nome
+          })
       }
     ]
   }
@@ -1875,6 +1982,9 @@ export default function ArvoreObjetos({
                                                     )
                                                   }
                                                   data-arvore={`indice:${banco}:${objeto.nome}:${indice.nome}`}
+                                                  data-arvore-primario={
+                                                    indice.primario ? 'true' : undefined
+                                                  }
                                                   data-arvore-pai={`secao:${banco}:${objeto.nome}:indices`}
                                                   className={`flex w-full cursor-context-menu items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition ${
                                                     ativa

@@ -54,6 +54,7 @@ import {
   type TipoRotina
 } from '@shared/instrumentador-procedure'
 import type { ChaveI18n } from '@shared/i18n'
+import { comandoExclusao, type AlvoExclusao } from '@shared/exclusao-arvore'
 import { useI18n } from './i18n'
 import BarraConexoes from './componentes/BarraConexoes'
 import BarraLateral from './componentes/BarraLateral'
@@ -78,6 +79,7 @@ import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
 import DialogoFecharAbas from './componentes/DialogoFecharAbas'
+import DialogoExcluirObjeto from './componentes/DialogoExcluirObjeto'
 import DialogoConfirmarDebug from './componentes/DialogoConfirmarDebug'
 import ModalPerfil from './componentes/ModalPerfil'
 
@@ -341,6 +343,8 @@ export default function App(): JSX.Element {
     nome: string
   } | null>(null)
   const [importarSql, setImportarSql] = useState(false)
+  const [exclusao, setExclusao] = useState<AlvoExclusao | null>(null)
+  const [excluindo, setExcluindo] = useState(false)
   const [designerTabela, setDesignerTabela] = useState<{
     perfilId: string
     banco: string
@@ -2649,57 +2653,44 @@ export default function App(): JSX.Element {
     [avisar, t]
   )
 
-  const droparIndice = useCallback(
-    async (
-      banco: string,
-      tabela: string,
-      indice: string,
-      primario: boolean
-    ) => {
-      const alvo = conexaoAtivaRef.current
-      if (!alvo) return
+  const confirmarExclusao = useCallback(async () => {
+    if (!exclusao) return
+    const perfilId = conexaoAtivaRef.current
+    if (!perfilId) return
 
-      const rotulo = primario ? 'PRIMARY' : indice
-      if (
-        !window.confirm(
-          t('ctx.dropIndexConfirm', { name: rotulo, table: tabela })
-        )
-      ) {
-        return
-      }
+    setExcluindo(true)
 
-      const escapar = (nome: string): string => nome.replace(/`/g, '``')
-      const alvoTabela = `\`${escapar(banco)}\`.\`${escapar(tabela)}\``
-      const sql = primario
-        ? `ALTER TABLE ${alvoTabela} DROP PRIMARY KEY;`
-        : `ALTER TABLE ${alvoTabela} DROP INDEX \`${escapar(indice)}\`;`
-
-      try {
-        await desembrulhar(
-          window.ohMySql.consulta.executar({ perfilId: alvo, sql, banco })
-        )
-
-        setRevisaoArvore((atual) => ({
-          perfilId: alvo,
-          banco,
-          versao: (atual?.versao ?? 0) + 1
-        }))
-
-        setEsquemas((atual) => {
-          const chave = `${alvo}:${banco}`
-          if (!(chave in atual)) return atual
-          const proximo = { ...atual }
-          delete proximo[chave]
-          return proximo
+    try {
+      await desembrulhar(
+        window.ohMySql.consulta.executar({
+          perfilId,
+          sql: comandoExclusao(exclusao),
+          banco: exclusao.banco
         })
+      )
 
-        avisar('info', t('ctx.indexDropped', { name: rotulo }))
-      } catch (falha) {
-        avisar('erro', mensagemDe(falha))
-      }
-    },
-    [avisar, t]
-  )
+      setRevisaoArvore((atual) => ({
+        perfilId,
+        banco: exclusao.banco,
+        versao: (atual?.versao ?? 0) + 1
+      }))
+
+      setEsquemas((atual) => {
+        const chave = `${perfilId}:${exclusao.banco}`
+        if (!(chave in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[chave]
+        return proximo
+      })
+
+      avisar('info', t('ctx.objectDeleted', { name: exclusao.nome }))
+      setExclusao(null)
+    } catch (falha) {
+      avisar('erro', mensagemDe(falha))
+    } finally {
+      setExcluindo(false)
+    }
+  }, [avisar, exclusao, t])
 
   /* ------------------------------ banco: ações ------------------------------- */
 
@@ -3211,7 +3202,7 @@ export default function App(): JSX.Element {
               opcoes
             })
           }
-          aoDroparIndice={droparIndice}
+          aoSolicitarExclusao={setExclusao}
           aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.id)}
           revisaoArvore={revisaoArvore}
         />
@@ -3493,6 +3484,16 @@ export default function App(): JSX.Element {
           perfilId={dumpBanco.perfilId}
           banco={dumpBanco.banco}
           aoFechar={() => setDumpBanco(null)}
+        />
+      )}
+
+      {exclusao && (
+        <DialogoExcluirObjeto
+          alvo={exclusao}
+          comando={comandoExclusao(exclusao)}
+          executando={excluindo}
+          aoFechar={() => setExclusao(null)}
+          aoConfirmar={() => void confirmarExclusao()}
         />
       )}
 

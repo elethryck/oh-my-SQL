@@ -2,6 +2,21 @@
 
 ## Não lançado
 
+### Árvore de objetos
+
+- **Atalhos no menu de contexto** (2026-12-11): os itens mostram o atalho
+  alinhado à direita — `Enter` (ver dados/definição), `F6` (editar), `Ctrl+C`
+  (copiar nome) e `Del` (excluir). `ArvoreObjetos.tsx` e `MenuContexto.tsx`.
+- **Exclusão de objetos com confirmação destrutiva** (2026-12-11): o menu e a
+  tecla `Delete`/`Backspace` sobre o nó abrem o diálogo **Excluir
+  permanentemente**, com o SQL, o aviso de irreversibilidade e a confirmação
+  pelo nome do objeto. Cobre tabelas, views, procedimentos, funções, triggers,
+  eventos e índices; ao concluir, a árvore recarrega.
+  `shared/exclusao-arvore.ts`, `DialogoExcluirObjeto.tsx`, `App.tsx`,
+  `ArvoreObjetos.tsx`, `BarraLateral.tsx` e `i18n.ts`; teste unitário.
+- **Ctrl+C copia o nome** do nó focado na árvore (banco, tabela, coluna,
+  índice, trigger ou objeto), além do item **Copiar nome** do menu.
+
 ### Interface
 
 - **Configurações em sidebar** (2026-12-11): a tela ganhou navegação lateral

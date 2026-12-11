@@ -6,6 +6,8 @@ export interface ItemMenu {
   icone?: LucideIcon
   atalho?: string
   desabilitado?: boolean
+  /** Item destrutivo: usa a cor de erro no rótulo, ícone e hover. */
+  destrutivo?: boolean
   separadorAntes?: boolean
   cabecalho?: boolean
   aoClicar?: () => void
@@ -18,7 +20,7 @@ interface Props {
   aoFechar: () => void
 }
 
-const LARGURA = 238
+const LARGURA = 252
 
 export default function MenuContexto({ x, y, itens, aoFechar }: Props): JSX.Element {
   const caixa = useRef<HTMLDivElement>(null)
@@ -79,11 +81,32 @@ export default function MenuContexto({ x, y, itens, aoFechar }: Props): JSX.Elem
                 item.aoClicar?.()
                 aoFechar()
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11.5px] text-texto transition hover:bg-painel2 disabled:cursor-default disabled:text-suave/50 disabled:hover:bg-transparent"
+              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11.5px] transition disabled:cursor-default disabled:text-suave/50 disabled:hover:bg-transparent ${
+                item.destrutivo
+                  ? 'text-erro hover:bg-erro/10'
+                  : 'text-texto hover:bg-painel2'
+              }`}
             >
-              {Icone ? <Icone size={12} className="shrink-0 text-suave" /> : <span className="w-3" />}
+              {Icone ? (
+                <Icone
+                  size={12}
+                  className={`shrink-0 ${
+                    item.destrutivo ? 'text-erro' : 'text-suave'
+                  }`}
+                />
+              ) : (
+                <span className="w-3" />
+              )}
               <span className="flex-1 truncate">{item.rotulo}</span>
-              {item.atalho && <span className="text-[10px] text-suave/60">{item.atalho}</span>}
+              {item.atalho && (
+                <span
+                  className={`ml-3 shrink-0 text-[10px] ${
+                    item.destrutivo ? 'text-erro/70' : 'text-suave/60'
+                  }`}
+                >
+                  {item.atalho}
+                </span>
+              )}
             </button>
           </Fragment>
         )

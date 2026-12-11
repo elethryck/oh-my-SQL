@@ -49,6 +49,8 @@ const SECOES: Secao[] = [
     itens: [
       { acao: 'help.treeOpen', teclas: ['Enter'] },
       { acao: 'help.editObject', teclas: ['F6'] },
+      { acao: 'help.treeCopy', teclas: ['Ctrl+C'] },
+      { acao: 'help.treeDelete', teclas: ['Del'] },
       { acao: 'help.treeSearch', teclas: ['Ctrl+F'] },
       { acao: 'help.typeFilter', teclas: ['A–Z'] },
       { acao: 'help.treeNavigate', teclas: ['↑', '↓'] },
