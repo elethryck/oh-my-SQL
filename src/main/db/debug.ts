@@ -10,6 +10,7 @@ import {
   obterMeta
 } from './sessoes'
 import {
+  analisarTrigger,
   ddlPareceInstrumentada,
   eventoComoProcedimento,
   extrairProcedureDeSql,
@@ -17,9 +18,11 @@ import {
   gerarNomeTemporario,
   instrumentarProcedure,
   reescreverExpressao,
+  triggerComoProcedimento,
   type ChamadaProcedure,
   type ProcedureInstrumentada,
-  type TipoRotina
+  type TipoRotina,
+  type TriggerConvertida
 } from '../../shared/instrumentador-procedure'
 import {
   SCHEMA,
@@ -619,6 +622,48 @@ async function lerDefinicaoRotina(
   }
 }
 
+/** Converte o trigger em procedure com parâmetros para cada NEW.col/OLD.col. */
+async function converterTriggerParaProcedimento(
+  conexao: Connection | Pool,
+  banco: string,
+  rotina: string,
+  ddl: string,
+  nome: string
+): Promise<TriggerConvertida> {
+  const analise = analisarTrigger(ddl)
+  const esquema = analise.tabelaBanco ?? banco
+  const [linhas] = await conexao.query(
+    `SELECT COLUMN_NAME, COLUMN_TYPE
+       FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`,
+    [esquema, analise.tabela]
+  )
+  const tipos: Record<string, string> = {}
+  for (const linha of linhas as Array<Record<string, unknown>>) {
+    const coluna = String(linha.COLUMN_NAME ?? '').toLowerCase()
+    if (coluna) tipos[coluna] = String(linha.COLUMN_TYPE ?? 'TEXT')
+  }
+  return triggerComoProcedimento(ddl, banco, nome, tipos)
+}
+
+/** Lê o trigger e devolve a procedure temporária para o preparo da janela. */
+export async function converterTriggerDebug(
+  perfilId: string,
+  banco: string,
+  rotina: string
+): Promise<TriggerConvertida> {
+  const meta = obterMeta(perfilId)
+  const ddl = await lerDefinicaoRotina(meta, banco, rotina, 'trigger')
+  if (!ddl) throw new Error('Definição do trigger não encontrada.')
+  return converterTriggerParaProcedimento(
+    meta,
+    banco,
+    rotina,
+    ddl,
+    gerarNomeTemporario(rotina)
+  )
+}
+
 /** Monta o plano de instrumentação, incluindo as procedures chamadas por CALL. */
 async function montarPlano(
   conexao: Connection,
@@ -631,22 +676,35 @@ async function montarPlano(
   // sem isso, functions/triggers usam checkpoint_fn e seguem em modo trace.
   const converterFuncao =
     tipoRaiz === 'funcao' && pedido.comoProcedimento === true
+  const converterTrigger =
+    tipoRaiz === 'trigger' && pedido.comoProcedimento === true
+  const converter = converterFuncao || converterTrigger
   // Todo módulo da sessão usa o checkpoint sem pausa quando a raiz é function
   // ou trigger: um CALL instrumentado roda dentro do mesmo statement externo.
   const checkpointTrace =
-    !converterFuncao && (tipoRaiz === 'funcao' || tipoRaiz === 'trigger')
+    !converter && (tipoRaiz === 'funcao' || tipoRaiz === 'trigger')
       ? 'checkpoint_fn'
       : undefined
   const rotinaRaiz =
-    tipoRaiz === 'evento' || converterFuncao
+    tipoRaiz === 'evento' || converter
       ? gerarNomeTemporario(pedido.rotina)
       : pedido.rotina
   const ddlBaseRaiz = converterFuncao
     ? funcaoComoProcedimento(pedido.ddlOriginal, pedido.banco, rotinaRaiz)
-    : tipoRaiz === 'evento'
-      ? eventoComoProcedimento(pedido.ddlOriginal, pedido.banco, rotinaRaiz)
-      : pedido.ddlOriginal
-  const tipoRaizEfetivo: TipoRotina = converterFuncao
+    : converterTrigger
+      ? (
+          await converterTriggerParaProcedimento(
+            conexao,
+            pedido.banco,
+            pedido.rotina,
+            pedido.ddlOriginal,
+            rotinaRaiz
+          )
+        ).ddl
+      : tipoRaiz === 'evento'
+        ? eventoComoProcedimento(pedido.ddlOriginal, pedido.banco, rotinaRaiz)
+        : pedido.ddlOriginal
+  const tipoRaizEfetivo: TipoRotina = converter
     ? 'procedimento'
     : tipoRaiz === 'evento'
       ? 'procedimento'
@@ -671,7 +729,7 @@ async function montarPlano(
       ddlBase: ddlBaseRaiz,
       raiz: true,
       temporaria:
-        converterFuncao || tipoRaiz === 'evento'
+        converter || tipoRaiz === 'evento'
           ? true
           : Boolean(pedido.temporaria)
     }
@@ -1481,13 +1539,13 @@ export async function iniciarTraceInterativo(
 
     const tipoPedido = pedido.tipo ?? 'procedimento'
     const convertida =
-      tipoPedido === 'funcao' &&
+      (tipoPedido === 'funcao' || tipoPedido === 'trigger') &&
       pedido.comoProcedimento === true &&
       raiz.tipo === 'procedimento'
     const semPausa =
       !convertida && (tipoPedido === 'funcao' || tipoPedido === 'trigger')
     const testeSql = (pedido.testeSql ?? '').trim()
-    if (tipoPedido === 'trigger' && !testeSql) {
+    if (tipoPedido === 'trigger' && !convertida && !testeSql) {
       throw new Error(
         'Informe o DML que dispara o trigger antes de iniciar o debug.'
       )

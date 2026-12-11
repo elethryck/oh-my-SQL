@@ -1,7 +1,8 @@
 # Debugger de rotinas — limites atuais e evolução
 
-**Status:** debugger interativo para procedures e events; functions e triggers
-em modo trace. Cópia temporária a partir do editor, breakpoints (inclusive
+**Status:** debugger interativo para procedures, events e functions/triggers
+convertidos em procedure; o disparo real de triggers fica em modo trace. Cópia
+temporária a partir do editor, breakpoints (inclusive
 condicionais/hit count/logpoint) no editor e no painel, **breakpoints de dados**,
 step in/over/out sob demanda, run to cursor, watcher, watches de variável ou
 expressão, avaliação e edição de variáveis, Immediate Window com histórico,
@@ -17,11 +18,12 @@ POC continua em `docs/poc-trace-rotinas.md`.
 ## 1. O que já existe
 
 - Procedures com parâmetros `IN`/`OUT`/`INOUT`.
-- Functions e triggers em **modo trace**: os eventos, hits e logpoints são
-  registrados, mas a execução não pausa. O engine usa `checkpoint_fn`, sem SQL
-  dinâmico, porque o statement externo mantém os locks MyISAM até terminar.
-  Functions podem ser convertidas em **procedure temporária** pela opção **Debug
-  as procedure** para depuração passo a passo; triggers continuam em trace.
+- Functions e triggers em **modo trace** no disparo real: os eventos, hits e
+  logpoints são registrados, mas a execução não pausa. O engine usa
+  `checkpoint_fn`, sem SQL dinâmico, porque o statement externo mantém os locks
+  MyISAM até terminar. Functions e triggers podem ser convertidos em **procedure
+  temporária** pela opção **Debug as procedure** para depuração passo a passo;
+  no trigger, cada `NEW.col`/`OLD.col` usado no corpo vira parâmetro `IN`.
 - Events: o corpo é convertido em uma procedure temporária (linhas preservadas)
   na conexão de debug, então pausa, step, breakpoints condicionais e Evaluate
   funcionam como em uma procedure. O event original não é alterado.
@@ -60,13 +62,14 @@ POC continua em `docs/poc-trace-rotinas.md`.
 
 ### 2.1 Escopo de objetos e SQL
 
-- Functions e triggers **não pausam**: o MySQL recusa SQL dinâmico dentro deles
-  e o statement externo segura os locks MyISAM do engine até o fim, então a
-  segunda conexão não conseguiria falar com o checkpoint pausado. Nesses tipos,
-  breakpoints condicionais não são avaliados (o hit é registrado) e o Evaluate
-  fica desabilitado.
-- Triggers precisam do **DML de teste** no painel para disparar; a transação é
-  revertida por padrão. `NEW`/`OLD` não aparecem no watcher.
+- Functions e triggers **não pausam no disparo real**: o MySQL recusa SQL
+  dinâmico dentro deles e o statement externo segura os locks MyISAM do engine
+  até o fim, então a segunda conexão não conseguiria falar com o checkpoint
+  pausado. Nesses tipos, breakpoints condicionais não são avaliados (o hit é
+  registrado) e o Evaluate fica desabilitado. Para depurar a lógica, use
+  **Debug as procedure**; no trigger, `NEW.col`/`OLD.col` viram parâmetros.
+- O disparo real de triggers precisa do **DML de teste** no painel; a transação
+  é revertida por padrão. `NEW`/`OLD` só aparecem como parâmetros na conversão.
 - Events exigem corpo `BEGIN...END` e permissão para criar procedures
   temporárias; o `event_scheduler` não é usado. O event original não é alterado.
 - Functions exigem permissão de `CREATE ROUTINE`; com binlog ligado pode ser
@@ -126,8 +129,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
   expressões são reavaliadas a cada pausa.
 - Evaluate aceita **uma expressão**, sem `;`/comentários, com timeout de ~4 s.
 - **Editar variável** e **Immediate Window** com histórico estão disponíveis no
-  frame atual pausado (procedures/events). Functions/triggers em modo trace não
-  editam. O Immediate Window executa uma expressão por vez, sem múltiplas
+  frame atual pausado (procedures/events e functions/triggers convertidos). No
+  disparo real em trace não há frame pausado para editar. O Immediate Window
+  executa uma expressão por vez, sem múltiplas
   instruções; a edição é aplicada à variável local quando a execução continua.
 - Valores são strings; sem expansão de JSON/objetos, hex/binário, BLOB ou
   decimais de alta precisão; o JSON do watcher é truncado em 8 KB por variável.
@@ -277,10 +281,11 @@ Pendências priorizadas e guardrails do editor inline:
   próximo checkpoint.
 - [x] Editar variáveis locais no frame pausado, Immediate Window com histórico
   e watches de expressão persistentes.
-- [x] Functions, triggers e events: functions/triggers em modo trace
-  (`checkpoint_fn`, sem pausa por causa dos locks MyISAM); triggers com DML de
-  teste; events via procedure temporária (pausa e Evaluate). Falta o suporte
-  interativo a functions/triggers.
+- [x] Functions, triggers e events: functions/triggers podem ser convertidos
+  em procedure temporária (**Debug as procedure**); no trigger, `NEW.col`/
+  `OLD.col` viram parâmetros `IN` com o tipo da coluna. O disparo real continua
+  em trace (`checkpoint_fn`, DML de teste). Events via procedure temporária
+  (pausa e Evaluate).
 - [x] Breakpoints de dados (parar quando uma variável observada mudar).
 - [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no
   trace, cópia/exportação JSON e duração por evento.

@@ -328,6 +328,83 @@ async function executar() {
     falhar('trigger não concluiu o trace')
   }
 
+  // Trigger convertida em procedure: NEW.v vira parâmetro e a sessão pausa.
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:trigger:trg_e2e_proc"]')`
+    ))
+  ) {
+    falhar('trigger trg_e2e_proc não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:trigger:trg_e2e_proc"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('label')].some((l) => l.innerText.includes('Debug as procedure'))`,
+      20_000
+    ))
+  ) {
+    falhar('opção de depurar trigger como procedure não apareceu')
+  }
+  await jsDebug(
+    `(() => {
+      const label = [...document.querySelectorAll('label')].find((l) => l.innerText.includes('Debug as procedure'))
+      label.querySelector('input[type="checkbox"]').click()
+      return true
+    })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('[data-parametro]')].some((el) => el.innerText.includes('NEW.v'))`,
+      20_000
+    ))
+  ) {
+    falhar('parâmetro NEW.v não apareceu')
+  }
+  await jsDebug(
+    `(() => {
+      const label = document.querySelector('[data-parametro="__od_n_1"]')
+      const input = label?.querySelector('input')
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      set.call(input, '5')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      return true
+    })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do trigger como procedure não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('trigger como procedure não pausou')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('trigger como procedure não concluiu')
+  }
+
   // SQL dinâmico: PREPARE/EXECUTE são caixa-preta; o restante é depurável.
   if (
     !(await esperarPor(

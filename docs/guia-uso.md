@@ -762,12 +762,14 @@ selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION
 `DROP ... IF EXISTS` seguido do `CREATE` armazenado pelo servidor (para views,
 `CREATE OR REPLACE` sem o `DROP`). Basta ajustar o corpo e executar.
 
-**Trace routine** abre o debugger da rotina. Procedures e events pausam;
-functions e triggers rodam em modo trace (sem pausa). Para uma function, marque
-**Debug as procedure (step by step)** no painel de parâmetros: o corpo é
-convertido em uma procedure temporária para permitir pausa e passo a passo, sem
-alterar a function original. A janela, os atalhos F7–F10 e o step into sob
-demanda estão em [debugger-ui.md](debugger-ui.md).
+**Trace routine** abre o debugger da rotina. Procedures e events pausam.
+Functions e triggers podem ser depurados passo a passo marcando **Debug as
+procedure (step by step)** no painel de parâmetros: o corpo é convertido em uma
+procedure temporária, sem alterar o original. Em um trigger, cada `NEW.col`/
+`OLD.col` usado no corpo vira um parâmetro de entrada com o tipo da coluna;
+preencha os valores em **Parâmetros** antes de iniciar. Sem a conversão,
+functions/triggers rodam em modo trace (sem pausa). A janela, os atalhos F7–F10
+e o step into sob demanda estão em [debugger-ui.md](debugger-ui.md).
 
 A edição de objetos é protegida: o app guarda a definição original antes de
 executar. Como DDL não participa de transação, se o novo `CREATE` falhar depois

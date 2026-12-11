@@ -220,6 +220,12 @@ export function registrarIpc(): void {
     responder(() => debug.prepararAmbienteDebug(perfilId))
   )
 
+  ipcMain.handle(
+    'debug:converterTrigger',
+    (_evento, perfilId: string, banco: string, rotina: string) =>
+      responder(() => debug.converterTriggerDebug(perfilId, banco, rotina))
+  )
+
   ipcMain.handle('debug:executar', (_evento, pedido: PedidoTrace) =>
     responder(() => debug.executarTrace(pedido))
   )

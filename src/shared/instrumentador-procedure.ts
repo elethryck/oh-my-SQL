@@ -1809,3 +1809,230 @@ export function instrumentarProcedure(
     chamadas: resultado.chamadas
   }
 }
+
+export type EventoTrigger = 'INSERT' | 'UPDATE' | 'DELETE'
+
+export interface ColunaTrigger {
+  origem: 'NEW' | 'OLD'
+  coluna: string
+}
+
+export interface AnaliseTrigger {
+  evento: EventoTrigger
+  tabelaBanco: string | null
+  tabela: string
+  colunas: ColunaTrigger[]
+  /** Índices dos tokens BEGIN e END do corpo. */
+  inicioCorpo: number
+  fimCorpo: number
+}
+
+export interface ParametroTrigger {
+  /** Nome interno do parâmetro na procedure temporária. */
+  nome: string
+  origem: 'NEW' | 'OLD'
+  coluna: string
+  tipo: string
+}
+
+export interface TriggerConvertida {
+  ddl: string
+  parametros: ParametroTrigger[]
+  evento: EventoTrigger
+  tabela: string
+  tabelaBanco: string | null
+}
+
+function palavraDoToken(token: Token | undefined): string {
+  if (!token) return ''
+  if (token.palavra) return token.palavra
+  if (token.valor.startsWith('`')) {
+    return token.valor.slice(1, -1).replace(/``/g, '`').toUpperCase()
+  }
+  return ''
+}
+
+/** Localiza o BEGIN...END externo do corpo de um trigger. */
+function blocoDoTrigger(
+  tokens: Token[],
+  aPartirDe: number
+): { inicio: number; fim: number } | null {
+  let begin = -1
+  for (let i = aPartirDe; i < tokens.length; i++) {
+    if (tokens[i].palavra === 'BEGIN') {
+      begin = i
+      break
+    }
+    if (tokens[i].valor === ';') break
+  }
+  if (begin === -1) return null
+
+  const pilha: Array<'begin' | 'case'> = ['begin']
+  for (let j = begin + 1; j < tokens.length; j++) {
+    const palavra = tokens[j].palavra
+    if (palavra === 'BEGIN') {
+      pilha.push('begin')
+      continue
+    }
+    if (palavra === 'CASE') {
+      pilha.push('case')
+      continue
+    }
+    if (palavra !== 'END') continue
+
+    const proxima = tokens[j + 1]?.palavra ?? ''
+    if (proxima === 'CASE') {
+      if (pilha.pop() !== 'case') return null
+      j++
+      continue
+    }
+    if (
+      proxima === 'IF' ||
+      proxima === 'LOOP' ||
+      proxima === 'WHILE' ||
+      proxima === 'REPEAT'
+    ) {
+      j++
+      continue
+    }
+
+    const topo = pilha.pop()
+    if (!topo) return null
+    if (topo === 'begin' && pilha.length === 0) {
+      return { inicio: begin, fim: j }
+    }
+  }
+  return null
+}
+
+/** Lê evento, tabela e referências NEW.col/OLD.col de um CREATE TRIGGER. */
+export function analisarTrigger(ddl: string): AnaliseTrigger {
+  const tokens = tokenizar(ddl)
+  const indiceTrigger = tokens.findIndex((token) => token.palavra === 'TRIGGER')
+  if (indiceTrigger === -1) throw erro('CREATE TRIGGER não encontrado.')
+
+  let evento: EventoTrigger | null = null
+  let indiceOn = -1
+  for (let i = indiceTrigger + 1; i < tokens.length; i++) {
+    const palavra = tokens[i].palavra
+    if (palavra === 'INSERT' || palavra === 'UPDATE' || palavra === 'DELETE') {
+      evento = palavra
+    }
+    if (palavra === 'ON') {
+      indiceOn = i
+      break
+    }
+  }
+  if (!evento || indiceOn === -1) {
+    throw erro('Evento ou tabela do trigger não encontrado.')
+  }
+
+  const primeiro = nomeDoToken(tokens[indiceOn + 1])
+  if (!primeiro) throw erro('Tabela do trigger não encontrada.')
+  let tabelaBanco: string | null = null
+  let tabela = primeiro
+  if (tokens[indiceOn + 2]?.valor === '.' && nomeDoToken(tokens[indiceOn + 3])) {
+    tabelaBanco = primeiro
+    tabela = nomeDoToken(tokens[indiceOn + 3]) as string
+  }
+
+  const bloco = blocoDoTrigger(tokens, indiceOn + 1)
+  if (!bloco) {
+    throw erro(
+      'O trigger precisa usar um bloco BEGIN...END para ser depurado como procedure.'
+    )
+  }
+
+  const colunas: ColunaTrigger[] = []
+  const vistos = new Set<string>()
+  for (let i = bloco.inicio + 1; i < bloco.fim; i++) {
+    const origem = palavraDoToken(tokens[i])
+    if (origem !== 'NEW' && origem !== 'OLD') continue
+    if (tokens[i + 1]?.valor !== '.') continue
+    const coluna = nomeDoToken(tokens[i + 2])
+    if (!coluna) continue
+    const chave = `${origem}:${coluna.toLowerCase()}`
+    if (vistos.has(chave)) continue
+    vistos.add(chave)
+    colunas.push({ origem, coluna })
+  }
+
+  return {
+    evento,
+    tabelaBanco,
+    tabela,
+    colunas,
+    inicioCorpo: bloco.inicio,
+    fimCorpo: bloco.fim
+  }
+}
+
+/**
+ * Mocka o corpo de um trigger como procedure: cada `NEW.col`/`OLD.col` usado
+ * no corpo vira um parâmetro IN (`__od_n_1`, `__od_o_1`...) com o tipo real da
+ * coluna. As linhas do corpo são preservadas para o mapa do debugger.
+ */
+export function triggerComoProcedimento(
+  ddl: string,
+  banco: string,
+  nome: string,
+  tipos: Record<string, string>
+): TriggerConvertida {
+  const analise = analisarTrigger(ddl)
+  const tokens = tokenizar(ddl)
+  const parametros: ParametroTrigger[] = []
+  const nomes = new Map<string, string>()
+  const contagem = { NEW: 0, OLD: 0 }
+
+  for (const coluna of analise.colunas) {
+    const tipo = tipos[coluna.coluna.toLowerCase()] ?? 'TEXT'
+    const indice = ++contagem[coluna.origem]
+    const nomeParametro = `__od_${coluna.origem === 'NEW' ? 'n' : 'o'}_${indice}`
+    parametros.push({
+      nome: nomeParametro,
+      origem: coluna.origem,
+      coluna: coluna.coluna,
+      tipo
+    })
+    nomes.set(`${coluna.origem}:${coluna.coluna.toLowerCase()}`, nomeParametro)
+  }
+
+  const substituicoes: Array<{ inicio: number; fim: number; texto: string }> = []
+  for (let i = analise.inicioCorpo + 1; i < analise.fimCorpo; i++) {
+    const origem = palavraDoToken(tokens[i])
+    if (origem !== 'NEW' && origem !== 'OLD') continue
+    if (tokens[i + 1]?.valor !== '.') continue
+    const coluna = nomeDoToken(tokens[i + 2])
+    if (!coluna) continue
+    const nomeParametro = nomes.get(`${origem}:${coluna.toLowerCase()}`)
+    if (!nomeParametro) continue
+    substituicoes.push({
+      inicio: tokens[i].inicio,
+      fim: tokens[i + 2].fim,
+      texto: identificador(nomeParametro)
+    })
+  }
+
+  const base = tokens[analise.inicioCorpo].inicio
+  let corpo = ddl.slice(base, tokens[analise.fimCorpo].fim)
+  substituicoes.sort((a, b) => b.inicio - a.inicio)
+  for (const substituicao of substituicoes) {
+    const inicio = substituicao.inicio - base
+    const fim = substituicao.fim - base
+    corpo = corpo.slice(0, inicio) + substituicao.texto + corpo.slice(fim)
+  }
+
+  const lista = parametros
+    .map((parametro) => `IN ${identificador(parametro.nome)} ${parametro.tipo}`)
+    .join(', ')
+  const quebras = (ddl.slice(0, base).match(/\n/g) ?? []).length
+  const assinatura = `CREATE PROCEDURE ${identificador(banco)}.${identificador(nome)}(${lista})`
+
+  return {
+    ddl: `${assinatura}${'\n'.repeat(quebras)}${corpo}`,
+    parametros,
+    evento: analise.evento,
+    tabela: analise.tabela,
+    tabelaBanco: analise.tabelaBanco
+  }
+}

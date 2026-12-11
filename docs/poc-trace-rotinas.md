@@ -15,10 +15,12 @@ instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas)
 breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,
 watches, avaliação de expressões, locais por frame, result sets/warnings, cópia
 temporária pelo editor, restauração verificada/manual e encerramento gracioso.
-Functions e triggers rodam em modo trace (sem pausa); events executam o corpo
-como procedure temporária. SQL dinâmico é executado como caixa-preta. Faltam
-GET_LOCK e testes E2E mais amplos (cursores/handlers já estão cobertos). Limites
-e roadmap em
+GET_LOCK, result sets incrementais e testes E2E também estão cobertos.
+Functions e triggers podem ser convertidos em procedure temporária para
+depuração passo a passo; no trigger, cada `NEW.col`/`OLD.col` usado no corpo
+vira parâmetro. Sem a conversão, o disparo real fica em modo trace (sem pausa).
+Events executam o corpo como procedure temporária. SQL dinâmico é executado
+como caixa-preta. Limites e roadmap em
 `docs/debugger-limites-e-melhorias.md`.
 **Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
 2026-12-10).

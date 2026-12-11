@@ -550,6 +550,9 @@ export default function DialogoDebug({
   const [valores, setValores] = useState<Record<string, string>>({})
   const [pararEmExcecao, setPararEmExcecao] = useState(false)
   const [comoProcedimento, setComoProcedimento] = useState(false)
+  const [rotulosParametros, setRotulosParametros] = useState<
+    Record<string, string>
+  >({})
   const [modoAtalhos, setModoAtalhos] = useState<ModoAtalhosDebug>('classico')
   const [testeSql, setTesteSql] = useState('')
   const [linhaCursor, setLinhaCursor] = useState<{
@@ -795,10 +798,30 @@ export default function DialogoDebug({
           throw new Error(t('debug.alreadyInstrumented'))
         }
         const fonte = fonteExibicao ?? texto
-        const converter = tipo === 'funcao' && comoProcedimento
-        const ddlPreparo = converter
-          ? funcaoComoProcedimento(texto, banco, gerarNomeTemporario(rotina))
-          : texto
+        const converter =
+          (tipo === 'funcao' || tipo === 'trigger') && comoProcedimento
+        let ddlPreparo = texto
+        let rotulos: Record<string, string> = {}
+        if (tipo === 'funcao' && comoProcedimento) {
+          ddlPreparo = funcaoComoProcedimento(
+            texto,
+            banco,
+            gerarNomeTemporario(rotina)
+          )
+        } else if (tipo === 'trigger' && comoProcedimento) {
+          const convertida = await desembrulhar(
+            window.ohMySql.debug.converterTrigger(perfilId, banco, rotina)
+          )
+          if (!ativo) return
+          ddlPreparo = convertida.ddl
+          rotulos = Object.fromEntries(
+            convertida.parametros.map((parametro) => [
+              parametro.nome,
+              `${parametro.origem}.${parametro.coluna}`
+            ])
+          )
+        }
+        setRotulosParametros(rotulos)
         setDefinicao(texto)
         setFontes({ [moduloRaiz]: fonte })
         const dados = instrumentarProcedure(banco, rotina, ddlPreparo, {
@@ -1118,10 +1141,10 @@ export default function DialogoDebug({
   )
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
   const encerrado = Boolean(estado) && finalizado(estado?.status)
-  const precisaTeste = tipo === 'trigger'
-  const semPausa =
-    !(tipo === 'funcao' && comoProcedimento) &&
-    (tipo === 'funcao' || tipo === 'trigger')
+  const converte =
+    (tipo === 'funcao' || tipo === 'trigger') && comoProcedimento
+  const precisaTeste = tipo === 'trigger' && !comoProcedimento
+  const semPausa = !converte && (tipo === 'funcao' || tipo === 'trigger')
   const podeIniciar =
     !sessaoId &&
     Boolean(instrumentada) &&
@@ -1333,7 +1356,7 @@ export default function DialogoDebug({
           rollback: !manterAlteracoes,
           capturarExcecoes: capturarExcecoes === true,
           tipo,
-          comoProcedimento: tipo === 'funcao' && comoProcedimento,
+          comoProcedimento: converte,
           testeSql: precisaTeste ? testeSql.trim() : undefined
         })
       )
@@ -1887,7 +1910,7 @@ export default function DialogoDebug({
                 {t('debug.parameters')}
               </div>
 
-              {tipo === 'funcao' && (
+              {(tipo === 'funcao' || tipo === 'trigger') && (
                 <label className="mb-1.5 flex cursor-pointer items-start gap-1.5 rounded border border-borda bg-painel2/30 px-1.5 py-1 text-[10px] leading-snug text-suave">
                   <input
                     type="checkbox"
@@ -1900,13 +1923,26 @@ export default function DialogoDebug({
                   />
                   <span className="min-w-0">
                     <span className="block font-medium text-texto">
-                      {t('debug.functionAsProcedure')}
+                      {t(
+                        tipo === 'trigger'
+                          ? 'debug.triggerAsProcedure'
+                          : 'debug.functionAsProcedure'
+                      )}
                     </span>
                     <span className="block text-[9px] text-suave">
-                      {t('debug.functionAsProcedureHint')}
+                      {t(
+                        tipo === 'trigger'
+                          ? 'debug.triggerAsProcedureHint'
+                          : 'debug.functionAsProcedureHint'
+                      )}
                     </span>
                   </span>
                 </label>
+              )}
+              {tipo === 'trigger' && comoProcedimento && (
+                <p className="mb-1.5 rounded border border-marca/40 bg-marca/10 px-1.5 py-1 text-[9px] leading-snug text-suave">
+                  {t('debug.triggerParametersHint')}
+                </p>
               )}
               {semPausa && (
                 <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
@@ -1934,8 +1970,11 @@ export default function DialogoDebug({
                         data-parametro={parametro.nome}
                         className="flex items-center gap-2 text-[10px]"
                       >
-                        <span className="w-24 shrink-0 truncate font-mono text-texto">
-                          {parametro.nome}
+                        <span
+                          className="w-24 shrink-0 truncate font-mono text-texto"
+                          title={rotulosParametros[parametro.nome] ?? parametro.nome}
+                        >
+                          {rotulosParametros[parametro.nome] ?? parametro.nome}
                           <span className="ml-1 text-[8px] uppercase text-suave/60">
                             {parametro.modo}
                           </span>
@@ -2061,7 +2100,7 @@ export default function DialogoDebug({
                 <span>{t('debug.readUncommitted')}</span>
               </label>
 
-              {tipo === 'trigger' && (
+              {tipo === 'trigger' && !comoProcedimento && (
                 <div className="space-y-1">
                   <label className="block text-[9px] font-medium uppercase tracking-wide text-suave">
                     {t('debug.testSql')}

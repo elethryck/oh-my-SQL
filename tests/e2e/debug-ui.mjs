@@ -150,6 +150,16 @@ try {
     END
   `)
   await conexao.query(`
+    CREATE TABLE e2e_debug.trg_proc_t (id INT PRIMARY KEY, v INT)
+  `)
+  await conexao.query(`
+    CREATE TRIGGER e2e_debug.trg_e2e_proc
+    BEFORE INSERT ON e2e_debug.trg_proc_t FOR EACH ROW
+    BEGIN
+      SET NEW.v = NEW.v + 1;
+    END
+  `)
+  await conexao.query(`
     CREATE EVENT e2e_debug.ev_e2e
     ON SCHEDULE EVERY 1 DAY
     DO BEGIN

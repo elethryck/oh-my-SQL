@@ -23,12 +23,12 @@ O menu de contexto de procedures, functions, triggers e events na árvore tem
 uma **cópia temporária**, sem alterar a rotina original. A janela de debug abre
 separada e mantém o editor principal livre, com breakpoints, passo a passo,
 pilha, watches, avaliação de expressões e timeline. Procedures e events pausam
-normalmente; functions e triggers rodam em **modo trace** (registram eventos,
-hits e logpoints, sem pausar), por restrição do MySQL. Para functions, a opção
-**Debug as procedure (step by step)** converte o corpo em uma procedure
-temporária para pausar e permitir F7/F8/F10, Locals, watches e edição; o retorno
-aparece em Parameters e a function original não é alterada. Triggers pedem o DML
-que os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
+normalmente. Functions e triggers podem ser depurados passo a passo com
+**Debug as procedure (step by step)**: o corpo vira uma procedure temporária,
+sem alterar o original. No trigger, cada `NEW.col`/`OLD.col` usado no corpo vira
+um parâmetro de entrada com o tipo da coluna. Sem a conversão, o disparo real de
+functions/triggers fica em **modo trace** (registra eventos, hits e logpoints,
+sem pausar), por restrição do MySQL; triggers pedem o DML que os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
 into sob demanda), com o frame dele na pilha; a cadeia de chamadas não é
 preparada na abertura. Variáveis locais podem ser **editadas** no frame pausado,
 o **Immediate window** guarda o histórico de expressões e os erros mostram

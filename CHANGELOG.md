@@ -22,6 +22,13 @@
 
 ### Debug
 
+- **Trigger como procedure** (2026-12-11): a opção **Debug as procedure** agora
+  atende triggers. O corpo é convertido em procedure temporária e cada
+  `NEW.col`/`OLD.col` usado no corpo vira um parâmetro `IN` com o tipo real da
+  coluna; os valores são preenchidos em **Parâmetros**. O trigger original não
+  é alterado; o disparo real continua em modo trace. `shared/instrumentador-
+  procedure.ts`, `main/db/debug.ts`, `DialogoDebug.tsx` e i18n; testes de
+  conversão e E2E.
 - **Result sets incrementais** (2026-12-11): o `CALL` é lido pelo protocolo do
   `mysql2` e cada result set é publicado na aba **Saída** assim que chega,
   inclusive com a sessão pausada. O coletor fica em `src/main/db/resultados.ts`;

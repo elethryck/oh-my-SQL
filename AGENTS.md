@@ -348,8 +348,11 @@ src/renderer/    React + Tailwind
   extrai o primeiro `CREATE PROCEDURE`/`FUNCTION`/`TRIGGER`/`EVENT` da aba
   ativa (inclusive edições não salvas), gera `__ohmy_dbg_<nome>_<sufixo>`,
   instrumenta/executa essa cópia e a dropa no final; a rotina original não é
-  alterada. Functions e triggers rodam em modo trace (`checkpoint_fn`); events
-  usam o corpo como procedure temporária. A tabela `routines` marca a
+  alterada. Functions e triggers podem ser convertidos em procedure temporária
+  pela opção **Debug as procedure**; no trigger, cada `NEW.col`/`OLD.col` usado
+  no corpo vira parâmetro `IN` com o tipo da coluna. Sem a conversão, o disparo
+  real fica em modo trace (`checkpoint_fn`); events usam o corpo como procedure
+  temporária. A tabela `routines` marca a
   cópia com `temporary=1` e a limpeza de órfãs apenas a dropa. O runner usa uma
   conexão dedicada, faz `ROLLBACK` por padrão e restaura todas as rotinas em
   `finally`; `garantirAmbiente` reexecuta a recuperação de sessões órfãs
@@ -361,9 +364,11 @@ src/renderer/    React + Tailwind
   duas instâncias ao mesmo tempo e aplica `sql_mode`/charset da rotina na
   conexão de debug; o `DEFINER` é preservado no DDL. Os result sets do `CALL`
   são lidos pelo protocolo do `mysql2` e publicados na aba **Saída** assim que
-  chegam, inclusive durante a pausa (`src/main/db/resultados.ts`). O único item
-  aberto do P1 é o suporte interativo a triggers (bloqueado pelos locks MyISAM
-  e pela proibição de SQL dinâmico). O engine tem suíte de integração em
+  chegam, inclusive durante a pausa (`src/main/db/resultados.ts`). Functions e
+  triggers podem ser depurados passo a passo via conversão para procedure
+  (`NEW`/`OLD` viram parâmetros); o disparo real de triggers continua em trace
+  pelos locks MyISAM e pela proibição de SQL dinâmico. O engine tem suíte de
+  integração em
   `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
   8/5.7/5.5, MariaDB e esse E2E (com xvfb).

@@ -84,14 +84,19 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - Procedure com cursor: `DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`,
   `DECLARE CONDITION` e handlers são aceitos. O corpo do handler não recebe
   breakpoints/checkpoints.
-- Functions e triggers exibem um aviso de **modo trace**: os eventos, hits e
-  logpoints são registrados, mas a sessão não pausa (condição de breakpoint e
-  Evaluate ficam desabilitados). Triggers pedem o **SQL de teste** que dispara o
-  trigger.
+- Functions e triggers exibem um aviso de **modo trace** no disparo real: os
+  eventos, hits e logpoints são registrados, mas a sessão não pausa (condição
+  de breakpoint e Evaluate ficam desabilitados). Triggers pedem o **SQL de
+  teste** que dispara o trigger.
 - **Function como procedure**: em uma function, marque **Debug as procedure
   (step by step)** no painel de parâmetros. O corpo é convertido em uma
   procedure temporária (retorno em `OUT`) e passa a pausar/F7/F8; a function
   original não é alterada e o retorno aparece em Parameters.
+- **Trigger como procedure**: a mesma opção converte o corpo do trigger em uma
+  procedure temporária. Cada `NEW.col`/`OLD.col` usado no corpo vira um
+  parâmetro `IN` com o tipo real da coluna (`NEW.v` aparece como `NEW.v` em
+  Parameters); preencha os valores e depure com F7/F8. O trigger original não é
+  alterado nem disparado; o disparo real continua em modo trace.
 - Events usam o corpo como procedure temporária; a fonte exibida continua sendo
   o `CREATE EVENT` e o event original não é alterado.
 - **Break on exceptions**: em MySQL 5.6+ cada statement ganha um `EXIT HANDLER
@@ -162,7 +167,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
 P0 concluído (guard remoto, E2E da UI, MySQL 5.7/5.5 no CI, no-rollback/READ
-UNCOMMITTED, trace, conflito e sessão única). No P1 segue apenas o suporte
-interativo a triggers (functions já podem ser depuradas via conversão para
-procedure); atalhos, lock, `sql_mode`/charset e result sets incrementais estão
-concluídos.
+UNCOMMITTED, trace, conflito e sessão única). P1 concluído: functions e
+triggers podem ser depurados passo a passo via conversão para procedure
+(triggers com `NEW`/`OLD` como parâmetros); atalhos, lock, `sql_mode`/charset e
+result sets incrementais também. O disparo real de triggers continua em trace,
+por limite do MySQL.

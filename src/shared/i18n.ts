@@ -635,6 +635,11 @@ const en = {
   'debug.functionAsProcedure': 'Debug as procedure (step by step)',
   'debug.functionAsProcedureHint':
     'Converts the function body into a temporary procedure so it can pause. The original function is not changed; the return value appears in Parameters.',
+  'debug.triggerAsProcedure': 'Debug as procedure (step by step)',
+  'debug.triggerAsProcedureHint':
+    'Converts the trigger body into a temporary procedure. The NEW/OLD fields used in the body become input parameters; fill them in Parameters before starting. The original trigger is not changed.',
+  'debug.triggerParametersHint':
+    'Fill the NEW/OLD values used by the trigger body below. They are passed to the temporary procedure; the original trigger is not fired.',
   'debug.returnValue': 'Return value',
   'debug.returnValuePending': 'Runs with the procedure',
   'debug.dynamicHint':
@@ -1802,6 +1807,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.functionAsProcedure': 'Depurar como procedure (passo a passo)',
   'debug.functionAsProcedureHint':
     'Converte o corpo da function em uma procedure temporária para permitir pausa. A function original não é alterada; o retorno aparece em Parâmetros.',
+  'debug.triggerAsProcedure': 'Depurar como procedure (passo a passo)',
+  'debug.triggerAsProcedureHint':
+    'Converte o corpo do trigger em uma procedure temporária. Os campos NEW/OLD usados no corpo viram parâmetros de entrada; preencha-os em Parâmetros antes de iniciar. O trigger original não é alterado.',
+  'debug.triggerParametersHint':
+    'Preencha abaixo os valores NEW/OLD usados pelo corpo do trigger. Eles são passados para a procedure temporária; o trigger original não é disparado.',
   'debug.returnValue': 'Valor de retorno',
   'debug.returnValuePending': 'Executa com a procedure',
   'debug.dynamicHint':

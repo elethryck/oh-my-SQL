@@ -1,7 +1,11 @@
 /** Tipos compartilhados entre o processo principal, o preload e a interface. */
 
 import type { Tema, TemasDisponiveis } from './temas'
-import type { PontoInstrumentacao, TipoRotina } from './instrumentador-procedure'
+import type {
+  PontoInstrumentacao,
+  TipoRotina,
+  TriggerConvertida
+} from './instrumentador-procedure'
 
 export type SshAutenticacao = 'senha' | 'chave' | 'agente'
 
@@ -838,6 +842,11 @@ export interface ApiOhMySql {
   }
   debug: {
     preparar: (perfilId: string) => Promise<Resposta<{ schema: string }>>
+    converterTrigger: (
+      perfilId: string,
+      banco: string,
+      rotina: string
+    ) => Promise<Resposta<TriggerConvertida>>
     executar: (pedido: PedidoTrace) => Promise<Resposta<ResultadoTrace>>
     iniciar: (
       pedido: PedidoInicioDebug

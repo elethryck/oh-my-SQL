@@ -84,6 +84,8 @@ const api: ApiOhMySql = {
   },
   debug: {
     preparar: (perfilId: string) => ipcRenderer.invoke('debug:preparar', perfilId),
+    converterTrigger: (perfilId: string, banco: string, rotina: string) =>
+      ipcRenderer.invoke('debug:converterTrigger', perfilId, banco, rotina),
     executar: (pedido: PedidoTrace) => ipcRenderer.invoke('debug:executar', pedido),
     iniciar: (pedido: PedidoInicioDebug) => ipcRenderer.invoke('debug:iniciar', pedido),
     estado: (sessaoId: string, depoisDe = 0) =>

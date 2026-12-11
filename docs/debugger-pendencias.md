@@ -19,8 +19,10 @@ quando mexermos no editor inline. O estado da UI está em
 - Breakpoints com condição, hit count, logpoint, ativar/desativar, temporário e
   pausa antes de `SIGNAL`/`RESIGNAL`.
 - Procedures e events pausam normalmente (o event roda como procedure
-  temporária). Functions e triggers rodam em modo trace (`checkpoint_fn`), sem
-  pausa, por restrição do MySQL.
+  temporária). Functions e triggers podem ser convertidos em procedure
+  temporária pela opção **Debug as procedure**; no trigger, cada
+  `NEW.col`/`OLD.col` usado no corpo vira parâmetro `IN` com o tipo real da
+  coluna. Sem a conversão, o disparo real fica em modo trace (`checkpoint_fn`).
 - Cópia temporária a partir do editor, restauração com verificação de hash,
   restauração manual e encerramento gracioso.
 - **Step into sob demanda**: só a rotina raiz é instrumentada na abertura; no F7
@@ -83,13 +85,15 @@ quando mexermos no editor inline. O estado da UI está em
 
 ### P1 — funcionalidades de debugger maduro
 
-- [x] **Functions, triggers e events**: functions/triggers em modo trace com
-  `checkpoint_fn` (sem SQL dinâmico); triggers com DML de teste; events
-  convertidos em procedure temporária (linhas preservadas), com pausa e
-  Evaluate. Functions também podem ser **convertidas em procedure temporária**
-  pela opção **Debug as procedure**, permitindo passo a passo sem alterar a
-  function original. Triggers continuam em trace, bloqueados pelos locks MyISAM
-  do statement externo e pela proibição de SQL dinâmico.
+- [x] **Functions, triggers e events**: functions e triggers podem ser
+  **convertidos em procedure temporária** pela opção **Debug as procedure**.
+  No trigger, cada `NEW.col`/`OLD.col` usado no corpo vira um parâmetro `IN`
+  com o tipo real da coluna; o usuário preenche os valores em Parâmetros e
+  depura passo a passo sem alterar o trigger original. O disparo real do
+  trigger continua em trace (`checkpoint_fn` + DML de teste), porque o
+  statement externo mantém os locks MyISAM e o MySQL proíbe SQL dinâmico dentro
+  do trigger. Events são convertidos em procedure temporária (linhas
+  preservadas), com pausa e Evaluate.
 - [x] **Break on exception de runtime**: além de `SIGNAL`/`RESIGNAL`, a rotina
   é envolvida em `EXIT HANDLER FOR SQLEXCEPTION`; em erro de runtime o debugger
   pausa no statement, registra a mensagem e reemite o erro com `RESIGNAL`
@@ -160,10 +164,10 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
 
 ## Próximos passos recomendados
 
-1. **Suporte interativo a triggers** (functions já podem ser depuradas via
-   conversão para procedure; triggers seguem em trace, bloqueados pelos locks
-   MyISAM e pela proibição de SQL dinâmico dentro deles). É o único item aberto
-   do P1.
+1. **P1 concluído**: result sets incrementais, atalhos configuráveis, lock
+   entre instâncias, `sql_mode`/charset e depuração passo a passo de
+   functions/triggers via conversão para procedure. O disparo real de triggers
+   continua em trace, por limite do MySQL.
 4. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
    fizer sentido.
 
