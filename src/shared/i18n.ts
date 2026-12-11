@@ -548,6 +548,8 @@ const en = {
   'debug.temporaryBadge': 'temporary copy',
   'debug.temporaryHint':
     'The original routine is not modified; the copy is dropped at the end.',
+  'debug.temporaryBanner':
+    'Temporary copy in use. The original routine is not modified; this copy is dropped when the session ends. Do not edit the original in another window while debugging.',
   'debug.restoreManual': 'Restore manually',
   'debug.restoreManualConfirm':
     'Overwrite the current definition with the saved original? Changes made during debugging will be lost.',
@@ -1679,6 +1681,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.temporaryBadge': 'cópia temporária',
   'debug.temporaryHint':
     'A rotina original não é alterada; a cópia é removida ao final.',
+  'debug.temporaryBanner':
+    'Cópia temporária em uso. A rotina original não é alterada; esta cópia é removida ao terminar. Não edite a original em outra janela durante o debug.',
   'debug.restoreManual': 'Restaurar manualmente',
   'debug.restoreManualConfirm':
     'Sobrescrever a definição atual pela original salva? Alterações feitas durante o debug serão perdidas.',

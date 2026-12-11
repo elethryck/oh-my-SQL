@@ -355,9 +355,11 @@ src/renderer/    React + Tailwind
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
   em `debug-sql.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar`, `debug:editar` e
-  `debug:encerrar`. Ainda faltam suporte interativo a functions/triggers
-  (bloqueado pelos locks MyISAM e pela proibição de SQL dinâmico), leitura
-  incremental de result sets e GET_LOCK. O
+  `debug:encerrar`. O debug adquire `GET_LOCK` por `banco.rotina` para impedir
+  duas instâncias ao mesmo tempo e aplica `sql_mode`/charset da rotina na
+  conexão de debug; o `DEFINER` é preservado no DDL. Ainda faltam suporte
+  interativo a triggers (bloqueado pelos locks MyISAM e pela proibição de SQL
+  dinâmico), leitura incremental de result sets e atalhos configuráveis. O
   engine tem suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
   8/5.7/5.5, MariaDB e esse E2E (com xvfb).

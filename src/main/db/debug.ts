@@ -563,6 +563,8 @@ interface SessaoInterativa {
   pedido: PedidoInicioDebug
   conexaoId: string
   conexao: Connection
+  /** GET_LOCK da rotina para impedir duas instâncias ao mesmo tempo. */
+  lockNome?: string
   sessaoId: string
   frameId: string
   moduloRaiz: string
@@ -879,6 +881,11 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
     ])
     .catch(() => undefined)
 
+  if (sessao.lockNome) {
+    await sessao.conexao
+      .query('SELECT RELEASE_LOCK(?)', [sessao.lockNome])
+      .catch(() => undefined)
+  }
   await definirLeituraNaoConfirmada(pedido.perfilId, false).catch(
     () => undefined
   )
@@ -1354,6 +1361,89 @@ async function ajustarPacoteDebug(
   }
 }
 
+/** Impede que duas instâncias do app depurem a mesma rotina no servidor. */
+async function adquirirLockRotina(
+  conexao: Connection,
+  pedido: PedidoInicioDebug
+): Promise<string> {
+  const nome = `ohmy_dbg:${hash(
+    `${pedido.banco}.${pedido.rotina}`.toLowerCase()
+  ).slice(0, 48)}`
+  const [linhas] = await conexao.query('SELECT GET_LOCK(?, 0) AS ok', [nome])
+  const ok = Number(
+    (linhas as Array<{ ok?: unknown }>)[0]?.ok
+  )
+  if (ok !== 1) {
+    throw new Error(
+      `A rotina ${pedido.banco}.${pedido.rotina} já está em depuração em outra instância do app.`
+    )
+  }
+  return nome
+}
+
+/**
+ * Aplica o sql_mode e o conjunto de caracteres gravados na rotina à conexão
+ * de debug. Em MySQL 5.1 os metadados podem estar em mysql.proc; no 8+ ficam
+ * em information_schema.ROUTINES.
+ */
+async function aplicarAmbienteRotina(
+  conexao: Connection,
+  pedido: PedidoInicioDebug
+): Promise<void> {
+  type LinhaAmbiente = {
+    modo?: unknown
+    charset?: unknown
+    collation?: unknown
+  }
+
+  let linha: LinhaAmbiente | undefined
+  try {
+    const [linhas] = await conexao.query(
+      `SELECT SQL_MODE AS modo, CHARACTER_SET_CLIENT AS charset,
+              COLLATION_CONNECTION AS collation
+         FROM information_schema.ROUTINES
+        WHERE ROUTINE_SCHEMA = ? AND ROUTINE_NAME = ? LIMIT 1`,
+      [pedido.banco, pedido.rotina]
+    )
+    linha = (linhas as LinhaAmbiente[])[0]
+  } catch {
+    // MySQL 5.1 pode não expor essas colunas em information_schema.
+  }
+
+  if (!linha) {
+    try {
+      const [linhas] = await conexao.query(
+        `SELECT sql_mode AS modo, character_set_client AS charset,
+                collation_connection AS collation
+           FROM mysql.proc
+          WHERE db = ? AND name = ? LIMIT 1`,
+        [pedido.banco, pedido.rotina]
+      )
+      linha = (linhas as LinhaAmbiente[])[0]
+    } catch {
+      return
+    }
+  }
+
+  if (!linha) return
+
+  try {
+    if (linha.modo !== null && linha.modo !== undefined) {
+      await conexao.query('SET SESSION sql_mode = ?', [String(linha.modo)])
+    }
+    const charset = String(linha.charset ?? '').replace(/[^A-Za-z0-9_]/g, '')
+    const collation = String(linha.collation ?? '').replace(
+      /[^A-Za-z0-9_]/g,
+      ''
+    )
+    if (charset && collation) {
+      await conexao.query(`SET NAMES ${charset} COLLATE ${collation}`)
+    }
+  } catch {
+    // A rotina temporária ou um servidor restrito pode não aceitar o ajuste.
+  }
+}
+
 /** Inicia uma sessão interativa; o CALL fica bloqueado nos checkpoints. */
 export async function iniciarTraceInterativo(
   pedido: PedidoInicioDebug
@@ -1382,9 +1472,12 @@ export async function iniciarTraceInterativo(
     throw falha
   }
   let planos: PlanoRotina[] = []
+  let lockNome: string | undefined
 
   try {
+    lockNome = await adquirirLockRotina(conexao, pedido)
     await garantirAmbiente(conexao)
+    await aplicarAmbienteRotina(conexao, pedido)
 
     if (pedido.temporaria && !/^__ohmy_dbg_[A-Za-z0-9_$]+$/.test(pedido.rotina)) {
       throw new Error('Nome inválido para a cópia temporária de debug.')
@@ -1548,6 +1641,7 @@ export async function iniciarTraceInterativo(
       pedido,
       conexaoId,
       conexao,
+      lockNome,
       sessaoId,
       frameId,
       moduloRaiz: raiz.modulo,
@@ -1576,6 +1670,7 @@ export async function iniciarTraceInterativo(
       : [...(pedido.breakpoints ?? [])]
     await gravarBreakpoints(sessao, breakpoints)
     sessoesInterativas.set(sessaoId, sessao)
+    lockNome = undefined
     void rodarSessao(sessao)
 
     return {
@@ -1591,6 +1686,11 @@ export async function iniciarTraceInterativo(
     }
   } catch (falha) {
     await ajustePacote.restaurar()
+    if (lockNome) {
+      await conexao
+        .query('SELECT RELEASE_LOCK(?)', [lockNome])
+        .catch(() => undefined)
+    }
 
     if (planos.some((plano) => plano.aplicada)) {
       const erroRestauracao = await restaurarPlanos(conexao, planos).catch(

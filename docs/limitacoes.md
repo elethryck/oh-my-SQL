@@ -56,6 +56,8 @@
   frame atual pausado de procedures/events; functions/triggers em modo trace não
   pausam nem editam. Watches de expressão são reavaliados a cada pausa, não ao
   vivo durante a execução.
+- O debug usa `GET_LOCK` por `banco.rotina` para impedir duas instâncias do app
+  ao mesmo tempo; a conexão de debug aplica o `sql_mode`/charset da rotina.
 - Use somente em servidor de testes: a rotina fica temporariamente instrumentada
   e é restaurada ao final. O step into sob demanda instrumenta o callee no F7.
 

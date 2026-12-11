@@ -1752,8 +1752,16 @@ export default function DialogoDebug({
                     </span>
                   </button>
                 </div>
+
               )}
             </div>
+
+            {temporaria && (
+              <div className="flex items-start gap-1.5 border-b border-alerta/40 bg-alerta/10 px-3 py-1.5 text-[9px] leading-snug text-alerta">
+                <AlertTriangle size={11} className="mt-px shrink-0" />
+                <span>{t('debug.temporaryBanner')}</span>
+              </div>
+            )}
 
             {painelPrincipal === 'saida' && estado ? (
               <SaidaDebug estado={estado} />

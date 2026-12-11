@@ -11,6 +11,21 @@
   de uma pasta selecionada, o formulário já vem com ela marcada.
   `ModalPerfil.tsx`, `TelaConexoes.tsx`, `App.tsx` e `i18n.ts`.
 
+### Debug
+
+- **Lock entre instâncias** (2026-12-11): a conexão de debug adquire
+  `GET_LOCK` por `banco.rotina`; outra instância do app não consegue depurar a
+  mesma rotina ao mesmo tempo. O lock é liberado no encerramento e cai junto com
+  a conexão em caso de queda. `main/db/debug.ts`.
+- **sql_mode/charset da rotina** (2026-12-11): a conexão de debug aplica o
+  `sql_mode` e o par charset/collation gravados na rotina (via
+  `information_schema.ROUTINES` ou `mysql.proc` no 5.1). O `DEFINER` continua
+  preservado no DDL. `main/db/debug.ts`.
+- **Aviso forte de cópia temporária** (2026-12-11): a janela mostra uma faixa
+  fixa avisando que a rotina é uma cópia temporária, que a original não é
+  alterada e que a cópia será removida ao final. `DialogoDebug.tsx` e
+  `i18n.ts`.
+
 ## 0.78.0 — 2026-12-11
 
 ### Ajuda

@@ -100,6 +100,13 @@ quando mexermos no editor inline. O estado da UI está em
   `DEALLOCATE`) é aceito como caixa-preta, sem instrumentar o SQL gerado.
 - [x] **Step into sob demanda** em `CALL` caixa-preta: o callee é instrumentado
   no F7, em conexão auxiliar, e usa `frameProprio`; o E2E cobre o fluxo.
+- [x] **Lock entre instâncias**: `GET_LOCK` por `banco.rotina` na conexão de
+  debug; liberado no encerramento (ou junto com a conexão). Outra instância do
+  app recebe uma mensagem clara em vez de instrumentar a mesma rotina.
+- [x] **sql_mode/charset da rotina**: a conexão de debug aplica o `sql_mode` e
+  o par charset/collation gravados na rotina (`information_schema.ROUTINES` ou
+  `mysql.proc` no 5.1); o `DEFINER` continua no DDL.
+- [x] **Aviso forte de cópia temporária**: faixa fixa na janela de debug.
 - **Limite — pause em statement longo**: o MySQL não suspende nem retoma um statement em
   execução; o **Stop** cancela via `KILL QUERY` e a pausa acontece no próximo
   checkpoint. É um limite do servidor, não uma pendência de implementação.
@@ -150,9 +157,8 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
 ## Próximos passos recomendados
 
 1. **Leitura incremental de result sets** durante a pausa.
-2. **Atalhos configuráveis / modo VS-like**, lock entre instâncias e
-   `sql_mode`/charset/`DEFINER`, respeitando os guardrails do editor inline
-   abaixo.
+2. **Atalhos configuráveis / modo VS-like**, respeitando os guardrails do
+   editor inline abaixo.
 3. **Suporte interativo a triggers** (functions já podem ser depuradas via
    conversão para procedure; triggers seguem em trace, bloqueados pelos locks
    MyISAM e pela proibição de SQL dinâmico dentro deles).
