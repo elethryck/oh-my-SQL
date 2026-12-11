@@ -37,6 +37,22 @@ function obterContaGotas(): ContaGotasCtor | null {
   return typeof janela.EyeDropper === 'function' ? janela.EyeDropper : null
 }
 
+function posicionarPopover(elemento: HTMLElement): { left: number; top: number } {
+  const retangulo = elemento.getBoundingClientRect()
+  const largura = 248
+  const altura = 190
+  let left = retangulo.left
+  let top = retangulo.bottom + 8
+  if (left + largura > window.innerWidth - 8) {
+    left = window.innerWidth - largura - 8
+  }
+  if (left < 8) left = 8
+  if (top + altura > window.innerHeight - 8) {
+    top = Math.max(8, retangulo.top - altura - 8)
+  }
+  return { left, top }
+}
+
 export default function SeletorCor({
   valor,
   aoMudar,
@@ -73,20 +89,9 @@ export default function SeletorCor({
   const previa = normalizarHex(texto) ?? atual
 
   function abrir(): void {
-    const retangulo = gatilho.current?.getBoundingClientRect()
-    if (!retangulo) return
-    const largura = 248
-    const altura = 190
-    let left = retangulo.left
-    let top = retangulo.bottom + 8
-    if (left + largura > window.innerWidth - 8) {
-      left = window.innerWidth - largura - 8
-    }
-    if (left < 8) left = 8
-    if (top + altura > window.innerHeight - 8) {
-      top = Math.max(8, retangulo.top - altura - 8)
-    }
-    setPosicao({ left, top })
+    const elemento = gatilho.current
+    if (!elemento) return
+    setPosicao(posicionarPopover(elemento))
     setTexto(atual)
     setErro(null)
     setAberto(true)
@@ -151,11 +156,24 @@ export default function SeletorCor({
       fechar(true)
     }
 
+    function aoMover(): void {
+      const elemento = gatilho.current
+      if (!elemento) return
+      const nova = posicionarPopover(elemento)
+      setPosicao((atual) =>
+        atual.left === nova.left && atual.top === nova.top ? atual : nova
+      )
+    }
+
     document.addEventListener('mousedown', aoClicar, true)
     document.addEventListener('keydown', aoTeclar, true)
+    window.addEventListener('resize', aoMover)
+    window.addEventListener('scroll', aoMover, true)
     return () => {
       document.removeEventListener('mousedown', aoClicar, true)
       document.removeEventListener('keydown', aoTeclar, true)
+      window.removeEventListener('resize', aoMover)
+      window.removeEventListener('scroll', aoMover, true)
     }
   }, [aberto])
 
