@@ -251,8 +251,12 @@ src/renderer/    React + Tailwind
   aninhados); cursores,
   `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são aceitos (o corpo
   do handler não é instrumentado). SQL dinâmico (`PREPARE`/`EXECUTE`/
-  `DEALLOCATE`) é aceito como caixa-preta: os checkpoints ficam ao redor, sem
-  instrumentar o SQL gerado, e a janela mostra um aviso. Functions podem ser
+  `DEALLOCATE`, DDL/administrativos (`CREATE`/`DROP`/`ALTER`/`TRUNCATE`/
+  `RENAME`/`KILL`) e transações (`START TRANSACTION`/`COMMIT`/`ROLLBACK`/
+  `SAVEPOINT`/`RELEASE`) são aceitos como caixa-preta: os checkpoints ficam ao
+  redor, sem instrumentar o conteúdo. DDL/`TRUNCATE`/`COMMIT` não são desfeitos
+  pelo rollback. Declarações com precisão separada por espaço
+  (`DECIMAL(12, 2)`) são reconhecidas. Functions podem ser
   depuradas passo a passo com **Debug as procedure**: `funcaoComoProcedimento`
   troca a function por uma procedure temporária (parâmetro `OUT`
   `PARAMETRO_RETORNO_FUNCAO`; cada `RETURN` vira `SET ...; LEAVE ...`),

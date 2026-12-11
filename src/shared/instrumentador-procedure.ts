@@ -575,7 +575,13 @@ class Instrumentador {
       return []
     }
 
-    const palavras = semDeclare.split(/\s+/)
+    // DECIMAL(12, 2), DOUBLE(10, 2) etc. podem vir com espaço depois da
+    // vírgula; normaliza a precisão antes de separar os tokens por espaço.
+    const normalizado = semDeclare.replace(
+      /\(\s*([^)]*?)\s*\)/g,
+      (_todo, conteudo: string) => `(${conteudo.replace(/\s+/g, '')})`
+    )
+    const palavras = normalizado.split(/\s+/)
     let inicioTipo = -1
     for (let i = 0; i < palavras.length; i++) {
       // VARCHAR(44), DECIMAL(10,2) etc.: remove a precisão antes de comparar.
@@ -945,7 +951,7 @@ class Instrumentador {
     }
 
     if (
-      !/^(SET|SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN|LEAVE|ITERATE|DO|GET|RESIGNAL|OPEN|FETCH|CLOSE|PREPARE|EXECUTE|DEALLOCATE)\b/i.test(
+      !/^(SET|SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN|LEAVE|ITERATE|DO|GET|RESIGNAL|OPEN|FETCH|CLOSE|PREPARE|EXECUTE|DEALLOCATE|CREATE|DROP|ALTER|TRUNCATE|RENAME|KILL|START|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i.test(
         texto
       )
     ) {

@@ -43,7 +43,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   pausar quando o valor mudar; o checkpoint compara o HEX serializado com o
   último snapshot.
 - **SQL dinâmico em caixa-preta**: `PREPARE`/`EXECUTE`/`DEALLOCATE` viram pontos
-  normais; o SQL montado em runtime não recebe checkpoints.
+  normais; o SQL montado em runtime não recebe checkpoints. O mesmo vale para
+  DDL/administrativos (`CREATE`/`DROP`/`ALTER`/`TRUNCATE`/`RENAME`/`KILL`) e
+  comandos de transação (`START TRANSACTION`/`COMMIT`/`ROLLBACK`/`SAVEPOINT`).
+  DDL/`TRUNCATE`/`COMMIT` não são desfeitos pelo rollback.
 - `OUT`/`INOUT` finais, `ROW_COUNT()` nos eventos de DML.
 - Result sets da rotina e `SHOW WARNINGS` no painel.
 - Restauração com verificação do SHOW CREATE aplicado, restauração manual e
@@ -78,6 +81,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   **caixa-preta**: o F7 tenta instrumentar sob demanda e mostra o erro do
   instrumentador.
 - Limite de 24 módulos instrumentados por sessão.
+- Rotinas muito grandes podem gerar um `CREATE PROCEDURE` acima do
+  `max_allowed_packet` do servidor (a serialização de variáveis é repetida em
+  cada checkpoint). Em `retguarda` (125 - Dev, 1 MB) 13 rotinas chegam a ~4 MB;
+  o debug falha com packet too large até o limite ser aumentado.
 - Parâmetros são enviados como texto; BLOB/binário e tipos exóticos não têm
   tratamento dedicado.
 - Result sets e warnings aparecem na aba **Saída**; cada result set é limitado a

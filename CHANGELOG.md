@@ -29,6 +29,15 @@
   `laco: WHILE ... END WHILE laco;`; antes o rótulo era perdido e a rotina
   falhava com um erro de sintaxe no `CREATE`. `instrumentador-procedure.ts`;
   teste unitário.
+- **Precisão com espaço nos tipos** (2026-12-11): `DECIMAL(12, 2)`,
+  `DOUBLE(10, 2)` e equivalentes passam a ser reconhecidos nas declarações;
+  antes o instrumentador recusava a rotina com “tipo da variável não
+  reconhecido”. `instrumentador-procedure.ts`; teste unitário.
+- **DDL e comandos administrativos como caixa-preta** (2026-12-11):
+  `CREATE`/`DROP`/`ALTER`/`TRUNCATE`/`RENAME`, `KILL`, `START TRANSACTION`,
+  `COMMIT`, `ROLLBACK`, `SAVEPOINT` e `RELEASE` passam a ser aceitos como
+  instruções com checkpoints ao redor. DDL/`TRUNCATE`/`COMMIT` não são desfeitos
+  pelo rollback do debug. `instrumentador-procedure.ts`; teste unitário.
 
 ### Conexões
 

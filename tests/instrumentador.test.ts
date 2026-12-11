@@ -62,6 +62,30 @@ test('instrumenta parâmetros, controle de fluxo e CALL', () => {
   ])
 })
 
+test('aceita precisão com espaço e comandos DDL/administrativos', () => {
+  const ddl = `CREATE PROCEDURE db.p()
+BEGIN
+  DECLARE a, b DECIMAL(12, 2) DEFAULT 0;
+  CREATE TEMPORARY TABLE tmp_t (v DOUBLE(10, 2));
+  ALTER TABLE tmp_t ADD c INT;
+  TRUNCATE tmp_t;
+  DROP TEMPORARY TABLE IF EXISTS tmp_t;
+  KILL 1;
+  START TRANSACTION;
+  COMMIT;
+END`
+  const resultado = instrumentarProcedure('db', 'p', ddl)
+  assert.ok(resultado.variaveis.includes('a'))
+  assert.ok(resultado.variaveis.includes('b'))
+  assert.match(resultado.ddl, /CREATE TEMPORARY TABLE tmp_t/)
+  assert.match(resultado.ddl, /ALTER TABLE tmp_t/)
+  assert.match(resultado.ddl, /TRUNCATE tmp_t/)
+  assert.match(resultado.ddl, /DROP TEMPORARY TABLE/)
+  assert.match(resultado.ddl, /KILL 1/)
+  assert.match(resultado.ddl, /START TRANSACTION/)
+  assert.match(resultado.ddl, /COMMIT/)
+})
+
 test('preserva o rótulo de WHILE e LEAVE/ITERATE', () => {
   const ddl = `CREATE PROCEDURE db.p(INOUT x INT)
 BEGIN

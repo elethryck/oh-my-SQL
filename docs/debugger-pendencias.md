@@ -126,6 +126,26 @@ quando mexermos no editor inline. O estado da UI está em
 - Source map do código instrumentado para o original e valores inline no gutter.
 - Result sets em grids com exportação/comparação.
 
+## Varredura da base `retguarda` (125 - Dev)
+
+Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
+174 procedures), sem executar as rotinas originais:
+
+- **Instrumentação**: 691/691 passam pelo parser/instrumentador depois das
+  correções de precisão (`DECIMAL(12, 2)`), DDL/administrativos como caixa-preta
+  (`CREATE`/`DROP`/`ALTER`/`TRUNCATE`/`KILL`), transações e `WHILE` rotulado.
+- **Criação da cópia temporária**: 173/174 procedures e as 50 rotinas que antes
+  falhavam criam normalmente. A exceção é
+  `identifica_erro_controle_tributario_v3`, que gera ~2,4 MB.
+- **Limite de tamanho**: 13 rotinas geram `CREATE PROCEDURE` acima do
+  `max_allowed_packet` de 1 MB do servidor (até ~4 MB, em especial
+  `scanntech_promocao_v4`, `promocao_dinamica_v4` e `scanntech_promocao_v3`).
+  Com `max_allowed_packet` em 64 MB e uma conexão nova, a maior delas cria
+  normalmente; o app ainda não ajusta esse limite automaticamente.
+- O erro “tipo da variável não reconhecido” vinha de declarações com espaço
+  depois da vírgula (`DECIMAL(12, 2)`, `DOUBLE(10, 2)`), corrigido no
+  instrumentador.
+
 ## Próximos passos recomendados
 
 1. **Leitura incremental de result sets** durante a pausa.

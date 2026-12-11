@@ -42,9 +42,15 @@
 - Events exigem corpo `BEGIN...END`; triggers pedem o DML de teste no painel.
 - O passo a passo é entre instruções: não há pausa no meio de um `UPDATE`/
   `SELECT` longo nem leitura incremental de result sets.
-- SQL dinâmico (`PREPARE`/`EXECUTE`/`DEALLOCATE`) roda como caixa-preta: o SQL
-  gerado não recebe breakpoints e DDL/`COMMIT` executados por ele não são
-  desfeitos pelo rollback.
+- SQL dinâmico (`PREPARE`/`EXECUTE`/`DEALLOCATE`) e comandos DDL/
+  administrativos (`CREATE`/`DROP`/`ALTER`/`TRUNCATE`/`KILL`) rodam como
+  caixa-preta: não recebem breakpoints internos. DDL/`TRUNCATE`/`COMMIT` não são
+  desfeitos pelo rollback, inclusive quando executados diretamente pela rotina.
+- Rotinas muito grandes: a instrumentação repete o snapshot das variáveis em
+  cada checkpoint; em rotinas com muitos pontos/variáveis o `CREATE` temporário
+  pode ultrapassar o `max_allowed_packet` do servidor. Na base `retguarda` (125 -
+  Dev, limite de 1 MB) 13 rotinas chegam a ~4 MB. Aumente o limite no servidor
+  ou reduza a rotina para depurá-las.
 - A edição de variáveis, o Immediate Window e o breakpoint de dados funcionam no
   frame atual pausado de procedures/events; functions/triggers em modo trace não
   pausam nem editam. Watches de expressão são reavaliados a cada pausa, não ao
