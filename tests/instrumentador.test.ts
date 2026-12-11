@@ -36,6 +36,10 @@ test('instrumenta parâmetros, controle de fluxo e CALL', () => {
   assert.match(resultado.ddl, /SET @ohmy_dbg_v_x = `x`/)
   assert.match(resultado.ddl, /CONCAT\('x=', IFNULL\(HEX\(/)
   assert.doesNotMatch(resultado.ddl, /JSON_OBJECT/)
+  assert.doesNotMatch(
+    resultado.ddl,
+    /DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;/
+  )
 
   assert.deepEqual(
     resultado.parametros.map((parametro) => [
@@ -105,23 +109,69 @@ END`
   assert.match(resultado.ddl, /DECLARE chave, chavetmp VARCHAR\(44\)/)
 })
 
-test('recusa cursores, handlers e SQL dinâmico', () => {
-  const cursor = `CREATE PROCEDURE p()
+test('aceita cursores, condições e handlers; recusa SQL dinâmico', () => {
+  const cursor = `CREATE PROCEDURE db.p()
 BEGIN
-  DECLARE c CURSOR FOR SELECT 1;
+  DECLARE v INT DEFAULT 0;
+  DECLARE done INT DEFAULT 0;
+  DECLARE c CURSOR FOR SELECT id FROM t;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+  OPEN c;
+  read_loop: LOOP
+    FETCH c INTO v;
+    IF done = 1 THEN LEAVE read_loop; END IF;
+  END LOOP;
+  CLOSE c;
 END`
-  const handler = `CREATE PROCEDURE p()
+  const resultado = instrumentarProcedure('db', 'p', cursor)
+
+  assert.match(resultado.ddl, /DECLARE c CURSOR FOR SELECT id FROM t;/)
+  assert.match(
+    resultado.ddl,
+    /DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;/
+  )
+  assert.ok(resultado.variaveis.includes('done'))
+  assert.ok(!resultado.variaveis.includes('c'))
+  assert.ok(resultado.pontos.some((ponto) => ponto.texto.startsWith('OPEN')))
+  assert.ok(resultado.pontos.some((ponto) => ponto.texto.startsWith('FETCH')))
+  assert.ok(resultado.pontos.some((ponto) => ponto.texto.startsWith('CLOSE')))
+  assert.match(
+    resultado.ddl,
+    /DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;/
+  )
+
+  const handlerBloco = `CREATE PROCEDURE db.p()
 BEGIN
-  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET @x = 1;
+  DECLARE done INT DEFAULT 0;
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+  BEGIN
+    SET done = 1;
+    SET @x = 2;
+  END;
+  SET done = done + 1;
 END`
+  const comBloco = instrumentarProcedure('db', 'p', handlerBloco)
+  assert.match(comBloco.ddl, /DECLARE CONTINUE HANDLER FOR SQLEXCEPTION/)
+  assert.match(comBloco.ddl, /SET done = 1;/)
+  assert.match(comBloco.ddl, /SET @x = 2;/)
+
+  const condicao = `CREATE PROCEDURE db.p()
+BEGIN
+  DECLARE erro CONDITION FOR SQLSTATE '45000';
+  DECLARE EXIT HANDLER FOR erro SET @x = 1;
+  SET @x = 0;
+END`
+  assert.match(
+    instrumentarProcedure('db', 'p', condicao).ddl,
+    /DECLARE erro CONDITION FOR SQLSTATE '45000';/
+  )
+
   const dinamico = `CREATE PROCEDURE p()
 BEGIN
   PREPARE s FROM 'SELECT 1';
   EXECUTE s;
 END`
 
-  assert.throws(() => instrumentarProcedure('db', 'p', cursor), /Cursor/i)
-  assert.throws(() => instrumentarProcedure('db', 'p', handler), /HANDLER/i)
   assert.throws(() => instrumentarProcedure('db', 'p', dinamico), /escopo/i)
 })
 

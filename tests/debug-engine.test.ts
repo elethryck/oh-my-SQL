@@ -100,23 +100,30 @@ async function criarSessao(
   conexao: Connection,
   lista: Sessao[],
   acao: string,
-  opcoes: { cursorStmt?: number; cursorModule?: string; maxEvents?: number } = {}
+  opcoes: {
+    cursorStmt?: number
+    cursorModule?: string
+    maxEvents?: number
+    rotina?: string
+    chamada?: string
+  } = {}
 ): Promise<Sessao> {
   const id = randomUUID()
   const frame = randomUUID()
+  const rotina = opcoes.rotina ?? 'probe'
 
   await conexao.query(
     `INSERT INTO ${SCHEMA}.sessions
        (id, conexao_id, profile_id, thread_id, process_id, schema_name,
         routine_name, routine_type, app_version, status, started_at)
-     VALUES (?, ?, ?, NULL, NULL, ?, 'probe', 'PROCEDURE', 'test', 'running', NOW())`,
-    [id, id, 'test', SCHEMA]
+     VALUES (?, ?, ?, NULL, NULL, ?, ?, 'PROCEDURE', 'test', 'running', NOW())`,
+    [id, id, 'test', SCHEMA, rotina]
   )
   await conexao.query(
     `INSERT INTO ${SCHEMA}.frames
        (id, session_id, parent_id, module_name, depth, created_at)
      VALUES (?, ?, NULL, ?, 0, NOW())`,
-    [frame, id, `${SCHEMA}.probe`]
+    [frame, id, `${SCHEMA}.${rotina}`]
   )
   await conexao.query(
     `INSERT INTO ${SCHEMA}.control
@@ -150,7 +157,7 @@ async function criarSessao(
     concluida: false,
     finalizar
   }
-  executor.query(`CALL ${SCHEMA}.probe(10, @y)`).then(
+  executor.query(opcoes.chamada ?? `CALL ${SCHEMA}.probe(10, @y)`).then(
     () => {
       sessao.concluida = true
       finalizar('ok')
@@ -491,6 +498,74 @@ END`
         [limite.id]
       )
       assert.ok(Number((eventosLimite as Array<{ n: number }>)[0]?.n) <= 1)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'instrumenta e executa procedure com cursor e handler NOT FOUND',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+      await conexao.query(
+        `CREATE TABLE ${SCHEMA}.cursor_itens (id INT PRIMARY KEY, nome VARCHAR(20))`
+      )
+      await conexao.query(
+        `INSERT INTO ${SCHEMA}.cursor_itens (id, nome)
+         VALUES (1, 'a'), (2, 'b'), (3, 'c')`
+      )
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_cursor()
+BEGIN
+  DECLARE done INT DEFAULT 0;
+  DECLARE v INT DEFAULT 0;
+  DECLARE c CURSOR FOR SELECT id FROM ${SCHEMA}.cursor_itens ORDER BY id;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+  SET @total = 0;
+  OPEN c;
+  read_loop: LOOP
+    FETCH c INTO v;
+    IF done = 1 THEN LEAVE read_loop; END IF;
+    SET @total = @total + v;
+  END LOOP;
+  CLOSE c;
+END`
+
+      const instrumentada = instrumentarProcedure(SCHEMA, 'probe_cursor', ddl)
+      assert.ok(instrumentada.pontos.some((ponto) => ponto.texto.startsWith('OPEN')))
+      assert.ok(instrumentada.pontos.some((ponto) => ponto.texto.startsWith('FETCH')))
+      assert.ok(instrumentada.pontos.some((ponto) => ponto.texto.startsWith('CLOSE')))
+      assert.ok(instrumentada.variaveis.includes('done'))
+      assert.ok(!instrumentada.variaveis.includes('c'))
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_cursor',
+        chamada: `CALL ${SCHEMA}.probe_cursor()`
+      })
+      const entrada = instrumentada.pontos[0]
+      await esperarPausa(conexao, sessao, entrada.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      const [total] = await sessao.executor.query('SELECT @total AS total')
+      assert.equal(Number((total as Array<{ total: number }>)[0]?.total), 6)
     } finally {
       try {
         await pararTudo(conexao, sessoes)

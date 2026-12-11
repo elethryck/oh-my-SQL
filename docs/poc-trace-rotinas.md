@@ -1,12 +1,17 @@
 # POC — Trace de rotinas MySQL/MariaDB
 
+**Atualização (10/12/2026):** cursores (`DECLARE CURSOR`/`OPEN`/`FETCH`/`CLOSE`),
+`DECLARE CONDITION` e handlers simples ou `BEGIN...END` passaram a ser aceitos;
+o corpo do handler não é instrumentado. O texto abaixo preserva o histórico do
+POC.
+
 **Status:** fases 1–5 implementadas para o subconjunto — motor de trace,
 instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas),
 breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,
 watches, avaliação de expressões, locais por frame, result sets/warnings, cópia
 temporária pelo editor, restauração verificada/manual e encerramento gracioso.
-Faltam functions, triggers, cursores, handlers, SQL dinâmico, edição de
-variáveis, GET_LOCK e testes automatizados. Limites e roadmap em
+Faltam functions, triggers, SQL dinâmico, edição de variáveis, GET_LOCK e
+testes E2E mais amplos (cursores/handlers já estão cobertos). Limites e roadmap em
 `docs/debugger-limites-e-melhorias.md`.
 **Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
 2026-12-10).
@@ -456,8 +461,8 @@ de blocos/instruções e os nomes declarados. Ainda assim, é um parser de verda
 - separação de instruções por `;` respeitando os blocos;
 - coleta de parâmetros e variáveis `DECLARE` (nome/tipo/escopo);
 - delimitação de blocos para `LEAVE`/`ITERATE` e para o trace;
-- rejeição de cursores, handlers, SQL dinâmico, functions/triggers e constructs
-  fora do escopo.
+- rejeição de SQL dinâmico, functions/triggers e constructs fora do escopo;
+  cursores e handlers são aceitos desde a atualização de 10/12/2026.
 
 Não usar o `dividirDeclaracoes`/tokenizador do formatador como parser de rotina:
 ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
@@ -633,7 +638,7 @@ Cuidados:
 4. Procedure com `SIGNAL`/erro no meio.
 5. Procedimento com parâmetros `IN`, `OUT` e `INOUT`.
 6. Rotina com `SQL SECURITY DEFINER` e com definer diferente do usuário.
-7. Constructo fora do escopo (cursor), para validar a recusa limpa.
+7. Constructo fora do escopo (SQL dinâmico), para validar a recusa limpa.
 
 ### Aceite
 
@@ -645,7 +650,7 @@ Cuidados:
 - Nenhum objeto é criado na base do cliente (por construção; validar host).
 - O trace funciona em MySQL 5.5 (SQL compatível com 5.1), MySQL 8 e MariaDB 11
   do servidor de testes.
-- Cursor/handler/dynamic SQL são recusados com mensagem clara.
+- SQL dinâmico é recusado com mensagem clara; cursores e handlers são aceitos.
 
 ## 13. Fases e esforço (ordem de grandeza)
 

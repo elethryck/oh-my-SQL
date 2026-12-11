@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '8'
+export const ENGINE_VERSION = '9'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -138,6 +138,10 @@ BEGIN
   DECLARE v_event_count INT DEFAULT 0;
   DECLARE v_max_events  INT DEFAULT 100000;
 
+  -- SELECT ... INTO sem linha gera NOT FOUND; não pode vazar para o handler
+  -- do usuário (cursor) que estiver no bloco instrumentado.
+  DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+
   SET v_session = @ohmy_dbg_session;
 
   IF v_session IS NOT NULL THEN
@@ -198,6 +202,8 @@ BEGIN
   DECLARE v_bp_enabled    INT          DEFAULT 0;
   DECLARE v_bp_hits       INT          DEFAULT 0;
   DECLARE v_bp_ok         INT          DEFAULT 0;
+
+  DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
 
   SET v_session = @ohmy_dbg_session;
 
@@ -433,6 +439,8 @@ BEGIN
   DECLARE v_novo    CHAR(36) DEFAULT NULL;
   DECLARE v_depth   INT DEFAULT 0;
 
+  DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+
   SET v_session = @ohmy_dbg_session;
 
   IF v_session IS NOT NULL THEN
@@ -465,6 +473,8 @@ CREATE PROCEDURE ${SCHEMA}.leave_frame()
 SQL SECURITY DEFINER
 BEGIN
   DECLARE v_pai CHAR(36) DEFAULT NULL;
+
+  DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
 
   IF @ohmy_dbg_session IS NOT NULL THEN
     SELECT parent_id INTO v_pai

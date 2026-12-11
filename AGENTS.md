@@ -222,8 +222,10 @@ src/renderer/    React + Tailwind
   linha e tipos com precisão como `VARCHAR(44)`/`DECIMAL(10,2)`, `SET`, DML,
   `SELECT INTO`, `CALL`,
   `SIGNAL`, `IF/ELSEIF/ELSE`, `CASE`, `WHILE`, `REPEAT`, `LOOP`, labels,
-  `LEAVE`/`ITERATE` e blocos aninhados); cursores, handlers e SQL dinâmico são
-  recusados. `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e
+  `LEAVE`/`ITERATE`, `OPEN`/`FETCH`/`CLOSE` e blocos aninhados); cursores,
+  `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são aceitos (o corpo
+  do handler não é instrumentado). SQL dinâmico (`PREPARE`/`EXECUTE`) segue
+  recusado. `DialogoDebug` é aberto por **Trace procedure** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
   vivo, watches fixados, avaliação de expressão, locais por frame, result

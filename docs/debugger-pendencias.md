@@ -9,7 +9,7 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v8, compatível com MySQL 5.1+ (validado em 5.1.37 real,
+- Engine `ohmy_dbg` v9, compatível com MySQL 5.1+ (validado em 5.1.37 real,
   5.5.62, 8.0.46 e MariaDB 11.8).
 - Debugger em **janela separada**, maximizada. A janela principal continua
   livre para consultar dados, editar outros scripts e trocar de banco.
@@ -31,9 +31,9 @@ quando mexermos no editor inline. O estado da UI está em
   reativa a conexão e a aba da rotina; outras conexões continuam livres para
   consultar dados. O botão de debug e o `Trace procedure` da árvore ficam
   bloqueados enquanto houver sessão/janela ativa; sessões finalizadas liberam.
-- `npm test`: 34 testes, 33 passando, 1 integração pulada por padrão. O CI roda
-  unitários, a integração do engine em MySQL 8/5.7/5.5 e MariaDB, e o E2E da UI
-  do debugger em MariaDB.
+- `npm test`: 35 testes, 33 passando, 2 integrações puladas por padrão. O CI
+  roda unitários, a integração do engine em MySQL 8/5.7/5.5 e MariaDB (incluindo
+  cursor/handler) e o E2E da UI do debugger em MariaDB.
 
 ## Pendências
 
@@ -67,7 +67,9 @@ quando mexermos no editor inline. O estado da UI está em
   disparo controlado; events exigem outro modelo de execução.
 - **Break on exception de runtime**: o break on `SIGNAL`/`RESIGNAL` existe, mas
   erros como duplicate key/deadlock não pausam no ponto exato.
-- **Cursores, handlers e SQL dinâmico**: continuam recusados pelo instrumentador.
+- [x] **Cursores e handlers**: `DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`,
+  `DECLARE CONDITION` e handlers simples/`BEGIN...END` são aceitos. O corpo do
+  handler não recebe checkpoints; SQL dinâmico continua recusado.
 - **Step into sob demanda** em `CALL` caixa-preta: hoje só entra em callees já
   instrumentados.
 - **Pause em statement longo**: a pausa só ocorre no próximo checkpoint; para

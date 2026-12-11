@@ -242,6 +242,8 @@ class Instrumentador {
   private readonly saida: string[] = []
   private proximoId = 1
   private instrucoes = 0
+  /** A rotina declara handler? Então as chamadas internas são isoladas. */
+  private temHandlers = false
 
   constructor(
     texto: string,
@@ -287,7 +289,7 @@ class Instrumentador {
       ? this.linha(this.tokens[raiz.proximo].inicio)
       : this.linha(this.tokens[fimCorpo].inicio)
 
-    this.emitir(
+    this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${linhaEntrada}, NULL, ${this.serializarVariaveis(
         escopoRaiz
       )}, NULL);`,
@@ -297,7 +299,7 @@ class Instrumentador {
     this.gerarInstrucoes(raiz.proximo, fimCorpo, escopoRaiz, 1)
     this.instrucoes = this.pontos.length
 
-    this.emitir(
+    this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('exit', '${escaparString(this.modulo)}', 0, ${this.linha(
         this.tokens[fimCorpo].inicio
       )}, NULL, ${this.serializarVariaveis(escopoRaiz)}, NULL);`,
@@ -455,6 +457,23 @@ class Instrumentador {
     throw erro('O bloco BEGIN...END da procedure não foi fechado.')
   }
 
+  /**
+   * Fim de uma declaração. Handlers podem ter corpo `BEGIN...END` com vários
+   * `;` internos; nesse caso o fim é o `;` depois do `END` correspondente.
+   */
+  private fimDeclaracao(inicio: number, fim: number): number {
+    const primeiro = this.encontrarSimbolo(inicio, fim, ';')
+    if (primeiro === -1) return -1
+
+    for (let i = inicio; i <= primeiro; i++) {
+      if (this.tokens[i].palavra !== 'BEGIN') continue
+      const fimBloco = this.encontrarFimBloco(i)
+      return this.consumirPontoVirgula(fimBloco + 1) - 1
+    }
+
+    return primeiro
+  }
+
   private coletarDeclaracoes(
     inicio: number,
     fim: number
@@ -464,12 +483,16 @@ class Instrumentador {
     let i = inicio
 
     while (i < fim && this.tokens[i].palavra === 'DECLARE') {
-      const pontoVirgula = this.encontrarSimbolo(i, fim, ';')
+      const pontoVirgula = this.fimDeclaracao(i, fim)
       if (pontoVirgula === -1) throw erro('DECLARE sem ponto e vírgula.')
 
       const texto = this.texto
         .slice(this.tokens[i].inicio, this.tokens[pontoVirgula].inicio)
         .trim()
+      const semDeclare = texto.replace(/^DECLARE\s+/i, '').trim()
+      if (/^(CONTINUE|EXIT|UNDO)\s+HANDLER\b/i.test(semDeclare)) {
+        this.temHandlers = true
+      }
       nomes.push(...this.nomesDaDeclaracao(texto))
       textos.push(`${texto};`)
       i = pontoVirgula + 1
@@ -481,14 +504,14 @@ class Instrumentador {
   private nomesDaDeclaracao(texto: string): string[] {
     const semDeclare = texto.replace(/^DECLARE\s+/i, '').trim()
 
-    if (/^(CONTINUE|EXIT|UNDO)\s+HANDLER\b/i.test(semDeclare)) {
-      throw erro('DECLARE HANDLER ainda não é suportado pelo debugger.')
+    // Handlers, cursores e condições não são variáveis de escopo, mas precisam
+    // continuar no DDL. O corpo do handler não passa pela instrumentação.
+    if (/^(CONTINUE|EXIT|UNDO)\s+HANDLER\b/i.test(semDeclare)) return []
+    if (/^(?:`[^`]+`|[A-Za-z0-9_$]+)\s+CURSOR\s+FOR\b/i.test(semDeclare)) {
+      return []
     }
-    if (/\bCURSOR\s+FOR\b/i.test(semDeclare)) {
-      throw erro('Cursores ainda não são suportados pelo debugger.')
-    }
-    if (/^CONDITION\b/i.test(semDeclare)) {
-      throw erro('DECLARE CONDITION ainda não é suportado pelo debugger.')
+    if (/^(?:`[^`]+`|[A-Za-z0-9_$]+)\s+CONDITION\s+FOR\b/i.test(semDeclare)) {
+      return []
     }
 
     const palavras = semDeclare.split(/\s+/)
@@ -613,7 +636,7 @@ class Instrumentador {
     this.emitir(`${rotulo ? `${rotulo}: ` : ''}BEGIN`, nivel)
     for (const texto of declaracoes.textos) this.emitir(texto, nivel + 1)
 
-    this.emitir(
+    this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${this.linha(
         this.tokens[indiceBegin].inicio
       )}, NULL, ${this.serializarVariaveis(escopo)}, NULL);`,
@@ -855,7 +878,7 @@ class Instrumentador {
     }
 
     if (
-      !/^(SET|SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN|LEAVE|ITERATE|DO|GET|RESIGNAL)\b/i.test(
+      !/^(SET|SELECT|WITH|INSERT|UPDATE|DELETE|REPLACE|CALL|SIGNAL|RETURN|LEAVE|ITERATE|DO|GET|RESIGNAL|OPEN|FETCH|CLOSE)\b/i.test(
         texto
       )
     ) {
@@ -874,14 +897,14 @@ class Instrumentador {
     this.emitirCheckpoint(id, linha, escopo, nivel)
 
     if (chamada && this.instrumentadas.has(chamada.modulo.toLowerCase())) {
-      this.emitir(
+      this.emitirChamadaDebug(
         `CALL ohmy_dbg.enter_frame('${escaparString(chamada.modulo)}', ${linha}, ${this.serializarVariaveis(
           escopo
         )});`,
         nivel
       )
       this.emitir(`${texto};`, nivel)
-      this.emitir('CALL ohmy_dbg.leave_frame();', nivel)
+      this.emitirChamadaDebug('CALL ohmy_dbg.leave_frame();', nivel)
     } else {
       this.emitir(`${texto};`, nivel)
     }
@@ -955,7 +978,7 @@ class Instrumentador {
       this.emitir(`SET ${atribuicoes.join(', ')};`, nivel)
     }
 
-    this.emitir(
+    this.emitirChamadaDebug(
       `CALL ohmy_dbg.checkpoint('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.serializarVariaveis(
         escopo
       )});`,
@@ -971,7 +994,7 @@ class Instrumentador {
     contagem: string | null,
     nivel: number
   ): void {
-    this.emitir(
+    this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('${evento}', '${escaparString(this.modulo)}', ${id}, ${linha}, ${contagem}, ${this.serializarVariaveis(
         escopo
       )}, NULL);`,
@@ -1096,6 +1119,24 @@ class Instrumentador {
       i++
     }
     return this.consumirPontoVirgula(i)
+  }
+
+  /**
+   * Chamadas ao engine dentro de uma procedure com handler do usuário ficam
+   * em um bloco com handler NOT FOUND vazio. No MySQL 5.5 um NOT FOUND tratado
+   * dentro de uma procedure chamada ainda propaga para o handler externo; o
+   * bloco impede que o cursor do usuário receba eventos do próprio debugger.
+   */
+  private emitirChamadaDebug(sql: string, nivel: number): void {
+    if (!this.temHandlers) {
+      this.emitir(sql, nivel)
+      return
+    }
+
+    this.emitir('BEGIN', nivel)
+    this.emitir('DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;', nivel + 1)
+    this.emitir(sql, nivel + 1)
+    this.emitir('END;', nivel)
   }
 
   private emitir(linha: string, nivel: number): void {

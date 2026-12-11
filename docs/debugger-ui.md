@@ -75,6 +75,9 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - **Ler dados não confirmados (READ UNCOMMITTED)** ajusta a conexão principal
   e as conexões de aba para ver o que a rotina ainda não confirmou; o isolamento
   é reposto ao encerrar/parar.
+- Procedure com cursor: `DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`,
+  `DECLARE CONDITION` e handlers são aceitos. O corpo do handler não recebe
+  breakpoints/checkpoints.
 - O E2E da UI fica em `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e roda
   no CI com MariaDB + xvfb.
 
@@ -118,5 +121,5 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
 P0 concluído (guard remoto, E2E da UI, MySQL 5.7/5.5 no CI, no-rollback/READ
 UNCOMMITTED, trace, conflito e sessão única). No P1 seguem
-functions/triggers/events, break on exception de runtime, cursores/handlers/SQL
-dinâmico, edição de variáveis e immediate window.
+functions/triggers/events, break on exception de runtime, SQL dinâmico,
+edição de variáveis e immediate window.

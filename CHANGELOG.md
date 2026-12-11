@@ -70,6 +70,11 @@
 
 ### Debug
 
+- **Cursores**: procedures com `DECLARE CURSOR`, `OPEN`, `FETCH` e `CLOSE`,
+  `DECLARE CONDITION` e handlers simples ou `BEGIN...END` agora são
+  instrumentadas e depuráveis. O corpo do handler não recebe checkpoints; no
+  MySQL 5.5 as chamadas internas do engine são isoladas por um handler NOT
+  FOUND vazio para não acionar o handler do cursor. Engine atualizado para v9.
 - **Guard de produção**: abrir debug em host remoto (banco, SSH ou jump) pede
   confirmação com os endpoints; o aviso aparece uma vez por servidor em cada
   execução e loopback não pergunta.

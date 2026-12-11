@@ -100,7 +100,9 @@ botões e uma barra de ícones no rodapé (estilo Android Studio) para restart,
 stop, resume, pause, passos, run to cursor e mute de breakpoints; ela aparece
 desde o início e o play verde inicia a sessão. O código usa
 as cores de sintaxe do tema e, ao passar o mouse sobre uma
-variável do frame atual, o tooltip mostra o valor dela. Breakpoints podem ser
+variável do frame atual, o tooltip mostra o valor dela. Procedures com
+**cursores** (`DECLARE CURSOR`, `OPEN`, `FETCH`, `CLOSE`) e handlers
+`NOT FOUND` são aceitas; o corpo do handler não recebe breakpoints. Breakpoints podem ser
 criados no gutter do editor ou do painel, com condição, hit count, logpoint,
 ativação/desativação e modo temporário; há também um **break on exception
 limitado**, que pausa antes de `SIGNAL`/`RESIGNAL`; a

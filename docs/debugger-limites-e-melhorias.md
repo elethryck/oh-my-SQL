@@ -40,8 +40,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
 ### 2.1 Escopo de objetos e SQL
 
 - Somente **procedures**. Functions, triggers e events não são depuráveis.
-- Cursores, `DECLARE HANDLER`, `DECLARE CONDITION` e SQL dinâmico
-  (`PREPARE`/`EXECUTE`) são recusados.
+- Cursores, `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são
+  aceitos; o corpo do handler não é instrumentado e SQL dinâmico
+  (`PREPARE`/`EXECUTE`) continua recusado.
 - `CALL` de uma rotina fora do subconjunto continua **caixa-preta**: F7 não
   entra nela.
 - Limite de 24 módulos instrumentados por sessão.
