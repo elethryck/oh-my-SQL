@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type {
+  EntradaPastaConexao,
+  PastaConexao,
   Perfil,
   PerfilPublico,
   SshConfig,
@@ -41,33 +43,78 @@ function limpar(valor: string | undefined): string {
   return (valor ?? '').replace(/\0/g, '').trim()
 }
 
-let cache: PerfilArmazenado[] | null = null
+interface DadosPerfis {
+  perfis: PerfilArmazenado[]
+  pastas: PastaConexao[]
+}
+
+const COR_PADRAO_PASTA = '#61afef'
+
+let cache: DadosPerfis | null = null
 
 /** Senhas que o usuário escolheu não gravar: vivem só nesta execução. */
 const senhasSessao = new Map<string, string>()
 
-function carregar(): PerfilArmazenado[] {
+function corValida(cor: string | undefined): string {
+  return cor && /^#[0-9a-f]{6}$/i.test(cor) ? cor : COR_PADRAO_PASTA
+}
+
+function dados(): DadosPerfis {
   if (cache) return cache
 
   try {
-    if (existsSync(arquivo())) {
-      const bruto = JSON.parse(readFileSync(arquivo(), 'utf8'))
-      cache = Array.isArray(bruto?.perfis) ? (bruto.perfis as PerfilArmazenado[]) : []
-    } else {
-      cache = []
+    if (!existsSync(arquivo())) {
+      cache = { perfis: [], pastas: [] }
+      return cache
+    }
+
+    const bruto = JSON.parse(readFileSync(arquivo(), 'utf8'))
+    const perfis = Array.isArray(bruto?.perfis)
+      ? (bruto.perfis as PerfilArmazenado[])
+      : []
+    const pastas = (Array.isArray(bruto?.pastas)
+      ? (bruto.pastas as PastaConexao[])
+      : []
+    ).map((pasta) => ({ ...pasta, cor: corValida(pasta.cor) }))
+
+    // Limpa vínculos com pastas que não existem mais (arquivo editado à mão).
+    const ids = new Set(pastas.map((pasta) => pasta.id))
+    cache = {
+      perfis: perfis.map((perfil) =>
+        perfil.pastaId && !ids.has(perfil.pastaId)
+          ? { ...perfil, pastaId: undefined }
+          : perfil
+      ),
+      pastas
     }
   } catch (erro) {
     console.error('Falha ao ler perfis:', erro)
-    cache = []
+    cache = { perfis: [], pastas: [] }
   }
 
   return cache
 }
 
+function carregar(): PerfilArmazenado[] {
+  return dados().perfis
+}
+
 function gravar(): void {
   const caminho = arquivo()
   mkdirSync(dirname(caminho), { recursive: true })
-  writeFileSync(caminho, JSON.stringify({ perfis: carregar() }, null, 2), 'utf8')
+  const atual = dados()
+  writeFileSync(
+    caminho,
+    JSON.stringify({ perfis: atual.perfis, pastas: atual.pastas }, null, 2),
+    'utf8'
+  )
+}
+
+function pastaValida(pastaId: string | null | undefined): string | undefined {
+  if (!pastaId) return undefined
+  return dados().pastas.some((pasta) => pasta.id === pastaId)
+    ? pastaId
+    : undefined
 }
 
 function cifrar(senha: string | undefined): Pick<PerfilArmazenado, 'senhaCifrada' | 'protecao'> {
@@ -343,6 +390,11 @@ export function salvar(entrada: Perfil): PerfilPublico {
   const existente = lista.find((p) => p.id === entrada.id)
   const id = entrada.id || randomUUID()
   const pretendeSalvar = entrada.salvarSenha !== false
+  // O formulário não envia pasta; preserva a escolhida na tela de conexões.
+  const pastaId =
+    entrada.pastaId !== undefined
+      ? pastaValida(entrada.pastaId)
+      : existente?.pastaId
 
   // Sem senha nova, mantém a que já existe (no cofre ou só na memória).
   const senhaDisponivel =
@@ -377,6 +429,7 @@ export function salvar(entrada: Perfil): PerfilPublico {
     ssl: Boolean(entrada.ssl),
     senhaAntiga: Boolean(entrada.senhaAntiga),
     cor: entrada.cor,
+    pastaId,
     salvarSenha: pretendeSalvar,
     ...cifra,
     sshArmazenado
@@ -392,9 +445,73 @@ export function salvar(entrada: Perfil): PerfilPublico {
   return listarPublicos().find((p) => p.id === id) as PerfilPublico
 }
 
+export function listarPastas(): PastaConexao[] {
+  return dados().pastas
+}
+
+export function salvarPasta(entrada: EntradaPastaConexao): PastaConexao {
+  const atual = dados()
+  const agora = new Date().toISOString()
+  const existente = entrada.id
+    ? atual.pastas.find((pasta) => pasta.id === entrada.id)
+    : undefined
+
+  const pasta: PastaConexao = {
+    id: existente?.id ?? randomUUID(),
+    nome: entrada.nome.trim() || 'Sem nome',
+    cor: corValida(entrada.cor ?? existente?.cor),
+    criadoEm: existente?.criadoEm ?? agora,
+    atualizadoEm: agora
+  }
+
+  atual.pastas = existente
+    ? atual.pastas.map((item) => (item.id === pasta.id ? pasta : item))
+    : [...atual.pastas, pasta]
+
+  gravar()
+  return pasta
+}
+
+export function removerPasta(id: string): void {
+  const atual = dados()
+  atual.pastas = atual.pastas.filter((pasta) => pasta.id !== id)
+  atual.perfis = atual.perfis.map((perfil) =>
+    perfil.pastaId === id ? { ...perfil, pastaId: undefined } : perfil
+  )
+  gravar()
+}
+
+export function mover(
+  perfilId: string,
+  pastaId: string | null
+): PerfilPublico | null {
+  const atual = dados()
+  const existente = atual.perfis.find((perfil) => perfil.id === perfilId)
+  if (!existente) return null
+
+  const atualizado: PerfilArmazenado = {
+    ...existente,
+    pastaId: pastaValida(pastaId)
+  }
+  atual.perfis = atual.perfis.map((perfil) =>
+    perfil.id === perfilId ? atualizado : perfil
+  )
+  gravar()
+  return listarPublicos().find((perfil) => perfil.id === perfilId) ?? null
+}
+
 /** Substitui todo o arquivo de perfis (usado na importação de backup). */
-export function substituir(entradas: Perfil[]): void {
-  cache = []
+export function substituir(
+  entradas: Perfil[],
+  pastas: PastaConexao[] = []
+): void {
+  cache = {
+    perfis: [],
+    pastas: (Array.isArray(pastas) ? pastas : []).map((pasta) => ({
+      ...pasta,
+      cor: corValida(pasta.cor)
+    }))
+  }
   gravar()
 
   for (const entrada of entradas) {
@@ -404,6 +521,7 @@ export function substituir(entradas: Perfil[]): void {
 
 export function remover(id: string): void {
   senhasSessao.delete(id)
-  cache = carregar().filter((p) => p.id !== id)
+  const atual = dados()
+  atual.perfis = atual.perfis.filter((p) => p.id !== id)
   gravar()
 }

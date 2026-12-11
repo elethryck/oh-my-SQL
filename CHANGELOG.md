@@ -1,5 +1,17 @@
 # Changelog
 
+## Não lançado
+
+### Conexões
+
+- **Pastas de conexões** (2026-12-11): a tela de conexões (`Ctrl+K`) ganhou a
+  mesma sidebar da tela de favoritos, com **Todas**, **Sem pasta** e pastas
+  criadas pelo usuário. Cada pasta tem nome, **cor** e contador; renomear,
+  recolorir ou excluir não remove as conexões (elas ficam sem pasta). O
+  seletor de pasta em cada conexão move o perfil. `TelaConexoes.tsx`,
+  `shared/tipos.ts`, `main/perfis.ts`, `main/ipc.ts`, `preload/index.ts`,
+  `App.tsx`, `main/backup.ts` e `i18n.ts`.
+
 ## 0.77.0 — 2026-12-11
 
 ### Árvore de objetos

@@ -59,6 +59,16 @@ títulos e scripts. O controle é separado:
 - **resultados não são gravados** — somente os SQLs, que podem ser reexecutados
   com `F9`.
 
+## Conexões em pastas
+
+A lista de conexões (`Ctrl+K`) organiza os perfis salvos em **pastas** com
+contador, igual à tela de favoritos. A sidebar tem **Todas**, **Sem pasta** e as
+pastas criadas; cada pasta pode ter nome e **cor**, e cada conexão tem um
+seletor para mudar de pasta sem abrir o formulário. Renomear, recolorir ou
+excluir uma pasta não remove as conexões — ao excluir, os perfis continuam
+salvos em **Sem pasta**. As pastas e os vínculos ficam em `perfis.json` e vão
+no backup portátil.
+
 ## Múltiplas sessões no mesmo servidor
 
 Cada conexão aberta é uma sessão própria (`ConexaoAberta.id`), mesmo quando usa
@@ -195,7 +205,7 @@ com SQL compatível com MySQL 5.1:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
   senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
-  perfil e SSL/TLS liga/desliga.
+  perfil, SSL/TLS liga/desliga e organização da lista em pastas com cor.
 - Abas de conexão com múltiplas sessões no mesmo perfil/servidor; cada uma com
   sub-abas de consulta, banco e thread próprios. Salvar uma conexão nova ou
   alterada abre/reconecta a sessão automaticamente.
@@ -238,8 +248,8 @@ com SQL compatível com MySQL 5.1:
 - **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao
   vivo, 13 tokens de interface + 13 de sintaxe e temas personalizados.
 - **Backup portátil** `.ohmysql` com passphrase (conexões, senhas, chaves SSH,
-  favoritos/pastas, workspace, config e temas), além de favoritos em pastas e
-  abrir/salvar/inserir arquivos `.sql` com `Ctrl+S`.
+  pastas de conexões com cor, favoritos/pastas, workspace, config e temas),
+  além de abrir/salvar/inserir arquivos `.sql` com `Ctrl+S`.
 - **SSH agent** e bastions com `keyboard-interactive`, além de chave/senha por
   salto e jump host.
 - **Alvos AppImage, `.deb` e `.rpm`**; atualização silenciosa no Windows e via

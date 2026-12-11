@@ -5,6 +5,7 @@ import { dirname, extname, join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type {
   Favorito,
+  PastaConexao,
   PastaFavorito,
   Perfil,
   ResumoBackup,
@@ -27,6 +28,8 @@ interface DadosBackup {
   criadoEm: string
   versaoApp: string
   perfis: Perfil[]
+  /** Pastas da tela de conexões; ausente em backups antigos. */
+  pastasConexoes?: PastaConexao[]
   favoritos: Favorito[]
   pastas: PastaFavorito[]
   workspace: WorkspaceSalvo | null
@@ -116,6 +119,7 @@ function coletarDados(): DadosBackup {
     criadoEm: new Date().toISOString(),
     versaoApp: app.getVersion(),
     perfis: listaPerfis,
+    pastasConexoes: perfis.listarPastas(),
     favoritos: favoritos.listar(),
     pastas: favoritos.listarPastas(),
     workspace: lerJson<WorkspaceSalvo>('workspace.json'),
@@ -207,7 +211,10 @@ export async function importar(senha: string): Promise<ResumoBackup | null> {
     throw new Error(t('backup.invalid'))
   }
 
-  perfis.substituir(Array.isArray(dados.perfis) ? dados.perfis : [])
+  perfis.substituir(
+    Array.isArray(dados.perfis) ? dados.perfis : [],
+    Array.isArray(dados.pastasConexoes) ? dados.pastasConexoes : []
+  )
   favoritos.substituir(
     Array.isArray(dados.favoritos) ? dados.favoritos : [],
     Array.isArray(dados.pastas) ? dados.pastas : []

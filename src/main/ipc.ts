@@ -32,6 +32,7 @@ import { basename } from 'node:path'
 import type {
   ArquivoImportacao,
   EntradaFavorito,
+  EntradaPastaConexao,
   EntradaPastaFavorito,
   PedidoConsulta,
   PedidoTrace,
@@ -80,6 +81,22 @@ export function registrarIpc(): void {
       await sessoes.fechar(id)
       perfis.remover(id)
     })
+  )
+
+  ipcMain.handle('perfis:pastas', () => responder(() => perfis.listarPastas()))
+
+  ipcMain.handle('perfis:salvarPasta', (_evento, entrada: EntradaPastaConexao) =>
+    responder(() => perfis.salvarPasta(entrada))
+  )
+
+  ipcMain.handle('perfis:removerPasta', (_evento, id: string) =>
+    responder(() => perfis.removerPasta(id))
+  )
+
+  ipcMain.handle(
+    'perfis:mover',
+    (_evento, id: string, pastaId: string | null) =>
+      responder(() => perfis.mover(id, pastaId))
   )
 
   ipcMain.handle('conexoes:testar', (_evento, perfil: Perfil) =>

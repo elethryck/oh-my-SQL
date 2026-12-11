@@ -9,6 +9,7 @@ import type {
   ObjetoBanco,
   PedidoEdicao,
   PedidoJanelaDebug,
+  PastaConexao,
   Perfil,
   PerfilPublico,
   Preferencias,
@@ -306,6 +307,7 @@ export default function App(): JSX.Element {
   const [telaFavoritos, setTelaFavoritos] = useState(false)
   const [favoritos, setFavoritos] = useState<Favorito[]>([])
   const [pastasFavoritos, setPastasFavoritos] = useState<PastaFavorito[]>([])
+  const [pastasConexoes, setPastasConexoes] = useState<PastaConexao[]>([])
   const [debugJanelaStatus, setDebugJanelaStatus] =
     useState<StatusJanelaDebug | null>(null)
   const [abrindoDebug, setAbrindoDebug] = useState(false)
@@ -530,8 +532,12 @@ export default function App(): JSX.Element {
 
   const recarregarPerfis = useCallback(async (): Promise<PerfilPublico[]> => {
     try {
-      const lista = await desembrulhar(window.ohMySql.perfis.listar())
+      const [lista, pastas] = await Promise.all([
+        desembrulhar(window.ohMySql.perfis.listar()),
+        desembrulhar(window.ohMySql.perfis.pastas())
+      ])
       setPerfis(lista)
+      setPastasConexoes(pastas)
       return lista
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
@@ -2460,6 +2466,30 @@ export default function App(): JSX.Element {
     [recarregarFavoritos]
   )
 
+  const salvarPastaConexao = useCallback(
+    async (nome: string, id?: string, cor?: string): Promise<void> => {
+      await desembrulhar(window.ohMySql.perfis.salvarPasta({ nome, id, cor }))
+      await recarregarPerfis()
+    },
+    [recarregarPerfis]
+  )
+
+  const removerPastaConexao = useCallback(
+    async (id: string): Promise<void> => {
+      await desembrulhar(window.ohMySql.perfis.removerPasta(id))
+      await recarregarPerfis()
+    },
+    [recarregarPerfis]
+  )
+
+  const moverConexao = useCallback(
+    async (perfilId: string, pastaId: string | null): Promise<void> => {
+      await desembrulhar(window.ohMySql.perfis.mover(perfilId, pastaId))
+      await recarregarPerfis()
+    },
+    [recarregarPerfis]
+  )
+
   const removerFavorito = useCallback(
     async (favorito: Favorito) => {
       if (!window.confirm(t('favorites.confirmDelete', { name: favorito.titulo }))) return
@@ -3354,10 +3384,14 @@ export default function App(): JSX.Element {
       {telaConexoes && (
         <TelaConexoes
           perfis={perfis}
+          pastas={pastasConexoes}
           abertas={estadosConexoes}
           aoAbrir={abrirConexao}
           aoEditar={(perfil) => setModal({ aberto: true, perfil })}
           aoRemover={(perfil) => void removerPerfil(perfil)}
+          aoSalvarPasta={salvarPastaConexao}
+          aoRemoverPasta={removerPastaConexao}
+          aoMover={moverConexao}
           aoNova={() => {
             setTelaConexoes(false)
             setModal({ aberto: true })

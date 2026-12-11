@@ -3,6 +3,7 @@ import type {
   ApiOhMySql,
   ConexaoPerdida,
   EntradaFavorito,
+  EntradaPastaConexao,
   PedidoCopiarBanco,
   PedidoDumpBanco,
   PedidoImportacao,
@@ -29,7 +30,13 @@ const api: ApiOhMySql = {
   perfis: {
     listar: () => ipcRenderer.invoke('perfis:listar'),
     salvar: (perfil: Perfil) => ipcRenderer.invoke('perfis:salvar', perfil),
-    remover: (id: string) => ipcRenderer.invoke('perfis:remover', id)
+    remover: (id: string) => ipcRenderer.invoke('perfis:remover', id),
+    pastas: () => ipcRenderer.invoke('perfis:pastas'),
+    salvarPasta: (entrada: EntradaPastaConexao) =>
+      ipcRenderer.invoke('perfis:salvarPasta', entrada),
+    removerPasta: (id: string) => ipcRenderer.invoke('perfis:removerPasta', id),
+    mover: (id: string, pastaId: string | null) =>
+      ipcRenderer.invoke('perfis:mover', id, pastaId)
   },
   conexoes: {
     testar: (perfil: Perfil) => ipcRenderer.invoke('conexoes:testar', perfil),

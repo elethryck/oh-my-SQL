@@ -6,10 +6,13 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
 
 - A tela inicial traz o botão **Nova conexão**, que abre a lista de conexões
   salvas. Em qualquer momento, `Ctrl+K` abre a mesma lista.
-- Na lista, o filtro busca por nome, servidor, usuário ou banco; as setas
-  navegam, `Enter` ou duplo clique abrem a conexão. O selo **OPEN** é verde com
-  a sessão conectada, âmbar enquanto conecta e **vermelho** quando a aba está
-  aberta mas a conexão caiu.
+- Na lista, a sidebar organiza as conexões em **pastas** (Todas, Sem pasta e as
+  pastas criadas), com contador, renomeação, exclusão e uma **cor** por pasta.
+  O seletor de pasta em cada conexão move o perfil; excluir uma pasta mantém as
+  conexões salvas sem pasta. O filtro busca por nome, servidor, usuário ou
+  banco; as setas navegam, `Enter` ou duplo clique abrem a conexão. O selo
+  **OPEN** é verde com a sessão conectada, âmbar enquanto conecta e **vermelho**
+  quando a aba está aberta mas a conexão caiu.
 - Cada conexão aberta vira uma **aba no topo**. Dentro dela, cada consulta roda
   em uma **sub-aba** — `Ctrl+T` cria, `Ctrl+W` fecha.
 - Abrir uma conexão salva sempre cria uma **nova aba**, mesmo que o mesmo perfil
@@ -694,8 +697,8 @@ Abas também podem ser renomeadas com **duplo clique no título**.
 Em **Configurações → Backup** há **Export backup** e **Import backup**:
 
 - o backup é um único arquivo `.ohmysql`;
-- inclui conexões (hosts, usuários, senhas e chaves SSH), favoritos e pastas,
-  workspace, configurações e temas importados;
+- inclui conexões (hosts, usuários, senhas, chaves SSH e pastas com cores),
+  favoritos e pastas, workspace, configurações e temas importados;
 - o conteúdo é comprimido e cifrado com **AES-256-GCM**, usando uma chave
   derivada da sua **passphrase** (`scrypt`); sem a passphrase o arquivo não pode
   ser aberto;

@@ -56,6 +56,8 @@ export interface Perfil {
   /** Usuários com mysql_old_password (hash pré-4.1). */
   senhaAntiga: boolean
   cor: string
+  /** Pasta da tela de conexões; ausente = sem pasta. */
+  pastaId?: string
   /** Só existe no processo principal. O renderer nunca recebe a senha. */
   senha?: string
   /** Falso quando o usuário opta por não gravar a senha no disco. */
@@ -634,6 +636,22 @@ export interface PedidoExportacao {
   nomeSugerido: string
 }
 
+/** Pasta da tela de conexões. */
+export interface PastaConexao {
+  id: string
+  nome: string
+  /** Cor do marcador da pasta (hex). */
+  cor: string
+  criadoEm: string
+  atualizadoEm: string
+}
+
+export interface EntradaPastaConexao {
+  id?: string
+  nome: string
+  cor?: string
+}
+
 /** Pasta de favoritos. */
 export interface PastaFavorito {
   id: string
@@ -746,6 +764,10 @@ export interface ApiOhMySql {
     listar: () => Promise<Resposta<PerfilPublico[]>>
     salvar: (perfil: Perfil) => Promise<Resposta<PerfilPublico>>
     remover: (id: string) => Promise<Resposta<void>>
+    pastas: () => Promise<Resposta<PastaConexao[]>>
+    salvarPasta: (entrada: EntradaPastaConexao) => Promise<Resposta<PastaConexao>>
+    removerPasta: (id: string) => Promise<Resposta<void>>
+    mover: (id: string, pastaId: string | null) => Promise<Resposta<PerfilPublico | null>>
   }
   conexoes: {
     testar: (perfil: Perfil) => Promise<Resposta<SessaoInfo>>

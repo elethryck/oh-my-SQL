@@ -19,7 +19,7 @@ Cliente SQL desktop para **MySQL e MariaDB**, com versões para **Windows** e
 src/main/        processo principal (Node)
   index.ts       janela, menu, ciclo de vida
   ipc.ts         handlers IPC
-  perfis.ts      conexões salvas + cifra de senha (safeStorage)
+  perfis.ts      conexões salvas, pastas/cores + cifra de senha (safeStorage)
   db/            sessoes.ts, metadados.ts, consulta.ts, edicao.ts,
                  designer.ts, debug.ts, debug-sql.ts, ssh.ts,
                  auth-old-password.ts
@@ -31,7 +31,7 @@ src/renderer/    React + Tailwind
   src/componentes/
     BarraConexoes.tsx   abas de conexão (primeiro nível)
     PainelConexao.tsx   sub-abas de consulta, editor e grade
-    TelaConexoes.tsx    lista de conexões com filtro (Ctrl+K)
+    TelaConexoes.tsx    lista de conexões com filtro e pastas (Ctrl+K)
     BarraLateral.tsx    árvore de objetos da conexão ativa
     TelaInicial.tsx     estado vazio com o botão de nova conexão
   src/temas.ts, src/editor-tema.ts
@@ -351,7 +351,8 @@ src/renderer/    React + Tailwind
   `docs/debugger-ui.md`; pendências e guardrails em
   `docs/debugger-pendencias.md`.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
-  perfis (senhas/chaves decifradas), favoritos/pastas, workspace, config e temas;
+  perfis (senhas/chaves decifradas) e suas pastas/cores, favoritos/pastas,
+  workspace, config e temas;
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
@@ -648,7 +649,12 @@ src/renderer/    React + Tailwind
 - **Lista de conexões**: `TelaConexoes` recebe `abertas` como mapa
   perfil → `EstadoConexao` (prioridade conectada > conectando > fechada); o
   selo OPEN e o ponto ficam verdes conectados, âmbar conectando e vermelhos
-  quando a aba está aberta mas a sessão caiu.
+  quando a aba está aberta mas a sessão caiu. A lista usa a mesma sidebar de
+  pastas da `TelaFavoritos`: **Todas**, **Sem pasta** e as pastas com contador,
+  criação, renomeação, exclusão e uma **cor** (`marca.cores`). `perfis.json`
+  guarda `{ perfis, pastas }`; `perfis.listarPastas`/`salvarPasta`/
+  `removerPasta`/`mover` são expostos por `perfis:*`. Excluir uma pasta mantém
+  os perfis, apenas sem pasta (`pastaId`), e o backup leva `pastasConexoes`.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Queda de conexão**: `sessoes.marcarPerdida` (evento `error` da conexão ou
