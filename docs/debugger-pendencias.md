@@ -9,7 +9,7 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v12, compatível com MySQL 5.1+ (validado em 5.1.37 real,
+- Engine `ohmy_dbg` v13, compatível com MySQL 5.1+ (validado em 5.1.37 real,
   5.5.62, 8.0.46 e MariaDB 12.3.4).
 - Debugger em **janela separada**, maximizada. A janela principal continua
   livre para consultar dados, editar outros scripts e trocar de banco.
@@ -31,6 +31,10 @@ quando mexermos no editor inline. O estado da UI está em
   O Immediate Window guarda as últimas expressões no `localStorage`.
 - **Erros estruturados**: eventos de exceção guardam `errno` e `SQLSTATE`; a
   timeline e o rodapé mostram os dois campos.
+- **Breakpoint de dados**: o ícone de atividade no painel Locals observa uma
+  variável; o checkpoint compara o valor serializado e pausa quando ele muda.
+- **Watches de expressão**: o painel Watches aceita variáveis ou expressões,
+  persiste a lista no `localStorage` e reavalia as expressões a cada pausa.
 - Alternância editor ↔ debugger pela `StatusBar` e pelo botão `Monitor`.
 - Breakpoints do gutter vão no payload da janela; alterações na janela de debug
   voltam para a janela principal via IPC/localStorage.
@@ -47,7 +51,8 @@ quando mexermos no editor inline. O estado da UI está em
   roda unitários, a integração do engine em MySQL 8/5.7/5.5 e MariaDB (incluindo
   cursor/handler, exceção de runtime, function/trigger em modo trace e event
   como procedure) e o E2E da UI do debugger em MariaDB (procedure, event,
-  function, trigger, step into sob demanda e edição de variável).
+  function, trigger, step into sob demanda, edição de variável, breakpoint de
+  dados e watch de expressão).
 
 ## Pendências
 
@@ -93,10 +98,11 @@ quando mexermos no editor inline. O estado da UI está em
 - **Limite — pause em statement longo**: o MySQL não suspende nem retoma um statement em
   execução; o **Stop** cancela via `KILL QUERY` e a pausa acontece no próximo
   checkpoint. É um limite do servidor, não uma pendência de implementação.
-- [x] **Editar variáveis / Immediate Window**: edição de locais pausados e
-  histórico de expressões; watches de expressão persistentes continuam
-  pendentes.
-- **Breakpoint de dados** (parar quando uma variável mudar).
+- [x] **Editar variáveis / Immediate Window**: edição de locais pausados,
+  histórico de expressões e watches de expressão persistentes.
+- [x] **Breakpoint de dados**: observação por variável no checkpoint
+  (`data_breakpoints`), com seed do valor atual e pausa na mudança; o E2E cobre
+  o fluxo.
 - [x] **SQLSTATE/stack trace** nos erros: `errno`/`SQLSTATE` estruturados na
   timeline e no rodapé, com a pilha de chamadas no painel.
 - **Leitura incremental de result sets** durante a pausa (o `CALL` devolve os
@@ -117,9 +123,10 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Próximos passos recomendados
 
-1. **Breakpoint de dados** e **watches de expressão** persistentes,
-   respeitando os guardrails do editor inline abaixo.
-2. **Leitura incremental de result sets** durante a pausa.
+1. **Leitura incremental de result sets** durante a pausa.
+2. **Atalhos configuráveis / modo VS-like**, lock entre instâncias e
+   `sql_mode`/charset/`DEFINER`, respeitando os guardrails do editor inline
+   abaixo.
 3. **Suporte interativo a functions/triggers** (hoje em modo trace; bloqueado
    pelos locks MyISAM e pela proibição de SQL dinâmico) e SQL dinâmico.
 4. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se

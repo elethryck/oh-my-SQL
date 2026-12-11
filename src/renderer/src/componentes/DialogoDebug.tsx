@@ -1,4 +1,5 @@
 import {
+  Activity,
   AlertTriangle,
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -619,6 +620,14 @@ export default function DialogoDebug({
   const [valorVariavel, setValorVariavel] = useState('')
   const [editandoVariavel, setEditandoVariavel] = useState(false)
   const [erroVariavel, setErroVariavel] = useState<string | null>(null)
+  const [dadosAtivos, setDadosAtivos] = useState<Set<string>>(new Set())
+  const [erroDado, setErroDado] = useState<string | null>(null)
+  const [valoresWatches, setValoresWatches] = useState<
+    Record<
+      string,
+      { valor: string | null; erro: string | null; avaliando: boolean }
+    >
+  >({})
   const [abaDock, setAbaDock] = useState<AbaDock>('locais')
   const [layoutDebug, setLayoutDebug] = useState<LayoutDebug>(carregarLayoutDebug)
   const [larguraTimeline, setLarguraTimeline] = useState(carregarLarguraTimeline)
@@ -633,6 +642,7 @@ export default function DialogoDebug({
   const dialogoRef = useRef<HTMLDivElement | null>(null)
   const arrasteTimelineRef = useRef<{ x: number; largura: number } | null>(null)
   const ultimoEventoRef = useRef(0)
+  const ultimaAvaliacaoWatches = useRef('')
   const sessaoRef = useRef<string | null>(null)
   const enviarRef = useRef<(acao: AcaoDebug) => Promise<void>>(async () => undefined)
   const codigoRef = useRef<HTMLDivElement | null>(null)
@@ -882,6 +892,78 @@ export default function DialogoDebug({
   }, [moduloRaiz, watches])
 
   useEffect(() => {
+    if (!sessaoId || estado?.status !== 'paused') return
+    const expressoes = watches.filter(
+      (nome) => !/^[A-Za-z0-9_$]+$/.test(nome)
+    )
+    if (expressoes.length === 0) return
+
+    const chave = `${estado.frameAtual}:${estado.linhaAtual}:${estado.moduloAtual}:${expressoes.join(
+      '\u0001'
+    )}`
+    if (ultimaAvaliacaoWatches.current === chave) return
+    ultimaAvaliacaoWatches.current = chave
+
+    let ativo = true
+    setValoresWatches((atuais) => {
+      const novo = { ...atuais }
+      for (const expressao of expressoes) {
+        novo[expressao] = {
+          valor: novo[expressao]?.valor ?? null,
+          erro: null,
+          avaliando: true
+        }
+      }
+      return novo
+    })
+
+    void (async () => {
+      for (const expressao of expressoes) {
+        try {
+          const dados = await desembrulhar(
+            window.ohMySql.debug.avaliar(sessaoId, expressao)
+          )
+          if (!ativo) return
+          setValoresWatches((atuais) => ({
+            ...atuais,
+            [expressao]: {
+              valor:
+                dados.status === 'done' ? dados.resultado : null,
+              erro:
+                dados.status === 'error'
+                  ? dados.erro ?? t('debug.watchFailed')
+                  : null,
+              avaliando: false
+            }
+          }))
+        } catch (falha) {
+          if (!ativo) return
+          setValoresWatches((atuais) => ({
+            ...atuais,
+            [expressao]: {
+              valor: null,
+              erro: mensagemDe(falha),
+              avaliando: false
+            }
+          }))
+        }
+      }
+    })()
+
+    return () => {
+      ativo = false
+    }
+  }, [
+    sessaoId,
+    estado?.status,
+    estado?.frameAtual,
+    estado?.linhaAtual,
+    estado?.moduloAtual,
+    watches,
+    t
+  ])
+
+  useEffect(() => {
     setFrameSelecionado(estado?.frameAtual ?? null)
   }, [estado?.frameAtual])
 
@@ -933,6 +1015,23 @@ export default function DialogoDebug({
     variaveisAnteriores.current = atual
     setMudados(novos)
   }, [variaveisVisiveis])
+
+  useEffect(() => {
+    setDadosAtivos((atuais) => {
+      const novos = new Set(
+        (estado?.dados ?? [])
+          .filter((dado) => dado.habilitado)
+          .map((dado) => `${dado.modulo}:${dado.variavel}`)
+      )
+      if (
+        novos.size === atuais.size &&
+        [...novos].every((chave) => atuais.has(chave))
+      ) {
+        return atuais
+      }
+      return novos
+    })
+  }, [estado?.dados])
 
   useEffect(() => {
     const caixa = eventosRef.current
@@ -1385,6 +1484,32 @@ export default function DialogoDebug({
       setErroVariavel(mensagemDe(falha))
     } finally {
       setEditandoVariavel(false)
+    }
+  }
+
+  async function alternarDado(nome: string): Promise<void> {
+    if (!sessaoId) return
+    const chave = `${moduloVisivel}:${nome}`
+    const ativo = !dadosAtivos.has(chave)
+    setErroDado(null)
+    setDadosAtivos((atuais) => {
+      const novo = new Set(atuais)
+      if (ativo) novo.add(chave)
+      else novo.delete(chave)
+      return novo
+    })
+    try {
+      await desembrulhar(
+        window.ohMySql.debug.dado(sessaoId, moduloVisivel, nome, ativo)
+      )
+    } catch (falha) {
+      setErroDado(mensagemDe(falha))
+      setDadosAtivos((atuais) => {
+        const novo = new Set(atuais)
+        if (ativo) novo.delete(chave)
+        else novo.add(chave)
+        return novo
+      })
     }
   }
 
@@ -2029,9 +2154,26 @@ export default function DialogoDebug({
                           ? () => abrirEdicaoVariavel(nome)
                           : undefined
                       }
+                      aoAlternarDado={
+                        pausado && !semPausa && frameNoAtual
+                          ? () => void alternarDado(nome)
+                          : undefined
+                      }
+                      dadoAtivo={dadosAtivos.has(`${moduloVisivel}:${nome}`)}
                     />
                   ))}
                 </div>
+              )}
+
+              {pausado && !semPausa && frameNoAtual && (
+                <p className="mt-1 text-[9px] text-suave/60">
+                  {t('debug.dataBreakpointHint')}
+                </p>
+              )}
+              {erroDado && (
+                <p className="mt-0.5 break-words text-[9px] text-erro">
+                  {erroDado}
+                </p>
               )}
 
               {pausado && !semPausa && variavelEditando && (
@@ -2127,34 +2269,48 @@ export default function DialogoDebug({
               ) : (
                 <div className="space-y-0.5">
                   {watches.map((nome) => {
-                    const temValor = variaveisVisiveis
-                      ? Object.prototype.hasOwnProperty.call(
-                          variaveisVisiveis,
-                          nome
-                        )
-                      : false
+                    const simples = /^[A-Za-z0-9_$]+$/.test(nome)
+                    const valorExpressao = valoresWatches[nome]
+                    const temValor = simples
+                      ? variaveisVisiveis
+                        ? Object.prototype.hasOwnProperty.call(
+                            variaveisVisiveis,
+                            nome
+                          )
+                        : false
+                      : Boolean(valorExpressao)
+                    const textoValor = simples
+                      ? temValor
+                        ? formatarValor(variaveisVisiveis?.[nome] ?? null)
+                        : t('debug.outOfScope')
+                      : valorExpressao?.avaliando
+                        ? '…'
+                        : valorExpressao?.erro
+                          ? valorExpressao.erro
+                          : formatarValor(valorExpressao?.valor ?? null)
                     return (
                       <div
                         key={nome}
                         data-watch={nome}
                         className="flex items-center gap-1.5 font-mono text-[10px]"
                       >
-                        <span className="min-w-0 flex-1 truncate text-suave">
+                        <span
+                          className="min-w-0 flex-1 truncate text-suave"
+                          title={nome}
+                        >
                           {nome}
                         </span>
                         <span
                           className={`min-w-0 flex-1 truncate text-right ${
-                            temValor ? 'text-texto' : 'text-suave/50'
+                            valorExpressao?.erro
+                              ? 'text-erro'
+                              : temValor
+                                ? 'text-texto'
+                                : 'text-suave/50'
                           }`}
-                          title={
-                            temValor
-                              ? formatarValor(variaveisVisiveis?.[nome] ?? null)
-                              : t('debug.outOfScope')
-                          }
+                          title={textoValor}
                         >
-                          {temValor
-                            ? formatarValor(variaveisVisiveis?.[nome] ?? null)
-                            : t('debug.outOfScope')}
+                          {textoValor}
                         </span>
                         <button
                           type="button"
@@ -3049,13 +3205,18 @@ function FragmentoVariavel({
   nome,
   valor,
   mudou,
-  aoEditar
+  aoEditar,
+  aoAlternarDado,
+  dadoAtivo
 }: {
   nome: string
   valor: string
   mudou: boolean
   aoEditar?: () => void
+  aoAlternarDado?: () => void
+  dadoAtivo?: boolean
 }): JSX.Element {
+  const { t } = useI18n()
   return (
     <>
       <span
@@ -3086,6 +3247,25 @@ function FragmentoVariavel({
             size={8}
             className="shrink-0 text-suave/40 transition group-hover:text-marca"
           />
+        )}
+        {aoAlternarDado && (
+          <button
+            type="button"
+            data-dado-variavel={nome}
+            onClick={aoAlternarDado}
+            title={
+              dadoAtivo
+                ? t('debug.dataBreakpointRemove')
+                : t('debug.dataBreakpointAdd')
+            }
+            className={`shrink-0 rounded p-px transition ${
+              dadoAtivo
+                ? 'text-erro'
+                : 'text-suave/40 hover:text-erro'
+            }`}
+          >
+            <Activity size={9} />
+          </button>
         )}
         {mudou && <span className="ml-1 text-[8px]">●</span>}
       </span>

@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '12'
+export const ENGINE_VERSION = '13'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -114,6 +114,20 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.breakpoints (
 ) ENGINE=MyISAM
 `
 
+export const CRIAR_DADOS = `
+CREATE TABLE IF NOT EXISTS ${SCHEMA}.data_breakpoints (
+  session_id  CHAR(36)     NOT NULL,
+  module_name VARCHAR(128) NOT NULL,
+  var_name    VARCHAR(64)  NOT NULL,
+  enabled     TINYINT      NOT NULL DEFAULT 1,
+  ultimo_valor  TEXT         NULL,
+  hits        INT          NOT NULL DEFAULT 0,
+  created_at  DATETIME     NOT NULL,
+  PRIMARY KEY (session_id, module_name, var_name),
+  INDEX idx_dados_session (session_id)
+) ENGINE=MyISAM
+`
+
 export const CRIAR_ROTINAS = `
 CREATE TABLE IF NOT EXISTS ${SCHEMA}.routines (
   id                CHAR(36)     NOT NULL PRIMARY KEY,
@@ -217,8 +231,19 @@ BEGIN
   DECLARE v_bp_enabled    INT          DEFAULT 0;
   DECLARE v_bp_hits       INT          DEFAULT 0;
   DECLARE v_bp_ok         INT          DEFAULT 0;
+  DECLARE v_not_found     INT          DEFAULT 0;
+  DECLARE v_data_nome     VARCHAR(64)  DEFAULT NULL;
+  DECLARE v_data_valor    TEXT         DEFAULT NULL;
+  DECLARE v_data_atual    TEXT         DEFAULT NULL;
+  DECLARE v_data_procura  VARCHAR(80)  DEFAULT NULL;
+  DECLARE v_data_ini      INT          DEFAULT 0;
+  DECLARE v_data_todos    LONGTEXT     DEFAULT NULL;
+  DECLARE cur_dados CURSOR FOR
+    SELECT var_name, ultimo_valor
+      FROM ${SCHEMA}.data_breakpoints
+     WHERE session_id = v_session AND module_name = p_module AND enabled = 1;
 
-  DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_not_found = 1;
 
   SET v_session = @ohmy_dbg_session;
 
@@ -349,6 +374,53 @@ BEGIN
           END IF;
         END IF;
       END IF;
+
+      -- __INICIO_DADOS__
+      -- Breakpoint de dados: compara o valor serializado (HEX) da variável
+      -- observada com o último snapshot. A primeira observação só semeia.
+      IF @ohmy_dbg_session IS NOT NULL THEN
+        SET v_data_todos = CONCAT(';', p_vars);
+        OPEN cur_dados;
+        dados: LOOP
+          SET v_not_found = 0;
+          FETCH cur_dados INTO v_data_nome, v_data_valor;
+          IF v_not_found = 1 THEN
+            LEAVE dados;
+          END IF;
+
+          SET v_data_procura = CONCAT(';', v_data_nome, '=');
+          SET v_data_ini = LOCATE(v_data_procura, v_data_todos);
+          IF v_data_ini > 0 THEN
+            SET v_data_atual = SUBSTRING_INDEX(
+              SUBSTRING(v_data_todos, v_data_ini + LENGTH(v_data_procura)),
+              ';', 1
+            );
+
+            IF v_data_valor IS NULL THEN
+              UPDATE ${SCHEMA}.data_breakpoints
+                 SET ultimo_valor = v_data_atual
+               WHERE session_id = v_session
+                 AND module_name = p_module
+                 AND var_name = v_data_nome;
+            ELSEIF v_data_atual <> v_data_valor THEN
+              UPDATE ${SCHEMA}.data_breakpoints
+                 SET ultimo_valor = v_data_atual, hits = hits + 1
+               WHERE session_id = v_session
+                 AND module_name = p_module
+                 AND var_name = v_data_nome;
+
+              SET v_pausar = 1;
+              IF v_evento_inserido = 1 THEN
+                UPDATE ${SCHEMA}.events
+                   SET message = CONCAT('data breakpoint: ', v_data_nome)
+                 WHERE id = LAST_INSERT_ID();
+              END IF;
+            END IF;
+          END IF;
+        END LOOP;
+        CLOSE cur_dados;
+      END IF;
+      -- __FIM_DADOS__
 
       -- Handler de exceção de runtime marca esta variável e chama o checkpoint.
       IF @ohmy_dbg_exception = 1 THEN
@@ -633,6 +705,12 @@ export function criarCheckpoint(detalhado: boolean, simples = false): string {
                      eval_error = 'Avaliacao de expressoes nao esta disponivel dentro de functions e triggers.',
                      eval_result = NULL, updated_at = NOW()
                WHERE session_id = v_session;`
+    )
+    sql = recortar(
+      sql,
+      '-- __INICIO_DADOS__',
+      '-- __FIM_DADOS__',
+      '      -- Modo trace: sem breakpoints de dados.'
     )
     sql = recortar(
       sql,

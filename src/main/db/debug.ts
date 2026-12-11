@@ -29,6 +29,7 @@ import {
   CRIAR_EVENTS,
   CRIAR_CONTROLE,
   CRIAR_BREAKPOINTS,
+  CRIAR_DADOS,
   CRIAR_ROTINAS,
   CRIAR_META,
   CRIAR_TRACE,
@@ -48,6 +49,7 @@ import type {
   EstadoDebug,
   EstadoSessaoDebug,
   EventoTrace,
+  DadoDebug,
   FrameDebug,
   ModuloDebugAdicionado,
   ParametroDebug,
@@ -93,6 +95,16 @@ function detalhesErro(falha: unknown): {
 
 function hash(texto: string): string {
   return createHash('sha256').update(texto).digest('hex')
+}
+
+/** Valor HEX de uma variável no formato name=HEX;name2=HEX; do engine. */
+function extrairHexVariavel(texto: string, nome: string): string | null {
+  for (const parte of texto.split(';')) {
+    const separador = parte.indexOf('=')
+    if (separador <= 0) continue
+    if (parte.slice(0, separador) === nome) return parte.slice(separador + 1)
+  }
+  return null
 }
 
 /** Prefixa o nome da rotina com o schema, já que SHOW CREATE não qualifica. */
@@ -251,6 +263,11 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
     await conexao
       .query(`DELETE FROM ${SCHEMA}.breakpoints WHERE session_id = ?`, [sessaoId])
       .catch(() => undefined)
+    await conexao
+      .query(`DELETE FROM ${SCHEMA}.data_breakpoints WHERE session_id = ?`, [
+        sessaoId
+      ])
+      .catch(() => undefined)
   }
 }
 
@@ -309,6 +326,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await conexao.query(CRIAR_EVENTS)
   await conexao.query(CRIAR_CONTROLE)
   await conexao.query(CRIAR_BREAKPOINTS)
+  await conexao.query(CRIAR_DADOS)
   await conexao.query(CRIAR_META)
 
   // Migra tabelas criadas por versões anteriores do POC.
@@ -416,6 +434,15 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   await conexao
     .query(
       `DELETE FROM ${SCHEMA}.breakpoints
+        WHERE session_id IN (
+          SELECT id FROM ${SCHEMA}.sessions
+           WHERE started_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY
+        )`
+    )
+    .catch(() => undefined)
+  await conexao
+    .query(
+      `DELETE FROM ${SCHEMA}.data_breakpoints
         WHERE session_id IN (
           SELECT id FROM ${SCHEMA}.sessions
            WHERE started_at < NOW() - INTERVAL ${RETENCAO_DIAS} DAY
@@ -825,6 +852,11 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
     .catch(() => undefined)
   await meta
     .query(`DELETE FROM ${SCHEMA}.breakpoints WHERE session_id = ?`, [
+      sessao.sessaoId
+    ])
+    .catch(() => undefined)
+  await meta
+    .query(`DELETE FROM ${SCHEMA}.data_breakpoints WHERE session_id = ?`, [
       sessao.sessaoId
     ])
     .catch(() => undefined)
@@ -1516,6 +1548,7 @@ export async function estadoTrace(
       resultados: [],
       avisos: [],
       parametrosFinais: null,
+      dados: [],
       restaurada: sessao.restaurada,
       erro: sessao.erro,
       erroCodigo: sessao.erroCodigo ?? null,
@@ -1633,6 +1666,22 @@ export async function estadoTrace(
     0,
     sessao.modulosNovos.length
   )
+  const [dadosBrutos] = await meta.query(
+    `SELECT module_name AS modulo, var_name AS variavel,
+            enabled AS habilitado, hits
+       FROM ${SCHEMA}.data_breakpoints
+      WHERE session_id = ?
+      ORDER BY module_name, var_name`,
+    [sessaoId]
+  )
+  const dados: DadoDebug[] = (
+    dadosBrutos as Array<Record<string, unknown>>
+  ).map((linha) => ({
+    modulo: String(linha.modulo),
+    variavel: String(linha.variavel),
+    habilitado: Number(linha.habilitado) === 1,
+    hits: Number(linha.hits)
+  }))
 
   return {
     sessaoId,
@@ -1669,6 +1718,7 @@ export async function estadoTrace(
                 : String(linha.eval_error)
           },
     parametrosFinais: sessao.parametrosFinais,
+    dados,
     restaurada: sessao.restaurada,
     erro: sessao.erro,
     erroCodigo: sessao.erroCodigo ?? null,
@@ -2118,6 +2168,88 @@ export async function editarVariavel(
     resultado: null,
     erro: 'Tempo esgotado ao editar a variável.'
   }
+}
+
+/**
+ * Liga/desliga um breakpoint de dados. O valor atual da variável é semeado a
+ * partir do último snapshot do frame; o checkpoint pausa quando o HEX mudar.
+ */
+export async function observarVariavel(
+  sessaoId: string,
+  modulo: string,
+  variavel: string,
+  ativo: boolean
+): Promise<null> {
+  const sessao = sessoesInterativas.get(sessaoId)
+  if (!sessao) throw new Error('Sessão de debug não encontrada.')
+  if (!sessao.ativa || sessao.finalizando) {
+    throw new Error('A sessão de debug não está ativa.')
+  }
+  if (sessao.semPausa) {
+    throw new Error(
+      'Functions e triggers rodam em modo trace; breakpoints de dados não pausam.'
+    )
+  }
+
+  const meta = obterMeta(sessao.pedido.perfilId)
+  const alvo = variavel.trim()
+  if (!modulo || !alvo) throw new Error('Variável inválida para observação.')
+
+  if (!ativo) {
+    await meta.query(
+      `DELETE FROM ${SCHEMA}.data_breakpoints
+        WHERE session_id = ? AND module_name = ? AND var_name = ?`,
+      [sessaoId, modulo, alvo]
+    )
+    return null
+  }
+
+  const [controle] = await meta.query(
+    `SELECT status, current_frame FROM ${SCHEMA}.control WHERE session_id = ?`,
+    [sessaoId]
+  )
+  const linhaControle = (controle as Array<Record<string, unknown>>)[0]
+  if (linhaControle?.status !== 'paused') {
+    throw new Error('Pause a execução antes de criar um breakpoint de dados.')
+  }
+
+  const frameId = linhaControle.current_frame
+    ? String(linhaControle.current_frame)
+    : sessao.frameId
+  const [eventos] = await meta.query(
+    `SELECT variables_json
+       FROM ${SCHEMA}.events
+      WHERE session_id = ? AND frame_id = ? AND module_name = ?
+        AND variables_json IS NOT NULL
+      ORDER BY id DESC
+      LIMIT 1`,
+    [sessaoId, frameId, modulo]
+  )
+  const ultimo = (eventos as Array<Record<string, unknown>>)[0]
+  const texto =
+    ultimo?.variables_json === undefined || ultimo?.variables_json === null
+      ? ''
+      : String(ultimo.variables_json)
+  const variaveis = lerVariaveis(texto)
+  const nomes = variaveis ? Object.keys(variaveis) : []
+  const canonico = nomes.find(
+    (item) => item.toLowerCase() === alvo.toLowerCase()
+  )
+  if (!canonico) {
+    throw new Error(`A variável ${alvo} não está no escopo atual.`)
+  }
+
+  const valorAtual = extrairHexVariavel(texto, canonico)
+  await meta.query(
+    `INSERT INTO ${SCHEMA}.data_breakpoints
+       (session_id, module_name, var_name, enabled, ultimo_valor, hits, created_at)
+     VALUES (?, ?, ?, 1, ?, 0, NOW())
+     ON DUPLICATE KEY UPDATE enabled = 1,
+       ultimo_valor = VALUES(ultimo_valor), hits = 0`,
+    [sessaoId, modulo, canonico, valorAtual]
+  )
+
+  return null
 }
 
 export async function atualizarBreakpoints(

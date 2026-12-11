@@ -247,6 +247,20 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle(
+    'debug:dado',
+    (
+      _evento,
+      sessaoId: string,
+      modulo: string,
+      variavel: string,
+      ativo: boolean
+    ) =>
+      responder(() =>
+        debug.observarVariavel(sessaoId, modulo, variavel, ativo)
+      )
+  )
+
+  ipcMain.handle(
     'debug:leituraNaoConfirmada',
     (_evento, perfilId: string, ativo: boolean) =>
       responder(() => sessoes.definirLeituraNaoConfirmada(perfilId, ativo))

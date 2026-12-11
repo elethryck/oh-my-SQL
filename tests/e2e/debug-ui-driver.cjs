@@ -336,6 +336,41 @@ async function executar() {
   ) {
     falhar('proc_edit não pausou no primeiro checkpoint')
   }
+
+  // Watch de expressão persistente: avalia `1 + 1` no frame pausado.
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Watches'); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('input[placeholder^="Pin a variable"]'))`
+    ))
+  ) {
+    falhar('aba Watches não abriu')
+  }
+  await jsDebug(
+    `(() => {
+      const input = document.querySelector('input[placeholder^="Pin a variable"]');
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(input, '1 + 1');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const form = input.closest('form');
+      form?.querySelector('button[type="submit"]')?.click();
+      return true;
+    })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-watch="1 + 1"]')?.textContent.includes('2')`,
+      10_000
+    ))
+  ) {
+    falhar('watch de expressão não foi avaliado')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Locals'); b?.click(); return Boolean(b) })()`
+  )
+
   await jsDebug(
     `(() => { const b=document.querySelector('[data-valor-variavel="v"]'); b?.click(); return Boolean(b) })()`
   )
@@ -364,6 +399,23 @@ async function executar() {
     ))
   ) {
     falhar('edição da variável v não foi aplicada')
+  }
+
+  // Breakpoint de dados: v muda de NULL para 11 após a edição e a execução.
+  await jsDebug(
+    `(() => { const b=document.querySelector('[data-dado-variavel="v"]'); b?.click(); return Boolean(b) })()`
+  )
+  await ESPERA(500)
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused') && document.body.innerText.includes('Current line: 4')`,
+      15_000
+    ))
+  ) {
+    falhar('data breakpoint não pausou depois da mudança de v')
   }
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`

@@ -9,6 +9,7 @@ import {
   CRIAR_EVENTS,
   CRIAR_CONTROLE,
   CRIAR_BREAKPOINTS,
+  CRIAR_DADOS,
   CRIAR_ROTINAS,
   CRIAR_META,
   CRIAR_TRACE,
@@ -79,6 +80,7 @@ async function prepararEngine(conexao: Connection): Promise<void> {
     CRIAR_EVENTS,
     CRIAR_CONTROLE,
     CRIAR_BREAKPOINTS,
+    CRIAR_DADOS,
     CRIAR_META
   ]) {
     await conexao.query(ddl)
@@ -1061,6 +1063,91 @@ END`
       )[0]
       assert.equal(Number(valor?.antes), 10)
       assert.equal(Number(valor?.depois), 11)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'pausa quando uma variavel observada muda (data breakpoint)',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_dado(INOUT v INT)
+BEGIN
+  SET v = 1;
+  SET v = 2;
+  SET v = 3;
+END`
+      const instrumentada = instrumentarProcedure(SCHEMA, 'probe_dado', ddl)
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step', {
+        rotina: 'probe_dado',
+        chamada: `CALL ${SCHEMA}.probe_dado(@ohmy_dbg_dado_entrada)`
+      })
+      await esperarPausa(conexao, sessao, instrumentada.pontos[0]?.linha)
+
+      await conexao.query(
+        `INSERT INTO ${SCHEMA}.data_breakpoints
+           (session_id, module_name, var_name, enabled, ultimo_valor, hits, created_at)
+         VALUES (?, ?, 'v', 1, '~', 0, NOW())`,
+        [sessao.id, `${SCHEMA}.probe_dado`]
+      )
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+
+      const pausa = await esperarPausa(
+        conexao,
+        sessao,
+        instrumentada.pontos[1]?.linha
+      )
+      assert.equal(Number(pausa.current_line), instrumentada.pontos[1]?.linha)
+
+      const [dado] = await conexao.query(
+        `SELECT hits, ultimo_valor FROM ${SCHEMA}.data_breakpoints
+          WHERE session_id = ?`,
+        [sessao.id]
+      )
+      const registro = (
+        dado as Array<{ hits: number; ultimo_valor: string }>
+      )[0]
+      assert.equal(Number(registro?.hits), 1)
+      assert.equal(String(registro?.ultimo_valor), '31')
+
+      const [mensagem] = await conexao.query(
+        `SELECT message FROM ${SCHEMA}.events
+          WHERE session_id = ? AND event = 'before'
+            AND message LIKE 'data breakpoint:%'
+          ORDER BY id DESC LIMIT 1`,
+        [sessao.id]
+      )
+      assert.equal((mensagem as unknown[]).length, 1)
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.data_breakpoints SET enabled = 0 WHERE session_id = ?`,
+        [sessao.id]
+      )
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(await esperarConclusao(sessao), 'ok')
     } finally {
       try {
         await pararTudo(conexao, sessoes)

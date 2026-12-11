@@ -2,10 +2,11 @@
 
 **Status:** debugger interativo para procedures e events; functions e triggers
 em modo trace. Cópia temporária a partir do editor, breakpoints (inclusive
-condicionais/hit count/logpoint) no editor e no painel, step in/over/out sob
-demanda, run to cursor, watcher, watches, avaliação e edição de variáveis,
-Immediate Window com histórico, `errno`/`SQLSTATE` nos erros, locais por frame,
-result sets e recuperação/restauração.
+condicionais/hit count/logpoint) no editor e no painel, **breakpoints de dados**,
+step in/over/out sob demanda, run to cursor, watcher, watches de variável ou
+expressão, avaliação e edição de variáveis, Immediate Window com histórico,
+`errno`/`SQLSTATE` nos erros, locais por frame, result sets e
+recuperação/restauração.
 **Data:** 2026-12-11.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.
 
@@ -33,8 +34,12 @@ POC continua em `docs/poc-trace-rotinas.md`.
   auxiliar e o callee abre o próprio frame (`enter_frame`/`leave_frame`).
 - Pilha de chamadas, código do frame atual, syntax highlighting do tema e
   tooltip com o valor da variável no hover.
-- Watcher automático, watches fixados (variáveis) e Evaluate de uma expressão
-  SQL no frame pausado; locais por frame e variáveis simples em frames externos.
+- Watcher automático, watches fixados (**variáveis ou expressões**, persistidos
+  e reavaliados a cada pausa) e Evaluate de uma expressão SQL no frame pausado;
+  locais por frame e variáveis simples em frames externos.
+- **Breakpoint de dados**: clique no ícone de atividade ao lado de um local para
+  pausar quando o valor mudar; o checkpoint compara o HEX serializado com o
+  último snapshot.
 - `OUT`/`INOUT` finais, `ROW_COUNT()` nos eventos de DML.
 - Result sets da rotina e `SHOW WARNINGS` no painel.
 - Restauração com verificação do SHOW CREATE aplicado, restauração manual e
@@ -254,13 +259,13 @@ Pendências priorizadas e guardrails do editor inline:
 - [x] **Limite documentado — pause em statement longo**: o MySQL não suspende
   nem retoma um statement; o Stop cancela via `KILL QUERY` e a pausa ocorre no
   próximo checkpoint.
-- [x] Editar variáveis locais no frame pausado e Immediate Window com
-  histórico; watches de expressão persistentes continuam pendentes.
+- [x] Editar variáveis locais no frame pausado, Immediate Window com histórico
+  e watches de expressão persistentes.
 - [x] Functions, triggers e events: functions/triggers em modo trace
   (`checkpoint_fn`, sem pausa por causa dos locks MyISAM); triggers com DML de
   teste; events via procedure temporária (pausa e Evaluate). Falta o suporte
   interativo a functions/triggers.
-- [ ] Breakpoints de dados (parar quando uma variável mudar).
+- [x] Breakpoints de dados (parar quando uma variável observada mudar).
 - [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no
   trace, cópia/exportação JSON e duração por evento.
 - [x] Tema/idioma ao vivo e posição/tamanho da janela persistidos.

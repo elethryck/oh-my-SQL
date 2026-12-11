@@ -92,6 +92,16 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - O E2E da UI fica em `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e roda
   no CI com MariaDB + xvfb.
 
+## Dados e watches
+
+- **Breakpoint de dados**: no painel **Locals**, o ícone de atividade ao lado
+  do valor observa a variável; a sessão pausa quando o valor serializado muda.
+  O valor atual é semeado ao ligar, então a primeira mudança já dispara.
+- **Watches de expressão**: o painel **Watches** aceita nome de variável ou
+  expressão; a lista fica em `localStorage` por rotina e as expressões são
+  reavaliadas a cada pausa. Variáveis simples continuam lendo o snapshot do
+  frame; expressões usam o frame atual.
+
 ## Trace e restauração
 
 - A timeline copia/exporta os eventos em JSON e mostra o intervalo desde o

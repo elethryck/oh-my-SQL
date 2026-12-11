@@ -93,6 +93,8 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('debug:avaliar', sessaoId, expressao),
     editar: (sessaoId: string, nome: string, expressao: string) =>
       ipcRenderer.invoke('debug:editar', sessaoId, nome, expressao),
+    dado: (sessaoId: string, modulo: string, variavel: string, ativo: boolean) =>
+      ipcRenderer.invoke('debug:dado', sessaoId, modulo, variavel, ativo),
     leituraNaoConfirmada: (perfilId: string, ativo: boolean) =>
       ipcRenderer.invoke('debug:leituraNaoConfirmada', perfilId, ativo),
     restaurar: (

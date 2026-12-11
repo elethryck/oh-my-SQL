@@ -1,5 +1,21 @@
 # Changelog
 
+## Não lançado
+
+### Debug
+
+- **Breakpoint de dados** (2026-12-11): o painel Locals ganhou o ícone de
+  atividade ao lado de cada valor. O checkpoint compara o HEX serializado da
+  variável com `data_breakpoints.ultimo_valor` e pausa quando muda; o valor
+  atual é semeado ao ligar. Engine v13, com a tabela `data_breakpoints` e o
+  cursor no `checkpoint`. `main/db/debug-sql.ts`, `main/db/debug.ts`,
+  `shared/tipos.ts`, `shared/i18n.ts` e `DialogoDebug.tsx`; testes no engine e
+  E2E.
+- **Watches de expressão** (2026-12-11): o painel Watches aceita variáveis ou
+  expressões, persiste a lista por rotina e reavalia as expressões a cada pausa
+  usando o canal de Evaluate; variáveis simples continuam lendo o snapshot.
+  `DialogoDebug.tsx`, `shared/i18n.ts`; E2E cobre `1 + 1` no frame pausado.
+
 ## 0.76.0 — 2026-12-11
 
 ### Abas

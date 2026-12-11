@@ -40,9 +40,10 @@
 - Events exigem corpo `BEGIN...END`; triggers pedem o DML de teste no painel.
 - O passo a passo é entre instruções: não há pausa no meio de um `UPDATE`/
   `SELECT` longo nem leitura incremental de result sets.
-- A edição de variáveis e o Immediate Window funcionam no frame atual pausado de
-  procedures/events; functions/triggers em modo trace não editam. O Immediate
-  Window executa uma expressão por vez.
+- A edição de variáveis, o Immediate Window e o breakpoint de dados funcionam no
+  frame atual pausado de procedures/events; functions/triggers em modo trace não
+  pausam nem editam. Watches de expressão são reavaliados a cada pausa, não ao
+  vivo durante a execução.
 - Use somente em servidor de testes: a rotina fica temporariamente instrumentada
   e é restaurada ao final. O step into sob demanda instrumenta o callee no F7.
 

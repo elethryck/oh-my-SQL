@@ -360,6 +360,14 @@ export interface ModuloDebugAdicionado {
   pontos: PontoInstrumentacao[]
 }
 
+/** Variável observada com breakpoint de dados. */
+export interface DadoDebug {
+  modulo: string
+  variavel: string
+  habilitado: boolean
+  hits: number
+}
+
 export interface EstadoDebug {
   sessaoId: string
   status: EstadoSessaoDebug
@@ -377,6 +385,8 @@ export interface EstadoDebug {
   resultados: ResultadoDebug[]
   avisos: string[]
   parametrosFinais: Record<string, string | null> | null
+  /** Breakpoints de dados da sessão. */
+  dados: DadoDebug[]
   restaurada: boolean
   erro?: string
   /** errno do erro que encerrou a sessão, se houver. */
@@ -825,6 +835,13 @@ export interface ApiOhMySql {
       nome: string,
       expressao: string
     ) => Promise<Resposta<AvaliacaoDebug>>
+    /** Liga/desliga um breakpoint de dados (variável observada). */
+    dado: (
+      sessaoId: string,
+      modulo: string,
+      variavel: string,
+      ativo: boolean
+    ) => Promise<Resposta<null>>
     /** Liga/desliga READ UNCOMMITTED na conexão principal e nas abas. */
     leituraNaoConfirmada: (
       perfilId: string,

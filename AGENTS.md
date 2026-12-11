@@ -213,7 +213,8 @@ src/renderer/    React + Tailwind
   o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
   atual).
 - **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
-  (sessões, frames, eventos, `control`, `breakpoints`, `routines` e `meta` em
+  (sessões, frames, eventos, `control`, `breakpoints`, `data_breakpoints`,
+  `routines` e `meta` em
   MyISAM) e as procedures `trace`, `checkpoint`, `checkpoint_fn`,
   `enter_frame`, `leave_frame` e `abortar`. O `checkpoint` grava o evento
   `before`, atualiza a linha/frame
@@ -229,7 +230,9 @@ src/renderer/    React + Tailwind
   avalia a expressão em um `SELECT` preparado e deixa o valor em
   `@ohmy_dbg_edit_result`; o instrumentador gera o bloco que aplica no local
   após o retorno do checkpoint. Eventos de exceção gravam `err_no` e
-  `sql_state`. A rotina raiz é instrumentada na abertura; callees são
+  `sql_state`. O checkpoint também compara os `data_breakpoints` (cursor sobre
+  `var_name`/`ultimo_valor`) com o HEX serializado em `p_vars` e pausa quando o
+  valor muda. A rotina raiz é instrumentada na abertura; callees são
   instrumentados **sob demanda** no F7 (`instrumentarSobDemanda` em `debug.ts`):
   o main lê o `SHOW CREATE` do `CALL` atual, aplica o DDL em uma conexão
   auxiliar e o callee abre o próprio frame (`frameProprio`), com fonte/pontos
@@ -247,7 +250,8 @@ src/renderer/    React + Tailwind
   recusado. `DialogoDebug` é aberto por **Trace routine** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
-  vivo, watches fixados, avaliação de expressão, **edição de variável** e
+  vivo, watches de variável ou expressão persistidos, **breakpoint de dados**
+  no painel Locals, avaliação de expressão, **edição de variável** e
   **Immediate Window** com histórico, locais por frame, result
   sets/warnings, pilha e `OUT`/`INOUT`. O rodapé do painel tem uma barra de
   ícones (estilo Android Studio) com restart, stop, resume, pause (próximo
