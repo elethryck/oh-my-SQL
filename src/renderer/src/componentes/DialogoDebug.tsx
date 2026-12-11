@@ -1550,6 +1550,20 @@ export default function DialogoDebug({
     setNovoWatch('')
   }
 
+  function alternarWatchVariavel(nome: string, rotulo?: string): void {
+    const alvo = rotulo ?? nome
+    setWatches((atuais) => {
+      const existe =
+        atuais.includes(nome) || (rotulo ? atuais.includes(rotulo) : false)
+      if (existe) {
+        return atuais.filter(
+          (valor) => valor !== nome && valor !== rotulo
+        )
+      }
+      return [...atuais, alvo]
+    })
+  }
+
   function removerWatch(nome: string): void {
     setWatches((atuais) => atuais.filter((valor) => valor !== nome))
   }
@@ -2481,6 +2495,16 @@ export default function DialogoDebug({
                       rotulo={rotulosParametros[nome] ?? nome}
                       valor={formatarValor(valor)}
                       mudou={mudados.has(nome)}
+                      watchAtivo={
+                        watches.includes(rotulosParametros[nome] ?? nome) ||
+                        watches.includes(nome)
+                      }
+                      aoAlternarWatch={() =>
+                        alternarWatchVariavel(
+                          nome,
+                          rotulosParametros[nome]
+                        )
+                      }
                       aoEditar={
                         pausado && !semPausa && frameNoAtual
                           ? () => abrirEdicaoVariavel(nome)
@@ -3541,7 +3565,9 @@ function FragmentoVariavel({
   mudou,
   aoEditar,
   aoAlternarDado,
-  dadoAtivo
+  dadoAtivo,
+  aoAlternarWatch,
+  watchAtivo
 }: {
   nome: string
   rotulo?: string
@@ -3550,6 +3576,8 @@ function FragmentoVariavel({
   aoEditar?: () => void
   aoAlternarDado?: () => void
   dadoAtivo?: boolean
+  aoAlternarWatch?: () => void
+  watchAtivo?: boolean
 }): JSX.Element {
   const { t } = useI18n()
   return (
@@ -3600,6 +3628,26 @@ function FragmentoVariavel({
             }`}
           >
             <Activity size={9} />
+          </button>
+        )}
+        {aoAlternarWatch && (
+          <button
+            type="button"
+            data-watch-variavel={nome}
+            onClick={aoAlternarWatch}
+            title={
+              watchAtivo ? t('debug.watchRemove') : t('debug.watchAdd')
+            }
+            aria-label={
+              watchAtivo ? t('debug.watchRemove') : t('debug.watchAdd')
+            }
+            className={`shrink-0 rounded p-px transition ${
+              watchAtivo
+                ? 'text-marca'
+                : 'text-suave/40 hover:text-marca'
+            }`}
+          >
+            <Eye size={9} />
           </button>
         )}
         {mudou && <span className="ml-1 text-[8px]">●</span>}

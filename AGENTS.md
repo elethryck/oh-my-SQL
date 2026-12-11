@@ -270,7 +270,8 @@ src/renderer/    React + Tailwind
   por **Trace routine** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao
-  vivo, watches de variável ou expressão persistidos, **breakpoint de dados**
+  vivo, watches de variável ou expressão persistidos (o ícone de olho no
+  Locals fixa/remove a variável), **breakpoint de dados**
   no painel Locals, avaliação de expressão, **edição de variável** e
   **Immediate Window** com histórico, locais por frame, result
   sets/warnings, pilha e `OUT`/`INOUT`. O rodapé do painel tem uma barra de

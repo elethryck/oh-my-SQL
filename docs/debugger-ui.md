@@ -115,7 +115,9 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - **Watches de expressão**: o painel **Watches** aceita nome de variável ou
   expressão; a lista fica em `localStorage` por rotina e as expressões são
   reavaliadas a cada pausa. Variáveis simples continuam lendo o snapshot do
-  frame; expressões usam o frame atual.
+  frame; expressões usam o frame atual. No painel **Locals**, o ícone de olho
+  ao lado de cada variável adiciona/remove o watch fixo sem digitar o nome; o
+  campo digitável continua disponível para expressões ou nomes digitados.
 
 ## Trace e restauração
 

@@ -22,6 +22,10 @@
 
 ### Debug
 
+- **Watch pelo painel Locals** (2026-12-11): o ícone de olho ao lado de cada
+  variável adiciona/remove o watch fixo sem digitar o nome; o campo do painel
+  **Watches** continua para expressões ou nomes digitados. `DialogoDebug.tsx` e
+  i18n; E2E cobre.
 - **Preencher mock a partir de INSERT** (2026-12-11): no modo **Debug as
   procedure** de triggers, um campo aceita um `INSERT` de uma linha e preenche
   os parâmetros `NEW.*` com os literais; campos ausentes usam o default da

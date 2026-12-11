@@ -533,6 +533,25 @@ async function executar() {
     `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Locals'); b?.click(); return Boolean(b) })()`
   )
 
+  // Botão de watch na variável v: adiciona sem digitar o nome.
+  await jsDebug(
+    `(() => { const b=document.querySelector('[data-watch-variavel="v"]'); b?.click(); return Boolean(b) })()`
+  )
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Watches'); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-watch="v"]'))`,
+      10_000
+    ))
+  ) {
+    falhar('botão de watch da variável v não adicionou o watch')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Locals'); b?.click(); return Boolean(b) })()`
+  )
+
   await jsDebug(
     `(() => { const b=document.querySelector('[data-valor-variavel="v"]'); b?.click(); return Boolean(b) })()`
   )
