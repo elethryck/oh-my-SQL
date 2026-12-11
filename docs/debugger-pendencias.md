@@ -86,8 +86,10 @@ quando mexermos no editor inline. O estado da UI está em
 - [x] **Functions, triggers e events**: functions/triggers em modo trace com
   `checkpoint_fn` (sem SQL dinâmico); triggers com DML de teste; events
   convertidos em procedure temporária (linhas preservadas), com pausa e
-  Evaluate. Falta suporte interativo a functions/triggers, bloqueado pelos
-  locks MyISAM do statement externo e pela proibição de SQL dinâmico.
+  Evaluate. Functions também podem ser **convertidas em procedure temporária**
+  pela opção **Debug as procedure**, permitindo passo a passo sem alterar a
+  function original. Triggers continuam em trace, bloqueados pelos locks MyISAM
+  do statement externo e pela proibição de SQL dinâmico.
 - [x] **Break on exception de runtime**: além de `SIGNAL`/`RESIGNAL`, a rotina
   é envolvida em `EXIT HANDLER FOR SQLEXCEPTION`; em erro de runtime o debugger
   pausa no statement, registra a mensagem e reemite o erro com `RESIGNAL`
@@ -130,8 +132,9 @@ quando mexermos no editor inline. O estado da UI está em
 2. **Atalhos configuráveis / modo VS-like**, lock entre instâncias e
    `sql_mode`/charset/`DEFINER`, respeitando os guardrails do editor inline
    abaixo.
-3. **Suporte interativo a functions/triggers** (hoje em modo trace; bloqueado
-   pelos locks MyISAM e pela proibição de SQL dinâmico dentro deles).
+3. **Suporte interativo a triggers** (functions já podem ser depuradas via
+   conversão para procedure; triggers seguem em trace, bloqueados pelos locks
+   MyISAM e pela proibição de SQL dinâmico dentro deles).
 4. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
    fizer sentido.
 

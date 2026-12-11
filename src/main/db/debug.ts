@@ -12,6 +12,7 @@ import {
   ddlPareceInstrumentada,
   eventoComoProcedimento,
   extrairProcedureDeSql,
+  funcaoComoProcedimento,
   gerarNomeTemporario,
   instrumentarProcedure,
   reescreverExpressao,
@@ -623,16 +624,30 @@ async function montarPlano(
   const vistos = new Set<string>()
   const planos = new Map<string, PlanoRotina>()
   const tipoRaiz = pedido.tipo ?? 'procedimento'
+  // Functions podem ser convertidas em uma procedure temporária para pausar;
+  // sem isso, functions/triggers usam checkpoint_fn e seguem em modo trace.
+  const converterFuncao =
+    tipoRaiz === 'funcao' && pedido.comoProcedimento === true
   // Todo módulo da sessão usa o checkpoint sem pausa quando a raiz é function
   // ou trigger: um CALL instrumentado roda dentro do mesmo statement externo.
   const checkpointTrace =
-    tipoRaiz === 'funcao' || tipoRaiz === 'trigger' ? 'checkpoint_fn' : undefined
+    !converterFuncao && (tipoRaiz === 'funcao' || tipoRaiz === 'trigger')
+      ? 'checkpoint_fn'
+      : undefined
   const rotinaRaiz =
-    tipoRaiz === 'evento' ? gerarNomeTemporario(pedido.rotina) : pedido.rotina
-  const ddlBaseRaiz =
-    tipoRaiz === 'evento'
+    tipoRaiz === 'evento' || converterFuncao
+      ? gerarNomeTemporario(pedido.rotina)
+      : pedido.rotina
+  const ddlBaseRaiz = converterFuncao
+    ? funcaoComoProcedimento(pedido.ddlOriginal, pedido.banco, rotinaRaiz)
+    : tipoRaiz === 'evento'
       ? eventoComoProcedimento(pedido.ddlOriginal, pedido.banco, rotinaRaiz)
       : pedido.ddlOriginal
+  const tipoRaizEfetivo: TipoRotina = converterFuncao
+    ? 'procedimento'
+    : tipoRaiz === 'evento'
+      ? 'procedimento'
+      : tipoRaiz
 
   const fila: Array<{
     banco: string
@@ -647,12 +662,15 @@ async function montarPlano(
     {
       banco: pedido.banco,
       rotina: rotinaRaiz,
-      tipo: tipoRaiz === 'evento' ? 'procedimento' : tipoRaiz,
+      tipo: tipoRaizEfetivo,
       modulo: `${pedido.banco}.${pedido.rotina}`,
       ddl: pedido.ddlOriginal,
       ddlBase: ddlBaseRaiz,
       raiz: true,
-      temporaria: tipoRaiz === 'evento' ? true : Boolean(pedido.temporaria)
+      temporaria:
+        converterFuncao || tipoRaiz === 'evento'
+          ? true
+          : Boolean(pedido.temporaria)
     }
   ]
 
@@ -1366,15 +1384,21 @@ export async function iniciarTraceInterativo(
     })
 
     const tipoPedido = pedido.tipo ?? 'procedimento'
-    const semPausa = tipoPedido === 'funcao' || tipoPedido === 'trigger'
+    const convertida =
+      tipoPedido === 'funcao' &&
+      pedido.comoProcedimento === true &&
+      raiz.tipo === 'procedimento'
+    const semPausa =
+      !convertida && (tipoPedido === 'funcao' || tipoPedido === 'trigger')
     const testeSql = (pedido.testeSql ?? '').trim()
     if (tipoPedido === 'trigger' && !testeSql) {
       throw new Error(
         'Informe o DML que dispara o trigger antes de iniciar o debug.'
       )
     }
-    const chamada =
-      tipoPedido === 'funcao'
+    const chamada = convertida
+      ? `CALL ${alvo(pedido.banco, raiz.rotina)}(${argumentos.join(', ')})`
+      : tipoPedido === 'funcao'
         ? `SELECT ${alvo(pedido.banco, raiz.rotina)}(${argumentos.join(
             ', '
           )}) AS resultado`

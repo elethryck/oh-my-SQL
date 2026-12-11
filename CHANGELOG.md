@@ -2,6 +2,23 @@
 
 ## Não lançado
 
+### Abas
+
+- **Reordenar abas arrastando** (2026-12-11): as abas de conexão e as sub-abas
+  de consulta podem ser movidas umas sobre as outras. A ordem fica no workspace
+  e a aba ativa é preservada. `BarraConexoes.tsx`, `PainelConexao.tsx`,
+  `App.tsx` e `shared/lista.ts`; teste unitário.
+
+### Debug
+
+- **Function depurada como procedure temporária** (2026-12-11): functions
+  ganharam a opção **Debug as procedure (step by step)**. O corpo é convertido
+  em uma procedure temporária (com OUT para o retorno), permitindo pausa,
+  F7/F8/F10, Locals, watches e edição; a function original não é alterada e o
+  retorno aparece em Parameters. `funcaoComoProcedimento` em
+  `shared/instrumentador-procedure.ts`, `main/db/debug.ts` e
+  `DialogoDebug.tsx`; testes unitário e de engine.
+
 ### Conexões
 
 - **Pastas de conexões** (2026-12-11): a tela de conexões (`Ctrl+K`) ganhou a

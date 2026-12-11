@@ -84,6 +84,10 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   logpoints são registrados, mas a sessão não pausa (condição de breakpoint e
   Evaluate ficam desabilitados). Triggers pedem o **SQL de teste** que dispara o
   trigger.
+- **Function como procedure**: em uma function, marque **Debug as procedure
+  (step by step)** no painel de parâmetros. O corpo é convertido em uma
+  procedure temporária (retorno em `OUT`) e passa a pausar/F7/F8; a function
+  original não é alterada e o retorno aparece em Parameters.
 - Events usam o corpo como procedure temporária; a fonte exibida continua sendo
   o `CREATE EVENT` e o event original não é alterado.
 - **Break on exceptions**: em MySQL 5.6+ cada statement ganha um `EXIT HANDLER

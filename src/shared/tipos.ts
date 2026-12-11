@@ -322,6 +322,8 @@ export interface PedidoInicioDebug {
   capturarExcecoes?: boolean
   /** DML que dispara o trigger; obrigatório para trigger. */
   testeSql?: string
+  /** Converte a function em procedure temporária para permitir passo a passo. */
+  comoProcedimento?: boolean
 }
 
 export interface ResultadoInicioDebug {

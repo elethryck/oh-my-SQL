@@ -23,8 +23,11 @@ uma **cópia temporária**, sem alterar a rotina original. A janela de debug abr
 separada e mantém o editor principal livre, com breakpoints, passo a passo,
 pilha, watches, avaliação de expressões e timeline. Procedures e events pausam
 normalmente; functions e triggers rodam em **modo trace** (registram eventos,
-hits e logpoints, sem pausar), por restrição do MySQL. Triggers pedem o DML que
-os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
+hits e logpoints, sem pausar), por restrição do MySQL. Para functions, a opção
+**Debug as procedure (step by step)** converte o corpo em uma procedure
+temporária para pausar e permitir F7/F8/F10, Locals, watches e edição; o retorno
+aparece em Parameters e a function original não é alterada. Triggers pedem o DML
+que os dispara. No **F7 sobre um `CALL`**, o callee é instrumentado na hora (step
 into sob demanda), com o frame dele na pilha; a cadeia de chamadas não é
 preparada na abertura. Variáveis locais podem ser **editadas** no frame pausado,
 o **Immediate window** guarda o histórico de expressões e os erros mostram
@@ -247,6 +250,8 @@ com SQL compatível com MySQL 5.1:
   SQL e atualizações via GitHub Releases.
 - **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao
   vivo, 13 tokens de interface + 13 de sintaxe e temas personalizados.
+- **Abas reordenáveis**: arraste abas de conexão ou de consulta para trocar a
+  ordem; a ordem fica no workspace.
 - **Backup portátil** `.ohmysql` com passphrase (conexões, senhas, chaves SSH,
   pastas de conexões com cor, favoritos/pastas, workspace, config e temas),
   além de abrir/salvar/inserir arquivos `.sql` com `Ctrl+S`.

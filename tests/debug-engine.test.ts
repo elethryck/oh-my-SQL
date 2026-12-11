@@ -21,7 +21,9 @@ import {
 } from '../src/main/db/debug-sql.ts'
 import {
   eventoComoProcedimento,
+  funcaoComoProcedimento,
   instrumentarProcedure,
+  PARAMETRO_RETORNO_FUNCAO,
   reescreverExpressao
 } from '../src/shared/instrumentador-procedure.ts'
 import { suportaSignal } from '../src/shared/sql-versao.ts'
@@ -1219,6 +1221,84 @@ END`
       )[0]
       assert.equal(Number(valor?.dinamico), 7)
       assert.equal(Number(valor?.depois), 1)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'function convertida em procedure pausa e devolve o retorno',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const [infoVersao] = await conexao.query('SELECT VERSION() AS versao')
+      const versaoServidor = String(
+        (infoVersao as Array<{ versao?: string }>)[0]?.versao ?? ''
+      )
+      const capturar = suportaGetDiagnostics(versaoServidor)
+
+      const ddlFuncao = `CREATE FUNCTION ${SCHEMA}.probe_fn_proc(x INT)
+RETURNS INT DETERMINISTIC
+BEGIN
+  DECLARE r INT;
+  IF x > 0 THEN
+    RETURN x * 2;
+  END IF;
+  SET r = x + 1;
+  RETURN r;
+END`
+      const convertida = funcaoComoProcedimento(
+        ddlFuncao,
+        SCHEMA,
+        'probe_fn_proc_copy'
+      )
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_fn_proc',
+        convertida,
+        {
+          tipo: 'procedimento',
+          modulo: `${SCHEMA}.probe_fn_proc`,
+          capturarExcecoes: capturar
+        }
+      )
+      assert.ok(
+        instrumentada.parametros.some(
+          (parametro) => parametro.nome === PARAMETRO_RETORNO_FUNCAO
+        )
+      )
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_fn_proc',
+        chamada: `CALL ${SCHEMA}.probe_fn_proc_copy(10, @ohmy_ret)`,
+        routineType: 'PROCEDURE'
+      })
+      await esperarPausa(conexao, sessao, instrumentada.pontos[0]?.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      const [retorno] = await sessao.executor.query('SELECT @ohmy_ret AS ret')
+      assert.equal(
+        Number((retorno as Array<{ ret: number }>)[0]?.ret),
+        20
+      )
     } finally {
       try {
         await pararTudo(conexao, sessoes)

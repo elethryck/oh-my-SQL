@@ -20,6 +20,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - Functions e triggers em **modo trace**: os eventos, hits e logpoints são
   registrados, mas a execução não pausa. O engine usa `checkpoint_fn`, sem SQL
   dinâmico, porque o statement externo mantém os locks MyISAM até terminar.
+  Functions podem ser convertidas em **procedure temporária** pela opção **Debug
+  as procedure** para depuração passo a passo; triggers continuam em trace.
 - Events: o corpo é convertido em uma procedure temporária (linhas preservadas)
   na conexão de debug, então pausa, step, breakpoints condicionais e Evaluate
   funcionam como em uma procedure. O event original não é alterado.

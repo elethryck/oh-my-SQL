@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import { useState, type JSX } from 'react'
 import { Bug, Cable, Loader2, Plus, Unlink, X } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
@@ -7,6 +7,8 @@ interface Props {
   conexoes: ConexaoAberta[]
   ativa: string | null
   aoSelecionar: (perfilId: string) => void
+  /** Reordena arrastando uma aba de conexão sobre outra. */
+  aoMover: (origemId: string, destinoId: string) => void
   aoEditar: (conexao: ConexaoAberta) => void
   aoFechar: (perfilId: string) => void
   aoAbrirTela: () => void
@@ -21,6 +23,7 @@ export default function BarraConexoes({
   conexoes,
   ativa,
   aoSelecionar,
+  aoMover,
   aoEditar,
   aoFechar,
   aoAbrirTela,
@@ -31,6 +34,16 @@ export default function BarraConexoes({
   debugTravado
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const [arrastando, setArrastando] = useState<string | null>(null)
+  const [sobre, setSobre] = useState<string | null>(null)
+
+  function soltar(evento: React.DragEvent<HTMLDivElement>, destinoId: string): void {
+    evento.preventDefault()
+    const origemId = evento.dataTransfer.getData('text/plain') || arrastando
+    if (origemId && origemId !== destinoId) aoMover(origemId, destinoId)
+    setArrastando(null)
+    setSobre(null)
+  }
 
   return (
     <div
@@ -56,11 +69,36 @@ export default function BarraConexoes({
         return (
           <div
             key={conexao.id}
+            data-conexao-aba={conexao.id}
+            draggable
+            onDragStart={(evento) => {
+              evento.dataTransfer.effectAllowed = 'move'
+              evento.dataTransfer.setData('text/plain', conexao.id)
+              setArrastando(conexao.id)
+            }}
+            onDragOver={(evento) => {
+              if (!arrastando || arrastando === conexao.id) return
+              evento.preventDefault()
+              evento.dataTransfer.dropEffect = 'move'
+              setSobre(conexao.id)
+            }}
+            onDragLeave={() =>
+              setSobre((atual) => (atual === conexao.id ? null : atual))
+            }
+            onDrop={(evento) => soltar(evento, conexao.id)}
+            onDragEnd={() => {
+              setArrastando(null)
+              setSobre(null)
+            }}
             className={`group flex min-w-0 shrink-0 items-center gap-2 border-r border-borda px-3 text-xs transition ${
               selecionada
                 ? 'bg-fundo text-texto shadow-[inset_0_2px_0_0_var(--marca)]'
                 : 'text-suave hover:bg-painel2'
-            }`}
+            } ${
+              sobre === conexao.id
+                ? 'shadow-[inset_2px_0_0_0_var(--marca)]'
+                : ''
+            } ${arrastando === conexao.id ? 'opacity-60' : ''}`}
           >
             <button
               onClick={() => aoSelecionar(conexao.id)}

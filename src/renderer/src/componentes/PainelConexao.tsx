@@ -41,6 +41,8 @@ interface Props {
   bancoPadrao?: string
   favoritos: Favorito[]
   aoSelecionarAba: (abaId: string) => void
+  /** Reordena arrastando uma aba de consulta sobre outra. */
+  aoMoverAba: (origemId: string, destinoId: string) => void
   aoFecharAba: (abaId: string) => void
   aoNovaConsulta: () => void
   aoAbrirArquivo: () => void
@@ -101,6 +103,7 @@ export default function PainelConexao({
   bancoPadrao,
   favoritos,
   aoSelecionarAba,
+  aoMoverAba,
   aoFecharAba,
   aoNovaConsulta,
   aoAbrirArquivo,
@@ -134,6 +137,8 @@ export default function PainelConexao({
   const [editorExpandido, setEditorExpandido] = useState(false)
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [tituloEdicao, setTituloEdicao] = useState('')
+  const [abaArrastando, setAbaArrastando] = useState<string | null>(null)
+  const [abaSobre, setAbaSobre] = useState<string | null>(null)
   const inicio = useRef<{ y: number; altura: number } | null>(null)
 
   async function inserirArquivo(): Promise<void> {
@@ -237,11 +242,44 @@ export default function PainelConexao({
           return (
             <div
               key={item.id}
+              data-aba={item.id}
+              data-ativa={ativa ? 'true' : 'false'}
+              draggable={renomeando !== item.id}
+              onDragStart={(evento) => {
+                evento.dataTransfer.effectAllowed = 'move'
+                evento.dataTransfer.setData('text/plain', item.id)
+                setAbaArrastando(item.id)
+              }}
+              onDragOver={(evento) => {
+                if (!abaArrastando || abaArrastando === item.id) return
+                evento.preventDefault()
+                evento.dataTransfer.dropEffect = 'move'
+                setAbaSobre(item.id)
+              }}
+              onDragLeave={() =>
+                setAbaSobre((atual) => (atual === item.id ? null : atual))
+              }
+              onDrop={(evento) => {
+                evento.preventDefault()
+                const origemId =
+                  evento.dataTransfer.getData('text/plain') || abaArrastando
+                if (origemId && origemId !== item.id) aoMoverAba(origemId, item.id)
+                setAbaArrastando(null)
+                setAbaSobre(null)
+              }}
+              onDragEnd={() => {
+                setAbaArrastando(null)
+                setAbaSobre(null)
+              }}
               className={`group flex min-w-0 shrink-0 items-center gap-1.5 border-r border-borda px-2.5 text-[11.5px] transition ${
                 ativa
                   ? 'bg-fundo text-texto shadow-[inset_0_-2px_0_0_var(--marca)]'
                   : 'text-suave hover:bg-painel2'
-              }`}
+              } ${
+                abaSobre === item.id
+                  ? 'shadow-[inset_2px_0_0_0_var(--marca)]'
+                  : ''
+              } ${abaArrastando === item.id ? 'opacity-60' : ''}`}
             >
               {renomeando === item.id ? (
                 <input

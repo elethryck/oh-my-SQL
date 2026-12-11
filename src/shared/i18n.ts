@@ -577,6 +577,11 @@ const en = {
   'debug.clearHistory': 'Clear',
   'debug.traceOnlyHint':
     'Functions and triggers run in trace mode: breakpoints record hits and logpoints, but execution does not pause (MySQL locks the engine tables until the outer statement ends).',
+  'debug.functionAsProcedure': 'Debug as procedure (step by step)',
+  'debug.functionAsProcedureHint':
+    'Converts the function body into a temporary procedure so it can pause. The original function is not changed; the return value appears in Parameters.',
+  'debug.returnValue': 'Return value',
+  'debug.returnValuePending': 'Runs with the procedure',
   'debug.dynamicHint':
     'This routine uses dynamic SQL. PREPARE/EXECUTE/DEALLOCATE run as a black box: checkpoints stay around them, but the generated SQL does not receive breakpoints or variable snapshots.',
   'debug.traceOnlyEvaluate':
@@ -1684,6 +1689,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.clearHistory': 'Limpar',
   'debug.traceOnlyHint':
     'Functions e triggers rodam em modo trace: breakpoints registram hits e logpoints, mas a execução não pausa (o MySQL mantém os locks das tabelas do engine até o fim do statement externo).',
+  'debug.functionAsProcedure': 'Depurar como procedure (passo a passo)',
+  'debug.functionAsProcedureHint':
+    'Converte o corpo da function em uma procedure temporária para permitir pausa. A function original não é alterada; o retorno aparece em Parâmetros.',
+  'debug.returnValue': 'Valor de retorno',
+  'debug.returnValuePending': 'Executa com a procedure',
   'debug.dynamicHint':
     'Esta rotina usa SQL dinâmico. PREPARE/EXECUTE/DEALLOCATE rodam como caixa-preta: os checkpoints ficam ao redor, mas o SQL gerado não recebe breakpoints nem snapshots de variáveis.',
   'debug.traceOnlyEvaluate':

@@ -46,6 +46,7 @@ import { basesDoPerfil } from '@shared/bancos'
 import { opcoesTunel } from '@shared/tunel'
 import { hostsRemotosDebug } from '@shared/debug-guard'
 import { suportaSignal } from '@shared/sql-versao'
+import { moverItem } from '@shared/lista'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import {
@@ -818,6 +819,33 @@ export default function App(): JSX.Element {
   }, [avisar, recarregarFavoritos, recarregarPerfis, recarregarTemas, restaurarWorkspace, t])
 
   /* --------------------------------- conexões --------------------------------- */
+
+  const reordenarConexao = useCallback(
+    (origemId: string, destinoId: string) => {
+      setConexoes((lista) => {
+        const origem = lista.findIndex((conexao) => conexao.id === origemId)
+        const destino = lista.findIndex((conexao) => conexao.id === destinoId)
+        if (origem < 0 || destino < 0) return lista
+        return moverItem(lista, origem, destino)
+      })
+    },
+    []
+  )
+
+  const reordenarAba = useCallback(
+    (conexaoId: string, origemId: string, destinoId: string) => {
+      setConexoes((lista) =>
+        lista.map((conexao) => {
+          if (conexao.id !== conexaoId) return conexao
+          const origem = conexao.abas.findIndex((aba) => aba.id === origemId)
+          const destino = conexao.abas.findIndex((aba) => aba.id === destinoId)
+          if (origem < 0 || destino < 0) return conexao
+          return { ...conexao, abas: moverItem(conexao.abas, origem, destino) }
+        })
+      )
+    },
+    []
+  )
 
   const atualizarConexao = useCallback(
     (conexaoId: string, mudanca: (conexao: ConexaoAberta) => ConexaoAberta) => {
@@ -3248,6 +3276,7 @@ export default function App(): JSX.Element {
               conexoes={conexoes}
               ativa={conexaoAtivaId}
               aoSelecionar={setConexaoAtivaId}
+              aoMover={reordenarConexao}
               aoEditar={(conexao) =>
                 setModal({ aberto: true, perfil: conexao.perfil })
               }
@@ -3273,6 +3302,9 @@ export default function App(): JSX.Element {
                   ...conexao,
                   abaAtiva: abaId
                 }))
+              }
+              aoMoverAba={(origemId, destinoId) =>
+                reordenarAba(conexaoAtiva.id, origemId, destinoId)
               }
               aoFecharAba={(abaId) => fecharAba(conexaoAtiva.id, abaId)}
               aoNovaConsulta={() => novaConsulta(conexaoAtiva.id)}

@@ -46,7 +46,10 @@ import type {
 } from '@shared/tipos'
 import {
   ddlPareceInstrumentada,
+  funcaoComoProcedimento,
+  gerarNomeTemporario,
   instrumentarProcedure,
+  PARAMETRO_RETORNO_FUNCAO,
   type ParametroProcedure,
   type PontoInstrumentacao,
   type ProcedureInstrumentada,
@@ -541,6 +544,7 @@ export default function DialogoDebug({
   const [temporarioBreakpoint, setTemporarioBreakpoint] = useState(false)
   const [valores, setValores] = useState<Record<string, string>>({})
   const [pararEmExcecao, setPararEmExcecao] = useState(false)
+  const [comoProcedimento, setComoProcedimento] = useState(false)
   const [testeSql, setTesteSql] = useState('')
   const [linhaCursor, setLinhaCursor] = useState<{
     modulo: string
@@ -768,6 +772,8 @@ export default function DialogoDebug({
     async function preparar(): Promise<void> {
       setPreparando(true)
       setErro(null)
+      setInstrumentada(null)
+      setPontos([])
 
       try {
         // Limpa sessões órfãs/restaura rotinas antes de ler a definição: uma
@@ -783,11 +789,15 @@ export default function DialogoDebug({
           throw new Error(t('debug.alreadyInstrumented'))
         }
         const fonte = fonteExibicao ?? texto
+        const converter = tipo === 'funcao' && comoProcedimento
+        const ddlPreparo = converter
+          ? funcaoComoProcedimento(texto, banco, gerarNomeTemporario(rotina))
+          : texto
         setDefinicao(texto)
         setFontes({ [moduloRaiz]: fonte })
-        const dados = instrumentarProcedure(banco, rotina, texto, {
+        const dados = instrumentarProcedure(banco, rotina, ddlPreparo, {
           capturarExcecoes: capturarExcecoes === true,
-          tipo
+          tipo: converter ? 'procedimento' : tipo
         })
         setInstrumentada(dados)
         setPontos(dados.pontos)
@@ -806,7 +816,17 @@ export default function DialogoDebug({
     return () => {
       ativo = false
     }
-  }, [banco, capturarExcecoes, ddlOriginal, fonteExibicao, perfilId, rotina, t])
+  }, [
+    banco,
+    capturarExcecoes,
+    comoProcedimento,
+    ddlOriginal,
+    fonteExibicao,
+    perfilId,
+    rotina,
+    t,
+    tipo
+  ])
 
   const moduloAnterior = useRef(moduloRaiz)
 
@@ -1092,7 +1112,9 @@ export default function DialogoDebug({
   const ativo = Boolean(sessaoId) && !finalizado(estado?.status)
   const encerrado = Boolean(estado) && finalizado(estado?.status)
   const precisaTeste = tipo === 'trigger'
-  const semPausa = tipo === 'funcao' || tipo === 'trigger'
+  const semPausa =
+    !(tipo === 'funcao' && comoProcedimento) &&
+    (tipo === 'funcao' || tipo === 'trigger')
   const podeIniciar =
     !sessaoId &&
     Boolean(instrumentada) &&
@@ -1295,6 +1317,7 @@ export default function DialogoDebug({
           rollback: !manterAlteracoes,
           capturarExcecoes: capturarExcecoes === true,
           tipo,
+          comoProcedimento: tipo === 'funcao' && comoProcedimento,
           testeSql: precisaTeste ? testeSql.trim() : undefined
         })
       )
@@ -1662,7 +1685,13 @@ export default function DialogoDebug({
     setLinhaCursor({ modulo: moduloVisivel, linha: ponto?.linha ?? linha })
   }
 
-  const parametros: ParametroProcedure[] = instrumentada?.parametros ?? []
+  const parametros: ParametroProcedure[] = (
+    instrumentada?.parametros ?? []
+  ).filter((parametro) => parametro.nome !== PARAMETRO_RETORNO_FUNCAO)
+  const retornoFuncao =
+    tipo === 'funcao' && comoProcedimento
+      ? (estado?.parametrosFinais?.[PARAMETRO_RETORNO_FUNCAO] ?? null)
+      : null
   const frameAtual = estado?.frames.find((frame) => frame.id === estado.frameAtual)
   const dentroDeOutraRotina =
     Boolean(estado?.moduloAtual) && estado?.moduloAtual !== moduloRaiz
@@ -1834,6 +1863,27 @@ export default function DialogoDebug({
                 {t('debug.parameters')}
               </div>
 
+              {tipo === 'funcao' && (
+                <label className="mb-1.5 flex cursor-pointer items-start gap-1.5 rounded border border-borda bg-painel2/30 px-1.5 py-1 text-[10px] leading-snug text-suave">
+                  <input
+                    type="checkbox"
+                    checked={comoProcedimento}
+                    disabled={Boolean(sessaoId) || preparando || iniciando}
+                    onChange={(evento) =>
+                      setComoProcedimento(evento.target.checked)
+                    }
+                    className="mt-0.5"
+                  />
+                  <span className="min-w-0">
+                    <span className="block font-medium text-texto">
+                      {t('debug.functionAsProcedure')}
+                    </span>
+                    <span className="block text-[9px] text-suave">
+                      {t('debug.functionAsProcedureHint')}
+                    </span>
+                  </span>
+                </label>
+              )}
               {semPausa && (
                 <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
                   {t('debug.traceOnlyHint')}
@@ -1857,6 +1907,7 @@ export default function DialogoDebug({
                     return (
                       <label
                         key={parametro.nome}
+                        data-parametro={parametro.nome}
                         className="flex items-center gap-2 text-[10px]"
                       >
                         <span className="w-24 shrink-0 truncate font-mono text-texto">
@@ -1883,34 +1934,6 @@ export default function DialogoDebug({
                       </label>
                     )
                   })}
-                  <label
-                    className="flex items-center gap-1.5 text-[9px] text-suave"
-                    title={
-                      semPausa
-                        ? t('debug.traceOnlyHint')
-                        : capturarExcecoes
-                          ? t('debug.breakOnSignalHint')
-                          : t('debug.breakOnSignalUnsupported')
-                    }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={pararEmExcecao}
-                      onChange={(evento) =>
-                        setPararEmExcecao(evento.target.checked)
-                      }
-                      disabled={
-                        Boolean(sessaoId) || !capturarExcecoes || semPausa
-                      }
-                      className="size-3 accent-[var(--marca)]"
-                    />
-                    {t('debug.breakOnSignal')}
-                  </label>
-                  {!capturarExcecoes && (
-                    <p className="text-[9px] text-suave/60">
-                      {t('debug.breakOnSignalUnsupported')}
-                    </p>
-                  )}
                   {!sessaoId && (
                     <p className="text-[9px] text-suave/60">{t('debug.paramHint')}</p>
                   )}
@@ -1939,6 +1962,47 @@ export default function DialogoDebug({
                       </div>
                     )}
                 </div>
+              )}
+              {tipo === 'funcao' && comoProcedimento && (
+                <div className="mt-1.5 flex items-center gap-2 text-[10px]">
+                  <span className="w-24 shrink-0 truncate text-suave">
+                    {t('debug.returnValue')}
+                  </span>
+                  <span
+                    data-retorno="true"
+                    className="min-w-0 flex-1 truncate rounded border border-borda/60 bg-painel2/40 px-1.5 py-1 font-mono text-suave"
+                  >
+                    {encerrado
+                      ? formatarValor(retornoFuncao)
+                      : t('debug.returnValuePending')}
+                  </span>
+                </div>
+              )}
+              <label
+                className="mt-1.5 flex items-center gap-1.5 text-[9px] text-suave"
+                title={
+                  semPausa
+                    ? t('debug.traceOnlyHint')
+                    : capturarExcecoes
+                      ? t('debug.breakOnSignalHint')
+                      : t('debug.breakOnSignalUnsupported')
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={pararEmExcecao}
+                  onChange={(evento) =>
+                    setPararEmExcecao(evento.target.checked)
+                  }
+                  disabled={Boolean(sessaoId) || !capturarExcecoes || semPausa}
+                  className="size-3 accent-[var(--marca)]"
+                />
+                {t('debug.breakOnSignal')}
+              </label>
+              {!capturarExcecoes && (
+                <p className="text-[9px] text-suave/60">
+                  {t('debug.breakOnSignalUnsupported')}
+                </p>
               )}
 
               <label
@@ -2151,7 +2215,9 @@ export default function DialogoDebug({
                 <p className="text-[10px] text-suave/70">{t('debug.noWatch')}</p>
               ) : (
                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-x-2 gap-y-0.5 font-mono text-[10px]">
-                  {Object.entries(variaveisVisiveis).map(([nome, valor]) => (
+                  {Object.entries(variaveisVisiveis)
+                    .filter(([nome]) => nome !== PARAMETRO_RETORNO_FUNCAO)
+                    .map(([nome, valor]) => (
                     <FragmentoVariavel
                       key={nome}
                       nome={nome}
@@ -2169,7 +2235,7 @@ export default function DialogoDebug({
                       }
                       dadoAtivo={dadosAtivos.has(`${moduloVisivel}:${nome}`)}
                     />
-                  ))}
+                    ))}
                 </div>
               )}
 

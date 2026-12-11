@@ -14,7 +14,8 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
   **OPEN** é verde com a sessão conectada, âmbar enquanto conecta e **vermelho**
   quando a aba está aberta mas a conexão caiu.
 - Cada conexão aberta vira uma **aba no topo**. Dentro dela, cada consulta roda
-  em uma **sub-aba** — `Ctrl+T` cria, `Ctrl+W` fecha.
+  em uma **sub-aba** — `Ctrl+T` cria, `Ctrl+W` fecha. Arraste uma aba de conexão
+  ou de consulta sobre outra para **reordenar**; a ordem fica no workspace.
 - Abrir uma conexão salva sempre cria uma **nova aba**, mesmo que o mesmo perfil
   já esteja aberto; as abas recebem sufixos `(1)`, `(2)` para diferenciar.
 - No formulário de conexão, o botão principal é **Connect/Conectar**. Se a
@@ -747,9 +748,12 @@ selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION
 `DROP ... IF EXISTS` seguido do `CREATE` armazenado pelo servidor (para views,
 `CREATE OR REPLACE` sem o `DROP`). Basta ajustar o corpo e executar.
 
-**Trace routine** abre o debugger da rotina. Procedures e events pausam; functions
-e triggers rodam em modo trace (sem pausa). A janela, os atalhos F7–F10 e o
-step into sob demanda estão em [debugger-ui.md](debugger-ui.md).
+**Trace routine** abre o debugger da rotina. Procedures e events pausam;
+functions e triggers rodam em modo trace (sem pausa). Para uma function, marque
+**Debug as procedure (step by step)** no painel de parâmetros: o corpo é
+convertido em uma procedure temporária para permitir pausa e passo a passo, sem
+alterar a function original. A janela, os atalhos F7–F10 e o step into sob
+demanda estão em [debugger-ui.md](debugger-ui.md).
 
 A edição de objetos é protegida: o app guarda a definição original antes de
 executar. Como DDL não participa de transação, se o novo `CREATE` falhar depois

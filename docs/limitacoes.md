@@ -37,6 +37,8 @@
 
 - Functions e triggers rodam em **modo trace** (eventos, hits e logpoints, sem
   pausa); nesses tipos, condição de breakpoint e Evaluate não são avaliados.
+  Functions podem ser depuradas passo a passo marcando **Debug as procedure**,
+  que executa uma procedure temporária; triggers continuam só em trace.
 - Events exigem corpo `BEGIN...END`; triggers pedem o DML de teste no painel.
 - O passo a passo é entre instruções: não há pausa no meio de um `UPDATE`/
   `SELECT` longo nem leitura incremental de result sets.

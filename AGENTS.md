@@ -129,7 +129,10 @@ src/renderer/    React + Tailwind
   loading é por aba: a barra **Running…/Cancel** só aparece na aba que está
   executando, e `canceladas` evita que o erro do `KILL` apareça como falha.
 - **Navegação**: conexões são abas de primeiro nível (`BarraConexoes`); cada uma
-  guarda suas sub-abas de consulta (`PainelConexao`). A barra lateral é só de
+  guarda suas sub-abas de consulta (`PainelConexao`). As abas dos dois níveis
+  podem ser reordenadas arrastando uma sobre a outra (`moverItem` em
+  `shared/lista.ts`); a ordem é salva no workspace e a aba ativa é preservada.
+  A barra lateral é só de
   objetos. Não reintroduza a lista de conexões na lateral. A borda direita da
   `BarraLateral` tem uma alça de resize (200–560 px) persistida em
   `localStorage` (`oh-my-sql:largura-sidebar`). A barra de sub-abas tem apenas
@@ -248,7 +251,12 @@ src/renderer/    React + Tailwind
   `DECLARE CONDITION` e handlers simples ou `BEGIN...END` são aceitos (o corpo
   do handler não é instrumentado). SQL dinâmico (`PREPARE`/`EXECUTE`/
   `DEALLOCATE`) é aceito como caixa-preta: os checkpoints ficam ao redor, sem
-  instrumentar o SQL gerado, e a janela mostra um aviso. `DialogoDebug` é aberto
+  instrumentar o SQL gerado, e a janela mostra um aviso. Functions podem ser
+  depuradas passo a passo com **Debug as procedure**: `funcaoComoProcedimento`
+  troca a function por uma procedure temporária (parâmetro `OUT`
+  `PARAMETRO_RETORNO_FUNCAO`; cada `RETURN` vira `SET ...; LEAVE ...`),
+  preservando as linhas e sem tocar na function original. O retorno aparece no
+  painel de parâmetros. `DialogoDebug` é aberto
   por **Trace routine** no menu da árvore e
   tem gutter de breakpoints, código original, **F7** step in, **F8** step over,
   **Shift+F8** step out, **F9** continuar, **F10** até o cursor, watcher ao

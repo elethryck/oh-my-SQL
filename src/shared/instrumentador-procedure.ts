@@ -1571,6 +1571,179 @@ export function eventoComoProcedimento(
   return novoPrefixo + ddl.slice(marcaDo.fim)
 }
 
+/** Parâmetro OUT sintético que recebe o retorno da function convertida. */
+export const PARAMETRO_RETORNO_FUNCAO = '__ohmy_dbg_retorno'
+
+const ROTULO_RETORNO = '__ohmy_dbg_retorno_label'
+
+/**
+ * Converte uma function em uma procedure temporária para permitir pausa e
+ * passo a passo. O corpo e as linhas são preservados; cada `RETURN expr` vira
+ * `SET retorno = expr; LEAVE rotulo;`, e o `BEGIN` externo recebe um rótulo.
+ * A function original não é tocada.
+ */
+export function funcaoComoProcedimento(
+  ddl: string,
+  banco: string,
+  nome: string
+): string {
+  const tokens = tokenizar(ddl)
+  const indiceFuncao = tokens.findIndex((token) => token.palavra === 'FUNCTION')
+  if (indiceFuncao === -1) throw erro('CREATE FUNCTION não encontrado.')
+
+  let abre = -1
+  for (let i = indiceFuncao + 1; i < tokens.length; i++) {
+    if (tokens[i].valor === '(') {
+      abre = i
+      break
+    }
+  }
+  if (abre === -1) {
+    throw erro('Não foi possível localizar a lista de parâmetros da function.')
+  }
+
+  let profundidade = 0
+  let fecha = -1
+  for (let i = abre; i < tokens.length; i++) {
+    if (tokens[i].valor === '(') profundidade++
+    else if (tokens[i].valor === ')') {
+      profundidade--
+      if (profundidade === 0) {
+        fecha = i
+        break
+      }
+    }
+  }
+  if (fecha === -1) {
+    throw erro('A lista de parâmetros da function não foi fechada.')
+  }
+
+  const indiceRetorna = tokens.findIndex(
+    (token, indice) => indice > fecha && token.palavra === 'RETURNS'
+  )
+  if (indiceRetorna === -1) throw erro('RETURNS não encontrado na function.')
+
+  let indiceCorpo = -1
+  for (let i = indiceRetorna + 1; i < tokens.length; i++) {
+    if (tokens[i].palavra === 'BEGIN') {
+      indiceCorpo = i
+      break
+    }
+  }
+  if (indiceCorpo === -1) {
+    throw erro(
+      'A function precisa usar um bloco BEGIN...END para ser depurada como procedure.'
+    )
+  }
+
+  const trechoRetorno = ddl.slice(
+    tokens[indiceRetorna].fim,
+    tokens[indiceCorpo].inicio
+  )
+  const tipoRetorno = /^\s*([\s\S]+?)(?=\s+(?:DETERMINISTIC|NOT\s+DETERMINISTIC|NO\s+SQL|READS\s+SQL\s+DATA|MODIFIES\s+SQL\s+DATA|CONTAINS\s+SQL|SQL\s+SECURITY|COMMENT|LANGUAGE)\b|$)/i
+    .exec(trechoRetorno)?.[1]
+    ?.trim()
+  if (!tipoRetorno) {
+    throw erro('Não foi possível identificar o tipo de retorno da function.')
+  }
+
+  const parametros = ddl.slice(tokens[abre].fim, tokens[fecha].inicio)
+  const assinaturaRetorno = `OUT ${identificador(PARAMETRO_RETORNO_FUNCAO)} ${tipoRetorno}`
+  const novosParametros = parametros.trim()
+    ? `${parametros}, ${assinaturaRetorno}`
+    : `${parametros}${assinaturaRetorno}`
+
+  const edicoes: Array<{ inicio: number; fim: number; texto: string }> = [
+    {
+      inicio: tokens[indiceFuncao].inicio,
+      fim: tokens[indiceFuncao].fim,
+      texto: 'PROCEDURE'
+    },
+    {
+      inicio: tokens[indiceFuncao + 1].inicio,
+      fim: tokens[abre].inicio,
+      texto: (() => {
+        const original = ddl.slice(
+          tokens[indiceFuncao + 1].inicio,
+          tokens[abre].inicio
+        )
+        const quebras = (original.match(/\n/g) ?? []).length
+        return (
+          `${identificador(banco)}.${identificador(nome)}` +
+          '\n'.repeat(quebras)
+        )
+      })()
+    },
+    {
+      inicio: tokens[abre].fim,
+      fim: tokens[fecha].inicio,
+      texto: novosParametros
+    },
+    {
+      inicio: tokens[indiceRetorna].inicio,
+      fim: tokens[indiceCorpo].inicio,
+      texto: (() => {
+        const quebras = (
+          ddl.slice(tokens[indiceRetorna].inicio, tokens[indiceCorpo].inicio)
+            .match(/\n/g) ?? []
+        ).length
+        return quebras > 0 ? '\n'.repeat(quebras) : ' '
+      })()
+    },
+    {
+      inicio: tokens[indiceCorpo].inicio,
+      fim: tokens[indiceCorpo].fim,
+      texto: `${ROTULO_RETORNO}: BEGIN`
+    }
+  ]
+
+  let retornos = 0
+  for (let i = indiceCorpo + 1; i < tokens.length; i++) {
+    if (tokens[i].palavra !== 'RETURN') continue
+
+    let nivel = 0
+    let fim = -1
+    for (let j = i + 1; j < tokens.length; j++) {
+      if (tokens[j].valor === '(') nivel++
+      else if (tokens[j].valor === ')') nivel--
+      else if (tokens[j].valor === ';' && nivel === 0) {
+        fim = j
+        break
+      }
+    }
+    if (fim === -1) {
+      throw erro('RETURN sem ponto e vírgula na function.')
+    }
+
+    edicoes.push({
+      inicio: tokens[i].inicio,
+      fim: tokens[i].fim,
+      texto: `SET ${identificador(PARAMETRO_RETORNO_FUNCAO)} =`
+    })
+    edicoes.push({
+      inicio: tokens[fim].fim,
+      fim: tokens[fim].fim,
+      texto: ` LEAVE ${ROTULO_RETORNO};`
+    })
+    retornos++
+  }
+
+  if (retornos === 0) {
+    throw erro(
+      'A function não possui RETURN; não é possível convertê-la em procedure.'
+    )
+  }
+
+  let convertida = ddl
+  for (const edicao of edicoes.sort((a, b) => b.inicio - a.inicio)) {
+    convertida =
+      convertida.slice(0, edicao.inicio) +
+      edicao.texto +
+      convertida.slice(edicao.fim)
+  }
+  return convertida
+}
+
 /** Nome único para a cópia temporária usada ao depurar o editor. */
 export function gerarNomeTemporario(nome: string): string {
   const base =
