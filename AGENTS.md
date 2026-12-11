@@ -651,6 +651,12 @@ src/renderer/    React + Tailwind
   `ConexaoAberta.bancos` para exibir só os escolhidos; em branco, todos. A lupa
   do formulário chama `conexoes:bancos`, que abre uma conexão temporária, lista
   os bancos acessíveis e fecha; duplo clique adiciona ao campo.
+- **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH**;
+  os campos de SSH, exposição e jump ficam na seção SSH. A seção Conexão tem o
+  seletor de **pasta** (`PastaConexao`) com criação inline (nome + cor,
+  `aoSalvarPasta` retorna a pasta) e `pastaInicial` quando a nova conexão é
+  aberta a partir de uma pasta na `TelaConexoes`. `montarPerfil` inclui
+  `pastaId` e `perfilMudou` compara a pasta.
 - **Conectar pelo formulário**: o botão principal do `ModalPerfil` é
   **Connect**. Se `perfil` é novo ou `perfilMudou()`, abre a confirmação em
   `grid-cols-3` com `Cancelar`, `Conectar sem salvar` e `Salvar e conectar`

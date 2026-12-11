@@ -1,5 +1,16 @@
 # Changelog
 
+## Não lançado
+
+### Conexões
+
+- **Formulário de conexão em abas** (2026-12-11): o cadastro ganhou a sidebar
+  **Conexão/SSH** no padrão das configurações; os campos de túnel, jump host e
+  porta local ficam na seção SSH. A seção Conexão ganhou o seletor de **pasta**,
+  com criação de pasta na hora (nome e cor). Ao abrir uma nova conexão a partir
+  de uma pasta selecionada, o formulário já vem com ela marcada.
+  `ModalPerfil.tsx`, `TelaConexoes.tsx`, `App.tsx` e `i18n.ts`.
+
 ## 0.78.0 — 2026-12-11
 
 ### Ajuda

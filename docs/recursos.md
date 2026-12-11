@@ -68,10 +68,12 @@ títulos e scripts. O controle é separado:
 A lista de conexões (`Ctrl+K`) organiza os perfis salvos em **pastas** com
 contador, igual à tela de favoritos. A sidebar tem **Todas**, **Sem pasta** e as
 pastas criadas; cada pasta pode ter nome e **cor**, e cada conexão tem um
-seletor para mudar de pasta sem abrir o formulário. Renomear, recolorir ou
-excluir uma pasta não remove as conexões — ao excluir, os perfis continuam
-salvos em **Sem pasta**. As pastas e os vínculos ficam em `perfis.json` e vão
-no backup portátil.
+seletor para mudar de pasta sem abrir o formulário. O formulário de conexão
+também tem o seletor de pasta e cria uma pasta na hora (nome + cor); ao abrir
+uma conexão a partir de uma pasta selecionada, ela já vem marcada. Renomear,
+recolorir ou excluir uma pasta não remove as conexões — ao excluir, os perfis
+continuam salvos em **Sem pasta**. As pastas e os vínculos ficam em
+`perfis.json` e vão no backup portátil.
 
 ## Múltiplas sessões no mesmo servidor
 

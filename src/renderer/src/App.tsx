@@ -361,7 +361,11 @@ export default function App(): JSX.Element {
   } | null>(null)
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO)
   const [prefsCarregadas, setPrefsCarregadas] = useState(false)
-  const [modal, setModal] = useState<{ aberto: boolean; perfil?: PerfilPublico }>({ aberto: false })
+  const [modal, setModal] = useState<{
+    aberto: boolean
+    perfil?: PerfilPublico
+    pastaInicial?: string
+  }>({ aberto: false })
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [avisoExpandido, setAvisoExpandido] = useState(false)
   const [tuneisAtivos, setTuneisAtivos] = useState<
@@ -2495,9 +2499,12 @@ export default function App(): JSX.Element {
   )
 
   const salvarPastaConexao = useCallback(
-    async (nome: string, id?: string, cor?: string): Promise<void> => {
-      await desembrulhar(window.ohMySql.perfis.salvarPasta({ nome, id, cor }))
+    async (nome: string, id?: string, cor?: string): Promise<PastaConexao> => {
+      const pasta = await desembrulhar(
+        window.ohMySql.perfis.salvarPasta({ nome, id, cor })
+      )
       await recarregarPerfis()
+      return pasta
     },
     [recarregarPerfis]
   )
@@ -3424,9 +3431,9 @@ export default function App(): JSX.Element {
           aoSalvarPasta={salvarPastaConexao}
           aoRemoverPasta={removerPastaConexao}
           aoMover={moverConexao}
-          aoNova={() => {
+          aoNova={(pastaId) => {
             setTelaConexoes(false)
-            setModal({ aberto: true })
+            setModal({ aberto: true, pastaInicial: pastaId })
           }}
           aoFechar={() => setTelaConexoes(false)}
         />
@@ -3580,6 +3587,9 @@ export default function App(): JSX.Element {
       {modal.aberto && (
         <ModalPerfil
           perfil={modal.perfil}
+          pastas={pastasConexoes}
+          pastaInicial={modal.pastaInicial}
+          aoSalvarPasta={salvarPastaConexao}
           aoSalvar={salvarPerfil}
           aoConectar={conectarDoFormulario}
           aoFechar={() => setModal({ aberto: false })}

@@ -33,10 +33,14 @@ interface Props {
   aoAbrir: (perfil: PerfilPublico) => Promise<boolean>
   aoEditar: (perfil: PerfilPublico) => void
   aoRemover: (perfil: PerfilPublico) => void
-  aoSalvarPasta: (nome: string, id?: string, cor?: string) => Promise<void>
+  aoSalvarPasta: (
+    nome: string,
+    id?: string,
+    cor?: string
+  ) => Promise<PastaConexao | void>
   aoRemoverPasta: (id: string) => Promise<void>
   aoMover: (perfilId: string, pastaId: string | null) => Promise<void>
-  aoNova: () => void
+  aoNova: (pastaId?: string) => void
   aoFechar: () => void
 }
 
@@ -633,7 +637,13 @@ export default function TelaConexoes({
           </span>
 
           <button
-            onClick={aoNova}
+            onClick={() =>
+              aoNova(
+                pastaSelecionada !== TODAS && pastaSelecionada !== SEM_PASTA
+                  ? pastaSelecionada
+                  : undefined
+              )
+            }
             className="ml-auto flex items-center gap-1.5 rounded-md bg-marca px-3 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
           >
             <Plus size={13} /> {t('conn.new')}

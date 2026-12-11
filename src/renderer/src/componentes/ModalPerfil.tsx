@@ -1,6 +1,12 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Check, Database, Loader2, Search, X } from 'lucide-react'
-import type { Perfil, PerfilPublico, SshConfig, SshConfigPublico } from '@shared/tipos'
+import { Check, Database, Folder, Loader2, Plug, Plus, Search, Terminal, X } from 'lucide-react'
+import type {
+  PastaConexao,
+  Perfil,
+  PerfilPublico,
+  SshConfig,
+  SshConfigPublico
+} from '@shared/tipos'
 import { basesDoPerfil, normalizarBases } from '@shared/bancos'
 import { opcoesTunel } from '@shared/tunel'
 import { desembrulhar, mensagemDe } from '../lib/api'
@@ -10,10 +16,16 @@ import CamposSsh, { hopVazio, type SshHopForm } from './CamposSsh'
 
 interface Props {
   perfil?: PerfilPublico
+  pastas: PastaConexao[]
+  /** Pasta pré-selecionada ao criar uma conexão a partir da tela de conexões. */
+  pastaInicial?: string
+  aoSalvarPasta: (nome: string, id?: string, cor?: string) => Promise<PastaConexao>
   aoSalvar: (perfil: Perfil) => Promise<void>
   aoConectar: (perfil: Perfil) => Promise<void>
   aoFechar: () => void
 }
+
+type SecaoPerfil = 'conexao' | 'ssh'
 
 type EstadoTeste =
   | { tipo: 'ocioso' }
@@ -23,12 +35,23 @@ type EstadoTeste =
 
 export default function ModalPerfil({
   perfil,
+  pastas,
+  pastaInicial,
+  aoSalvarPasta,
   aoSalvar,
   aoConectar,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
 
+  const [secao, setSecao] = useState<SecaoPerfil>('conexao')
+  const [pastaId, setPastaId] = useState(
+    perfil?.pastaId ?? pastaInicial ?? ''
+  )
+  const [criandoPasta, setCriandoPasta] = useState(false)
+  const [nomePasta, setNomePasta] = useState('')
+  const [corPasta, setCorPasta] = useState<string>(marca.cores[0])
+  const [erroPasta, setErroPasta] = useState<string | null>(null)
   const [nome, setNome] = useState(perfil?.nome ?? '')
   const [host, setHost] = useState(perfil?.host ?? '127.0.0.1')
   const [porta, setPorta] = useState(String(perfil?.porta ?? 3306))
@@ -128,6 +151,7 @@ export default function ModalPerfil({
       ssl,
       senhaAntiga,
       cor,
+      pastaId: pastaId || undefined,
       salvarSenha,
       // senha vazia em perfil existente significa "manter a atual"
       senha: senha || (perfil?.temSenha ? undefined : ''),
@@ -179,33 +203,70 @@ export default function ModalPerfil({
     return null
   }
 
-  function validar(): string | null {
-    if (!nome.trim()) return t('form.errName')
-    if (!host.trim()) return t('form.errHost')
-    if (!usuario.trim()) return t('form.errUser')
+  function validar(): { erro: string; secao: SecaoPerfil } | null {
+    if (!nome.trim()) return { erro: t('form.errName'), secao: 'conexao' }
+    if (!host.trim()) return { erro: t('form.errHost'), secao: 'conexao' }
+    if (!usuario.trim()) return { erro: t('form.errUser'), secao: 'conexao' }
     // Em um perfil existente a senha pode ficar em branco; ela será pedida ao
     // conectar (caso não esteja salva) ou mantida como está.
-    if (!perfil && !senha) return t('form.errPassword')
+    if (!perfil && !senha) {
+      return { erro: t('form.errPassword'), secao: 'conexao' }
+    }
 
     if (sshAtivo) {
       const problema = validarHop(ssh)
-      if (problema) return problema
+      if (problema) return { erro: problema, secao: 'ssh' }
 
       if (exporAoConectar) {
-        if (!exposicaoHost.trim()) return t('form.err.exposeHost')
+        if (!exposicaoHost.trim()) {
+          return { erro: t('form.err.exposeHost'), secao: 'ssh' }
+        }
         const numero = Number(exposicaoPorta)
         if (!Number.isInteger(numero) || numero < 1 || numero > 65535) {
-          return t('form.err.exposePort')
+          return { erro: t('form.err.exposePort'), secao: 'ssh' }
         }
       }
 
       if (jumpAtivo) {
         const problemaJump = validarHop(jump)
-        if (problemaJump) return problemaJump
+        if (problemaJump) return { erro: problemaJump, secao: 'ssh' }
       }
     }
 
     return null
+  }
+
+  function iniciarCriacaoPasta(): void {
+    setCriandoPasta(true)
+    setNomePasta('')
+    setCorPasta(marca.cores[pastas.length % marca.cores.length])
+    setErroPasta(null)
+  }
+
+  async function criarPastaInline(): Promise<void> {
+    const nome = nomePasta.trim()
+    if (!nome) {
+      setErroPasta(t('conn.folderNamePlaceholder'))
+      return
+    }
+    if (
+      pastas.some(
+        (pasta) => pasta.nome.trim().toLowerCase() === nome.toLowerCase()
+      )
+    ) {
+      setErroPasta(t('conn.folderDuplicate'))
+      return
+    }
+
+    try {
+      const pasta = await aoSalvarPasta(nome, undefined, corPasta)
+      setPastaId(pasta.id)
+      setCriandoPasta(false)
+      setNomePasta('')
+      setErroPasta(null)
+    } catch (falha) {
+      setErroPasta(mensagemDe(falha))
+    }
   }
 
   async function testar(): Promise<void> {
@@ -260,6 +321,7 @@ export default function ModalPerfil({
       atual.senhaAntiga !== perfil.senhaAntiga ||
       atual.salvarSenha !== perfil.salvarSenha ||
       atual.cor !== perfil.cor ||
+      atual.pastaId !== perfil.pastaId ||
       Boolean(atual.senha) ||
       sshAtivo !== Boolean(perfil.ssh) ||
       (sshAtivo && hopMudou(ssh, perfil.ssh)) ||
@@ -290,7 +352,8 @@ export default function ModalPerfil({
   async function conectar(): Promise<void> {
     const problema = validar()
     if (problema) {
-      setErro(problema)
+      setErro(problema.erro)
+      setSecao(problema.secao)
       return
     }
 
@@ -313,7 +376,7 @@ export default function ModalPerfil({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex h-[min(90vh,720px)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(90vh,760px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center justify-between border-b border-borda px-5 py-3">
           <div>
             <h2 className="text-sm font-semibold">
@@ -330,262 +393,421 @@ export default function ModalPerfil({
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 overflow-y-auto px-5 py-4">
-          <div className="col-span-2">
-            <label className={rotulo} htmlFor="nome">
-              {t('form.name')}
-            </label>
-            <input
-              id="nome"
-              className={campo}
-              value={nome}
-              onChange={(evento) => setNome(evento.target.value)}
-              placeholder={t('form.namePlaceholder')}
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <label className={rotulo} htmlFor="host">
-              {t('form.host')}
-            </label>
-            <input
-              id="host"
-              className={campo}
-              value={host}
-              onChange={(evento) => setHost(evento.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className={rotulo} htmlFor="porta">
-              {t('form.port')}
-            </label>
-            <input
-              id="porta"
-              className={campo}
-              value={porta}
-              inputMode="numeric"
-              onChange={(evento) => setPorta(evento.target.value.replace(/\D/g, ''))}
-            />
-          </div>
-
-          <div>
-            <label className={rotulo} htmlFor="usuario">
-              {t('form.user')}
-            </label>
-            <input
-              id="usuario"
-              className={campo}
-              value={usuario}
-              onChange={(evento) => setUsuario(evento.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className={rotulo} htmlFor="senha">
-              {t('form.password')}
-            </label>
-            <input
-              id="senha"
-              type="password"
-              className={campo}
-              value={senha}
-              onChange={(evento) => setSenha(evento.target.value)}
-              placeholder={perfil?.temSenha ? t('form.passwordKeep') : ''}
-            />
-          </div>
-
-          <div>
-            <label className={rotulo} htmlFor="base">
-              {t('form.database')}
-            </label>
-            <div className="relative">
-              <input
-                id="base"
-                className={`${campo} pr-9`}
-                value={base}
-                onChange={(evento) => setBase(evento.target.value)}
-                onBlur={() => setBase(normalizarBases(base) ?? '')}
-              />
-              <button
-                type="button"
-                onClick={() => void abrirListaBancos()}
-                className="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-suave transition hover:bg-painel2 hover:text-texto"
-                title={t('form.findDatabases')}
-                aria-label={t('form.findDatabases')}
-              >
-                <Search size={13} />
-              </button>
-            </div>
-            <p className="mt-1 text-[10px] text-suave/70">{t('form.databaseHint')}</p>
-          </div>
-
-          <div className="col-span-2 -mt-1">
-            <label
-              htmlFor="salvar-senha"
-              className="flex cursor-pointer items-start gap-2 text-xs text-suave"
+        <div className="flex min-h-0 flex-1">
+          <aside className="flex w-44 shrink-0 flex-col gap-1 border-r border-borda bg-painel2/30 p-2">
+            <button
+              onClick={() => setSecao('conexao')}
+              className={`flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left text-xs transition ${
+                secao === 'conexao'
+                  ? 'bg-marca/10 font-medium text-texto'
+                  : 'text-suave hover:bg-painel2 hover:text-texto'
+              }`}
             >
-              <input
-                id="salvar-senha"
-                type="checkbox"
-                checked={salvarSenha}
-                onChange={(evento) => setSalvarSenha(evento.target.checked)}
-                className="mt-0.5 size-3.5 accent-[var(--marca)]"
-              />
-              <span>
-                <span className="block text-texto">{t('form.savePassword')}</span>
-                <span className="block text-[10px] text-suave/70">
-                  {t('form.savePasswordHint')}
+              <Plug size={14} className={secao === 'conexao' ? 'mt-0.5 text-marca' : 'mt-0.5 text-suave/70'} />
+              <span className="min-w-0">
+                <span className="block">{t('form.section.connection')}</span>
+                <span className="mt-0.5 block text-[9px] font-normal leading-snug text-suave/70">
+                  {t('form.section.connectionHint')}
                 </span>
               </span>
-            </label>
-          </div>
+            </button>
 
-          <div className="flex items-end pb-1">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
-              <input
-                type="checkbox"
-                checked={ssl}
-                onChange={(evento) => setSsl(evento.target.checked)}
-                className="size-3.5 accent-[var(--marca)]"
-              />
-              {t('form.ssl')}
-            </label>
-          </div>
+            <button
+              onClick={() => setSecao('ssh')}
+              className={`flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left text-xs transition ${
+                secao === 'ssh'
+                  ? 'bg-marca/10 font-medium text-texto'
+                  : 'text-suave hover:bg-painel2 hover:text-texto'
+              }`}
+            >
+              <Terminal size={14} className={secao === 'ssh' ? 'mt-0.5 text-marca' : 'mt-0.5 text-suave/70'} />
+              <span className="min-w-0 flex-1">
+                <span className="block">{t('form.section.ssh')}</span>
+                <span className="mt-0.5 block text-[9px] font-normal leading-snug text-suave/70">
+                  {t('form.section.sshHint')}
+                </span>
+              </span>
+              {sshAtivo && <span className="mt-1 size-1.5 shrink-0 rounded-full bg-ok" />}
+            </button>
+          </aside>
 
-          <div className="flex items-end pb-1">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
-              <input
-                type="checkbox"
-                checked={senhaAntiga}
-                onChange={(evento) => setSenhaAntiga(evento.target.checked)}
-                className="size-3.5 accent-[var(--marca)]"
-              />
-              {t('form.oldPassword')}
-            </label>
-          </div>
-
-          <div className="col-span-2 space-y-3 rounded-lg border border-borda/70 bg-painel2/20 p-3">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
-              <input
-                type="checkbox"
-                checked={sshAtivo}
-                onChange={(evento) => setSshAtivo(evento.target.checked)}
-                className="size-3.5 accent-[var(--marca)]"
-              />
-              {t('form.useSsh')}
-            </label>
-
-            {sshAtivo && (
-              <>
-                <p className="text-[10px] leading-relaxed text-suave/80">
-                  {t('form.sshHint')}
-                </p>
-
-                <CamposSsh
-                  id="ssh"
-                  titulo={t('form.sshServer')}
-                  valor={ssh}
-                  aoMudar={setSsh}
-                  aoEscolherChave={() => void escolherChave('ssh')}
-                />
-
-                <div className="space-y-2 rounded-md border border-borda/60 bg-fundo/40 p-2.5">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
-                    <input
-                      type="checkbox"
-                      checked={exporAoConectar}
-                      onChange={(evento) => setExporAoConectar(evento.target.checked)}
-                      className="size-3.5 accent-[var(--marca)]"
-                    />
-                    {t('form.exposeTunnel')}
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-4">
+            {secao === 'conexao' ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <label className={rotulo} htmlFor="nome">
+                    {t('form.name')}
                   </label>
+                  <input
+                    id="nome"
+                    className={campo}
+                    value={nome}
+                    onChange={(evento) => setNome(evento.target.value)}
+                    placeholder={t('form.namePlaceholder')}
+                    autoFocus
+                  />
+                </div>
 
-                  {exporAoConectar && (
-                    <>
-                      <div className="grid grid-cols-[1fr_110px] gap-2">
-                        <div>
-                          <label className={rotulo}>{t('form.exposeHost')}</label>
-                          <input
-                            className={campo}
-                            value={exposicaoHost}
-                            onChange={(evento) => setExposicaoHost(evento.target.value)}
+                <div>
+                  <label className={rotulo} htmlFor="host">
+                    {t('form.host')}
+                  </label>
+                  <input
+                    id="host"
+                    className={campo}
+                    value={host}
+                    onChange={(evento) => setHost(evento.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className={rotulo} htmlFor="porta">
+                    {t('form.port')}
+                  </label>
+                  <input
+                    id="porta"
+                    className={campo}
+                    value={porta}
+                    inputMode="numeric"
+                    onChange={(evento) => setPorta(evento.target.value.replace(/\D/g, ''))}
+                  />
+                </div>
+
+                <div>
+                  <label className={rotulo} htmlFor="usuario">
+                    {t('form.user')}
+                  </label>
+                  <input
+                    id="usuario"
+                    className={campo}
+                    value={usuario}
+                    onChange={(evento) => setUsuario(evento.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className={rotulo} htmlFor="senha">
+                    {t('form.password')}
+                  </label>
+                  <input
+                    id="senha"
+                    type="password"
+                    className={campo}
+                    value={senha}
+                    onChange={(evento) => setSenha(evento.target.value)}
+                    placeholder={perfil?.temSenha ? t('form.passwordKeep') : ''}
+                  />
+                </div>
+
+                <div className="col-span-2">
+                  <label className={rotulo} htmlFor="base">
+                    {t('form.database')}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="base"
+                      className={`${campo} pr-9`}
+                      value={base}
+                      onChange={(evento) => setBase(evento.target.value)}
+                      onBlur={() => setBase(normalizarBases(base) ?? '')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void abrirListaBancos()}
+                      className="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-suave transition hover:bg-painel2 hover:text-texto"
+                      title={t('form.findDatabases')}
+                      aria-label={t('form.findDatabases')}
+                    >
+                      <Search size={13} />
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[10px] text-suave/70">{t('form.databaseHint')}</p>
+                </div>
+
+                <div className="col-span-2">
+                  <label className={rotulo} htmlFor="pasta">
+                    {t('conn.folder')}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <div className="relative min-w-0 flex-1">
+                      <Folder
+                        size={13}
+                        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-suave/70"
+                      />
+                      <select
+                        key={pastas.map((pasta) => pasta.id).join('|')}
+                        id="pasta"
+                        data-pasta-id={pastaId}
+                        value={pastaId}
+                        onChange={(evento) => setPastaId(evento.target.value)}
+                        className={`${campo} pl-8`}
+                      >
+                        <option value="">{t('conn.noFolder')}</option>
+                        {pastas.map((pasta) => (
+                          <option key={pasta.id} value={pasta.id}>
+                            {pasta.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={iniciarCriacaoPasta}
+                      className="grid size-8 shrink-0 place-items-center rounded-md border border-borda text-suave transition hover:border-marca hover:text-texto"
+                      title={t('conn.newFolder')}
+                      aria-label={t('conn.newFolder')}
+                    >
+                      <Plus size={13} />
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[10px] text-suave/70">{t('form.folderHint')}</p>
+
+                  {criandoPasta && (
+                    <div className="mt-2 rounded-md border border-borda bg-fundo/40 p-2">
+                      <input
+                        autoFocus
+                        value={nomePasta}
+                        onChange={(evento) => setNomePasta(evento.target.value)}
+                        onKeyDown={(evento) => {
+                          if (evento.key === 'Enter') {
+                            evento.preventDefault()
+                            void criarPastaInline()
+                          }
+                          if (evento.key === 'Escape') {
+                            evento.preventDefault()
+                            evento.stopPropagation()
+                            setCriandoPasta(false)
+                            setErroPasta(null)
+                          }
+                        }}
+                        placeholder={t('conn.folderNamePlaceholder')}
+                        className="h-7 w-full rounded border border-marca bg-fundo px-2 text-[11px] outline-none"
+                      />
+                      <div className="mt-1.5 flex items-center gap-1">
+                        <span className="text-[9px] uppercase tracking-wide text-suave/70">
+                          {t('conn.folderColor')}
+                        </span>
+                        {marca.cores.map((opcao) => (
+                          <button
+                            key={opcao}
+                            type="button"
+                            onClick={() => setCorPasta(opcao)}
+                            className="size-3.5 rounded-full border-2 transition hover:scale-110"
+                            style={{
+                              backgroundColor: opcao,
+                              borderColor:
+                                corPasta === opcao ? 'var(--texto)' : 'transparent'
+                            }}
+                            aria-label={`${t('conn.folderColor')} ${opcao}`}
                           />
-                        </div>
-                        <div>
-                          <label className={rotulo}>{t('form.exposePort')}</label>
-                          <input
-                            className={campo}
-                            value={exposicaoPorta}
-                            inputMode="numeric"
-                            onChange={(evento) => setExposicaoPorta(evento.target.value)}
-                          />
-                        </div>
+                        ))}
                       </div>
-                      <p className="text-[10px] leading-relaxed text-suave/80">
-                        {t('form.exposeHint')}
-                      </p>
-                    </>
+                      <div className="mt-1.5 flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCriandoPasta(false)
+                            setErroPasta(null)
+                          }}
+                          className="rounded px-1.5 py-0.5 text-[10px] text-suave transition hover:text-texto"
+                        >
+                          {t('form.cancel')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void criarPastaInline()}
+                          className="rounded bg-marca px-2 py-0.5 text-[10px] font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
+                        >
+                          {t('form.save')}
+                        </button>
+                      </div>
+                      {erroPasta && (
+                        <p className="mt-1 text-[10px] text-erro">{erroPasta}</p>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
+                <div className="col-span-2 -mt-1">
+                  <label
+                    htmlFor="salvar-senha"
+                    className="flex cursor-pointer items-start gap-2 text-xs text-suave"
+                  >
+                    <input
+                      id="salvar-senha"
+                      type="checkbox"
+                      checked={salvarSenha}
+                      onChange={(evento) => setSalvarSenha(evento.target.checked)}
+                      className="mt-0.5 size-3.5 accent-[var(--marca)]"
+                    />
+                    <span>
+                      <span className="block text-texto">{t('form.savePassword')}</span>
+                      <span className="block text-[10px] text-suave/70">
+                        {t('form.savePasswordHint')}
+                      </span>
+                    </span>
+                  </label>
+                </div>
+
+                <div className="flex items-end pb-1">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
+                    <input
+                      type="checkbox"
+                      checked={ssl}
+                      onChange={(evento) => setSsl(evento.target.checked)}
+                      className="size-3.5 accent-[var(--marca)]"
+                    />
+                    {t('form.ssl')}
+                  </label>
+                </div>
+
+                <div className="flex items-end pb-1">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
+                    <input
+                      type="checkbox"
+                      checked={senhaAntiga}
+                      onChange={(evento) => setSenhaAntiga(evento.target.checked)}
+                      className="size-3.5 accent-[var(--marca)]"
+                    />
+                    {t('form.oldPassword')}
+                  </label>
+                </div>
+
+                <div className="col-span-2 flex items-center gap-3 border-t border-borda/60 pt-3">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-suave">
+                    {t('form.color')}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {marca.cores.map((opcao) => (
+                      <button
+                        key={opcao}
+                        type="button"
+                        onClick={() => setCor(opcao)}
+                        className="size-5 rounded-full border-2 transition hover:scale-110"
+                        style={{
+                          backgroundColor: opcao,
+                          borderColor: cor === opcao ? 'var(--texto)' : 'transparent'
+                        }}
+                        aria-label={`${t('form.color')} ${opcao}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
                   <input
                     type="checkbox"
-                    checked={jumpAtivo}
-                    onChange={(evento) => setJumpAtivo(evento.target.checked)}
+                    checked={sshAtivo}
+                    onChange={(evento) => setSshAtivo(evento.target.checked)}
                     className="size-3.5 accent-[var(--marca)]"
                   />
-                  {t('form.useJump')}
+                  {t('form.useSsh')}
                 </label>
 
-                {jumpAtivo && (
-                  <CamposSsh
-                    id="jump"
-                    titulo={t('form.sshJump')}
-                    valor={jump}
-                    aoMudar={setJump}
-                    aoEscolherChave={() => void escolherChave('jump')}
-                  />
+                {sshAtivo ? (
+                  <>
+                    <p className="text-[10px] leading-relaxed text-suave/80">
+                      {t('form.sshHint')}
+                    </p>
+
+                    <CamposSsh
+                      id="ssh"
+                      titulo={t('form.sshServer')}
+                      valor={ssh}
+                      aoMudar={setSsh}
+                      aoEscolherChave={() => void escolherChave('ssh')}
+                    />
+
+                    <div className="space-y-2 rounded-md border border-borda/60 bg-fundo/40 p-2.5">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
+                        <input
+                          type="checkbox"
+                          checked={exporAoConectar}
+                          onChange={(evento) => setExporAoConectar(evento.target.checked)}
+                          className="size-3.5 accent-[var(--marca)]"
+                        />
+                        {t('form.exposeTunnel')}
+                      </label>
+
+                      {exporAoConectar && (
+                        <>
+                          <div className="grid grid-cols-[1fr_110px] gap-2">
+                            <div>
+                              <label className={rotulo}>{t('form.exposeHost')}</label>
+                              <input
+                                className={campo}
+                                value={exposicaoHost}
+                                onChange={(evento) => setExposicaoHost(evento.target.value)}
+                              />
+                            </div>
+                            <div>
+                              <label className={rotulo}>{t('form.exposePort')}</label>
+                              <input
+                                className={campo}
+                                value={exposicaoPorta}
+                                inputMode="numeric"
+                                onChange={(evento) => setExposicaoPorta(evento.target.value)}
+                              />
+                            </div>
+                          </div>
+                          <p className="text-[10px] leading-relaxed text-suave/80">
+                            {t('form.exposeHint')}
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
+                      <input
+                        type="checkbox"
+                        checked={jumpAtivo}
+                        onChange={(evento) => setJumpAtivo(evento.target.checked)}
+                        className="size-3.5 accent-[var(--marca)]"
+                      />
+                      {t('form.useJump')}
+                    </label>
+
+                    {jumpAtivo && (
+                      <CamposSsh
+                        id="jump"
+                        titulo={t('form.sshJump')}
+                        valor={jump}
+                        aoMudar={setJump}
+                        aoEscolherChave={() => void escolherChave('jump')}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <p className="rounded-md border border-borda bg-fundo/40 px-3 py-2 text-[11px] leading-relaxed text-suave">
+                    {t('form.sshDisabledHint')}
+                  </p>
                 )}
-              </>
+              </div>
             )}
           </div>
-
-          <div className="col-span-2 flex items-center gap-3 border-t border-borda/60 pt-3">
-            <span className="text-[11px] font-medium uppercase tracking-wide text-suave">
-              {t('form.color')}
-            </span>
-            <div className="flex items-center gap-2">
-              {marca.cores.map((opcao) => (
-                <button
-                  key={opcao}
-                  type="button"
-                  onClick={() => setCor(opcao)}
-                  className="size-5 rounded-full border-2 transition hover:scale-110"
-                  style={{
-                    backgroundColor: opcao,
-                    borderColor: cor === opcao ? 'var(--texto)' : 'transparent'
-                  }}
-                  aria-label={`${t('form.color')} ${opcao}`}
-                />
-              ))}
-            </div>
-          </div>
-
-          {(erro || teste.tipo === 'erro') && (
-            <p className="col-span-2 rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-xs text-erro">
-              {erro ?? (teste.tipo === 'erro' ? teste.texto : '')}
-            </p>
-          )}
-
-          {teste.tipo === 'ok' && (
-            <p className="col-span-2 flex items-center gap-2 rounded-md border border-ok/40 bg-ok/10 px-3 py-2 text-xs text-ok">
-              <Check size={14} /> {teste.texto}
-            </p>
-          )}
         </div>
+
+        {(erro || teste.tipo === 'erro' || teste.tipo === 'ok') && (
+          <div className="border-t border-borda px-5 py-2">
+            {erro && (
+              <p className="rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-xs text-erro">
+                {erro}
+              </p>
+            )}
+            {!erro && teste.tipo === 'erro' && (
+              <p className="rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-xs text-erro">
+                {teste.texto}
+              </p>
+            )}
+            {!erro && teste.tipo === 'ok' && (
+              <p className="flex items-center gap-2 rounded-md border border-ok/40 bg-ok/10 px-3 py-2 text-xs text-ok">
+                <Check size={14} /> {teste.texto}
+              </p>
+            )}
+          </div>
+        )}
 
         <footer className="flex items-center justify-end gap-2 border-t border-borda bg-painel2/50 px-5 py-3">
           <button

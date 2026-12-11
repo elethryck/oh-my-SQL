@@ -23,6 +23,10 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
   salvar antes; é possível **salvar e conectar**, **conectar sem salvar** ou
   cancelar. Sem alterações, conecta direto. Na confirmação, os três botões
   ficam em uma única linha, com a mesma largura e altura.
+- O formulário tem a sidebar **Conexão/SSH**: os campos de túnel, jump host e
+  porta local ficam em **SSH**. Em **Conexão**, o seletor de pasta define onde a
+  conexão aparece; o **+** cria uma pasta na hora, com nome e cor. Se a conexão
+  for aberta a partir de uma pasta selecionada na lista, ela já vem marcada.
 - Durante uma execução, o painel de resultados mostra **Running…** com um botão
   **Cancel** (também há um botão de parar na barra superior). Cada aba usa sua
   própria conexão; o cancelamento atinge só aquela consulta e as outras abas
