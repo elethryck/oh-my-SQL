@@ -103,6 +103,30 @@ async function executar() {
     falhar('sessão não pausou no primeiro checkpoint')
   }
 
+  // Continua uma vez: o SELECT 42 executa e a sessão pausa antes do SLEEP.
+  // O result set precisa aparecer na aba Saída ainda durante a pausa.
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.innerText || '').toLowerCase().includes('output') && /[0-9]/.test(x.innerText))`,
+      5000
+    ))
+  ) {
+    falhar('aba Output não apareceu com result set durante a pausa')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('output')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('result 1') && document.body.innerText.includes('42')`
+    ))
+  ) {
+    falhar('result set incremental não apareceu durante a pausa')
+  }
+
   if (
     !(await esperarPor(
       `document.body.innerText.includes('Database locked while debugging')`

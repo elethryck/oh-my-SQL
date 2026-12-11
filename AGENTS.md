@@ -359,10 +359,12 @@ src/renderer/    React + Tailwind
   `debug:comando`, `debug:breakpoints`, `debug:avaliar`, `debug:editar` e
   `debug:encerrar`. O debug adquire `GET_LOCK` por `banco.rotina` para impedir
   duas instâncias ao mesmo tempo e aplica `sql_mode`/charset da rotina na
-  conexão de debug; o `DEFINER` é preservado no DDL. Ainda faltam suporte
-  interativo a triggers (bloqueado pelos locks MyISAM e pela proibição de SQL
-  dinâmico), leitura incremental de result sets e atalhos configuráveis. O
-  engine tem suíte de integração em `tests/debug-engine.test.ts`. O E2E da UI fica em
+  conexão de debug; o `DEFINER` é preservado no DDL. Os result sets do `CALL`
+  são lidos pelo protocolo do `mysql2` e publicados na aba **Saída** assim que
+  chegam, inclusive durante a pausa (`src/main/db/resultados.ts`). O único item
+  aberto do P1 é o suporte interativo a triggers (bloqueado pelos locks MyISAM
+  e pela proibição de SQL dinâmico). O engine tem suíte de integração em
+  `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
   8/5.7/5.5, MariaDB e esse E2E (com xvfb).
   Limites/roadmap em

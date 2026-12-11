@@ -141,8 +141,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - Evaluate complexo continua restrito ao frame atual (ver 2.3).
 - O step into sob demanda cobre `CALL` de procedures; funções chamadas dentro de
   expressões não entram na instrumentação.
-- Result sets e `SHOW WARNINGS` são capturados/expostos ao final da execução;
-  não há leitura incremental de result sets durante a pausa.
+- Result sets e `SHOW WARNINGS` são capturados pelo protocolo do `mysql2`; cada
+  result set aparece na aba **Saída** assim que chega, inclusive durante a
+  pausa. O `SHOW WARNINGS` continua sendo lido ao final.
 - O **SQLSTATE/errno** do erro aparece na timeline e no rodapé, com a pilha do
   chamadas no painel. Não há exportação dedicada de stack trace.
 - `ROW_COUNT` aparece só nos eventos `after` de DML.
@@ -250,9 +251,8 @@ Pendências priorizadas e guardrails do editor inline:
   runtime (MySQL 5.6+), com reemissão via `RESIGNAL`.
 - [x] **Locals por frame**: snapshots por frame e seleção na pilha; Evaluate
   simples em frame externo, expressões no frame atual.
-- [x] **Result sets e warnings**: captura do `CALL` e `SHOW WARNINGS`.
-  (SQLSTATE/errno estruturados; a leitura incremental de result sets segue
-  pendente.)
+- [x] **Result sets e warnings**: captura do `CALL` e `SHOW WARNINGS`, com
+  leitura incremental dos result sets durante a pausa.
 - [x] **Restauração segura**: verificação do SHOW CREATE aplicado e
   “Restaurar manualmente”.
 - [x] **Encerramento gracioso**: no `before-quit`, para sessões, restaura e só

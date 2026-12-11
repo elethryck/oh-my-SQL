@@ -98,6 +98,7 @@ try {
   await conexao.query(`
     CREATE PROCEDURE e2e_debug.proc_e2e()
     BEGIN
+      SELECT 42 AS antes;
       SELECT SLEEP(20) AS espera;
     END
   `)

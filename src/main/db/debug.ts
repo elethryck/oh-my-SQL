@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import type { Connection, Pool } from 'mysql2/promise'
+import { coletarResultados } from './resultados'
 import {
   conexaoDaAba,
   cancelarAba,
@@ -900,71 +901,6 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
   temporizador.unref?.()
 }
 
-function normalizarResultados(
-  retorno: unknown,
-  campos: unknown
-): ResultadoDebug[] {
-  const retornoArray = Array.isArray(retorno)
-  const camposColunas =
-    Array.isArray(campos) &&
-    campos.length > 0 &&
-    campos.every(
-      (campo) => campo && typeof campo === 'object' && 'name' in campo
-    )
-  // mysql2 devolve [rows, fields] para um único result set e [rows[], fields[]]
-  // para múltiplos (CALL com vários SELECTs).
-  const pareceLinhas =
-    retornoArray && (retorno.length === 0 || !Array.isArray(retorno[0]))
-  const unicoResultado =
-    retornoArray &&
-    pareceLinhas &&
-    (camposColunas || retorno.length > 0)
-  const lista = unicoResultado
-    ? [retorno]
-    : retornoArray
-      ? retorno
-      : [retorno]
-  const fieldSets = unicoResultado
-    ? [campos]
-    : Array.isArray(campos)
-      ? campos
-      : [campos]
-  const resultados: ResultadoDebug[] = []
-  const limite = 200
-
-  lista.forEach((item, indice) => {
-    if (!Array.isArray(item)) return
-    const linhas = item as Array<Record<string, unknown>>
-    const fields = fieldSets[indice]
-    const colunas =
-      Array.isArray(fields) && fields.length > 0
-        ? (fields as Array<{ name?: string }>).map((field) =>
-            String(field.name ?? '?')
-          )
-        : linhas.length > 0
-          ? Object.keys(linhas[0])
-          : []
-
-    const valores = linhas.slice(0, limite).map((linha) =>
-      colunas.map((coluna) => {
-        const valor = linha[coluna]
-        if (valor === null || valor === undefined) return 'NULL'
-        if (Buffer.isBuffer(valor)) return valor.toString('hex')
-        if (valor instanceof Date) return valor.toISOString()
-        return String(valor)
-      })
-    )
-
-    resultados.push({
-      colunas,
-      linhas: valores,
-      truncado: linhas.length > limite
-    })
-  })
-
-  return resultados
-}
-
 async function inserirEventoErro(
   sessao: SessaoInterativa,
   mensagem: string,
@@ -1021,10 +957,14 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
       transacao = true
     }
 
-    const [retorno, campos] = await conexao.query(
-      `/* ohmy_dbg:${sessao.sessaoId} */ ${sessao.chamada}`
+    sessao.resultados = []
+    sessao.resultados = await coletarResultados(
+      conexao,
+      `/* ohmy_dbg:${sessao.sessaoId} */ ${sessao.chamada}`,
+      (parciais) => {
+        sessao.resultados = parciais
+      }
     )
-    sessao.resultados = normalizarResultados(retorno, campos)
 
     try {
       const [avisos] = await conexao.query('SHOW WARNINGS')

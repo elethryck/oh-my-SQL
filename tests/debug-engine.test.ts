@@ -26,6 +26,8 @@ import {
   PARAMETRO_RETORNO_FUNCAO,
   reescreverExpressao
 } from '../src/shared/instrumentador-procedure.ts'
+import { coletarResultados } from '../src/main/db/resultados.ts'
+import type { ResultadoDebug } from '../src/shared/tipos.ts'
 import { suportaSignal } from '../src/shared/sql-versao.ts'
 
 /**
@@ -1311,3 +1313,59 @@ END`
     }
   }
 )
+
+
+test('result sets são publicados antes do fim do CALL', async () => {
+  if (pular) return
+
+  const conexao = await abrirExecutor()
+  try {
+    await conexao.query(`CREATE DATABASE IF NOT EXISTS ${SCHEMA}`)
+    await conexao.query(`DROP PROCEDURE IF EXISTS ${SCHEMA}.stream_resultados`)
+    await conexao.query(`CREATE PROCEDURE ${SCHEMA}.stream_resultados()
+      BEGIN
+        SELECT 1 AS a;
+        DO SLEEP(2);
+        SELECT 2 AS b;
+      END`)
+
+    const inicio = Date.now()
+    const instantaneos: Array<{ tempo: number; resultados: ResultadoDebug[] }> = []
+    const promessa = coletarResultados(
+      conexao,
+      `CALL ${SCHEMA}.stream_resultados()`,
+      (resultados) => {
+        instantaneos.push({
+          tempo: Date.now() - inicio,
+          resultados: resultados.map((resultado) => ({
+            ...resultado,
+            linhas: resultado.linhas.map((linha) => [...linha])
+          }))
+        })
+      }
+    )
+
+    await dormir(600)
+    assert.ok(
+      instantaneos.some(
+        (item) =>
+          item.resultados.length >= 1 &&
+          item.resultados[0].linhas.length > 0 &&
+          item.resultados[0].linhas[0][0] === '1'
+      ),
+      'primeiro result set deve chegar antes do CALL terminar'
+    )
+
+    const final = await promessa
+    assert.equal(final.length, 2)
+    assert.deepEqual(final[0].colunas, ['a'])
+    assert.deepEqual(final[0].linhas, [['1']])
+    assert.deepEqual(final[1].colunas, ['b'])
+    assert.deepEqual(final[1].linhas, [['2']])
+  } finally {
+    await conexao
+      .query(`DROP PROCEDURE IF EXISTS ${SCHEMA}.stream_resultados`)
+      .catch(() => undefined)
+    await conexao.end()
+  }
+})

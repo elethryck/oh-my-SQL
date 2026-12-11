@@ -22,6 +22,10 @@
 
 ### Debug
 
+- **Result sets incrementais** (2026-12-11): o `CALL` é lido pelo protocolo do
+  `mysql2` e cada result set é publicado na aba **Saída** assim que chega,
+  inclusive com a sessão pausada. O coletor fica em `src/main/db/resultados.ts`;
+  teste de integração e E2E cobrem a leitura antes do fim do `CALL`.
 - **Atalhos configuráveis / VS-like** (2026-12-11): Configurações → Debugger
   permite escolher **Clássico** (F7/F8/Shift+F8/F9/F10) ou **estilo VS**
   (F11/F10/Shift+F11/F5/Ctrl+F10). A janela de debug lê a preferência ao abrir

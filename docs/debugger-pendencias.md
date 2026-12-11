@@ -119,8 +119,10 @@ quando mexermos no editor inline. O estado da UI está em
   o fluxo.
 - [x] **SQLSTATE/stack trace** nos erros: `errno`/`SQLSTATE` estruturados na
   timeline e no rodapé, com a pilha de chamadas no painel.
-- **Leitura incremental de result sets** durante a pausa (o `CALL` devolve os
-  result sets ao final).
+- [x] **Leitura incremental de result sets**: o `CALL` é lido pelo protocolo
+  do `mysql2` e cada result set é publicado na aba **Saída** assim que chega,
+  inclusive durante a pausa. O coletor fica em `src/main/db/resultados.ts`; o
+  teste de integração e o E2E cobrem a leitura antes do fim do `CALL`.
 - [x] **Tema/idioma ao vivo** na janela já aberta, via `storage` compartilhado.
 - [x] **Persistir posição/tamanho da janela** de debug em
   `debug-janela.json`, com clamp nos monitores visíveis.
@@ -158,12 +160,10 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
 
 ## Próximos passos recomendados
 
-1. **Leitura incremental de result sets** durante a pausa.
-2. **Leitura incremental de result sets** e suporte interativo a triggers
-   permanecem os itens abertos do P1.
-3. **Suporte interativo a triggers** (functions já podem ser depuradas via
+1. **Suporte interativo a triggers** (functions já podem ser depuradas via
    conversão para procedure; triggers seguem em trace, bloqueados pelos locks
-   MyISAM e pela proibição de SQL dinâmico dentro deles).
+   MyISAM e pela proibição de SQL dinâmico dentro deles). É o único item aberto
+   do P1.
 4. **P2 avançado** (múltiplas sessões/dashboard, source map, coverage), se
    fizer sentido.
 

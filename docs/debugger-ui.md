@@ -22,7 +22,8 @@ Em janelas largas há um layout em **colunas**; em janelas menores, o layout em
 
 - Código no centro/esquerda.
 - Abas à direita: **Locais / Breaks / Watch / Pilha / Trace**.
-- **Saída** troca o código por result sets/warnings.
+- **Saída** troca o código por result sets/warnings; os result sets aparecem
+  assim que chegam, inclusive com a sessão pausada.
 - Linha do tempo com filtro, contador e limpeza.
 
 ### Colunas (padrão em janelas >= 1400 px)
@@ -161,6 +162,7 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 A lista completa, priorizada, está em `docs/debugger-pendencias.md`. Resumo:
 P0 concluído (guard remoto, E2E da UI, MySQL 5.7/5.5 no CI, no-rollback/READ
-UNCOMMITTED, trace, conflito e sessão única). No P1 seguem leitura incremental
-de result sets, suporte interativo a functions/triggers, atalhos configuráveis,
-lock entre instâncias e `sql_mode`/charset/`DEFINER`.
+UNCOMMITTED, trace, conflito e sessão única). No P1 segue apenas o suporte
+interativo a triggers (functions já podem ser depuradas via conversão para
+procedure); atalhos, lock, `sql_mode`/charset e result sets incrementais estão
+concluídos.
