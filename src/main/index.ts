@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
+import { migrarSegredosLegados } from './perfis'
 import { encerrarSessao, gravarAgora, iniciarSessao } from './workspace'
 import { gravarConfigAgora, idiomaAtual, lerConfig } from './config'
 import { montarMenu } from './menu'
@@ -164,6 +165,11 @@ function criarJanela(): void {
 app.whenReady().then(() => {
   inicioAbertura = Date.now()
   iniciarSessao()
+  // Uma vez só: regrava segredos da API síncrona do safeStorage com a
+  // assíncrona (em fundo; leituras simultâneas usam o fallback legado).
+  void migrarSegredosLegados().catch((erro) => {
+    console.error('Falha na migração de segredos legados:', erro)
+  })
   registrarIpc()
   registrarJanelaDebug({
     aoMudarBreakpoints: (chave, breakpoints) => {

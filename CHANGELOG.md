@@ -58,7 +58,9 @@
   chamada. Leituras de dados legados da API síncrona — que no Linux
   (kwallet/libsecret) **não** decifram pela assíncrona, verificado
   empiricamente — caem para a síncrona uma vez; o próximo salvar regrava o
-  segredo já com a assíncrona. As decifras em paralelo (segredos SSH) foram reunidas com
+  segredo já com a assíncrona — e uma migração única no arranque
+  (`migrarSegredosLegados`) regrava todos os segredos legados de uma vez,
+  para o fallback não ser acionado mais. As decifras em paralelo (segredos SSH) foram reunidas com
   `Promise.all`; de quebra, as idas síncronas ao cofre do sistema saíram da
   thread principal no caminho de conectar/salvar perfil. O formato gravado
   (`s1:`/base64) não muda — senhas existentes seguem legíveis.

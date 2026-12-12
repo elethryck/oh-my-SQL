@@ -536,6 +536,78 @@ export function mover(
   return listarPublicos().find((perfil) => perfil.id === perfilId) ?? null
 }
 
+/**
+ * Migração única dos segredos cifrados pela API síncrona (`decryptString`):
+ * no Linux (kwallet/libsecret) a assíncrona não abre ciphertext da síncrona.
+ * Cada segredo que falha na assíncrona é decifrado pela síncrona uma vez e
+ * regravado já cifrado pela assíncrona; depois disso o fallback de leitura
+ * nunca é acionado (segue como rede de segurança). Falhas individuais são
+ * ignoradas — o segredo continua legível pelo fallback.
+ */
+async function migrarSegredo(valor: string): Promise<string | null> {
+  try {
+    await safeStorage.decryptStringAsync(Buffer.from(valor, 'base64'))
+    return null
+  } catch {
+    try {
+      const claro = safeStorage.decryptString(Buffer.from(valor, 'base64'))
+      return (await safeStorage.encryptStringAsync(claro)).toString('base64')
+    } catch {
+      return null
+    }
+  }
+}
+
+async function migrarSegredoSsh(valor: string | undefined): Promise<string | undefined> {
+  if (!valor?.startsWith('s1:')) return valor
+  const migrado = await migrarSegredo(valor.slice(3))
+  return migrado ? `s1:${migrado}` : valor
+}
+
+export async function migrarSegredosLegados(): Promise<void> {
+  const lista = carregar()
+  let mudou = false
+
+  for (const perfil of lista) {
+    if (perfil.senhaCifrada && perfil.protecao === 'safeStorage') {
+      const migrada = await migrarSegredo(perfil.senhaCifrada)
+      if (migrada) {
+        perfil.senhaCifrada = migrada
+        mudou = true
+      }
+    }
+
+    const ssh = perfil.sshArmazenado
+    if (ssh) {
+      const senhaCifrada = await migrarSegredoSsh(ssh.senhaCifrada)
+      const chaveCifrada = await migrarSegredoSsh(ssh.chaveCifrada)
+      const passphraseCifrada = await migrarSegredoSsh(ssh.passphraseCifrada)
+      const jump = ssh.jump ? await migrarSshLegado(ssh.jump) : ssh.jump
+      if (
+        senhaCifrada !== ssh.senhaCifrada ||
+        chaveCifrada !== ssh.chaveCifrada ||
+        passphraseCifrada !== ssh.passphraseCifrada ||
+        jump !== ssh.jump
+      ) {
+        perfil.sshArmazenado = { ...ssh, senhaCifrada, chaveCifrada, passphraseCifrada, jump }
+        mudou = true
+      }
+    }
+  }
+
+  if (mudou) gravar()
+}
+
+async function migrarSshLegado(ssh: SshArmazenado): Promise<SshArmazenado> {
+  return {
+    ...ssh,
+    senhaCifrada: await migrarSegredoSsh(ssh.senhaCifrada),
+    chaveCifrada: await migrarSegredoSsh(ssh.chaveCifrada),
+    passphraseCifrada: await migrarSegredoSsh(ssh.passphraseCifrada),
+    jump: ssh.jump ? await migrarSshLegado(ssh.jump) : ssh.jump
+  }
+}
+
 /** Substitui todo o arquivo de perfis (usado na importação de backup). */
 export async function substituir(
   entradas: Perfil[],
