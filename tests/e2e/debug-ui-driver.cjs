@@ -422,6 +422,9 @@ async function executar() {
   await js(
     `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('locals')); b?.click(); return Boolean(b) })()`
+  )
   if (
     !(await esperarDebug(
       `[...document.querySelectorAll('label')].some((l) => l.innerText.includes('Debug as procedure'))`,
@@ -433,7 +436,7 @@ async function executar() {
   await jsDebug(
     `(() => {
       const label = [...document.querySelectorAll('label')].find((l) => l.innerText.includes('Debug as procedure'))
-      label.querySelector('input[type="checkbox"]').click()
+      label?.querySelector('input[type="checkbox"]')?.click()
       return true
     })()`
   )
@@ -513,6 +516,9 @@ async function executar() {
   await js(
     `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('locals')); b?.click(); return Boolean(b) })()`
+  )
   if (
     !(await esperarDebug(
       `[...document.querySelectorAll('label')].some((l) => l.innerText.includes('Debug as procedure'))`,
@@ -521,6 +527,9 @@ async function executar() {
   ) {
     falhar('opção de depurar UPDATE como procedure não apareceu')
   }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('locals')); b?.click(); return Boolean(b) })()`
+  )
   const updateMarcado = await jsDebug(
     `(() => {
       const label = [...document.querySelectorAll('label')].find((l) => l.innerText.includes('Debug as procedure'))
@@ -771,6 +780,10 @@ async function executar() {
   }
 
   // Inspetor de valor: abre o valor completo da variável e fecha com Esc.
+  // No layout em abas, Locals é uma aba do dock (a seção só está montada nela).
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('locals')); b?.click(); return Boolean(b) })()`
+  )
   await jsDebug(
     `document.querySelector('[data-inspecionar-variavel="v"]')?.click()`
   )
@@ -808,6 +821,9 @@ async function executar() {
 
   // Exportação da pilha: o botão copia o stack trace com a rotina atual.
   await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('stack')); b?.click(); return Boolean(b) })()`
+  )
+  await jsDebug(
     `document.querySelector('button[title="Copy stack"]')?.click()`
   )
   await ESPERA(400)
@@ -817,7 +833,7 @@ async function executar() {
 
   // Watch de expressão persistente: avalia `1 + 1` no frame pausado.
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Watches'); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim().startsWith('Watch')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -971,7 +987,7 @@ async function executar() {
     `(() => { const b=document.querySelector('[data-watch-variavel="v"]'); b?.click(); return Boolean(b) })()`
   )
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Watches'); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim().startsWith('Watch')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -1071,6 +1087,19 @@ async function executar() {
   await ESPERA(1200)
   await js(
     `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  // O editor de caixa-preta fica na seção Breakpoints: no layout em abas,
+  // ativa a aba do dock antes de procurá-lo — mas só depois que a janela
+  // monta o conteúdo (Start disponível), senão o clique se perde no loading.
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do proc_caller (caixa-preta) não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('breaks')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -1189,6 +1218,10 @@ async function executar() {
   ) {
     falhar('step into sob demanda não abriu o callee')
   }
+  // A pilha é uma aba do dock no layout em abas; em colunas está sempre visível.
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('stack')); b?.click(); return Boolean(b) })()`
+  )
   if (!(await jsDebug(`document.body.innerText.includes('depth 1')`))) {
     falhar('step into sob demanda não criou o frame do callee')
   }
