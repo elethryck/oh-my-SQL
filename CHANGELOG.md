@@ -89,6 +89,15 @@
   lento/script de MBs: virtualização da árvore, edição de célula isolada e
   texto do editor fora do estado do React.
 
+### Grade de resultados
+
+- **Linha da célula ativa destacada** (2026-12-12): ao clicar/navegar até uma
+  célula, a linha inteira passa a ter a cor de seleção do tema (`bg-selecao`),
+  derivada da célula ativa (não das linhas marcadas por checkbox, que seguem
+  com `bg-marca/15` para Copy/Compare) e mantendo o anel de destaque da célula
+  clicada. Vale também para linhas novas; excluídas continuam riscadas.
+  `GradeResultado.tsx`.
+
 ### Árvore de objetos
 
 - **Digitar na árvore não filtra mais** (2026-12-12): removido o comportamento

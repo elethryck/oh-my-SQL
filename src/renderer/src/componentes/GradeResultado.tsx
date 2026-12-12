@@ -1654,6 +1654,9 @@ function GradeResultado({
               const excluida =
                 referencia.tipo === 'existente' && excluidas.has(referencia.indice)
               const marcada = selecionadas.has(item.index)
+              // Linha da célula ativa (clique, setas, foco): cor própria e
+              // mais forte que a das marcadas, sem apagar o anel da célula.
+              const linhaAtiva = celula?.posicao === item.index
 
               return (
                 <div
@@ -1669,14 +1672,22 @@ function GradeResultado({
                   className={`cursor-default border-b border-borda/40 font-mono text-xs ${
                     excluida
                       ? 'opacity-40 line-through'
+                      : linhaAtiva
+                        ? 'bg-selecao'
+                        : marcada
+                          ? 'bg-marca/15'
+                          : nova
+                            ? 'bg-marca/5'
+                            : item.index % 2 === 1
+                              ? 'bg-painel/40'
+                              : ''
+                  } ${
+                    linhaAtiva
+                      ? 'hover:bg-selecao'
                       : marcada
-                        ? 'bg-marca/15'
-                        : nova
-                          ? 'bg-marca/5'
-                          : item.index % 2 === 1
-                            ? 'bg-painel/40'
-                            : ''
-                  } hover:bg-painel2`}
+                        ? 'hover:bg-marca/15'
+                        : 'hover:bg-painel2'
+                  }`}
                 >
                   <div
                     data-selecao

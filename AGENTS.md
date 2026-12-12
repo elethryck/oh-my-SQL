@@ -624,7 +624,10 @@ src/renderer/    React + Tailwind
 - **Exportação**: `src/main/exportar/grade.ts` gera CSV (BOM + `;`), TXT (TSV),
   XML e XLSX (SheetJS `xlsx`). IPC `exportar:grade`; a grade envia as linhas já
   carregadas — todas ou só as marcadas pelos checkboxes.
-- **Seleção na grade**: com linhas marcadas, o rodapé mostra **Copy** (TSV com
+- **Seleção na grade**: a linha da célula ativa (clique, setas ou foco) ganha a
+  cor `bg-selecao` do tema — distinta das marcadas (`bg-marca/15`) — sem apagar
+  o anel `ring-marca` da célula; o destaque deriva de `celula.posicao` em
+  `GradeResultado`, então acompanha a navegação por teclado. Com linhas marcadas, o rodapé mostra **Copy** (TSV com
   cabeçalho e CRLF para o clipboard, mesmo formato do TXT) e **Compare**
   (`DialogoCompararLinhas`), que destaca os campos com valores diferentes entre
   as linhas selecionadas. Ambos usam os valores atuais, incluindo edições
