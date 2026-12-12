@@ -751,7 +751,8 @@ src/renderer/    React + Tailwind
   os perfis, apenas sem pasta (`pastaId`), e o backup leva `pastasConexoes`.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
-- **Queda de conexão**: `sessoes.marcarPerdida` (evento `error` da conexão ou
+- **Queda de conexão**: `sessoes.marcarPerdida` (eventos `error` **e `end`** da
+  conexão principal — o servidor encerrando ociosa só emite `end` — ou
   falha de rede em `consulta.ts`) descarta a sessão/túnel e emite
   `conexao:perdida`; o `App` marca `estado: 'fechada'`, `sessao: null`, limpa
   `esquemas`, cancela os tokens das abas e remove o túnel do dock. A aba fica

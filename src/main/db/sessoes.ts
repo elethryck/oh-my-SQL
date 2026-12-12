@@ -450,8 +450,19 @@ export async function abrir(
 
   // A sessão pode cair a qualquer momento (túnel externo, rede). O ouvinte é
   // instalado antes mesmo da consulta de versão para não deixar um evento
-  // 'error' sem tratamento.
+  // 'error' sem tratamento. O 'end' cobre o servidor encerrando a conexão
+  // ociosa com elegância (wait_timeout/restart): só FIN, sem 'error' — sem
+  // ele, a sessão ficava "conectada" com a conexão morta no mapa e a próxima
+  // consulta falhava com "connection is in closed state". Nos fechamentos
+  // intencionais a sessão já saiu do mapa antes do `end()`, e o
+  // `marcarPerdida` ignora id ausente.
   conexao.on('error', (erro) => marcarPerdida(conexaoId, erro))
+  conexao.on('end', () =>
+    marcarPerdida(
+      conexaoId,
+      new Error("Can't add new command when connection is in closed state")
+    )
+  )
 
   const info: SessaoInfo = {
     perfilId: conexaoId,

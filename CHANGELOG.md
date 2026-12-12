@@ -55,6 +55,15 @@
   fila do workspace coalesce snapshots (só o mais recente pendente, JSON
   compacto), a varredura de temas do VSCodium ganha cache de processo e
   `config.json` grava com debounce (flush no encerramento).
+- **Toast fantasma ao voltar para uma conexão** (2026-12-12): duas causas do
+  mesmo erro "connection is in closed state" ao trocar de abas de conexão —
+  (1) a árvore remontava com o ref de revisão de metadados em 0, tratando a
+  revisão vigente como nova e recarregando bancos à toa a cada retorno;
+  (2) a conexão principal encerrada pelo servidor de forma elegante emite
+  `end`, não `error`, e a sessão nunca era marcada como perdida. O ref agora
+  nasce com a revisão do mount e a conexão principal também escuta `end`
+  (fechamentos intencionais já tiram a sessão do mapa antes). `ArvoreObjetos.tsx`,
+  `db/sessoes.ts`.
 - **Conexão de aba encerrada pelo servidor se recupera sozinha** (2026-12-12):
   a conexão dedicada da aba que o servidor encerrava por ociosidade
   (`wait_timeout`, restart, rede) ficava morta no cache e toda execução

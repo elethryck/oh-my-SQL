@@ -475,7 +475,10 @@ export default function ArvoreObjetos({
     perfilId
   ])
 
-  const ultimaRevisaoMetadados = useRef(0)
+  // Nasce com a revisão vigente no mount: remontar ao voltar para a conexão
+  // não pode parecer uma revisão nova — senão cada retorno de aba disparava
+  // recarregarMetadados (invalidar + reler bancos) à toa.
+  const ultimaRevisaoMetadados = useRef(revisaoMetadados[perfilId] ?? 0)
   const recarregarMetadadosRef = useRef(recarregarMetadados)
   recarregarMetadadosRef.current = recarregarMetadados
 
