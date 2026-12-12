@@ -156,11 +156,33 @@ const campoLinhaDebug = StateField.define<DecorationSet>({
 
 // Guias de indentação (estilo VS Code): cada nível vira uma coluna
 // pontilhada fraca sobre o espaço inicial da linha; o nível da linha do
-// cursor ganha destaque. Só as linhas visíveis são decoradas.
-const marcaGuia = Decoration.mark({ class: 'cm-guia' })
-const marcaGuiaAtiva = Decoration.mark({ class: 'cm-guia-ativa' })
+// cursor ganha destaque. Só as linhas visíveis são decoradas. A largura
+// do nível é detectada do documento (SQL colado costuma usar 2 espaços,
+// o formatador interno usa 4) — assumir 4 sempre deslocava as colunas.
+function detectarUnidadeIndentacao(doc: Text): number {
+  const indents: number[] = []
+  const limite = Math.min(doc.lines, 3000)
+  for (let numero = 1; numero <= limite; numero++) {
+    const texto = doc.line(numero).text
+    let espacos = 0
+    while (espacos < texto.length && texto[espacos] === ' ') espacos++
+    if (espacos === 0 || espacos >= texto.length) continue
+    indents.push(espacos)
+  }
+  if (indents.length === 0) return 4
+  // Maior largura (2..8) que divide ao menos 80% dos recuos: tolera linhas
+  // de alinhamento ímpar sem cair para 1 nem confundir 2 com 4.
+  for (let unidade = 8; unidade >= 2; unidade--) {
+    const divisiveis = indents.filter((valor) => valor % unidade === 0).length
+    if (divisiveis / indents.length >= 0.8) return unidade
+  }
+  return 2
+}
 
-function segmentosGuia(texto: string): Array<{ inicio: number; fim: number }> {
+function segmentosGuia(
+  texto: string,
+  unidade: number
+): Array<{ inicio: number; fim: number }> {
   const segmentos: Array<{ inicio: number; fim: number }> = []
   let i = 0
   while (i < texto.length && (texto[i] === ' ' || texto[i] === '\t')) {
@@ -169,7 +191,7 @@ function segmentosGuia(texto: string): Array<{ inicio: number; fim: number }> {
       i++
     } else {
       let contagem = 0
-      while (i < texto.length && texto[i] === ' ' && contagem < 4) {
+      while (i < texto.length && texto[i] === ' ' && contagem < unidade) {
         i++
         contagem++
       }
@@ -179,17 +201,27 @@ function segmentosGuia(texto: string): Array<{ inicio: number; fim: number }> {
   return segmentos
 }
 
-function construirGuias(view: EditorView): DecorationSet {
+function construirGuias(view: EditorView, unidade: number): DecorationSet {
   const doc = view.state.doc
+  const estilo = `background-size: ${unidade}ch 8px`
+  const marcaGuia = Decoration.mark({
+    class: 'cm-guia',
+    attributes: { style: estilo }
+  })
+  const marcaGuiaAtiva = Decoration.mark({
+    class: 'cm-guia-ativa',
+    attributes: { style: estilo }
+  })
   const nivelCursor = segmentosGuia(
-    doc.lineAt(view.state.selection.main.head).text
+    doc.lineAt(view.state.selection.main.head).text,
+    unidade
   ).length
   const ranges: Array<Range<Decoration>> = []
   for (const faixa of view.visibleRanges) {
     let pos = faixa.from
     while (pos <= faixa.to) {
       const linha = doc.lineAt(pos)
-      const segmentos = segmentosGuia(linha.text)
+      const segmentos = segmentosGuia(linha.text, unidade)
       segmentos.forEach((segmento, indice) => {
         ranges.push(
           (indice + 1 === nivelCursor ? marcaGuiaAtiva : marcaGuia).range(
@@ -206,18 +238,23 @@ function construirGuias(view: EditorView): DecorationSet {
 
 class GuiasIndentacao implements PluginValue {
   decorations: DecorationSet
+  unidade: number
 
   constructor(view: EditorView) {
-    this.decorations = construirGuias(view)
+    this.unidade = detectarUnidadeIndentacao(view.state.doc)
+    this.decorations = construirGuias(view, this.unidade)
   }
 
   update(atualizacao: ViewUpdate): void {
+    if (atualizacao.docChanged) {
+      this.unidade = detectarUnidadeIndentacao(atualizacao.state.doc)
+    }
     if (
       atualizacao.docChanged ||
       atualizacao.selectionSet ||
       atualizacao.viewportChanged
     ) {
-      this.decorations = construirGuias(atualizacao.view)
+      this.decorations = construirGuias(atualizacao.view, this.unidade)
     }
   }
 }
@@ -229,13 +266,11 @@ const pluginGuiasIndentacao = [
   EditorView.baseTheme({
     '.cm-guia': {
       backgroundImage:
-        'radial-gradient(circle, color-mix(in srgb, currentColor 15%, transparent) 1px, transparent 1.4px)',
-      backgroundSize: '4ch 6px'
+        'radial-gradient(circle, color-mix(in srgb, currentColor 12%, transparent) 0.7px, transparent 0.9px)'
     },
     '.cm-guia-ativa': {
       backgroundImage:
-        'radial-gradient(circle, color-mix(in srgb, currentColor 45%, transparent) 1px, transparent 1.4px)',
-      backgroundSize: '4ch 6px'
+        'radial-gradient(circle, color-mix(in srgb, currentColor 32%, transparent) 0.7px, transparent 0.9px)'
     }
   })
 ]
