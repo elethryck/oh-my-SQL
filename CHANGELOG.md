@@ -65,7 +65,8 @@
 
 - **Proteção para conexões de produção** (2026-12-12): perfil ganhou a marca
   **Conexão de produção** (além da cor livre das abas). Nela, todas as abas de
-  script mostram uma faixa de alerta discreta no topo com o nome da conexão, a
+  script mostram uma faixa de alerta discreta no topo com o nome da conexão
+  (inclusive as abas de dados abertas pela árvore), a
   lista de conexões ganha o selo `PROD`, e instruções destrutivas
   (TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP — detecção em
   `shared/sql.ts`, ignorando strings/comentários) só executam após confirmar

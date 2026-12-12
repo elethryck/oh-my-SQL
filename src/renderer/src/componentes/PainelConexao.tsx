@@ -512,7 +512,7 @@ export default function PainelConexao({
         <HistoricoOperacoes historico={historico} aoLimpar={aoLimparHistorico} />
       )}
 
-      {conexao.perfil.producao && aba?.tipo === 'consulta' && (
+      {conexao.perfil.producao && aba && aba.tipo !== 'historico' && (
         <div className="flex h-6 shrink-0 items-center gap-1.5 border-b border-erro/30 bg-erro/10 px-3 text-[10.5px] font-medium text-erro">
           <AlertTriangle size={11} className="shrink-0" />
           <span className="truncate">
