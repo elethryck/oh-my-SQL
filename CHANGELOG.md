@@ -299,12 +299,13 @@
   continua sendo a restaurada ao encerrar. `DialogoDebug.tsx`,
   `main/db/debug.ts` (`ddlEditado` no pedido) e i18n.
 - **Guias de indentação no editor** (2026-12-12): cada nível de indentação
-  vira uma coluna pontilhada fraca sobre o espaço inicial das linhas
-  visíveis (estilo VS Code) e o nível da linha do cursor fica destacado. A
-  largura do nível é detectada do documento (SQL colado costuma usar 2
-  espaços; o formatador interno, 4) e o ponto é mínimo (0,7 px, bem
-  espaçado). `EditorSQL.tsx` (ViewPlugin + marcas CSS, sem custo no
-  documento todo).
+  vira um fio vertical de 1px sobre o espaço inicial das linhas visíveis
+  (estilo VS Code, atravessando linhas em branco do bloco) e o nível da
+  linha do cursor fica destacado. A largura do nível é detectada do
+  documento pelo delta mais comum entre linhas (SQL colado costuma usar 2
+  espaços; o formatador interno, 4) e cada coluna é snapada em pixel
+  inteiro a partir da largura real do caractere. `EditorSQL.tsx`
+  (ViewPlugin + marcas CSS, sem custo no documento todo).
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318

@@ -154,30 +154,40 @@ const campoLinhaDebug = StateField.define<DecorationSet>({
   provide: (campo) => EditorView.decorations.from(campo)
 })
 
-// Guias de indentação (estilo VS Code): linhas verticais contínuas de 1px
-// nas colunas de cada nível, atravessando inclusive linhas em branco dentro
-// do bloco; a do nível do cursor fica mais forte. A largura do nível é
-// detectada do documento (SQL colado costuma usar 2 espaços, o formatador
-// interno usa 4) — assumir 4 sempre deslocava as colunas. Só as linhas
-// visíveis são decoradas, então o custo não cresce com o documento.
+// Guias de indentação (estilo VS Code): linha vertical fina (1px) na coluna
+// de cada nível, atravessando inclusive linhas em branco dentro do bloco; a
+// do nível do cursor fica mais forte. A largura do nível é detectada do
+// documento pelo delta mais comum entre linhas consecutivas (2 no SQL
+// colado, 4 no formatado pelo F12), e cada coluna é snapada em pixel
+// inteiro a partir da largura real do caractere — posição fracionária em
+// `ch` fazia o fio borrar em 2px em algumas colunas. Só as linhas visíveis
+// são decoradas, então o custo não cresce com o documento.
 function detectarUnidadeIndentacao(doc: Text): number {
-  const indents: number[] = []
+  const deltas = new Map<number, number>()
   const limite = Math.min(doc.lines, 3000)
+  let anterior: number | null = null
   for (let numero = 1; numero <= limite; numero++) {
     const texto = doc.line(numero).text
+    if (texto.trim() === '') continue
     let espacos = 0
     while (espacos < texto.length && texto[espacos] === ' ') espacos++
-    if (espacos === 0 || espacos >= texto.length) continue
-    indents.push(espacos)
+    if (anterior !== null && espacos > anterior) {
+      const delta = espacos - anterior
+      if (delta >= 2 && delta <= 8) {
+        deltas.set(delta, (deltas.get(delta) ?? 0) + 1)
+      }
+    }
+    anterior = espacos
   }
-  if (indents.length === 0) return 4
-  // Maior largura (2..8) que divide ao menos 80% dos recuos: tolera linhas
-  // de alinhamento ímpar sem cair para 1 nem confundir 2 com 4.
-  for (let unidade = 8; unidade >= 2; unidade--) {
-    const divisiveis = indents.filter((valor) => valor % unidade === 0).length
-    if (divisiveis / indents.length >= 0.8) return unidade
+  let unidade = 4
+  let melhorContagem = 0
+  for (const [delta, contagem] of deltas) {
+    if (contagem > melhorContagem) {
+      melhorContagem = contagem
+      unidade = delta
+    }
   }
-  return 2
+  return unidade
 }
 
 /** Largura do recuo em colunas (espaço = 1; tab até o próximo múltiplo de 4). */
@@ -193,6 +203,7 @@ function larguraIndentacao(texto: string): number {
 
 function construirGuias(view: EditorView, unidade: number): DecorationSet {
   const doc = view.state.doc
+  const charW = view.defaultCharacterWidth || 8
   const larguraEfetiva = (numero: number): number => {
     const texto = doc.line(numero).text
     if (texto.trim() !== '') return larguraIndentacao(texto)
@@ -235,9 +246,9 @@ function construirGuias(view: EditorView, unidade: number): DecorationSet {
             nivel === nivelAtivo
               ? 'var(--guia-indentacao-ativa)'
               : 'var(--guia-indentacao)'
-          const ate = `${nivel * unidade}ch`
+          const ate = Math.round(nivel * unidade * charW)
           fundos.push(
-            `linear-gradient(to right, transparent calc(${ate} - 1px), ${cor} calc(${ate} - 1px), ${cor} ${ate}, transparent ${ate})`
+            `linear-gradient(to right, transparent ${ate - 1}px, ${cor} ${ate - 1}px, ${cor} ${ate}px, transparent ${ate}px)`
           )
         }
         ranges.push(
@@ -284,9 +295,9 @@ const pluginGuiasIndentacao = [
   EditorView.baseTheme({
     '.cm-content': {
       '--guia-indentacao':
-        'color-mix(in srgb, currentColor 13%, transparent)',
+        'color-mix(in srgb, currentColor 11%, transparent)',
       '--guia-indentacao-ativa':
-        'color-mix(in srgb, currentColor 38%, transparent)'
+        'color-mix(in srgb, currentColor 30%, transparent)'
     }
   })
 ]
