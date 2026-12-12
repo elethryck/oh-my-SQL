@@ -107,11 +107,10 @@ function sanearWorkspace(workspace: WorkspaceSalvo | null): WorkspaceSalvo | nul
   }
 }
 
-function coletarDados(): DadosBackup {
-  const listaPerfis = perfis
-    .listarPublicos()
-    .map((perfil) => perfis.obterComSenha(perfil.id))
-    .filter((perfil): perfil is Perfil => Boolean(perfil))
+async function coletarDados(): Promise<DadosBackup> {
+  const listaPerfis = (
+    await Promise.all(perfis.listarPublicos().map((perfil) => perfis.obterComSenha(perfil.id)))
+  ).filter((perfil): perfil is Perfil => Boolean(perfil))
 
   return {
     formato: FORMATO_DADOS,
@@ -147,7 +146,7 @@ export async function exportar(
   let destino = resultado.filePath
   if (!extname(destino)) destino += '.ohmysql'
 
-  const dados = gzipSync(Buffer.from(JSON.stringify(coletarDados()), 'utf8'))
+  const dados = gzipSync(Buffer.from(JSON.stringify(await coletarDados()), 'utf8'))
   const salt = randomBytes(16)
   const iv = randomBytes(12)
   const chave = derivar(senha, salt)
@@ -211,7 +210,7 @@ export async function importar(senha: string): Promise<ResumoBackup | null> {
     throw new Error(t('backup.invalid'))
   }
 
-  perfis.substituir(
+  await perfis.substituir(
     Array.isArray(dados.perfis) ? dados.perfis : [],
     Array.isArray(dados.pastasConexoes) ? dados.pastasConexoes : []
   )

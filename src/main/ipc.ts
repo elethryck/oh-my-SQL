@@ -63,7 +63,7 @@ async function responder<T>(acao: () => Promise<T> | T): Promise<Resposta<T>> {
   }
 }
 
-function exigirSenha(perfil: Perfil): Perfil {
+async function exigirSenha(perfil: Perfil): Promise<Perfil> {
   // Perfis recém-editados chegam com senha/chave; perfis salvos são relidos do
   // cofre. O formulário pode desligar o SSH com sshAtivo: false.
   return perfis.completarSegredos(perfil)
@@ -101,7 +101,7 @@ export function registrarIpc(): void {
 
   ipcMain.handle('conexoes:testar', (_evento, perfil: Perfil) =>
     responder(async () => {
-      const alvo = exigirSenha(perfil)
+      const alvo = await exigirSenha(perfil)
       const info = await sessoes.abrir({ ...alvo, id: `teste:${alvo.id}` }, undefined, {
         expor: false
       })
@@ -112,7 +112,7 @@ export function registrarIpc(): void {
 
   ipcMain.handle('conexoes:bancos', (_evento, perfil: Perfil) =>
     responder(async () => {
-      const alvo = exigirSenha(perfil)
+      const alvo = await exigirSenha(perfil)
       const id = `bancos:${alvo.id}:${randomUUID()}`
 
       await sessoes.abrir({ ...alvo, id, base: undefined }, undefined, {
@@ -130,10 +130,10 @@ export function registrarIpc(): void {
   ipcMain.handle(
     'conexoes:abrir',
     (_evento, perfil: Perfil, conexaoId?: string) =>
-      responder<SessaoInfo>(() => {
+      responder<SessaoInfo>(async () => {
         // Senha digitada para uma conexão sem senha salva: fica só na memória.
         if (perfil.senha !== undefined) perfis.guardarSenhaSessao(perfil.id, perfil.senha)
-        return sessoes.abrir(exigirSenha(perfil), conexaoId)
+        return sessoes.abrir(await exigirSenha(perfil), conexaoId)
       })
   )
 

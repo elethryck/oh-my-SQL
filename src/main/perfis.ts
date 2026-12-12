@@ -117,24 +117,40 @@ function pastaValida(pastaId: string | null | undefined): string | undefined {
     : undefined
 }
 
-function cifrar(senha: string | undefined): Pick<PerfilArmazenado, 'senhaCifrada' | 'protecao'> {
+async function cofreDisponivel(): Promise<boolean> {
+  try {
+    return await safeStorage.isAsyncEncryptionAvailable()
+  } catch {
+    return false
+  }
+}
+
+async function decifrarComCofre(dados: Buffer): Promise<string> {
+  const primeira = await safeStorage.decryptStringAsync(dados)
+  // Chave rotacionada no cofre: a segunda chamada já vem com a chave nova.
+  if (!primeira.shouldReEncrypt) return primeira.result
+  const segunda = await safeStorage.decryptStringAsync(dados)
+  return segunda.result
+}
+
+async function cifrar(senha: string | undefined): Promise<Pick<PerfilArmazenado, 'senhaCifrada' | 'protecao'>> {
   if (!senha) return { protecao: 'safeStorage' }
 
-  if (safeStorage.isEncryptionAvailable()) {
-    return { senhaCifrada: safeStorage.encryptString(senha).toString('base64'), protecao: 'safeStorage' }
+  if (await cofreDisponivel()) {
+    return { senhaCifrada: (await safeStorage.encryptStringAsync(senha)).toString('base64'), protecao: 'safeStorage' }
   }
 
   console.warn('Cofre do sistema indisponível: senha guardada com ofuscação fraca (base64).')
   return { senhaCifrada: Buffer.from(senha, 'utf8').toString('base64'), protecao: 'base64' }
 }
 
-function decifrar(perfil: PerfilArmazenado): string | undefined {
+async function decifrar(perfil: PerfilArmazenado): Promise<string | undefined> {
   if (!perfil.senhaCifrada) return undefined
 
   try {
     const dados = Buffer.from(perfil.senhaCifrada, 'base64')
     return perfil.protecao === 'safeStorage'
-      ? safeStorage.decryptString(dados)
+      ? await decifrarComCofre(dados)
       : dados.toString('utf8')
   } catch (erro) {
     console.error(`Não foi possível decifrar a senha do perfil "${perfil.nome}":`, erro)
@@ -143,23 +159,23 @@ function decifrar(perfil: PerfilArmazenado): string | undefined {
 }
 
 /** Cada segredo de SSH guarda o próprio método de cifra no prefixo. */
-function cifrarSegredo(valor: string | undefined): string | undefined {
+async function cifrarSegredo(valor: string | undefined): Promise<string | undefined> {
   if (!valor) return undefined
 
-  if (safeStorage.isEncryptionAvailable()) {
-    return `s1:${safeStorage.encryptString(valor).toString('base64')}`
+  if (await cofreDisponivel()) {
+    return `s1:${(await safeStorage.encryptStringAsync(valor)).toString('base64')}`
   }
 
   console.warn('Cofre do sistema indisponível: segredo SSH guardado com ofuscação fraca (base64).')
   return `b64:${Buffer.from(valor, 'utf8').toString('base64')}`
 }
 
-function decifrarSegredo(valor: string | undefined): string | undefined {
+async function decifrarSegredo(valor: string | undefined): Promise<string | undefined> {
   if (!valor) return undefined
 
   try {
     if (valor.startsWith('s1:')) {
-      return safeStorage.decryptString(Buffer.from(valor.slice(3), 'base64'))
+      return await decifrarComCofre(Buffer.from(valor.slice(3), 'base64'))
     }
     if (valor.startsWith('b64:')) {
       return Buffer.from(valor.slice(4), 'base64').toString('utf8')
@@ -212,8 +228,15 @@ function sshPublico(ssh?: SshArmazenado): SshConfigPublico | undefined {
   }
 }
 
-function sshComSegredos(ssh?: SshArmazenado): SshConfig | undefined {
+async function sshComSegredos(ssh?: SshArmazenado): Promise<SshConfig | undefined> {
   if (!ssh) return undefined
+
+  const [senha, chave, passphrase, jump] = await Promise.all([
+    decifrarSegredo(ssh.senhaCifrada),
+    decifrarSegredo(ssh.chaveCifrada),
+    decifrarSegredo(ssh.passphraseCifrada),
+    sshComSegredos(ssh.jump)
+  ])
 
   return {
     host: ssh.host,
@@ -221,21 +244,21 @@ function sshComSegredos(ssh?: SshArmazenado): SshConfig | undefined {
     usuario: ssh.usuario,
     autenticacao: ssh.autenticacao,
     chaveNome: ssh.chaveNome,
-    senha: decifrarSegredo(ssh.senhaCifrada),
-    chave: decifrarSegredo(ssh.chaveCifrada),
-    passphrase: decifrarSegredo(ssh.passphraseCifrada),
+    senha,
+    chave,
+    passphrase,
     exporAoConectar: ssh.exporAoConectar,
     exposicaoHost: ssh.exposicaoHost,
     exposicaoPorta: ssh.exposicaoPorta,
-    jump: sshComSegredos(ssh.jump)
+    jump
   }
 }
 
-function sshParaArmazenado(
+async function sshParaArmazenado(
   entrada: SshConfig,
   existente?: SshArmazenado
-): SshArmazenado {
-  const chaveExistente = decifrarSegredo(existente?.chaveCifrada)
+): Promise<SshArmazenado> {
+  const chaveExistente = await decifrarSegredo(existente?.chaveCifrada)
   let chave = entrada.chave
 
   if (entrada.chaveCaminho) {
@@ -247,18 +270,24 @@ function sshParaArmazenado(
   const senha =
     entrada.senha !== undefined
       ? entrada.senha
-      : decifrarSegredo(existente?.senhaCifrada)
+      : await decifrarSegredo(existente?.senhaCifrada)
   const passphrase =
     entrada.passphrase !== undefined
       ? entrada.passphrase
-      : decifrarSegredo(existente?.passphraseCifrada)
+      : await decifrarSegredo(existente?.passphraseCifrada)
 
   const jump =
     entrada.jumpAtivo === false
       ? undefined
       : entrada.jump
-        ? sshParaArmazenado(entrada.jump, existente?.jump)
+        ? await sshParaArmazenado(entrada.jump, existente?.jump)
         : existente?.jump
+
+  const [senhaCifrada, chaveCifrada, passphraseCifrada] = await Promise.all([
+    cifrarSegredo(senha),
+    cifrarSegredo(chave),
+    cifrarSegredo(passphrase)
+  ])
 
   return {
     host: limpar(entrada.host),
@@ -273,9 +302,9 @@ function sshParaArmazenado(
     chaveNome:
       entrada.chaveNome ||
       (entrada.chaveCaminho ? basename(entrada.chaveCaminho) : existente?.chaveNome),
-    senhaCifrada: cifrarSegredo(senha),
-    chaveCifrada: cifrarSegredo(chave),
-    passphraseCifrada: cifrarSegredo(passphrase),
+    senhaCifrada,
+    chaveCifrada,
+    passphraseCifrada,
     exporAoConectar: entrada.exporAoConectar === true,
     exposicaoHost: limpar(entrada.exposicaoHost) || existente?.exposicaoHost,
     exposicaoPorta:
@@ -342,15 +371,15 @@ export function listarPublicos(): PerfilPublico[] {
 }
 
 /** Uso interno: devolve o perfil com senha e segredos SSH em claro. */
-export function obterComSenha(id: string): Perfil | undefined {
+export async function obterComSenha(id: string): Promise<Perfil | undefined> {
   const perfil = carregar().find((p) => p.id === id)
   if (!perfil) return undefined
 
   const { senhaCifrada: _cifrada, protecao: _protecao, sshArmazenado, ...resto } = perfil
   return {
     ...resto,
-    senha: decifrar(perfil) ?? senhasSessao.get(id),
-    ssh: sshComSegredos(sshArmazenado)
+    senha: (await decifrar(perfil)) ?? senhasSessao.get(id),
+    ssh: await sshComSegredos(sshArmazenado)
   }
 }
 
@@ -358,8 +387,8 @@ export function obterComSenha(id: string): Perfil | undefined {
  * Combina os segredos digitados no formulário com os guardados no cofre. Para
  * conexões de perfis salvos, o renderer não envia a chave; o main recupera.
  */
-export function completarSegredos(entrada: Perfil): Perfil {
-  const salvo = entrada.id ? obterComSenha(entrada.id) : undefined
+export async function completarSegredos(entrada: Perfil): Promise<Perfil> {
+  const salvo = entrada.id ? await obterComSenha(entrada.id) : undefined
 
   let ssh: SshConfig | undefined
   if (entrada.sshAtivo === false) {
@@ -385,7 +414,7 @@ export function guardarSenhaSessao(id: string, senha: string): void {
   else senhasSessao.delete(id)
 }
 
-export function salvar(entrada: Perfil): PerfilPublico {
+export async function salvar(entrada: Perfil): Promise<PerfilPublico> {
   const lista = carregar()
   const existente = lista.find((p) => p.id === entrada.id)
   const id = entrada.id || randomUUID()
@@ -400,12 +429,12 @@ export function salvar(entrada: Perfil): PerfilPublico {
   const senhaDisponivel =
     entrada.senha !== undefined
       ? entrada.senha
-      : (senhasSessao.get(id) ?? (existente ? decifrar(existente) : undefined))
+      : (senhasSessao.get(id) ?? (existente ? await decifrar(existente) : undefined))
 
   let cifra: Pick<PerfilArmazenado, 'senhaCifrada' | 'protecao'>
 
   if (pretendeSalvar) {
-    cifra = cifrar(senhaDisponivel)
+    cifra = await cifrar(senhaDisponivel)
     senhasSessao.delete(id)
   } else {
     if (senhaDisponivel) senhasSessao.set(id, senhaDisponivel)
@@ -416,7 +445,7 @@ export function salvar(entrada: Perfil): PerfilPublico {
     entrada.sshAtivo === false
       ? undefined
       : entrada.ssh
-        ? sshParaArmazenado(entrada.ssh, existente?.sshArmazenado)
+        ? await sshParaArmazenado(entrada.ssh, existente?.sshArmazenado)
         : existente?.sshArmazenado
 
   const registro: PerfilArmazenado = {
@@ -501,10 +530,10 @@ export function mover(
 }
 
 /** Substitui todo o arquivo de perfis (usado na importação de backup). */
-export function substituir(
+export async function substituir(
   entradas: Perfil[],
   pastas: PastaConexao[] = []
-): void {
+): Promise<void> {
   cache = {
     perfis: [],
     pastas: (Array.isArray(pastas) ? pastas : []).map((pasta) => ({
@@ -515,7 +544,7 @@ export function substituir(
   gravar()
 
   for (const entrada of entradas) {
-    salvar({ ...entrada, id: entrada.id || randomUUID() })
+    await salvar({ ...entrada, id: entrada.id || randomUUID() })
   }
 }
 

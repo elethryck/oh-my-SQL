@@ -51,6 +51,16 @@
 
 ### Arranque
 
+- **safeStorage assíncrono** (2026-12-12): migrado de `encryptString`/
+  `decryptString`/`isEncryptionAvailable` (depreciados no Electron 45) para
+  `encryptStringAsync`/`decryptStringAsync`/`isAsyncEncryptionAvailable`,
+  tratando `shouldReEncrypt` (rotação de chave do cofre) com a segunda
+  chamada. As decifras em paralelo (segredos SSH) foram reunidas com
+  `Promise.all`; de quebra, as idas síncronas ao cofre do sistema saíram da
+  thread principal no caminho de conectar/salvar perfil. O formato gravado
+  (`s1:`/base64) não muda — senhas existentes seguem legíveis.
+  `perfis.ts`, `ipc.ts`, `backup.ts`.
+
 - **Splash mais curto e diálogos sob demanda** (2026-12-12): o tempo mínimo
   da splash caiu de 1000 ms para 300 ms (a janela continua esperando o
   `ready-to-show` e a restauração do workspace), e Designer de tabelas, Copiar
