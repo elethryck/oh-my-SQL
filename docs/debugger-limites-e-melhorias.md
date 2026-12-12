@@ -330,7 +330,9 @@ Pendências priorizadas e guardrails do editor inline:
   dois resultados (chave ou ordem, com diferenças destacadas).
 - [x] Espelho de variáveis em user variables somente ao pausar/avaliar
   condição (`mirror_vars`), sem `SET` por checkpoint.
-- [ ] Batching de eventos: reduzir inserts/updates por checkpoint.
+- [x] Escritas no `control` consolidadas: `event_count` incrementa junto da
+  atualização de linha do checkpoint.
+- [ ] Batching de eventos: reduzir o insert de evento por checkpoint.
 - [ ] **Último item (decisão de produto)**: múltiplas sessões em um dashboard
   de debug. O app é uma sessão por vez; não há motivo forte para múltiplas
   sessões e isso fica para o fim.

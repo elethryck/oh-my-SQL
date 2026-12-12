@@ -39,6 +39,9 @@
 
 ### Debug
 
+- **Menos escritas no control** (2026-12-12): o incremento de `event_count`
+  passou a ir junto da atualização de linha do checkpoint; eventos continuam um
+  insert por checkpoint. `ENGINE_VERSION` 15 em `debug-sql.ts`; testes de engine.
 - **Time travel de inspeção (P2)** (2026-12-12): clicar num evento da timeline
   mostra o snapshot daquele instante — código na linha/módulo, variáveis no
   **Locals** e selo **Historical** — com navegação anterior/próximo e **Back to

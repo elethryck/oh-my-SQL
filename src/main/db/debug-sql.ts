@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '14'
+export const ENGINE_VERSION = '15'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -324,7 +324,10 @@ BEGIN
          NULL, p_vars, NULL, NOW());
 
       SET v_evento_inserido = 1;
+    END IF;
 
+    -- Em 'before' o incremento vai junto da atualização de linha abaixo.
+    IF p_event <> 'before' AND v_evento_inserido = 1 THEN
       UPDATE ${SCHEMA}.control
          SET event_count = event_count + 1
        WHERE session_id = v_session;
@@ -332,7 +335,8 @@ BEGIN
 
     IF p_event = 'before' THEN
       UPDATE ${SCHEMA}.control
-         SET current_stmt = p_stmt, current_line = p_line,
+         SET event_count = event_count + IF(v_evento_inserido = 1, 1, 0),
+             current_stmt = p_stmt, current_line = p_line,
              current_module = p_module, current_frame = @ohmy_dbg_frame,
              updated_at = NOW()
        WHERE session_id = v_session;
