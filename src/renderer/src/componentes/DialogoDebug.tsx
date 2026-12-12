@@ -2823,6 +2823,9 @@ export default function DialogoDebug({
                       {t('debug.breakpointTemporary')}
                     </label>
                   </div>
+                  <p className="text-[9px] text-suave/60">
+                    {t('debug.breakpointLogHint')}
+                  </p>
                   <div className="flex items-center gap-1">
                     <button
                       type="submit"

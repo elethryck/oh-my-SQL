@@ -325,7 +325,8 @@ src/renderer/    React + Tailwind
   repõe o isolamento ao encerrar. Conflito de hash mostra
   **Manter minha versão**/**Restaurar original**. Tema e idioma acompanham a
   janela principal via `storage`; a posição/tamanho da janela é persistida.
-  A integração com o
+  Logpoints aceitam `{variavel}` e o main interpola o snapshot ao ler os eventos
+  (`shared/logpoint.ts`). A integração com o
   editor é só o gutter de breakpoints: os pontos vão no payload e mudanças
   feitas na janela de debug voltam para a janela principal via IPC (e para o
   `localStorage` compartilhado). O gutter do editor

@@ -102,10 +102,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
 ### 2.2 Breakpoints e passo a passo
 
 - Breakpoints por linha no editor e no painel, persistidos por rotina.
-- Condição, hit count e logpoint implementados. O logpoint é uma mensagem
-  estática (sem interpolação de variáveis); o hit count pausa a partir da
-  N-ésima execução. Breakpoints podem ser ativados/desativados e temporários
-  (somem após a primeira pausa).
+- Condição, hit count e logpoint implementados. O logpoint aceita `{variavel}`
+  e grava o valor do snapshot na mensagem; placeholders desconhecidos ficam como
+  estão. O hit count pausa a partir da N-ésima execução. Breakpoints podem ser
+  ativados/desativados e temporários (somem após a primeira pausa).
 - Break on exception: pausa antes de `SIGNAL`/`RESIGNAL` e em erros de runtime
   (duplicate key, deadlock etc.) no MySQL 5.6+, reemitindo o erro ao continuar.
 - **Breakpoint de dados** disponível: o Locals observa uma variável e pausa

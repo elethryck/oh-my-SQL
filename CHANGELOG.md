@@ -31,6 +31,10 @@
 
 ### Debug
 
+- **Interpolação em logpoints** (2026-12-12): a mensagem do logpoint aceita
+  `{variavel}` e é exibida na timeline com o valor do snapshot; placeholders
+  desconhecidos ficam como estão. A interpolação roda no main ao ler os eventos
+  (`shared/logpoint.ts`), sem mudar o engine. `debug.ts` e i18n; teste unitário.
 - **Console do Immediate window (P2)** (2026-12-12): cada expressão avaliada
   entra num log com expressão, resultado e erro; clicar na expressão reutiliza,
   clicar no resultado abre o inspetor e **Clear** limpa o log. O histórico

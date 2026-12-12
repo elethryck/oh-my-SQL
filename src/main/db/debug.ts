@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { createConnection, type Connection, type Pool } from 'mysql2/promise'
+import { interpolarLogpoint } from '../../shared/logpoint'
 import { coletarResultados } from './resultados'
 import {
   conexaoDaAba,
@@ -511,42 +512,50 @@ async function lerEventos(
     [sessaoId, depoisDe]
   )
 
-  return (linhas as Array<Record<string, unknown>>).map((linha) => ({
-    id: Number(linha.id),
-    sessaoId: String(linha.sessaoId),
-    frameId: linha.frameId ? String(linha.frameId) : null,
-    evento: String(linha.evento),
-    modulo: String(linha.modulo),
-    instrucao:
-      linha.instrucao === null || linha.instrucao === undefined
-        ? null
-        : Number(linha.instrucao),
-    linha:
-      linha.linha === null || linha.linha === undefined
-        ? null
-        : Number(linha.linha),
-    linhas:
-      linha.linhas === null || linha.linhas === undefined
-        ? null
-        : Number(linha.linhas),
-    variaveis:
+  return (linhas as Array<Record<string, unknown>>).map((linha) => {
+    const textoVariaveis =
       linha.variaveis === null || linha.variaveis === undefined
         ? null
-        : String(linha.variaveis),
-    mensagem:
+        : String(linha.variaveis)
+    const mensagem =
       linha.mensagem === null || linha.mensagem === undefined
         ? null
-        : String(linha.mensagem),
-    erroCodigo:
-      linha.erroCodigo === null || linha.erroCodigo === undefined
-        ? null
-        : Number(linha.erroCodigo),
-    sqlState:
-      linha.stateSql === null || linha.stateSql === undefined
-        ? null
-        : String(linha.stateSql),
-    em: new Date(String(linha.em)).toISOString()
-  }))
+        : String(linha.mensagem)
+    const evento = String(linha.evento)
+    return {
+      id: Number(linha.id),
+      sessaoId: String(linha.sessaoId),
+      frameId: linha.frameId ? String(linha.frameId) : null,
+      evento,
+      modulo: String(linha.modulo),
+      instrucao:
+        linha.instrucao === null || linha.instrucao === undefined
+          ? null
+          : Number(linha.instrucao),
+      linha:
+        linha.linha === null || linha.linha === undefined
+          ? null
+          : Number(linha.linha),
+      linhas:
+        linha.linhas === null || linha.linhas === undefined
+          ? null
+          : Number(linha.linhas),
+      variaveis: textoVariaveis,
+      mensagem:
+        evento === 'before' && mensagem && mensagem.includes('{')
+          ? interpolarLogpoint(mensagem, lerVariaveis(textoVariaveis))
+          : mensagem,
+      erroCodigo:
+        linha.erroCodigo === null || linha.erroCodigo === undefined
+          ? null
+          : Number(linha.erroCodigo),
+      sqlState:
+        linha.stateSql === null || linha.stateSql === undefined
+          ? null
+          : String(linha.stateSql),
+      em: new Date(String(linha.em)).toISOString()
+    }
+  })
 }
 
 interface PlanoRotina {

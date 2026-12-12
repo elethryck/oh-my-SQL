@@ -787,6 +787,7 @@ selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION
 `CREATE OR REPLACE` sem o `DROP`). Basta ajustar o corpo e executar.
 
 **Trace routine** abre o debugger da rotina. Procedures e events pausam.
+Logpoints gravam a mensagem na timeline sem pausar e aceitam `{variavel}`.
 Functions e triggers podem ser depurados passo a passo marcando **Debug as
 procedure (step by step)** no painel de parâmetros: o corpo é convertido em uma
 procedure temporária, sem alterar o original. Em um trigger, cada `NEW.col`/
