@@ -25,9 +25,10 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
 ## Diferenciais
 
 - **Debug de rotinas** — debugger integrado para investigar procedures e
-  events, com execução passo a passo, breakpoints (inclusive de dados), watches
-  de expressão, inspeção e edição de variáveis. Functions também podem ser
-  depuradas como procedure temporária. Chegou na 0.76.0 e evolui a cada versão.
+  events, com execução passo a passo, breakpoints (inclusive de dados),
+  logpoints, watches de expressão, valores inline, inspeção de JSON/BLOB e
+  edição de variáveis. Functions também podem ser depuradas como procedure
+  temporária. Chegou na 0.76.0 e evolui a cada versão.
 - **Comparação de linhas** — marque registros na grade e veja lado a lado apenas
   os campos diferentes, inclusive com edições pendentes.
 - **Workspace sob controle** — salvar e restaurar independentes, descarte,
