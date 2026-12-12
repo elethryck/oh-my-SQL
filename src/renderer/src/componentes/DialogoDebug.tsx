@@ -13,7 +13,6 @@ import {
   Columns3,
   CircleSlash2,
   Copy,
-  CornerDownRight,
   Download,
   Eye,
   EyeOff,
@@ -5521,7 +5520,18 @@ function PainelCodigo({
                       }
                     >
                       {atual && (
-                        <CornerDownRight size={10} className="text-alerta" />
+                        <span
+                          data-linha-atual="true"
+                          aria-hidden="true"
+                          className="shrink-0"
+                          style={{
+                            width: 0,
+                            height: 0,
+                            borderTop: '6px solid transparent',
+                            borderBottom: '6px solid transparent',
+                            borderLeft: '9px solid var(--alerta)'
+                          }}
+                        />
                       )}
                       {marcado ? (
                         <span
