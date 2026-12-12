@@ -31,6 +31,9 @@
 
 ### Debug
 
+- **Cópia/exportação da pilha** (2026-12-12): o cabeçalho da pilha copia o stack
+  trace em texto e exporta JSON com rotina, status, linha atual, frames e dados
+  do erro. `DialogoDebug.tsx` e i18n; E2E cobre a cópia.
 - **Interpolação em logpoints** (2026-12-12): a mensagem do logpoint aceita
   `{variavel}` e é exibida na timeline com o valor do snapshot; placeholders
   desconhecidos ficam como estão. A interpolação roda no main ao ler os eventos

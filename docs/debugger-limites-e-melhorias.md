@@ -151,7 +151,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
   result set aparece na aba **Saída** assim que chega, inclusive durante a
   pausa. O `SHOW WARNINGS` continua sendo lido ao final.
 - O **SQLSTATE/errno** do erro aparece na timeline e no rodapé, com a pilha do
-  chamadas no painel. Não há exportação dedicada de stack trace.
+  chamadas no painel. A pilha copia o stack trace ou exporta JSON com rotina,
+  status, linha atual, frames e dados do erro.
 - `ROW_COUNT` aparece só nos eventos `after` de DML.
 
 ### 2.5 Cópia temporária do editor

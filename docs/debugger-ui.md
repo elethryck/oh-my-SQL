@@ -172,6 +172,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - **Editar variável**: no painel Locals, clique no valor de um local (frame
   atual e sessão pausada) para abrir o editor; o valor ou expressão é aplicado
   quando a execução continua. Functions/triggers em modo trace não editam.
+- **Pilha**: o cabeçalho do painel copia o stack trace em texto ou exporta JSON
+  com rotina, status, linha atual, frames e erro (`errno`/`SQLSTATE`).
 - **Logpoint**: a mensagem aceita `{variavel}` e é gravada na timeline com o
   valor do snapshot (por exemplo `v={v}`); não pausa a execução.
 - **Immediate window / console**: cada expressão avaliada entra num log com a

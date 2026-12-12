@@ -650,6 +650,10 @@ export default function DialogoDebug({
     contexto?: string
     valor: string
   } | null>(null)
+  const [mensagemPilha, setMensagemPilha] = useState<{
+    texto: string
+    erro: boolean
+  } | null>(null)
   const conflitoMostradoRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -3229,17 +3233,123 @@ export default function DialogoDebug({
             </section>
   )
 
+  function dadosPilha(): Record<string, unknown> {
+    return {
+      rotina: `${rotuloModulo(moduloRaiz)}`,
+      status: estado?.status ?? null,
+      moduloAtual: estado?.moduloAtual ?? null,
+      linhaAtual: estado?.linhaAtual ?? null,
+      frameAtual: estado?.frameAtual ?? null,
+      erro: estado?.erro ?? null,
+      erroCodigo: estado?.erroCodigo ?? null,
+      sqlState: estado?.erroSqlState ?? null,
+      frames: (estado?.frames ?? []).map((frame) => ({
+        id: frame.id,
+        modulo: frame.modulo,
+        rotulo: rotuloModulo(frame.modulo),
+        profundidade: frame.profundidade,
+        paiId: frame.paiId
+      }))
+    }
+  }
+
+  function textoPilha(): string {
+    const dados = dadosPilha()
+    const linhas = [
+      `${t('debug.stack')} · ${dados.rotina}`,
+      `${t('debug.statusLabel')}: ${dados.status ?? '—'}`,
+      `${t('debug.currentLine', { n: estado?.linhaAtual ?? '—' })}`
+    ]
+    ;[...(estado?.frames ?? [])].reverse().forEach((frame, indice) => {
+      linhas.push(
+        `#${indice} ${rotuloModulo(frame.modulo)} (depth ${frame.profundidade})`
+      )
+    })
+    if (estado?.erro) {
+      linhas.push(
+        `${t('debug.errorLabel')}: ${estado.erro}${
+          estado.erroSqlState ? ` [${estado.erroSqlState}]` : ''
+        }`
+      )
+    }
+    return linhas.join('\n')
+  }
+
+  async function copiarPilha(): Promise<void> {
+    if (!estado) return
+    try {
+      await navigator.clipboard.writeText(textoPilha())
+      setMensagemPilha({ texto: t('debug.stackCopied'), erro: false })
+      window.setTimeout(() => setMensagemPilha(null), 2500)
+    } catch (falha) {
+      setMensagemPilha({ texto: mensagemDe(falha), erro: true })
+    }
+  }
+
+  async function exportarPilha(): Promise<void> {
+    if (!estado) return
+    try {
+      const salvo = await desembrulhar(
+        window.ohMySql.arquivo.salvar({
+          conteudo: JSON.stringify(dadosPilha(), null, 2),
+          nomeSugerido: 'stack.json'
+        })
+      )
+      if (salvo) {
+        setMensagemPilha({
+          texto: t('debug.stackExported', { nome: salvo.nome }),
+          erro: false
+        })
+        window.setTimeout(() => setMensagemPilha(null), 2500)
+      }
+    } catch (falha) {
+      setMensagemPilha({ texto: mensagemDe(falha), erro: true })
+    }
+  }
+
   const secaoPilha = (
 <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Layers size={11} className="text-marca" />
                 {t('debug.stack')}
-                {frameAtual && (
-                  <span className="ml-auto font-mono text-[8px] font-normal normal-case text-suave/60">
-                    {t('debug.depth', { n: frameAtual.profundidade })}
-                  </span>
-                )}
+                <div className="ml-auto flex items-center gap-0.5">
+                  {frameAtual && (
+                    <span className="mr-0.5 font-mono text-[8px] font-normal normal-case text-suave/60">
+                      {t('debug.depth', { n: frameAtual.profundidade })}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void copiarPilha()}
+                    disabled={!estado}
+                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                    title={t('debug.copyStack')}
+                    aria-label={t('debug.copyStack')}
+                  >
+                    <Copy size={10} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void exportarPilha()}
+                    disabled={!estado}
+                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                    title={t('debug.exportStack')}
+                    aria-label={t('debug.exportStack')}
+                  >
+                    <Download size={10} />
+                  </button>
+                </div>
               </div>
+
+              {mensagemPilha && (
+                <p
+                  className={`mb-1 break-words text-[9px] ${
+                    mensagemPilha.erro ? 'text-erro' : 'text-ok'
+                  }`}
+                >
+                  {mensagemPilha.texto}
+                </p>
+              )}
 
               {estado && estado.frames.length > 0 ? (
                 <div className="space-y-0.5">

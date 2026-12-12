@@ -718,6 +718,15 @@ async function executar() {
     falhar('inspetor de valor não fechou com Esc')
   }
 
+  // Exportação da pilha: o botão copia o stack trace com a rotina atual.
+  await jsDebug(
+    `document.querySelector('button[title="Copy stack"]')?.click()`
+  )
+  await ESPERA(400)
+  if (!String(await clipboard.readText()).includes('proc_edit')) {
+    falhar('copiar pilha não incluiu a rotina')
+  }
+
   // Watch de expressão persistente: avalia `1 + 1` no frame pausado.
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Watches'); b?.click(); return Boolean(b) })()`
