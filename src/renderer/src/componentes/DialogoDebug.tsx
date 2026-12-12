@@ -28,6 +28,7 @@ import {
   RefreshCw,
   Rows3,
   RotateCcw,
+  ScanSearch,
   Square,
   Target,
   X
@@ -78,6 +79,7 @@ import { useI18n } from '../i18n'
 import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
 import DialogoCompararResultados from './DialogoCompararResultados'
 import DialogoAjuda from './DialogoAjuda'
+import DialogoInspecionarValor from './DialogoInspecionarValor'
 
 interface Props {
   perfilId: string
@@ -635,6 +637,11 @@ export default function DialogoDebug({
   const [conflitoAberto, setConflitoAberto] = useState(false)
   const [conflitoResolvido, setConflitoResolvido] = useState(false)
   const [ajudaAberta, setAjudaAberta] = useState(false)
+  const [valorInspecionado, setValorInspecionado] = useState<{
+    titulo: string
+    contexto?: string
+    valor: string
+  } | null>(null)
   const conflitoMostradoRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -2390,10 +2397,18 @@ export default function DialogoDebug({
                         className="sticky left-0 flex w-full flex-wrap items-center gap-1 border-y border-marca/20 bg-marca/5 px-10 py-0.5 font-mono text-[9px] text-marca"
                       >
                         {valoresInline.slice(0, 6).map((item) => (
-                          <span
+                          <button
+                            type="button"
                             key={item.nome}
                             data-inline-var={item.nome}
-                            className="flex min-w-0 max-w-[18rem] items-center gap-1 rounded bg-marca/10 px-1 py-px"
+                            onClick={() =>
+                              setValorInspecionado({
+                                titulo: item.rotulo,
+                                contexto: moduloVisivel,
+                                valor: item.valor ?? 'NULL'
+                              })
+                            }
+                            className="flex min-w-0 max-w-[18rem] items-center gap-1 rounded bg-marca/10 px-1 py-px text-left transition hover:bg-marca/20"
                             title={`${item.rotulo} = ${item.valor ?? 'NULL'}`}
                           >
                             <span className="shrink-0 font-semibold">
@@ -2405,7 +2420,7 @@ export default function DialogoDebug({
                                 ? 'NULL'
                                 : formatarValor(item.valor)}
                             </span>
-                          </span>
+                          </button>
                         ))}
                         {valoresInline.length > 6 && (
                           <span className="text-suave/60">
@@ -2850,6 +2865,13 @@ export default function DialogoDebug({
                       nome={nome}
                       rotulo={rotulosParametros[nome] ?? nome}
                       valor={formatarValor(valor)}
+                      aoInspecionar={() =>
+                        setValorInspecionado({
+                          titulo: rotulosParametros[nome] ?? nome,
+                          contexto: moduloVisivel,
+                          valor: valor ?? 'NULL'
+                        })
+                      }
                       mudou={mudados.has(nome)}
                       watchAtivo={
                         watches.includes(rotulosParametros[nome] ?? nome) ||
@@ -3113,14 +3135,32 @@ export default function DialogoDebug({
               {avaliacao && (
                 <p
                   data-avaliacao="resultado"
-                  className="mt-1 break-words font-mono text-[10px]"
+                  className="mt-1 flex items-start gap-1 break-words font-mono text-[10px]"
                 >
-                  <span className="text-suave">{expressaoAvaliada} = </span>
-                  <span className="text-texto">
-                    {avaliacao.resultado === null
-                      ? 'NULL'
-                      : formatarValor(avaliacao.resultado)}
+                  <span className="min-w-0 flex-1">
+                    <span className="text-suave">{expressaoAvaliada} = </span>
+                    <span className="text-texto">
+                      {avaliacao.resultado === null
+                        ? 'NULL'
+                        : formatarValor(avaliacao.resultado)}
+                    </span>
                   </span>
+                  <button
+                    type="button"
+                    data-inspecionar-avaliacao="true"
+                    onClick={() =>
+                      setValorInspecionado({
+                        titulo: expressaoAvaliada,
+                        contexto: moduloVisivel,
+                        valor: avaliacao.resultado ?? 'NULL'
+                      })
+                    }
+                    title={t('debug.inspectValue')}
+                    aria-label={t('debug.inspectValue')}
+                    className="shrink-0 rounded p-px text-suave/50 transition hover:text-marca"
+                  >
+                    <ScanSearch size={10} />
+                  </button>
                 </p>
               )}
               {erroAvaliacao && (
@@ -3952,6 +3992,15 @@ export default function DialogoDebug({
         />
       )}
 
+      {valorInspecionado && (
+        <DialogoInspecionarValor
+          titulo={valorInspecionado.titulo}
+          contexto={valorInspecionado.contexto}
+          valor={valorInspecionado.valor}
+          aoFechar={() => setValorInspecionado(null)}
+        />
+      )}
+
       {conflitoAberto && estado?.erroRestauracao && (
         <DialogoConflitoRestauracao
           mensagem={estado.erroRestauracao}
@@ -3974,6 +4023,11 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
   const [mensagem, setMensagem] = useState<{
     texto: string
     erro: boolean
+  } | null>(null)
+  const [valorInspecionado, setValorInspecionado] = useState<{
+    titulo: string
+    contexto?: string
+    valor: string
   } | null>(null)
   const [selecionados, setSelecionados] = useState<number[]>([])
   const [comparando, setComparando] = useState(false)
@@ -4165,13 +4219,33 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
                             {linha.map((valor, valorIndice) => (
                               <td
                                 key={valorIndice}
-                                className={`whitespace-nowrap border-b border-borda/30 px-2 py-0.5 ${
-                                  valor === 'NULL'
-                                    ? 'text-suave/60'
-                                    : 'text-texto'
-                                }`}
+                                className="border-b border-borda/30 p-0"
                               >
-                                {valor}
+                                <button
+                                  type="button"
+                                  data-inspecionar-resultado={`${indice + 1}:${linhaIndice}:${valorIndice}`}
+                                  onClick={() =>
+                                    setValorInspecionado({
+                                      titulo:
+                                        resultado.colunas[valorIndice] ??
+                                        `#${valorIndice + 1}`,
+                                      contexto: `${t('debug.resultSet', {
+                                        n: indice + 1
+                                      })} · ${t('debug.resultRowLabel', {
+                                        n: linhaIndice + 1
+                                      })}`,
+                                      valor
+                                    })
+                                  }
+                                  title={t('debug.inspectValue')}
+                                  className={`block max-w-[28rem] truncate whitespace-nowrap px-2 py-0.5 text-left transition hover:bg-marca/10 ${
+                                    valor === 'NULL'
+                                      ? 'text-suave/60'
+                                      : 'text-texto'
+                                  }`}
+                                >
+                                  {valor}
+                                </button>
                               </td>
                             ))}
                           </tr>
@@ -4181,6 +4255,15 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
                   </div>
                 </div>
               ))}
+
+      {valorInspecionado && (
+        <DialogoInspecionarValor
+          titulo={valorInspecionado.titulo}
+          contexto={valorInspecionado.contexto}
+          valor={valorInspecionado.valor}
+          aoFechar={() => setValorInspecionado(null)}
+        />
+      )}
 
       {comparando && selecionados.length === 2 && (
         <DialogoCompararResultados
@@ -4203,6 +4286,7 @@ function FragmentoVariavel({
   nome,
   rotulo,
   valor,
+  aoInspecionar,
   mudou,
   aoEditar,
   aoAlternarDado,
@@ -4213,6 +4297,7 @@ function FragmentoVariavel({
   nome: string
   rotulo?: string
   valor: string
+  aoInspecionar?: () => void
   mudou: boolean
   aoEditar?: () => void
   aoAlternarDado?: () => void
@@ -4251,6 +4336,18 @@ function FragmentoVariavel({
             size={8}
             className="shrink-0 text-suave/40 transition group-hover:text-marca"
           />
+        )}
+        {aoInspecionar && (
+          <button
+            type="button"
+            data-inspecionar-variavel={nome}
+            onClick={aoInspecionar}
+            title={t('debug.inspectValue')}
+            aria-label={`${t('debug.inspectValue')}: ${rotulo ?? nome}`}
+            className="shrink-0 rounded p-px text-suave/40 transition hover:text-marca"
+          >
+            <ScanSearch size={9} />
+          </button>
         )}
         {aoAlternarDado && (
           <button

@@ -795,8 +795,10 @@ preencha os valores em **Parâmetros** antes de iniciar. Sem a conversão,
 functions/triggers rodam em modo trace (sem pausa). A aba **Cobertura** mostra o que já foi executado, os hits e o tempo aproximado
 por instrução, além das linhas que ainda não passaram. A linha pausada mostra
 valores inline (`variável = valor`) das variáveis usadas nela; o botão
-**Inline** alterna. Na aba **Saída**, cada result set pode ser copiado/exportado
-e dois resultados podem ser comparados com diferenças destacadas. A janela, os atalhos
+**Inline** alterna. O ícone de lupa em uma variável, expressão ou célula abre o
+inspetor com texto completo, JSON formatado e dump hex/cópia. Na aba **Saída**,
+cada result set pode ser copiado/exportado e dois resultados podem ser
+comparados com diferenças destacadas. A janela, os atalhos
 F7–F10 e o step into sob demanda estão em [debugger-ui.md](debugger-ui.md).
 
 ### Debug de triggers: trace e mock

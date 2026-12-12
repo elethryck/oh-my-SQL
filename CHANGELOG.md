@@ -31,6 +31,12 @@
 
 ### Debug
 
+- **Inspeção de JSON/BLOB (P2)** (2026-12-12): variáveis, watches, resultados do
+  Immediate window, chips inline e células da aba **Saída** abrem um inspetor
+  com o valor completo, aba **JSON** formatada quando aplicável e dump **Hex**
+  dos bytes UTF-8, com cópia. Valores binários abrem direto no Hex; objetos JSON
+  aninhados ainda não têm expansão em árvore. `DialogoInspecionarValor.tsx`,
+  `DialogoDebug.tsx` e i18n; E2E cobre.
 - **Valores inline (P2)** (2026-12-12): a linha pausada mostra chips
   `variável = valor` das variáveis usadas nela; no mock de trigger, usa
   `NEW.col`/`OLD.col`. O botão **Inline** alterna e a preferência fica no

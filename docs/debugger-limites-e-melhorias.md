@@ -134,8 +134,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
   disparo real em trace não há frame pausado para editar. O Immediate Window
   executa uma expressão por vez, sem múltiplas
   instruções; a edição é aplicada à variável local quando a execução continua.
-- Valores são strings; sem expansão de JSON/objetos, hex/binário, BLOB ou
-  decimais de alta precisão; o JSON do watcher é truncado em 8 KB por variável.
+- Valores são strings; o inspetor mostra o valor completo, JSON formatado e
+  dump hex/binário, mas não há expansão em árvore de objetos JSON aninhados nem
+  decimais de alta precisão. O JSON do watcher é truncado em 8 KB por variável.
 - O evaluator roda como o definer do `ohmy_dbg.checkpoint`
   (`SQL SECURITY DEFINER`) e pode chamar funções SQL; use só em testes.
 
@@ -310,8 +311,10 @@ Pendências priorizadas e guardrails do editor inline:
   recompilar e reiniciar de um checkpoint, perdendo o estado.
 - [ ] “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH
   já usa o túnel do perfil.
-- [ ] Debug Console completo, avaliação de múltiplas instruções somente leitura,
-  inspeção de JSON/BLOB.
+- [ ] Debug Console completo e avaliação de múltiplas instruções somente
+  leitura.
+- [x] Inspeção de JSON/BLOB: valor completo, JSON formatado e dump hex, com
+  cópia; sem expansão em árvore.
 - [x] Source map/valores inline: o instrumentador preserva as linhas (o painel
   mostra a fonte original) e a linha pausada exibe os valores das variáveis
   inline, com alternância.

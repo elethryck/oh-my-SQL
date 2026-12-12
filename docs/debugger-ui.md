@@ -130,6 +130,21 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - O instrumentador preserva as linhas, então o painel exibe a fonte original.
   O mapa é por linha; não há source map separado para o fluxo atual.
 
+## Inspeção de valores
+
+- O ícone de lupa ao lado do valor em **Locals**/**Watches**, o resultado do
+  **Immediate window**, os chips inline e cada célula da aba **Saída** abrem o
+  inspetor de valor.
+- O inspetor mostra o valor completo (sem o truncamento de 160 caracteres da
+  lista) em três abas: **Texto**, **JSON** (quando o valor é um objeto/array
+  JSON válido, já formatado) e **Hex** (dump dos bytes UTF-8).
+- Valores binários (bytes de controle ou caractere de substituição do HEX
+  inválido) abrem direto no **Hex**, com aviso. O dump é limitado aos primeiros
+  32 KB para não travar a janela; o botão **Copiar** copia a aba ativa.
+- O inspetor não altera a variável; a edição continua no lápis do **Locals**.
+- A expansão em árvore de objetos JSON aninhados ainda não existe: o JSON é
+  exibido formatado, não navegável.
+
 ## Cobertura
 
 - A aba **Cobertura** agrega os eventos do trace por instrução instrumentada:

@@ -45,7 +45,9 @@ continua aceitando variáveis ou expressões digitadas, reavaliadas a cada pausa
 Os result sets do `CALL` aparecem na aba **Saída** assim que chegam, inclusive
 durante a pausa; cada um pode ser copiado como TSV ou exportado em CSV/JSON, e
 dois resultados podem ser comparados com diferenças destacadas. A linha pausada
-mostra os valores inline das variáveis usadas nela. A aba
+mostra os valores inline das variáveis usadas nela, e qualquer valor (variável,
+watch, imediato ou célula da saída) abre um inspetor com texto completo, JSON
+formatado e dump hex. A aba
 **Cobertura** mostra linhas executadas/não executadas, hits e tempo aproximado
 por instrução. `PREPARE`/`EXECUTE`/`DEALLOCATE` rodam como **caixa-preta**: os
 checkpoints ficam ao redor, mas o SQL gerado em runtime não recebe breakpoints.

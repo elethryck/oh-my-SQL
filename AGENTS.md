@@ -291,8 +291,10 @@ src/renderer/    React + Tailwind
   A aba **Saída** troca o código pelos result sets/warnings; a aba
   **Cobertura** agrega hits, tempo aproximado (segundos) e linhas
   executadas/não executadas por instrução; a linha pausada mostra valores
-  inline (com o botão **Inline**); cada result set da **Saída** copia/exporta
-  CSV/JSON e dois podem ser comparados; a linha do tempo
+  inline (com o botão **Inline**); cada valor/expressão/célula abre um inspetor
+  (`DialogoInspecionarValor`) com texto completo, JSON formatado e dump hex;
+  cada result set da **Saída** copia/exporta CSV/JSON e dois podem ser
+  comparados; a linha do tempo
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. Ao abrir, o botão de bug mostra spinner até a janela ficar visível
   (`debug:janela-mostrada`) e a janela exibe um loader; o aviso da cópia

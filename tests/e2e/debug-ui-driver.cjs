@@ -682,6 +682,42 @@ async function executar() {
     falhar('valores inline não voltaram')
   }
 
+  // Inspetor de valor: abre o valor completo da variável e fecha com Esc.
+  await jsDebug(
+    `document.querySelector('[data-inspecionar-variavel="v"]')?.click()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-inspecionar-valor]'))`
+    ))
+  ) {
+    falhar('inspetor de valor não abriu')
+  }
+  if (
+    !(await jsDebug(
+      `(document.querySelector('[data-inspecionar-valor] [data-inspect-conteudo]')?.innerText || '').trim().length > 0`
+    ))
+  ) {
+    falhar('inspetor de valor abriu vazio')
+  }
+  if (
+    !(await jsDebug(
+      `Boolean(document.querySelector('[data-inspecionar-valor] [data-inspect-tab="hex"]'))`
+    ))
+  ) {
+    falhar('inspetor sem aba Hex')
+  }
+  await jsDebug(
+    `window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-inspecionar-valor]')`
+    ))
+  ) {
+    falhar('inspetor de valor não fechou com Esc')
+  }
+
   // Watch de expressão persistente: avalia `1 + 1` no frame pausado.
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Watches'); b?.click(); return Boolean(b) })()`
@@ -955,6 +991,41 @@ async function executar() {
     ))
   ) {
     falhar('comparação não usou id como chave padrão')
+  }
+  await jsDebug(
+    `window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`
+  )
+  if (!(await esperarDebug(`!document.querySelector('[data-comparacao]')`))) {
+    falhar('comparação não fechou com Esc')
+  }
+
+  // Inspeção de célula do result set: o valor completo abre no inspetor.
+  await jsDebug(
+    `document.querySelector('[data-inspecionar-resultado="1:0:1"]')?.click()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-inspecionar-valor]'))`
+    ))
+  ) {
+    falhar('inspetor de célula não abriu')
+  }
+  if (
+    !(await jsDebug(
+      `(document.querySelector('[data-inspecionar-valor]')?.innerText || '').includes('10.00')`
+    ))
+  ) {
+    falhar('inspetor de célula não mostrou o valor')
+  }
+  await jsDebug(
+    `window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-inspecionar-valor]')`
+    ))
+  ) {
+    falhar('inspetor de célula não fechou')
   }
 
   const decorrido = Date.now() - inicio
