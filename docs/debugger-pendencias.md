@@ -182,10 +182,11 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
    entre instâncias, `sql_mode`/charset e depuração passo a passo de
    functions/triggers via conversão para procedure. O disparo real de triggers
    continua em trace, por limite do MySQL.
-2. **P2 avançado**: a cobertura já está na aba **Cobertura** e os result sets
-   já copiam/exportam. Seguem a comparação de result sets, source map/valores
-   inline, JSON/BLOB, otimização de snapshots/batching e “Just My Code”.
-   Múltiplas sessões/dashboard ficam como último item, por decisão de produto.
+2. **P2 avançado**: cobertura, comparação/exportação de result sets, valores
+   inline, inspeção de JSON/BLOB, console do Immediate e cópia da pilha estão
+   concluídos. Seguem a otimização de snapshots/batching, “Just My Code”, edit
+   and continue e time travel. Múltiplas sessões/dashboard ficam como último
+   item, por decisão de produto.
 
 ## Guardrails para o editor inline
 

@@ -200,7 +200,7 @@ const en = {
     'Move your connections and favorites to another computer with a passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Separate window with breakpoints, steps, locals, watches, immediate window, coverage, result sets and trigger mock.',
+    'Separate window with breakpoints, logpoints, steps, locals, inline values, watches, console, value inspector, coverage, result sets and trigger mock.',
   'help.screen.debug.use':
     'Debug a pricing procedure, inspect the variables and compare the result sets before and after the calculation.',
   'help.screen.tema.title': 'Theme editor',
@@ -1520,7 +1520,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Leve suas conexões e favoritos para outro computador com uma passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Janela separada com breakpoints, passos, locais, watches, immediate window, cobertura, result sets e mock de triggers.',
+    'Janela separada com breakpoints, logpoints, passos, locais, valores inline, watches, console, inspetor de valores, cobertura, result sets e mock de triggers.',
   'help.screen.debug.use':
     'Depure uma procedure de preços, inspecione as variáveis e compare os resultados antes e depois do cálculo.',
   'help.screen.tema.title': 'Editor de tema',
