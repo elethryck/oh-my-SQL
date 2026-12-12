@@ -136,6 +136,11 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   evento anterior. `em` vem do MySQL com precisão de segundos.
 - Na aba **Saída**, cada result set tem **Copy** (TSV para o clipboard),
   **Export CSV** e **Export JSON**; a exportação usa o diálogo de salvar do app.
+- **Comparação de result sets**: marque dois resultados e clique em **Compare
+  results**. A janela alinha as colunas por nome, permite escolher a chave
+  (coluna ou ordem das linhas), destaca alteradas/adicionadas/removidas e pode
+  ocultar as linhas iguais. Colunas exclusivas de um lado e chaves duplicadas
+  aparecem como aviso.
 - **F7 sob demanda**: se o `CALL` atual ainda é caixa-preta, o main instrumenta
   o callee em uma conexão auxiliar; a janela troca a fonte e os pontos para o
   módulo novo e a pilha mostra o frame do callee.

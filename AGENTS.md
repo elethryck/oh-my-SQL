@@ -291,7 +291,7 @@ src/renderer/    React + Tailwind
   A aba **Saída** troca o código pelos result sets/warnings; a aba
   **Cobertura** agrega hits, tempo aproximado (segundos) e linhas
   executadas/não executadas por instrução; cada result set da **Saída** copia
-  TSV e exporta CSV/JSON; a linha do tempo
+  TSV/exporta CSV/JSON e dois podem ser comparados; a linha do tempo
   tem filtro e as abas mostram contagens; pontos `SIGNAL` ganham marcador no
   gutter. Ao abrir, o botão de bug mostra spinner até a janela ficar visível
   (`debug:janela-mostrada`) e a janela exibe um loader; o aviso da cópia

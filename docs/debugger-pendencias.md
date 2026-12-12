@@ -143,8 +143,8 @@ quando mexermos no editor inline. O estado da UI está em
 - Edit and continue (recompilar/reiniciar de um checkpoint; sem estado nativo).
 - Debug Console completo, inspeção de JSON/BLOB.
 - Source map do código instrumentado para o original e valores inline no gutter.
-- [~] Result sets em grids: cópia TSV e exportação CSV/JSON prontas; falta a
-  comparação entre result sets.
+- [x] Result sets em grids: cópia TSV, exportação CSV/JSON e comparação entre
+  dois resultados (chave ou ordem, com diferenças destacadas).
 - “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH já usa
   a conexão/túnel do perfil.
 - **Último item (decisão de produto)**: múltiplas sessões/dashboard de debug.

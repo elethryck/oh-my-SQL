@@ -134,6 +134,13 @@ try {
     END
   `)
   await conexao.query(`
+    CREATE PROCEDURE e2e_debug.proc_compare()
+    BEGIN
+      SELECT 1 AS id, 10.00 AS preco;
+      SELECT 1 AS id, 11.00 AS preco;
+    END
+  `)
+  await conexao.query(`
     CREATE FUNCTION e2e_debug.fn_e2e(x INT)
     RETURNS INT DETERMINISTIC
     BEGIN

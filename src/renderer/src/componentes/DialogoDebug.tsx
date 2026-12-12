@@ -73,6 +73,7 @@ import {
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
+import DialogoCompararResultados from './DialogoCompararResultados'
 
 interface Props {
   perfilId: string
@@ -3846,12 +3847,30 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
     texto: string
     erro: boolean
   } | null>(null)
+  const [selecionados, setSelecionados] = useState<number[]>([])
+  const [comparando, setComparando] = useState(false)
 
   useEffect(() => {
     if (!mensagem) return
     const timer = window.setTimeout(() => setMensagem(null), 2500)
     return () => window.clearTimeout(timer)
   }, [mensagem])
+
+  useEffect(() => {
+    setSelecionados((atuais) =>
+      atuais.filter((indice) => indice < estado.resultados.length)
+    )
+    if (estado.resultados.length < 2) setComparando(false)
+  }, [estado.resultados.length])
+
+  function alternarSelecionado(indice: number): void {
+    setSelecionados((atuais) => {
+      if (atuais.includes(indice)) {
+        return atuais.filter((item) => item !== indice)
+      }
+      return [...atuais, indice].slice(-2)
+    })
+  }
 
   async function copiarResultado(resultado: ResultadoDebug): Promise<void> {
     try {
@@ -3902,6 +3921,24 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
           {mensagem.texto}
         </p>
       )}
+
+      {estado.resultados.length >= 2 && (
+        <div className="flex flex-wrap items-center gap-2 rounded border border-borda bg-painel2/30 px-2 py-1 text-[10px] text-suave">
+          <span className="text-suave/70">{t('debug.compareHint')}</span>
+          <span className="ml-auto font-mono text-[9px] text-suave/60">
+            {selecionados.length}/2
+          </span>
+          <button
+            type="button"
+            onClick={() => setComparando(true)}
+            disabled={selecionados.length !== 2}
+            className="flex items-center gap-1 rounded border border-marca/40 bg-marca/10 px-2 py-0.5 text-[10px] text-marca transition hover:bg-marca/20 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Columns3 size={11} />
+            {t('debug.compareResults')}
+          </button>
+        </div>
+      )}
               {estado.avisos.length > 0 && (
                 <div className="mb-2">
                   <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-alerta">
@@ -3925,6 +3962,13 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
                   data-resultado={indice + 1}
                 >
                   <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] text-suave">
+                    <input
+                      type="checkbox"
+                      checked={selecionados.includes(indice)}
+                      onChange={() => alternarSelecionado(indice)}
+                      aria-label={t('debug.compareSelect', { n: indice + 1 })}
+                      className="size-3 accent-[var(--marca)]"
+                    />
                     <span className="font-semibold uppercase tracking-wider">
                       {t('debug.resultSet', { n: indice + 1 })}
                     </span>
@@ -4009,6 +4053,20 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
                   </div>
                 </div>
               ))}
+
+      {comparando && selecionados.length === 2 && (
+        <DialogoCompararResultados
+          resultados={[
+            estado.resultados[selecionados[0]],
+            estado.resultados[selecionados[1]]
+          ]}
+          rotulos={[
+            t('debug.resultSet', { n: selecionados[0] + 1 }),
+            t('debug.resultSet', { n: selecionados[1] + 1 })
+          ]}
+          aoFechar={() => setComparando(false)}
+        />
+      )}
     </div>
   )
 }

@@ -837,6 +837,97 @@ async function executar() {
     falhar('lock não foi liberado depois do stop do step into')
   }
 
+  // Comparação de result sets: dois SELECTs, chave id, preco alterado.
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_compare"]')`
+    ))
+  ) {
+    falhar('procedure proc_compare não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_compare"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do proc_compare não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('proc_compare não pausou')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('proc_compare não concluiu')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('output')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-resultado="1"]') && document.querySelector('[data-resultado="2"]')`,
+      10_000
+    ))
+  ) {
+    falhar('result sets do proc_compare não apareceram')
+  }
+  await jsDebug(
+    `(() => { document.querySelector('[data-resultado="1"] input[type="checkbox"]')?.click(); document.querySelector('[data-resultado="2"] input[type="checkbox"]')?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => x.innerText.includes('Compare results') && !x.disabled)`,
+      10_000
+    ))
+  ) {
+    falhar('botão Compare results não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => x.innerText.includes('Compare results')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-comparacao] [data-comparacao-linha="alterada"]'))`,
+      10_000
+    ))
+  ) {
+    falhar('comparação não mostrou a linha alterada')
+  }
+  if (
+    !(await jsDebug(
+      `document.querySelector('[data-comparacao]')?.innerText.includes('10') && document.querySelector('[data-comparacao]')?.innerText.includes('11')`
+    ))
+  ) {
+    falhar('comparação não mostrou os valores antes/depois')
+  }
+  if (
+    !(await jsDebug(
+      `document.querySelector('[data-comparacao] select')?.value === 'id'`
+    ))
+  ) {
+    falhar('comparação não usou id como chave padrão')
+  }
+
   const decorrido = Date.now() - inicio
   console.log(`E2E_DEBUG_OK ${decorrido}ms`)
   app.exit(0)

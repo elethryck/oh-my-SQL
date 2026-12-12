@@ -22,6 +22,12 @@
 
 ### Debug
 
+- **Comparação de result sets (P2)** (2026-12-11): na aba **Saída**, dois
+  result sets podem ser comparados com alinhamento por coluna-chave (ou ordem
+  das linhas), destaque de alteradas/adicionadas/removidas e opção de ocultar
+  as iguais. Colunas exclusivas e chaves duplicadas são avisadas.
+  `shared/comparacao-resultados.ts`, `DialogoCompararResultados.tsx`,
+  `DialogoDebug.tsx` e i18n; testes unitários e E2E cobrem a comparação.
 - **Mock de trigger para UPDATE/DELETE** (2026-12-11): o campo **Preencher a
   partir do DML** agora aceita UPDATE e DELETE além de INSERT. UPDATE usa o
   WHERE para ler a linha atual (`OLD.*`) e avalia as expressões do SET para
