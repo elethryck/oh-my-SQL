@@ -13,8 +13,82 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Gate de release: a suíte de integração do engine (servidor real) precisa
+  # passar antes de empacotar — o mesmo bug de aridade do trace chegou a
+  # v0.77.0/v0.78.0 porque só o build.yml a rodava, sem bloquear a tag.
+  engine-mariadb:
+    name: Engine de debug (MariaDB)
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Integração do engine
+        run: npm run test:debug-engine
+        env:
+          OHMY_DEBUG_TEST_PORT: 3306
+
+  engine-mysql:
+    name: Engine de debug (MySQL 8)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Integração do engine
+        run: npm run test:debug-engine
+        env:
+          OHMY_DEBUG_TEST_PORT: 3306
+
   build:
     name: Build ${{ matrix.artifact }}
+    needs: [engine-mariadb, engine-mysql]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

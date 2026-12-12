@@ -462,6 +462,15 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       }
     }
 
+    // Hover (Ctrl+clique em rotina): no máximo uma leitura de layout por
+    // frame, e o cursor só é escrito quando o estado muda — antes eram um
+    // `posAtCoords` + caminhada na árvore sintática por evento de mouse.
+    let hoverQuadro = 0
+    let hoverX = 0
+    let hoverY = 0
+    let hoverComModificador = false
+    let cursorHoverAtual = ''
+
     const estado = EditorState.create({
       doc: valor,
       extensions: [
@@ -588,22 +597,38 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             return false
           },
           mousemove: (evento, vm) => {
-            if (!rotinaRef.current || (!evento.ctrlKey && !evento.metaKey)) {
-              vm.contentDOM.style.cursor = ''
-              return false
+            hoverX = evento.clientX
+            hoverY = evento.clientY
+            hoverComModificador = evento.ctrlKey || evento.metaKey
+            if (!hoverQuadro) {
+              hoverQuadro = window.requestAnimationFrame(() => {
+                hoverQuadro = 0
+                let cursor = ''
+                if (rotinaRef.current && hoverComModificador) {
+                  const posicao = vm.posAtCoords({ x: hoverX, y: hoverY })
+                  const alvo = posicao === null ? null : palavraChamada(vm.state, posicao)
+                  cursor = alvo ? 'pointer' : ''
+                }
+                if (cursor !== cursorHoverAtual) {
+                  cursorHoverAtual = cursor
+                  vm.contentDOM.style.cursor = cursor
+                }
+              })
             }
-
-            const posicao = vm.posAtCoords({ x: evento.clientX, y: evento.clientY })
-            const alvo = posicao === null ? null : palavraChamada(vm.state, posicao)
-            vm.contentDOM.style.cursor = alvo ? 'pointer' : ''
             return false
           },
           mouseleave: (_evento, vm) => {
+            if (hoverQuadro) {
+              window.cancelAnimationFrame(hoverQuadro)
+              hoverQuadro = 0
+            }
+            cursorHoverAtual = ''
             vm.contentDOM.style.cursor = ''
             return false
           },
           keyup: (evento, vm) => {
             if (evento.key === 'Control' || evento.key === 'Meta') {
+              cursorHoverAtual = ''
               vm.contentDOM.style.cursor = ''
             }
             return false
@@ -689,6 +714,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
 
     return () => {
       limparContextoPendente()
+      if (hoverQuadro) window.cancelAnimationFrame(hoverQuadro)
       visao.current?.destroy()
       visao.current = null
     }

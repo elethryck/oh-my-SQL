@@ -29,6 +29,9 @@
 }
 
 @theme inline {
+  /* Feedback de hover/foco mais responsivo: o padrão do Tailwind (150 ms)
+     fazia o fundo mudar "atrasado" sob o mouse, sobretudo na árvore. */
+  --default-transition-duration: 75ms;
   --color-fundo: var(--fundo);
   --color-painel: var(--painel);
   --color-painel2: var(--painel2);

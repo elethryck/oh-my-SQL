@@ -54,7 +54,17 @@
   `setState` por frame (`requestAnimationFrame`). No processo principal: a
   fila do workspace coalesce snapshots (só o mais recente pendente, JSON
   compacto), a varredura de temas do VSCodium ganha cache de processo e
-  `config.json` grava com debounce (flush no encerramento). Arquivos:
+  `config.json` grava com debounce (flush no encerramento).
+- **Hover mais responsivo** (2026-12-12): a duração padrão das transições
+  caiu de 150 ms para 75 ms (`--default-transition-duration`), as linhas da
+  árvore e as abas de conexão passaram a animar só cores
+  (`transition-colors`) em vez de todas as propriedades, e o hover de
+  Ctrl+clique no editor (`EditorSQL`) foi throttled por `requestAnimationFrame`
+  com escrita de cursor só quando o estado muda — antes, cada `mousemove`
+  fazia leitura de layout e escrita de estilo. Tooltips nativos (`title`)
+  seguem com o atraso padrão do Chromium, que o CSS não controla. Arquivos:
+  `index.css`, `ArvoreObjetos.tsx`, `BarraConexoes.tsx`, `EditorSQL.tsx`.
+  Arquivos da otimização de digitação:
   `App.tsx`, `EditorSQL.tsx`, `GradeResultado.tsx`, `BarraLateral.tsx`,
   `PainelConexao.tsx`, `shared/sql.ts`, `main/workspace.ts`, `main/config.ts`,
   `main/temas/repositorio.ts`, `main/index.ts`.
@@ -95,7 +105,8 @@
   rodava apenas typecheck/build. Agora o teste unitário deriva a aridade
   esperada das definições reais (`CRIAR_TRACE`/`CRIAR_CHECKPOINT`), a suíte
   de integração ganhou probe com blocos aninhados executado no servidor, e o
-  `release.yml` roda `npm test` antes de empacotar. `tests/instrumentador.test.ts`,
+  `release.yml` roda `npm test` e a suíte do engine (MariaDB 11 e MySQL 8,
+  jobs dos quais o `build` depende) antes de empacotar. `tests/instrumentador.test.ts`,
   `tests/debug-engine.test.ts`, `.github/workflows/release.yml`.
 - **Binlog fora da sessão de debug** (2026-12-12): as conexões usadas pelo
   debug/engine (prefixo `debug-`) e o pool de metadados tentam
