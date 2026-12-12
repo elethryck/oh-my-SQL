@@ -55,6 +55,10 @@
   fila do workspace coalesce snapshots (só o mais recente pendente, JSON
   compacto), a varredura de temas do VSCodium ganha cache de processo e
   `config.json` grava com debounce (flush no encerramento).
+- **Hitbox das abas** (2026-12-12): clique (e duplo clique) nas abas de conexão
+  e nas sub-abas de consulta agora vale na área inteira que acende no hover,
+  não só sobre o texto — botões de túnel/fechar e o input de renomear seguem
+  decidindo sozinhos. `BarraConexoes.tsx`, `PainelConexao.tsx`.
 - **Hover mais responsivo** (2026-12-12): a duração padrão das transições
   caiu de 150 ms para 0 ms (`--default-transition-duration` zerado após
   teste na árvore e na grade — feedback imediato), as linhas da

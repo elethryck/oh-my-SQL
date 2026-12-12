@@ -146,7 +146,10 @@ src/renderer/    React + Tailwind
   à direita. Assim esses controles não somem quando as abas passam a rolar.
   **Duplo clique na aba de conexão** (`BarraConexoes`) chama `aoEditar` e abre o
   `ModalPerfil` daquele perfil; salvar segue o fluxo normal (reconecta as
-  instâncias abertas).
+  instâncias abertas). A área clicável das abas (conexão e sub-abas) é o `div`
+  inteiro que acende no hover — clique e duplo clique valem fora do texto
+  também, exceto sobre `button`/`input` (túnel, fechar, renomear), que decidem
+  sozinhos.
 - **Histórico**: o `App` mantém `historicos` por id de conexão e o botão de
   relógio da `BarraSuperior` (`aoHistorico`) cria/ativa uma aba
   `AbaConsulta.tipo = 'historico'` (sem SQL nem grade). `PainelConexao` renderiza

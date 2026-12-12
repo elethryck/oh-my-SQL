@@ -379,6 +379,20 @@ export default function PainelConexao({
                 setAbaArrastando(null)
                 setAbaSobre(null)
               }}
+              // Área clicável = aba inteira (o hover acende o div todo),
+              // exceto fechar e o input de renomear; duplo clique no padding
+              // renomeia como o duplo clique no texto.
+              onClick={(evento) => {
+                if (renomeando === item.id) return
+                if ((evento.target as HTMLElement).closest('button, input')) return
+                aoSelecionarAba(item.id)
+              }}
+              onDoubleClick={(evento) => {
+                if (renomeando === item.id) return
+                if ((evento.target as HTMLElement).closest('button, input')) return
+                setRenomeando(item.id)
+                setTituloEdicao(item.titulo)
+              }}
               className={`group flex min-w-0 shrink-0 items-center gap-1.5 border-r border-borda px-2.5 text-[11.5px] transition ${
                 ativa
                   ? 'bg-fundo text-texto shadow-[inset_0_-2px_0_0_var(--marca)]'

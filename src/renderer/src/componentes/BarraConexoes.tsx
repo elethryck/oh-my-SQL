@@ -90,6 +90,17 @@ export default function BarraConexoes({
               setArrastando(null)
               setSobre(null)
             }}
+            // Área clicável = aba inteira (o hover acende o div todo), exceto
+            // os botões de túnel/fechar; o duplo clique no padding edita o
+            // perfil como o duplo clique no texto.
+            onClick={(evento) => {
+              if ((evento.target as HTMLElement).closest('button')) return
+              aoSelecionar(conexao.id)
+            }}
+            onDoubleClick={(evento) => {
+              if ((evento.target as HTMLElement).closest('button')) return
+              aoEditar(conexao)
+            }}
             className={`group flex min-w-0 shrink-0 items-center gap-2 border-r border-borda px-3 text-xs transition-colors ${
               selecionada
                 ? 'bg-fundo text-texto shadow-[inset_0_2px_0_0_var(--marca)]'
