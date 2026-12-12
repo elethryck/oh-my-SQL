@@ -55,7 +55,10 @@
   `decryptString`/`isEncryptionAvailable` (depreciados no Electron 45) para
   `encryptStringAsync`/`decryptStringAsync`/`isAsyncEncryptionAvailable`,
   tratando `shouldReEncrypt` (rotação de chave do cofre) com a segunda
-  chamada. As decifras em paralelo (segredos SSH) foram reunidas com
+  chamada. Leituras de dados legados da API síncrona — que no Linux
+  (kwallet/libsecret) **não** decifram pela assíncrona, verificado
+  empiricamente — caem para a síncrona uma vez; o próximo salvar regrava o
+  segredo já com a assíncrona. As decifras em paralelo (segredos SSH) foram reunidas com
   `Promise.all`; de quebra, as idas síncronas ao cofre do sistema saíram da
   thread principal no caminho de conectar/salvar perfil. O formato gravado
   (`s1:`/base64) não muda — senhas existentes seguem legíveis.

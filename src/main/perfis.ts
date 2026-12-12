@@ -126,11 +126,18 @@ async function cofreDisponivel(): Promise<boolean> {
 }
 
 async function decifrarComCofre(dados: Buffer): Promise<string> {
-  const primeira = await safeStorage.decryptStringAsync(dados)
-  // Chave rotacionada no cofre: a segunda chamada já vem com a chave nova.
-  if (!primeira.shouldReEncrypt) return primeira.result
-  const segunda = await safeStorage.decryptStringAsync(dados)
-  return segunda.result
+  try {
+    const primeira = await safeStorage.decryptStringAsync(dados)
+    // Chave rotacionada no cofre: a segunda chamada já vem com a chave nova.
+    if (!primeira.shouldReEncrypt) return primeira.result
+    const segunda = await safeStorage.decryptStringAsync(dados)
+    return segunda.result
+  } catch {
+    // Legado da API síncrona: no Linux (kwallet/libsecret) as chaves das duas
+    // APIs não são intercambiáveis — dado antigo só abre pela síncrona. O
+    // próximo salvar regrava o segredo já com a async, migrando o perfil.
+    return safeStorage.decryptString(dados)
+  }
 }
 
 async function cifrar(senha: string | undefined): Promise<Pick<PerfilArmazenado, 'senhaCifrada' | 'protecao'>> {
