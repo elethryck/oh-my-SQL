@@ -51,7 +51,7 @@ import {
   alteraEventScheduler,
   bancoDoDdl,
   contemDdl,
-  instrucaoDestrutiva,
+  instrucoesDestrutivas,
   dividirDeclaracoes,
   scriptSomenteLeitura,
   temCodigo,
@@ -399,6 +399,7 @@ export default function App(): JSX.Element {
     perfilId: string
     abaId: string
     sql: string
+    destrutivas: string[]
     origem?: OrigemExecucao
     edicao: boolean
     banco: string
@@ -1583,21 +1584,20 @@ export default function App(): JSX.Element {
 
       // Produção: instrução destrutiva só roda depois de confirmar no diálogo
       // (a recarga pós-edição da grade não passa por aqui — registrar=false).
-      if (
-        !confirmado &&
-        registrar &&
-        conexao.perfil.producao &&
-        instrucaoDestrutiva(sql)
-      ) {
-        setConfirmacaoPerigosa({
-          perfilId,
-          abaId,
-          sql,
-          origem,
-          edicao,
-          banco: aba?.banco ?? conexao.bancoSelecionado ?? ''
-        })
-        return
+      if (!confirmado && registrar && conexao.perfil.producao) {
+        const destrutivas = instrucoesDestrutivas(sql)
+        if (destrutivas.length > 0) {
+          setConfirmacaoPerigosa({
+            perfilId,
+            abaId,
+            sql,
+            destrutivas,
+            origem,
+            edicao,
+            banco: aba?.banco ?? conexao.bancoSelecionado ?? ''
+          })
+          return
+        }
       }
 
       // Guarda o intervalo do texto realmente executado (sem espaços nas
@@ -3841,6 +3841,7 @@ export default function App(): JSX.Element {
           }
           banco={confirmacaoPerigosa.banco}
           sql={confirmacaoPerigosa.sql}
+          destrutivas={confirmacaoPerigosa.destrutivas}
           aoCancelar={() => setConfirmacaoPerigosa(null)}
           aoConfirmar={() => {
             const pendente = confirmacaoPerigosa

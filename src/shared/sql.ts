@@ -690,13 +690,28 @@ export function contemDdl(texto: string): boolean {
  * não contam (passa pelo `mascararSql`, como o `contemDdl`).
  */
 export function instrucaoDestrutiva(texto: string): boolean {
-  return dividirDeclaracoes(texto).some(({ inicio, fim }) => {
-    const trecho = mascararSql(texto.slice(inicio, fim)).trim()
-    if (/^(truncate|drop|delete)\b/i.test(trecho)) return true
-    if (/^update\b/i.test(trecho) && !/\bwhere\b/i.test(trecho)) return true
-    if (/^alter\b/i.test(trecho) && /\bdrop\b/i.test(trecho)) return true
-    return false
-  })
+  return instrucoesDestrutivas(texto).length > 0
+}
+
+/**
+ * Instruções destrutivas do lote, em ordem, cada uma numa linha (prévia do
+ * diálogo de confirmação). Um script inteiro gera uma confirmação só, com
+ * esta lista — em vez de perguntar instrução a instrução.
+ */
+export function instrucoesDestrutivas(texto: string): string[] {
+  const encontradas: string[] = []
+
+  for (const { inicio, fim } of dividirDeclaracoes(texto)) {
+    const original = texto.slice(inicio, fim)
+    const trecho = mascararSql(original).trim()
+    const destrutiva =
+      /^(truncate|drop|delete)\b/i.test(trecho) ||
+      (/^update\b/i.test(trecho) && !/\bwhere\b/i.test(trecho)) ||
+      (/^alter\b/i.test(trecho) && /\bdrop\b/i.test(trecho))
+    if (destrutiva) encontradas.push(original.trim().replace(/\s+/g, ' '))
+  }
+
+  return encontradas
 }
 
 /**

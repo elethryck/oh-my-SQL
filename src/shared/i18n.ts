@@ -230,6 +230,7 @@ const en = {
   'prod.confirmText':
     'This will run on {conexao} ({banco}). Make sure you are on the right tab and database.',
   'prod.confirmButton': 'Run anyway',
+  'prod.destructiveList': 'Destructive statements in this run ({n})',
   'conn.cancelForceClosed':
     'Cancellation failed (connection lost); the session was closed. Reconnect to continue.',
   'conn.reconnectToRun': 'Connection closed. Reconnect to run queries.',
@@ -1592,6 +1593,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'prod.confirmText':
     'Isto vai rodar em {conexao} ({banco}). Confira se você está na aba e no banco certos.',
   'prod.confirmButton': 'Executar mesmo assim',
+  'prod.destructiveList': 'Instruções destrutivas nesta execução ({n})',
   'conn.cancelForceClosed':
     'Não foi possível cancelar (conexão perdida); a sessão foi encerrada. Reconecte para continuar.',
   'conn.reconnectToRun': 'Conexão fechada. Reconecte para executar consultas.',

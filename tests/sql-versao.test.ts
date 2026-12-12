@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ehConexaoFechada, suportaSignal } from '../src/shared/sql-versao.ts'
-import { instrucaoDestrutiva } from '../src/shared/sql.ts'
+import { instrucaoDestrutiva, instrucoesDestrutivas } from '../src/shared/sql.ts'
 
 test('detecta suporte a SIGNAL/RESIGNAL', () => {
   assert.equal(suportaSignal('5.1.73'), false)
@@ -27,6 +27,24 @@ test('detecta instrução destrutiva para confirmação em produção', () => {
   assert.equal(instrucaoDestrutiva("SELECT 'TRUNCATE TABLE x' AS aviso;"), false)
   assert.equal(instrucaoDestrutiva('-- TRUNCATE TABLE x\nSELECT 1;'), false)
   assert.equal(instrucaoDestrutiva('SELECT 1; DELETE FROM t;'), true)
+})
+
+test('lista as destrutivas do lote em ordem (script inteiro = uma confirmação)', () => {
+  const script = [
+    'CREATE TEMPORARY TABLE tmp_calc (id INT PRIMARY KEY);',
+    'INSERT INTO tmp_calc SELECT id FROM pedidos;',
+    'UPDATE pedidos SET total = 0 WHERE id IN (SELECT id FROM tmp_calc);',
+    'TRUNCATE TABLE resumo;',
+    'DELETE FROM resumo_antigo;',
+    'UPDATE resumo SET x = 1;'
+  ].join('\n')
+
+  assert.deepEqual(instrucoesDestrutivas(script), [
+    'TRUNCATE TABLE resumo;',
+    'DELETE FROM resumo_antigo;',
+    'UPDATE resumo SET x = 1;'
+  ])
+  assert.deepEqual(instrucoesDestrutivas('SELECT 1;'), [])
 })
 
 test('detecta o erro de enfileiramento em conexão fechada do mysql2', () => {

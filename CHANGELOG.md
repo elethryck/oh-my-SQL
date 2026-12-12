@@ -79,7 +79,10 @@
   lista de conexões ganha o selo `PROD`, e instruções destrutivas
   (TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP — detecção em
   `shared/sql.ts`, ignorando strings/comentários) só executam após confirmar
-  num diálogo com a prévia do SQL. A recarga automática após edição inline
+  num diálogo com a prévia do SQL. A confirmação é por execução: linha a
+  linha pergunta a cada destrutiva; seleção ou script completo pergunta
+  **uma vez só**, e o diálogo lista todas as destrutivas do lote (com
+  contagem) em vez da prévia truncada. A recarga automática após edição inline
   não passa pelo gate. O aviso pré-debug, antes só para hosts remotos, também
   dispara em conexão marcada como produção (mesmo local) — o debug roda em
   janela separada, sem faixa nem gate — com o texto de produção no diálogo;

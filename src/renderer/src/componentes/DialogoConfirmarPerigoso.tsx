@@ -6,6 +6,8 @@ interface Props {
   conexao: string
   banco: string
   sql: string
+  /** Destrutivas do lote, em ordem (script completo = uma confirmação só). */
+  destrutivas?: string[]
   aoCancelar: () => void
   aoConfirmar: () => void
 }
@@ -15,6 +17,7 @@ export default function DialogoConfirmarPerigoso({
   conexao,
   banco,
   sql,
+  destrutivas,
   aoCancelar,
   aoConfirmar
 }: Props): JSX.Element {
@@ -54,9 +57,24 @@ export default function DialogoConfirmarPerigoso({
         <div className="space-y-3 px-5 py-4 text-[12px] leading-relaxed text-suave">
           <p>{t('prod.confirmText', { conexao, banco })}</p>
 
-          <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md border border-erro/40 bg-fundo px-2.5 py-2 font-mono text-[11px] leading-snug text-texto">
-            {previa.length > 400 ? `${previa.slice(0, 400)}…` : previa}
-          </pre>
+          {destrutivas && destrutivas.length > 0 ? (
+            <div className="rounded-md border border-erro/40 bg-fundo px-2.5 py-2">
+              <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-erro/80">
+                {t('prod.destructiveList', { n: destrutivas.length })}
+              </p>
+              <ul className="max-h-36 space-y-0.5 overflow-auto font-mono text-[11px] leading-snug text-texto">
+                {destrutivas.map((instrucao, indice) => (
+                  <li key={indice} className="break-words">
+                    {instrucao}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md border border-erro/40 bg-fundo px-2.5 py-2 font-mono text-[11px] leading-snug text-texto">
+              {previa.length > 400 ? `${previa.slice(0, 400)}…` : previa}
+            </pre>
+          )}
         </div>
 
         <footer className="flex items-center justify-end gap-2 border-t border-borda px-5 py-3">

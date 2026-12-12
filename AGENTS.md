@@ -535,7 +535,9 @@ src/renderer/    React + Tailwind
   (`shared/sql.ts`: TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP,
   strings/comentários mascarados) e abre `DialogoConfirmarPerigoso` antes de
   executar (reexecução pós-edição da grade, `registrar=false`, não passa pelo
-  gate). Cor da bolinha continua livre e independente do selo.
+  gate). O gate é **por execução**: instrução sob o cursor confirma só ela;
+  seleção/script inteiro confirma uma vez só, com a lista das destrutivas do
+  lote (`instrucoesDestrutivas`) no diálogo. Cor da bolinha continua livre e independente do selo.
 - **Metadados**: `sessoes.obterMeta` mantém um pool separado (4 conexões) para
   `information_schema`; `metadados.listarObjetos` usa `SHOW FULL TABLES`,
   cache de 60 s, deduplicação de requisições em voo e prefetch
