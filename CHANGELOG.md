@@ -49,6 +49,17 @@
   `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
   têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
 
+### Formatação SQL
+
+- **CREATE TABLE formata de verdade** (2026-12-12): a regra de não quebrar
+  dentro de parênteses mantinha o `CREATE TABLE` inteiro numa linha só. Agora
+  a lista de colunas, `PRIMARY KEY`/`KEY`/constraints quebram uma por linha
+  (como no INSERT), as opções de tabela ficam na linha do `)` de fechamento e
+  os parâmetros de tipo são normalizados colados (`INT(8)`, `DOUBLE(10,2)`),
+  sem tocar em strings de COMMENT. Vale para `TEMPORARY` e `IF NOT EXISTS`;
+  sem lista de colunas (AS SELECT/LIKE) ou com coluna única, nada muda.
+  Parâmetros de função continuam intactos. `formatador-sql.ts` e testes.
+
 ### Desempenho
 
 - **Resposta da interface ao digitar/navegar** (2026-12-12): primeira fase da
