@@ -22,6 +22,11 @@
 
 ### Interface
 
+- **Favorito carregado da aba de histórico abre em nova aba** (2026-12-12):
+  carregar um favorito com a aba de histórico ativa gravava o SQL nela e o
+  favorito não aparecia (o painel renderiza só a lista). Agora só abas de
+  consulta são reutilizadas; a partir do histórico, abre nova aba.
+  `App.tsx` (`carregarFavorito`).
 - **Localizar no histórico com Ctrl+F** (2026-12-12): a aba de histórico não
   tinha busca; agora `Ctrl+F` abre o painel flutuante de localização no estilo
   do find do editor, sem substituição — campo focado/selecionado, contador

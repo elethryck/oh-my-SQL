@@ -2654,7 +2654,9 @@ export default function App(): JSX.Element {
 
       const aba = conexao.abas.find((item) => item.id === conexao.abaAtiva)
 
-      if (!emNovaAba && aba) {
+      // Aba de histórico não é destino de SQL: gravar nela sumia com o
+      // favorito (o painel renderiza só a lista). Nesse caso, nova aba.
+      if (!emNovaAba && aba?.tipo === 'consulta') {
         if (aba.sql.trim() && !window.confirm(t('favorites.confirmReplace'))) return
 
         atualizarAba(conexao.id, aba.id, {

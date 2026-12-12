@@ -221,7 +221,8 @@ src/renderer/    React + Tailwind
   renomeação e exclusão; excluir uma pasta move os favoritos para sem pasta.
   Cada linha tem um `select` de pasta e o diálogo de salvar também escolhe a
   pasta. `Ctrl+S` atualiza o favorito preservando a pasta. A tela carrega na aba
-  atual ou cria nova aba; abas são renomeadas com duplo clique. A **estrela no
+  atual ou cria nova aba (se a ativa for de histórico, sempre nova aba — gravar
+  SQL nela sumia com o favorito); abas são renomeadas com duplo clique. A **estrela no
   rodapé do editor** (`data-estrela`) indica o estado da aba ativa: preenchida
   na cor da marca quando o script veio de um favorito, âmbar com um ponto
   quando o `sql` da aba difere do favorito (`favoritos` é passado ao
