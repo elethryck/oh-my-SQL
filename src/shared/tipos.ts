@@ -344,6 +344,11 @@ export interface PedidoInicioDebug {
    * definição original do servidor continua sendo a restaurada no fim.
    */
   ddlEditado?: string
+  /**
+   * Valores de variáveis locais para injetar logo após os DECLAREs da
+   * rotina raiz (replay de um evento histórico). Parâmetros vão em `valores`.
+   */
+  valoresIniciais?: Record<string, string | null>
   /** O runner cria uma cópia temporária e a dropa no final. */
   temporaria?: boolean
   /** Pausa antes de SIGNAL/RESIGNAL (break on exception limitado). */
@@ -909,7 +914,8 @@ export interface ApiOhMySql {
       sessaoId: string,
       acao: AcaoDebug,
       linha?: number,
-      modulo?: string
+      modulo?: string,
+      ocorrencia?: number
     ) => Promise<Resposta<null>>
     breakpoints: (
       sessaoId: string,

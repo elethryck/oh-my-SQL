@@ -120,6 +120,7 @@ async function criarSessao(
   opcoes: {
     cursorStmt?: number
     cursorModule?: string
+    cursorOccurrence?: number
     maxEvents?: number
     rotina?: string
     chamada?: string
@@ -148,14 +149,15 @@ async function criarSessao(
   )
   await conexao.query(
     `INSERT INTO ${SCHEMA}.control
-       (session_id, action, cursor_stmt, cursor_module, status, start_depth,
-        event_count, max_events, updated_at)
-     VALUES (?, ?, ?, ?, 'running', 0, 0, ?, NOW())`,
+       (session_id, action, cursor_stmt, cursor_module, cursor_occurrence,
+        status, start_depth, event_count, max_events, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'running', 0, 0, ?, NOW())`,
     [
       id,
       acao,
       opcoes.cursorStmt ?? null,
       opcoes.cursorModule ?? null,
+      opcoes.cursorOccurrence ?? null,
       opcoes.maxEvents ?? 100000
     ]
   )
@@ -2161,6 +2163,82 @@ END`
       assert.ok(tipos.length >= 3, `lote incompleto: ${tipos.join(',')}`)
       assert.ok(!tipos.includes('exit'))
       assert.equal(tipos[tipos.length - 1], 'before')
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+
+test(
+  'run_cursor por ocorrência pausa na N-ésima passagem da instrução',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_ocorrencia()
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  WHILE v < 10 DO
+    SET v = v + 1;
+  END WHILE;
+  SET @ohmy_dbg_ocorrencia_fim = v;
+END`
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_ocorrencia',
+        ddl
+      )
+      await conexao.query(instrumentada.ddl)
+      const corpo = instrumentada.pontos.find((ponto) =>
+        ponto.texto.startsWith('SET v = v + 1')
+      )
+      assert.ok(corpo)
+
+      const sessao = await criarSessao(conexao, sessoes, 'run_cursor', {
+        rotina: 'probe_ocorrencia',
+        chamada: `CALL ${SCHEMA}.probe_ocorrencia()`,
+        cursorStmt: corpo.id,
+        cursorModule: `${SCHEMA}.probe_ocorrencia`,
+        cursorOccurrence: 3
+      })
+      const pausa = await esperarPausa(conexao, sessao, corpo.linha)
+      assert.equal(Number(pausa.current_line), corpo.linha)
+
+      // Snapshot do evento pausado: antes da 3ª incrementação, v = 2.
+      const [ultimo] = await conexao.query(
+        `SELECT variables_json FROM ${SCHEMA}.events
+          WHERE session_id = ? AND event = 'before' AND line_no = ?
+          ORDER BY id DESC LIMIT 1`,
+        [sessao.id, corpo.linha]
+      )
+      const vars = lerVariaveis(
+        String(
+          (ultimo as Array<{ variables_json: string }>)[0]?.variables_json
+        )
+      )
+      assert.equal(vars?.v, '2')
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(await esperarConclusao(sessao), 'ok')
+      const [fim] = await sessao.executor.query(
+        'SELECT @ohmy_dbg_ocorrencia_fim AS fim'
+      )
+      assert.equal(Number((fim as Array<{ fim: number }>)[0]?.fim), 10)
     } finally {
       try {
         await pararTudo(conexao, sessoes)

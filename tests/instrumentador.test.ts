@@ -35,6 +35,18 @@ BEGIN
   CALL helper(v, y);
 END`
 
+test('valoresIniciais injeta SET após o DECLARE (replay)', () => {
+  const resultado = instrumentarProcedure('db', 'p', PROCEDURE, {
+    valoresIniciais: { v: '42', ausente: '1' }
+  })
+  assert.match(resultado.ddl, /DECLARE v INT DEFAULT 0;\n\s*SET `v` = '42';/)
+  // Variável não declarada não gera SET solto.
+  assert.doesNotMatch(resultado.ddl, /SET `ausente`/)
+  // Sem a opção, nada muda.
+  const normal = instrumentarProcedure('db', 'p', PROCEDURE)
+  assert.doesNotMatch(normal.ddl, /SET `v` = '42'/)
+})
+
 test('instrumenta parâmetros, controle de fluxo e CALL', () => {
   const resultado = instrumentarProcedure('db', 'p', PROCEDURE)
 

@@ -30,6 +30,7 @@ import {
   RefreshCw,
   Rows3,
   RotateCcw,
+  Rewind,
   ScanSearch,
   Square,
   Target,
@@ -1438,8 +1439,9 @@ export default function DialogoDebug({
   async function iniciar(sobre?: {
     ddlEditado?: string
     valoresBase?: Record<string, string | null>
-  }): Promise<void> {
-    if (!instrumentada) return
+    valoresIniciais?: Record<string, string | null>
+  }): Promise<string | null> {
+    if (!instrumentada) return null
 
     setIniciando(true)
     setErro(null)
@@ -1459,6 +1461,7 @@ export default function DialogoDebug({
     setConflitoAberto(false)
     setConflitoResolvido(false)
     conflitoMostradoRef.current = null
+    let inicioConcluido: string | null = null
 
     try {
       const valoresIniciais: Record<string, string | null> = {}
@@ -1478,6 +1481,7 @@ export default function DialogoDebug({
           rotina,
           ddlOriginal: sobre?.ddlEditado ?? definicao,
           ddlEditado: sobre?.ddlEditado,
+          valoresIniciais: sobre?.valoresIniciais,
           temporaria: Boolean(temporaria),
           pararEmExcecao: pararEmExcecao && !breakpointsMudos,
           breakpoints: breakpointsMudos ? [] : [...breakpoints.values()],
@@ -1499,6 +1503,7 @@ export default function DialogoDebug({
       setBinlog(dados.binlog ?? null)
       setSessaoId(dados.sessaoId)
       window.ohMySql.debug.janelaSessao(dados.sessaoId)
+      inicioConcluido = dados.sessaoId
       const primeiro = dados.pontos.find(
         (ponto) => ponto.modulo === moduloRaiz
       )
@@ -1508,6 +1513,7 @@ export default function DialogoDebug({
     } finally {
       setIniciando(false)
     }
+    return inicioConcluido
   }
 
   async function iniciarOuContinuar(): Promise<void> {
@@ -2178,6 +2184,66 @@ export default function DialogoDebug({
     }
   }
 
+  // Replay (step-back real): encerra a sessão atual e reexecuta do início
+  // com parâmetros e locais do snapshot do evento, pausando na N-ésima
+  // ocorrência da instrução do evento. Efeitos colaterais fora da sessão
+  // (NOW(), RAND(), escritas de outra conexão) podem divergir.
+  async function reexecutarAteEvento(): Promise<void> {
+    const evento = eventoHistorico
+    if (
+      !evento ||
+      evento.evento !== 'before' ||
+      !pausado ||
+      !sessaoId ||
+      reiniciando ||
+      iniciando
+    ) {
+      return
+    }
+    if (!window.confirm(t('debug.rewindConfirm'))) return
+
+    const snapshot = variaveisHistoricas ?? {}
+    const ocorrencia = eventos.filter(
+      (item) =>
+        item.evento === 'before' &&
+        item.modulo === evento.modulo &&
+        item.instrucao === evento.instrucao &&
+        item.id <= evento.id
+    ).length
+    const valoresBase: Record<string, string | null> = {}
+    for (const parametro of instrumentada?.parametros ?? []) {
+      if (parametro.modo === 'OUT') continue
+      valoresBase[parametro.nome] =
+        snapshot[parametro.nome] ?? valores[parametro.nome] ?? null
+    }
+
+    setEventoHistorico(null)
+    setReiniciando(true)
+    try {
+      await pararSessaoAtual()
+      const novaSessaoId = await iniciar({
+        ddlEditado: definicao,
+        valoresBase,
+        valoresIniciais: snapshot
+      })
+      if (novaSessaoId && evento.linha != null) {
+        await desembrulhar(
+          window.ohMySql.debug.comando(
+            novaSessaoId,
+            'run_cursor',
+            evento.linha,
+            evento.modulo,
+            ocorrencia > 0 ? ocorrencia : undefined
+          )
+        )
+      }
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    } finally {
+      setReiniciando(false)
+    }
+  }
+
   async function restaurarManual(confirmar = true): Promise<void> {
     if (confirmar && !window.confirm(t('debug.restoreManualConfirm'))) return
 
@@ -2711,6 +2777,7 @@ export default function DialogoDebug({
       linhaAtual={estado?.linhaAtual ?? null}
       temposEventos={temposEventos}
       rotuloModulo={rotuloModulo}
+      aoReposicionar={reexecutarAteEvento}
     />
   )
 
@@ -3931,7 +3998,8 @@ function PainelTrace({
   pausado,
   linhaAtual,
   temposEventos,
-  rotuloModulo
+  rotuloModulo,
+  aoReposicionar
 }: {
   mostrarEventos: boolean
   aoAlternarMostrarEventos: () => void
@@ -3955,6 +4023,7 @@ function PainelTrace({
   linhaAtual: number | null
   temposEventos: Map<number, string>
   rotuloModulo: (modulo: string) => string
+  aoReposicionar?: () => void
 }): JSX.Element {
   const { t } = useI18n()
   return (
@@ -3996,6 +4065,19 @@ function PainelTrace({
               >
                 <ChevronDown size={11} />
               </button>
+              {historicoAtivo && aoReposicionar && (
+                <button
+                  type="button"
+                  data-rewind-evento="true"
+                  onClick={aoReposicionar}
+                  disabled={!pausado}
+                  className="shrink-0 rounded p-1 text-marca transition hover:bg-marca/10 disabled:opacity-30"
+                  title={t('debug.rewindToEvent')}
+                  aria-label={t('debug.rewindToEvent')}
+                >
+                  <Rewind size={11} />
+                </button>
+              )}
               {historicoAtivo && (
                 <button
                   type="button"

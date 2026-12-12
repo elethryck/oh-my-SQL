@@ -74,6 +74,11 @@ export interface OpcoesInstrumentacao {
    * demanda, quando o chamador foi instrumentado sem conhecer o callee.
    */
   frameProprio?: boolean
+  /**
+   * Valores iniciais de variáveis locais (replay de evento histórico):
+   * um SET é emitido logo após o DECLARE de cada variável listada.
+   */
+  valoresIniciais?: Record<string, string | null>
 }
 
 export interface ProcedureInstrumentada {
@@ -266,6 +271,7 @@ class Instrumentador {
   private readonly tipo: TipoRotina
   private readonly checkpoint: string
   private readonly frameProprio: boolean
+  private readonly valoresIniciais: Map<string, string | null>
   private proximoId = 1
   private instrucoes = 0
   /** A rotina declara handler? Então as chamadas internas são isoladas. */
@@ -292,6 +298,12 @@ class Instrumentador {
         ? 'checkpoint_fn'
         : 'checkpoint')
     this.frameProprio = opcoes.frameProprio === true
+    this.valoresIniciais = new Map(
+      Object.entries(opcoes.valoresIniciais ?? {}).map(([nome, valor]) => [
+        nome.toLowerCase(),
+        valor
+      ])
+    )
 
     let posicao = -1
     while ((posicao = texto.indexOf('\n', posicao + 1)) !== -1) {
@@ -565,8 +577,18 @@ class Instrumentador {
       if (/^(CONTINUE|EXIT|UNDO)\s+HANDLER\b/i.test(semDeclare)) {
         this.temHandlers = true
       }
-      nomes.push(...this.nomesDaDeclaracao(texto))
+      const nomesDeclaracao = this.nomesDaDeclaracao(texto)
+      nomes.push(...nomesDeclaracao)
       textos.push(`${texto};`)
+      // Replay: restaura o valor do snapshot logo após o DECLARE.
+      for (const nome of nomesDeclaracao) {
+        const chave = nome.toLowerCase()
+        if (!this.valoresIniciais.has(chave)) continue
+        const valor = this.valoresIniciais.get(chave)
+        textos.push(
+          `SET ${identificador(nome)} = ${valor == null ? 'NULL' : `'${escaparString(valor)}'`};`
+        )
+      }
       i = pontoVirgula + 1
     }
 

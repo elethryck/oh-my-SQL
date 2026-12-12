@@ -393,6 +393,8 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
 
   // Migra tabelas criadas por versões anteriores do POC.
   await garantirColuna(conexao, 'control', 'cursor_stmt', 'INT NULL')
+  await garantirColuna(conexao, 'control', 'cursor_occurrence', 'INT NULL')
+  await garantirColuna(conexao, 'control', 'cursor_seen', 'INT NOT NULL DEFAULT 0')
   await garantirColuna(conexao, 'control', 'cursor_module', 'VARCHAR(128) NULL')
   await garantirColuna(conexao, 'control', 'current_module', 'VARCHAR(128) NULL')
   await garantirColuna(conexao, 'control', 'current_frame', 'CHAR(36) NULL')
@@ -918,7 +920,9 @@ async function montarPlano(
           capturarExcecoes: pedido.capturarExcecoes === true,
           tipo: item.tipo,
           modulo: item.modulo,
-          checkpoint: checkpointTrace
+          checkpoint: checkpointTrace,
+          // Replay: só a raiz recebe os valores do snapshot histórico.
+          valoresIniciais: item.raiz ? pedido.valoresIniciais : undefined
         }
       )
     } catch (falha) {
@@ -2355,7 +2359,8 @@ export async function comandoTrace(
   sessaoId: string,
   acao: AcaoDebug,
   linha?: number,
-  modulo?: string
+  modulo?: string,
+  ocorrencia?: number
 ): Promise<null> {
   const sessao = sessoesInterativas.get(sessaoId)
   if (!sessao) throw new Error('Sessão de debug não encontrada.')
@@ -2391,6 +2396,7 @@ export async function comandoTrace(
   let cursorStmt: number | null = null
   let cursorLine: number | null = null
   let cursorModule: string | null = null
+  let cursorOccurrence: number | null = null
 
   if (acao === 'step') acaoBanco = pularCaixaPreta ? 'step_over' : 'step_in'
   if (acao === 'run_cursor') {
@@ -2406,6 +2412,7 @@ export async function comandoTrace(
     if (!ponto) throw new Error('A rotina não possui instruções executáveis.')
     acaoBanco = 'run_cursor'
     cursorStmt = ponto.id
+    cursorOccurrence = ocorrencia ?? null
     cursorLine = ponto.linha
     cursorModule = moduloDestino
   }
@@ -2416,11 +2423,12 @@ export async function comandoTrace(
   await meta.query(
     `UPDATE ${SCHEMA}.control
         SET action = ?, cursor_stmt = ?, cursor_line = ?, cursor_module = ?,
+            cursor_occurrence = ?, cursor_seen = 0,
             status = CASE WHEN ? = 'stop' THEN status ELSE 'running' END,
             eval_status = 'done', edit_status = 'done',
             updated_at = NOW()
       WHERE session_id = ?`,
-    [acaoBanco, cursorStmt, cursorLine, cursorModule, acao, sessaoId]
+    [acaoBanco, cursorStmt, cursorLine, cursorModule, cursorOccurrence, acao, sessaoId]
   )
 
   if (acao === 'stop') {

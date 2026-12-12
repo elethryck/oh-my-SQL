@@ -262,8 +262,9 @@ export function registrarIpc(): void {
       sessaoId: string,
       acao: AcaoDebug,
       linha?: number,
-      modulo?: string
-    ) => responder(() => debug.comandoTrace(sessaoId, acao, linha, modulo))
+      modulo?: string,
+      ocorrencia?: number
+    ) => responder(() => debug.comandoTrace(sessaoId, acao, linha, modulo, ocorrencia))
   )
 
   ipcMain.handle(

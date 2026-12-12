@@ -298,6 +298,16 @@
   — não continuação no ponto — mas a definição original do servidor
   continua sendo a restaurada ao encerrar. `DialogoDebug.tsx`,
   `main/db/debug.ts` (`ddlEditado` no pedido) e i18n.
+- **Replay de evento na timeline (step-back)** (2026-12-12, engine v17):
+  com um evento selecionado no modo histórico, o botão de replay encerra a
+  sessão e reexecuta a rotina do início com parâmetros e variáveis locais
+  do snapshot daquele evento (locais injetados logo após os `DECLARE`s),
+  pausando na N-ésima ocorrência da instrução. O `run_cursor` do engine
+  ganhou contagem de ocorrências (`cursor_occurrence`/`cursor_seen` no
+  control); efeitos não determinísticos (NOW(), RAND(), escritas externas)
+  podem divergir do replay. `main/db/debug-sql.ts`, `main/db/debug.ts`,
+  `shared/instrumentador-procedure.ts`, `DialogoDebug.tsx` e i18n; testes
+  de engine, unitário e E2E de UI cobrem o fluxo.
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318

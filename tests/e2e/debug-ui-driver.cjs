@@ -750,6 +750,37 @@ async function executar() {
     falhar('snapshot histórico não foi fechado')
   }
 
+  // Replay: selecionar um evento 'before' e voltar a ele reexecuta do início.
+  await jsDebug(`(() => { window.confirm = () => true; return true })()`)
+  await jsDebug(`document.querySelectorAll('[data-evento]')[1]?.click()`)
+  await ESPERA(400)
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim().startsWith('Trace')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-rewind-evento]'))`
+    ))
+  ) {
+    falhar('botão de replay não apareceu')
+  }
+  await jsDebug(`document.querySelector('[data-rewind-evento]')?.click()`)
+  if (
+    !(await esperarDebug(
+      `document.querySelectorAll('[data-evento]').length <= 3`,
+      30_000
+    ))
+  ) {
+    falhar('replay não reiniciou a sessão')
+  }
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('replay não pausou no evento')
+  }
+
   // Valores inline na linha pausada (v aparece no SET) e alternância.
   if (
     !(await esperarDebug(

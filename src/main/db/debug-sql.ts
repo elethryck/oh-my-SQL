@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '16'
+export const ENGINE_VERSION = '17'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -64,6 +64,8 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.control (
   cursor_stmt    INT          NULL,
   cursor_line    INT          NULL,
   cursor_module  VARCHAR(128) NULL,
+  cursor_occurrence INT       NULL,
+  cursor_seen    INT          NOT NULL DEFAULT 0,
   breakpoints    TEXT         NULL,
   status         VARCHAR(16)  NOT NULL DEFAULT 'running',
   current_stmt   INT          NULL,
@@ -386,6 +388,8 @@ BEGIN
   DECLARE v_action        VARCHAR(16)  DEFAULT NULL;
   DECLARE v_cursor_stmt   INT          DEFAULT NULL;
   DECLARE v_cursor_module VARCHAR(128) DEFAULT NULL;
+  DECLARE v_cursor_occurrence INT      DEFAULT NULL;
+  DECLARE v_cursor_seen   INT          DEFAULT 0;
   DECLARE v_start_depth   INT          DEFAULT NULL;
   DECLARE v_depth         INT          DEFAULT 0;
   DECLARE v_pausar        INT          DEFAULT 0;
@@ -480,8 +484,10 @@ BEGIN
              updated_at = NOW()
        WHERE session_id = v_session;
 
-      SELECT action, cursor_stmt, cursor_module, start_depth
-        INTO v_action, v_cursor_stmt, v_cursor_module, v_start_depth
+      SELECT action, cursor_stmt, cursor_module, start_depth,
+             cursor_occurrence
+        INTO v_action, v_cursor_stmt, v_cursor_module, v_start_depth,
+             v_cursor_occurrence
         FROM ${SCHEMA}.control
        WHERE session_id = v_session;
 
@@ -497,7 +503,25 @@ BEGIN
         SET v_pausar = 1;
       ELSEIF v_action = 'run_cursor'
              AND p_module = v_cursor_module
-             AND p_stmt >= IFNULL(v_cursor_stmt, 2147483647) THEN
+             AND p_stmt = v_cursor_stmt THEN
+        IF v_cursor_occurrence IS NULL THEN
+          SET v_pausar = 1;
+        ELSE
+          -- Replay: conta as ocorrências desta instrução até a alvo e só
+          -- pausa na N-ésima (ex.: 3ª passagem pelo corpo do loop).
+          UPDATE ${SCHEMA}.control
+             SET cursor_seen = cursor_seen + 1
+           WHERE session_id = v_session;
+          SELECT cursor_seen INTO v_cursor_seen
+            FROM ${SCHEMA}.control
+           WHERE session_id = v_session;
+          IF v_cursor_seen >= v_cursor_occurrence THEN
+            SET v_pausar = 1;
+          END IF;
+        END IF;
+      ELSEIF v_action = 'run_cursor'
+             AND p_module = v_cursor_module
+             AND p_stmt > IFNULL(v_cursor_stmt, 2147483647) THEN
         SET v_pausar = 1;
       ELSEIF v_action = 'continue' THEN
         SET v_bp_enabled = 0;

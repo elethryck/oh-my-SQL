@@ -560,6 +560,9 @@ const en = {
   'debug.editRestartAction': 'Restart with edits',
   'debug.editRestartHint':
     'Restarting replays the routine from the start with the current parameter values. Local variables go back to their DECLARE values, and the original definition is restored when the session ends. Keep the signature unchanged.',
+  'debug.rewindToEvent': 'Rewind to this event (replay)',
+  'debug.rewindConfirm':
+    'Rewind replays the routine from the start and pauses at this event, restoring the variable values from that moment. Non-deterministic effects (NOW(), RAND(), writes from other connections) may differ.',
   'debug.filterEvents': 'Filter timeline',
   'debug.noMatchingEvents': 'No events match the filter.',
   'debug.clearFilter': 'Clear filter',
@@ -1929,6 +1932,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.editRestartAction': 'Reiniciar com edições',
   'debug.editRestartHint':
     'Reiniciar executa a rotina de novo do início com os valores atuais dos parâmetros. Variáveis locais voltam aos valores do DECLARE e a definição original é restaurada ao encerrar a sessão. Mantenha a assinatura.',
+  'debug.rewindToEvent': 'Voltar a este evento (replay)',
+  'debug.rewindConfirm':
+    'Voltar executa a rotina de novo do início e pausa neste evento, restaurando os valores das variáveis daquele momento. Efeitos não determinísticos (NOW(), RAND(), escritas de outra conexão) podem divergir.',
   'debug.filterEvents': 'Filtrar linha do tempo',
   'debug.noMatchingEvents': 'Nenhum evento corresponde ao filtro.',
   'debug.clearFilter': 'Limpar filtro',

@@ -109,8 +109,9 @@ const api: ApiOhMySql = {
       sessaoId: string,
       acao: AcaoDebug,
       linha?: number,
-      modulo?: string
-    ) => ipcRenderer.invoke('debug:comando', sessaoId, acao, linha, modulo),
+      modulo?: string,
+      ocorrencia?: number
+    ) => ipcRenderer.invoke('debug:comando', sessaoId, acao, linha, modulo, ocorrencia),
     breakpoints: (sessaoId: string, breakpoints: BreakpointDebug[]) =>
       ipcRenderer.invoke('debug:breakpoints', sessaoId, breakpoints),
     blackbox: (sessaoId: string, padroes: string[]) =>
