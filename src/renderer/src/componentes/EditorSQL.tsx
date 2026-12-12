@@ -6,9 +6,12 @@ import {
   Decoration,
   EditorView,
   GutterMarker,
+  ViewPlugin,
   gutter,
   keymap,
-  type DecorationSet
+  type DecorationSet,
+  type PluginValue,
+  type ViewUpdate
 } from '@codemirror/view'
 import {
   Annotation,
@@ -19,6 +22,7 @@ import {
   StateEffect,
   StateField,
   type Extension,
+  type Range,
   type Text
 } from '@codemirror/state'
 import { MySQL, sql } from '@codemirror/lang-sql'
@@ -149,6 +153,92 @@ const campoLinhaDebug = StateField.define<DecorationSet>({
   },
   provide: (campo) => EditorView.decorations.from(campo)
 })
+
+// Guias de indentação (estilo VS Code): cada nível vira uma coluna
+// pontilhada fraca sobre o espaço inicial da linha; o nível da linha do
+// cursor ganha destaque. Só as linhas visíveis são decoradas.
+const marcaGuia = Decoration.mark({ class: 'cm-guia' })
+const marcaGuiaAtiva = Decoration.mark({ class: 'cm-guia-ativa' })
+
+function segmentosGuia(texto: string): Array<{ inicio: number; fim: number }> {
+  const segmentos: Array<{ inicio: number; fim: number }> = []
+  let i = 0
+  while (i < texto.length && (texto[i] === ' ' || texto[i] === '\t')) {
+    const inicio = i
+    if (texto[i] === '\t') {
+      i++
+    } else {
+      let contagem = 0
+      while (i < texto.length && texto[i] === ' ' && contagem < 4) {
+        i++
+        contagem++
+      }
+    }
+    segmentos.push({ inicio, fim: i })
+  }
+  return segmentos
+}
+
+function construirGuias(view: EditorView): DecorationSet {
+  const doc = view.state.doc
+  const nivelCursor = segmentosGuia(
+    doc.lineAt(view.state.selection.main.head).text
+  ).length
+  const ranges: Array<Range<Decoration>> = []
+  for (const faixa of view.visibleRanges) {
+    let pos = faixa.from
+    while (pos <= faixa.to) {
+      const linha = doc.lineAt(pos)
+      const segmentos = segmentosGuia(linha.text)
+      segmentos.forEach((segmento, indice) => {
+        ranges.push(
+          (indice + 1 === nivelCursor ? marcaGuiaAtiva : marcaGuia).range(
+            linha.from + segmento.inicio,
+            linha.from + segmento.fim
+          )
+        )
+      })
+      pos = linha.to + 1
+    }
+  }
+  return Decoration.set(ranges)
+}
+
+class GuiasIndentacao implements PluginValue {
+  decorations: DecorationSet
+
+  constructor(view: EditorView) {
+    this.decorations = construirGuias(view)
+  }
+
+  update(atualizacao: ViewUpdate): void {
+    if (
+      atualizacao.docChanged ||
+      atualizacao.selectionSet ||
+      atualizacao.viewportChanged
+    ) {
+      this.decorations = construirGuias(atualizacao.view)
+    }
+  }
+}
+
+const pluginGuiasIndentacao = [
+  ViewPlugin.fromClass(GuiasIndentacao, {
+    decorations: (valor) => valor.decorations
+  }),
+  EditorView.baseTheme({
+    '.cm-guia': {
+      backgroundImage:
+        'radial-gradient(circle, color-mix(in srgb, currentColor 15%, transparent) 1px, transparent 1.4px)',
+      backgroundSize: '4ch 6px'
+    },
+    '.cm-guia-ativa': {
+      backgroundImage:
+        'radial-gradient(circle, color-mix(in srgb, currentColor 45%, transparent) 1px, transparent 1.4px)',
+      backgroundSize: '4ch 6px'
+    }
+  })
+]
 
 const definirBreakpoints = StateEffect.define<number[]>()
 
@@ -486,6 +576,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             : []
         ),
         campoLinhaDebug,
+        pluginGuiasIndentacao,
         EditorView.inputHandler.of((view, from, to, texto) =>
           maiusculizarDelimitador(view, from, to, texto)
         ),

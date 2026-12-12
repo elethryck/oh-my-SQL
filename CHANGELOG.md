@@ -289,6 +289,19 @@
   mantém o insert imediato, sem SQL dinâmico. `main/db/debug-sql.ts`,
   `main/db/debug.ts` e `tests/debug-engine.test.ts` (3 testes novos do
   modo bufferizado, 18 no total).
+- **Editar e reiniciar na janela de debug** (2026-12-12): o cabeçalho do
+  código ganhou **Edit code** (pausado): abre o fonte da rotina num editor
+  dentro da própria janela de debug e reinicia a sessão com o texto
+  editado, reaproveitando os valores atuais dos parâmetros (variáveis
+  locais voltam ao DECLARE; triggers ficam de fora na 1ª versão). Como o
+  MySQL não troca o código de uma rotina em execução, é restart do início
+  — não continuação no ponto — mas a definição original do servidor
+  continua sendo a restaurada ao encerrar. `DialogoDebug.tsx`,
+  `main/db/debug.ts` (`ddlEditado` no pedido) e i18n.
+- **Guias de indentação no editor** (2026-12-12): cada nível de indentação
+  vira uma coluna pontilhada fraca sobre o espaço inicial das linhas
+  visíveis (estilo VS Code) e o nível da linha do cursor fica destacado.
+  `EditorSQL.tsx` (ViewPlugin + marcas CSS, sem custo no documento todo).
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318

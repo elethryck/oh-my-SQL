@@ -338,6 +338,12 @@ export interface PedidoInicioDebug {
   tipo?: TipoRotina
   /** DDL original vinda do SHOW CREATE (ou a cópia temporária do editor). */
   ddlOriginal: string
+  /**
+   * Texto editado na janela de debug (edit & restart): vale como definição
+   * a instrumentar em vez da do servidor, sem o guard de divergência. A
+   * definição original do servidor continua sendo a restaurada no fim.
+   */
+  ddlEditado?: string
   /** O runner cria uma cópia temporária e a dropa no final. */
   temporaria?: boolean
   /** Pausa antes de SIGNAL/RESIGNAL (break on exception limitado). */

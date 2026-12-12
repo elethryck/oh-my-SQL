@@ -555,6 +555,11 @@ const en = {
   'debug.inline': 'Inline',
   'debug.inlineShow': 'Show inline values',
   'debug.inlineHide': 'Hide inline values',
+  'debug.editRestart': 'Edit code',
+  'debug.editRestartTitle': 'Edit code & restart from the beginning',
+  'debug.editRestartAction': 'Restart with edits',
+  'debug.editRestartHint':
+    'Restarting replays the routine from the start with the current parameter values. Local variables go back to their DECLARE values, and the original definition is restored when the session ends. Keep the signature unchanged.',
   'debug.filterEvents': 'Filter timeline',
   'debug.noMatchingEvents': 'No events match the filter.',
   'debug.clearFilter': 'Clear filter',
@@ -1919,6 +1924,11 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.inline': 'Inline',
   'debug.inlineShow': 'Mostrar valores inline',
   'debug.inlineHide': 'Ocultar valores inline',
+  'debug.editRestart': 'Editar código',
+  'debug.editRestartTitle': 'Editar o código e reiniciar do início',
+  'debug.editRestartAction': 'Reiniciar com edições',
+  'debug.editRestartHint':
+    'Reiniciar executa a rotina de novo do início com os valores atuais dos parâmetros. Variáveis locais voltam aos valores do DECLARE e a definição original é restaurada ao encerrar a sessão. Mantenha a assinatura.',
   'debug.filterEvents': 'Filtrar linha do tempo',
   'debug.noMatchingEvents': 'Nenhum evento corresponde ao filtro.',
   'debug.clearFilter': 'Limpar filtro',

@@ -90,6 +90,7 @@ import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
 import DialogoCompararResultados from './DialogoCompararResultados'
 import DialogoAjuda from './DialogoAjuda'
 import DialogoInspecionarValor from './DialogoInspecionarValor'
+import EditorSQL from './EditorSQL'
 
 interface Props {
   perfilId: string
@@ -604,6 +605,8 @@ export default function DialogoDebug({
   const [preparando, setPreparando] = useState(true)
   const [iniciando, setIniciando] = useState(false)
   const [sessaoId, setSessaoId] = useState<string | null>(null)
+  const [editandoCodigo, setEditandoCodigo] = useState(false)
+  const [textoEdicao, setTextoEdicao] = useState('')
   const [estado, setEstado] = useState<EstadoDebug | null>(null)
   const [binlog, setBinlog] = useState<EstadoBinlog | null>(null)
   const [frameSelecionado, setFrameSelecionado] = useState<string | null>(null)
@@ -1432,7 +1435,11 @@ export default function DialogoDebug({
     }
   }
 
-  async function iniciar(): Promise<void> {    if (!instrumentada) return
+  async function iniciar(sobre?: {
+    ddlEditado?: string
+    valoresBase?: Record<string, string | null>
+  }): Promise<void> {
+    if (!instrumentada) return
 
     setIniciando(true)
     setErro(null)
@@ -1457,7 +1464,9 @@ export default function DialogoDebug({
       const valoresIniciais: Record<string, string | null> = {}
       for (const parametro of instrumentada.parametros) {
         if (parametro.modo === 'OUT') continue
-        const valor = valores[parametro.nome]?.trim()
+        const valor =
+          sobre?.valoresBase?.[parametro.nome] ??
+          valores[parametro.nome]?.trim()
         valoresIniciais[parametro.nome] =
           valor === undefined || valor === '' ? null : valor
       }
@@ -1467,7 +1476,8 @@ export default function DialogoDebug({
           perfilId,
           banco,
           rotina,
-          ddlOriginal: definicao,
+          ddlOriginal: sobre?.ddlEditado ?? definicao,
+          ddlEditado: sobre?.ddlEditado,
           temporaria: Boolean(temporaria),
           pararEmExcecao: pararEmExcecao && !breakpointsMudos,
           breakpoints: breakpointsMudos ? [] : [...breakpoints.values()],
@@ -2097,27 +2107,72 @@ export default function DialogoDebug({
     if (sessaoId) await sincronizarBreakpoints(breakpoints, proximo)
   }
 
+  async function pararSessaoAtual(): Promise<void> {
+    if (!sessaoId) return
+    await window.ohMySql.debug.encerrar(sessaoId).catch(() => undefined)
+
+    for (let i = 0; i < 100; i++) {
+      const dados = await desembrulhar(
+        window.ohMySql.debug.estado(sessaoId, 0)
+      ).catch(() => null)
+      if (!dados || finalizado(dados.status)) break
+      await new Promise((resolver) => setTimeout(resolver, 100))
+    }
+    setSessaoId(null)
+  }
+
   async function reiniciar(): Promise<void> {
     if (reiniciando || iniciando) return
     setReiniciando(true)
 
     try {
-      if (sessaoId) {
-        await window.ohMySql.debug
-          .encerrar(sessaoId)
-          .catch(() => undefined)
+      await pararSessaoAtual()
+      await iniciar()
+    } finally {
+      setReiniciando(false)
+    }
+  }
 
-        for (let i = 0; i < 100; i++) {
-          const dados = await desembrulhar(
-            window.ohMySql.debug.estado(sessaoId, 0)
-          ).catch(() => null)
-          if (!dados || finalizado(dados.status)) break
-          await new Promise((resolver) => setTimeout(resolver, 100))
-        }
-        setSessaoId(null)
+  // Edit-and-restart: o MySQL não troca o código de uma rotina em execução,
+  // então a edição volta do início com os parâmetros no estado atual
+  // (variáveis locais resetam). A definição do servidor é a restaurada no
+  // fim da sessão, como sempre.
+  async function reiniciarComEdicao(): Promise<void> {
+    if (!pausado || !sessaoId || reiniciando || iniciando) return
+    const texto = textoEdicao
+    setEditandoCodigo(false)
+    setReiniciando(true)
+
+    try {
+      const atuais = variaveisVisiveis ?? {}
+      const valoresBase: Record<string, string | null> = {}
+      for (const parametro of instrumentada?.parametros ?? []) {
+        if (parametro.modo === 'OUT') continue
+        valoresBase[parametro.nome] =
+          atuais[parametro.nome] ?? valores[parametro.nome] ?? null
       }
 
-      await iniciar()
+      const converterFuncao =
+        tipo === 'funcao' && comoProcedimento === true
+      const ddlPreparo = converterFuncao
+        ? funcaoComoProcedimento(texto, banco, gerarNomeTemporario(rotina))
+        : texto
+      setDefinicao(texto)
+      setFontes({ [moduloRaiz]: texto })
+      setRotulosParametros(
+        converterFuncao ? {} : rotulosParametros
+      )
+      const dados = instrumentarProcedure(banco, rotina, ddlPreparo, {
+        capturarExcecoes: capturarExcecoes === true,
+        tipo: converterFuncao ? 'procedimento' : tipo
+      })
+      setInstrumentada(dados)
+      setPontos(dados.pontos)
+
+      await pararSessaoAtual()
+      await iniciar({ ddlEditado: texto, valoresBase })
+    } catch (falha) {
+      setErro(mensagemDe(falha))
     } finally {
       setReiniciando(false)
     }
@@ -2338,6 +2393,14 @@ export default function DialogoDebug({
       valoresInline={valoresInline}
       aoInspecionar={(titulo, contexto, valor) =>
         setValorInspecionado({ titulo, contexto, valor })
+      }
+      aoEditarFonte={
+        tipo === 'trigger'
+          ? undefined
+          : () => {
+              setTextoEdicao(fontes[moduloRaiz] ?? definicao)
+              setEditandoCodigo(true)
+            }
       }
     />
   )
@@ -3121,6 +3184,49 @@ export default function DialogoDebug({
           telaInicial="debug"
           aoFechar={() => setAjudaAberta(false)}
         />
+      )}
+
+      {editandoCodigo && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+          data-edit-restart="true"
+        >
+          <div className="flex max-h-[92vh] w-[min(72rem,96vw)] flex-col rounded-lg border border-borda bg-painel shadow-xl">
+            <div className="border-b border-borda px-3 py-2">
+              <p className="text-[11px] font-semibold text-texto">
+                {t('debug.editRestartTitle')}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-snug text-suave">
+                {t('debug.editRestartHint')}
+              </p>
+            </div>
+            <div className="h-[55vh] min-h-0">
+              <EditorSQL
+                valor={textoEdicao}
+                tema={tema}
+                aoMudar={setTextoEdicao}
+                aoExecutar={() => undefined}
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-borda px-3 py-2">
+              <button
+                type="button"
+                onClick={() => setEditandoCodigo(false)}
+                className="rounded border border-borda px-2.5 py-1 text-[11px] text-suave transition hover:text-texto"
+              >
+                {t('debug.cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={!pausado || reiniciando}
+                onClick={() => void reiniciarComEdicao()}
+                className="rounded bg-marca px-2.5 py-1 text-[11px] font-medium text-[var(--texto-marca)] transition disabled:cursor-default disabled:opacity-40"
+              >
+                {t('debug.editRestartAction')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {valorInspecionado && (
@@ -5140,7 +5246,8 @@ function PainelCodigo({
   tema,
   variaveisVisiveis,
   valoresInline,
-  aoInspecionar
+  aoInspecionar,
+  aoEditarFonte
 }: {
   rotuloModulo: (modulo: string) => string
   moduloVisivel: string
@@ -5170,6 +5277,7 @@ function PainelCodigo({
   variaveisVisiveis: Record<string, string | null> | null
   valoresInline: Array<{ nome: string; rotulo: string; valor: string | null }>
   aoInspecionar: (titulo: string, contexto: string, valor: string) => void
+  aoEditarFonte?: () => void
 }): JSX.Element {
   const { t } = useI18n()
   return (
@@ -5204,6 +5312,18 @@ function PainelCodigo({
                   nome: rotuloModulo(estado?.moduloAtual ?? '')
                 })}
               </span>
+            )}
+            {aoEditarFonte && (
+              <button
+                type="button"
+                onClick={aoEditarFonte}
+                disabled={!pausado}
+                title={t('debug.editRestartTitle')}
+                className="ml-auto flex items-center gap-1 rounded border border-borda bg-painel/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave transition hover:text-texto disabled:cursor-default disabled:opacity-40"
+              >
+                <Pencil size={11} />
+                {t('debug.editRestart')}
+              </button>
             )}
             <button
               type="button"

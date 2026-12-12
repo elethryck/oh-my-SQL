@@ -846,21 +846,24 @@ async function montarPlano(
     tipoRaiz === 'evento' || converter
       ? gerarNomeTemporario(pedido.rotina)
       : pedido.rotina
+  // Edit-and-restart: instrumenta do texto editado, mas `original` do plano
+  // (o que volta no restore) continua sendo pedido.ddlOriginal do servidor.
+  const ddlInstrumentar = pedido.ddlEditado ?? pedido.ddlOriginal
   const ddlBaseRaiz = converterFuncao
-    ? funcaoComoProcedimento(pedido.ddlOriginal, pedido.banco, rotinaRaiz)
+    ? funcaoComoProcedimento(ddlInstrumentar, pedido.banco, rotinaRaiz)
     : converterTrigger
       ? (
           await converterTriggerParaProcedimento(
             conexao,
             pedido.banco,
             pedido.rotina,
-            pedido.ddlOriginal,
+            ddlInstrumentar,
             rotinaRaiz
           )
         ).ddl
       : tipoRaiz === 'evento'
-        ? eventoComoProcedimento(pedido.ddlOriginal, pedido.banco, rotinaRaiz)
-        : pedido.ddlOriginal
+        ? eventoComoProcedimento(ddlInstrumentar, pedido.banco, rotinaRaiz)
+        : ddlInstrumentar
   const tipoRaizEfetivo: TipoRotina = converter
     ? 'procedimento'
     : tipoRaiz === 'evento'
@@ -1732,6 +1735,7 @@ export async function iniciarTraceInterativo(
     // divergiria sempre (nesses casos vale a definição do servidor, como antes).
     if (
       !pedido.temporaria &&
+      !pedido.ddlEditado &&
       (pedido.tipo === 'procedimento' ||
         pedido.tipo === 'funcao' ||
         pedido.tipo === undefined) &&
@@ -1746,13 +1750,22 @@ export async function iniciarTraceInterativo(
         )
       }
     }
-    const ddlBase = definicaoAtual ?? pedido.ddlOriginal
+    // Edit-and-restart: o texto editado na janela de debug é a base; o
+    // restore continua usando a definição do servidor lida acima.
+    const ddlBase = pedido.ddlEditado ?? definicaoAtual ?? pedido.ddlOriginal
     if (ddlPareceInstrumentada(ddlBase)) {
       throw new Error(
         `A rotina ${pedido.banco}.${pedido.rotina} já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.`
       )
     }
-    pedido = { ...pedido, ddlOriginal: ddlBase }
+    pedido = {
+      ...pedido,
+      // Com ddlEditado, ddlOriginal segue sendo a definição do servidor:
+      // é ela que o restore recria e que o hash de conflito compara.
+      ddlOriginal: pedido.ddlEditado
+        ? (definicaoAtual ?? pedido.ddlOriginal)
+        : ddlBase
+    }
 
     planos = await montarPlano(conexao, pedido)
     const raiz = planos[0]
