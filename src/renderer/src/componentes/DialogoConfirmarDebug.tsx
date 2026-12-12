@@ -7,6 +7,8 @@ interface Props {
   banco: string
   rotina: string
   remotos: string[]
+  /** Conexão marcada como produção: o aviso reforça o ambiente, não só o remoto. */
+  producao?: boolean
   aoCancelar: () => void
   aoConfirmar: () => void
 }
@@ -16,6 +18,7 @@ export default function DialogoConfirmarDebug({
   banco,
   rotina,
   remotos,
+  producao = false,
   aoCancelar,
   aoConfirmar
 }: Props): JSX.Element {
@@ -53,22 +56,24 @@ export default function DialogoConfirmarDebug({
         <div className="space-y-3 px-5 py-4 text-[12px] leading-relaxed text-suave">
           <p>{t('debug.guardText', { rotina, banco, conexao })}</p>
 
-          <div className="rounded-md border border-borda bg-fundo px-2.5 py-2">
-            <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-suave/70">
-              {t('debug.guardRemote')}
-            </p>
-            <ul className="space-y-0.5 font-mono text-[11px] text-texto">
-              {remotos.map((endpoint) => (
-                <li key={endpoint} className="flex items-center gap-1.5">
-                  <Bug size={10} className="shrink-0 text-alerta" />
-                  {endpoint}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {remotos.length > 0 && (
+            <div className="rounded-md border border-borda bg-fundo px-2.5 py-2">
+              <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-suave/70">
+                {t('debug.guardRemote')}
+              </p>
+              <ul className="space-y-0.5 font-mono text-[11px] text-texto">
+                {remotos.map((endpoint) => (
+                  <li key={endpoint} className="flex items-center gap-1.5">
+                    <Bug size={10} className="shrink-0 text-alerta" />
+                    {endpoint}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <p className="rounded-md border border-alerta/40 bg-alerta/10 p-2 text-[10px] text-alerta">
-            {t('debug.guardWarning')}
+            {producao ? t('conn.productionWarning') : t('debug.guardWarning')}
           </p>
           <p className="text-[10px] text-suave/70">{t('debug.guardOnce')}</p>
         </div>

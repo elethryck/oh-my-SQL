@@ -80,7 +80,11 @@
   (TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP — detecção em
   `shared/sql.ts`, ignorando strings/comentários) só executam após confirmar
   num diálogo com a prévia do SQL. A recarga automática após edição inline
-  não passa pelo gate. `tipos.ts`, `ModalPerfil`, `PainelConexao`, `App`,
+  não passa pelo gate. O aviso pré-debug, antes só para hosts remotos, também
+  dispara em conexão marcada como produção (mesmo local) — o debug roda em
+  janela separada, sem faixa nem gate — com o texto de produção no diálogo;
+  remoto não marcado continua avisando como rede de segurança.
+  `tipos.ts`, `ModalPerfil`, `PainelConexao`, `App`, `shared/debug-guard.ts`,
   `DialogoConfirmarPerigoso`, `TelaConexoes`, i18n e teste do detector.
 
 ### Arranque

@@ -351,8 +351,10 @@ src/renderer/    React + Tailwind
   bloqueia e avisa; o botão de bug e **Trace routine** da árvore ficam
   desabilitados, mesmo trocando de conexão. Sessões `done`/`error`/`cancelled`
   liberam a abertura de outra. Antes de abrir, hosts remotos (banco, SSH ou
-  jump) pedem confirmação uma vez por servidor em cada execução; loopback não
-  pergunta (`shared/debug-guard.ts`). A timeline copia/exporta JSON e mostra o
+  **ou conexão marcada como produção** (`perfil.producao`, mesmo em loopback)
+  pedem confirmação uma vez por servidor/perfil em cada execução
+  (`avaliarGuardaDebug` em `shared/debug-guard.ts`); o diálogo reforça com o
+  texto de produção quando marcada. A timeline copia/exporta JSON e mostra o
   intervalo desde o evento anterior; o painel de parâmetros tem **Não fazer
   ROLLBACK no final** (DML confirmado ao encerrar) e **Ler dados não
   confirmados (READ UNCOMMITTED)**, que ajusta a conexão principal e as abas e

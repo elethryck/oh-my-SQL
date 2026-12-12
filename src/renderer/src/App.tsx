@@ -59,7 +59,7 @@ import {
 } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
 import { opcoesTunel } from '@shared/tunel'
-import { hostsRemotosDebug } from '@shared/debug-guard'
+import { avaliarGuardaDebug } from '@shared/debug-guard'
 import { suportaSignal } from '@shared/sql-versao'
 import { moverItem } from '@shared/lista'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
@@ -366,6 +366,7 @@ export default function App(): JSX.Element {
     pedido: Omit<PedidoJanelaDebug, 'tema'>
     conexao: ConexaoAberta
     remotos: string[]
+    producao: boolean
     chave: string
   } | null>(null)
   const hostsDebugConfirmados = useRef<Set<string>>(new Set())
@@ -3315,11 +3316,19 @@ export default function App(): JSX.Element {
       const conexao = conexoesRef.current.find(
         (item) => item.id === pedido.perfilId
       )
-      const remotos = conexao ? hostsRemotosDebug(conexao.perfil) : []
-      const chave = remotos.join('|')
+      const guarda = avaliarGuardaDebug(
+        conexao?.perfil,
+        hostsDebugConfirmados.current
+      )
 
-      if (conexao && remotos.length > 0 && !hostsDebugConfirmados.current.has(chave)) {
-        setDebugConfirmacao({ pedido, conexao, remotos, chave })
+      if (conexao && guarda.precisa) {
+        setDebugConfirmacao({
+          pedido,
+          conexao,
+          remotos: guarda.remotos,
+          producao: guarda.producao,
+          chave: guarda.chave
+        })
         return
       }
 
@@ -3818,6 +3827,7 @@ export default function App(): JSX.Element {
             debugConfirmacao.pedido.rotina
           }
           remotos={debugConfirmacao.remotos}
+          producao={debugConfirmacao.producao}
           aoCancelar={() => setDebugConfirmacao(null)}
           aoConfirmar={confirmarDebugRemoto}
         />

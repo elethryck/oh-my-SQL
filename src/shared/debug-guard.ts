@@ -11,12 +11,47 @@ export function hostLocal(host: string | undefined): boolean {
 }
 
 interface HostsDebug {
+  id?: string
+  producao?: boolean
   host?: string
   porta?: number
   ssh?: {
     host?: string
     porta?: number
     jump?: { host?: string; porta?: number }
+  }
+}
+
+export interface AvaliacaoGuardaDebug {
+  precisa: boolean
+  chave: string
+  remotos: string[]
+  producao: boolean
+}
+
+/**
+ * O aviso de debug dispara para servidor remoto **ou** conexão marcada como
+ * produção (mesmo loopback): o debug roda em janela separada, sem a faixa
+ * de alerta nem o gate de destrutivas do editor — é a rede de segurança
+ * para produção não marcada e o reforço explícito na marcada. A decisão é
+ * lembrada uma vez por servidor (ou por perfil, se local) na sessão.
+ */
+export function avaliarGuardaDebug(
+  perfil: HostsDebug | null | undefined,
+  confirmados: ReadonlySet<string>
+): AvaliacaoGuardaDebug {
+  if (!perfil) return { precisa: false, chave: '', remotos: [], producao: false }
+
+  const remotos = hostsRemotosDebug(perfil)
+  const producao = perfil.producao === true
+  const chave =
+    remotos.length > 0 ? remotos.join('|') : producao ? `producao:${perfil.id ?? ''}` : ''
+
+  return {
+    precisa: (remotos.length > 0 || producao) && !confirmados.has(chave),
+    chave,
+    remotos,
+    producao
   }
 }
 
