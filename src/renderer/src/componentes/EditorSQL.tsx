@@ -154,51 +154,155 @@ const campoLinhaDebug = StateField.define<DecorationSet>({
   provide: (campo) => EditorView.decorations.from(campo)
 })
 
-// Guias de indentação (estilo VS Code): linha vertical fina (1px) na coluna
-// de cada nível, atravessando inclusive linhas em branco dentro do bloco; a
-// do nível do cursor fica mais forte. A largura do nível é detectada do
-// documento pelo delta mais comum entre linhas consecutivas (2 no SQL
-// colado, 4 no formatado pelo F12), e cada coluna é snapada em pixel
-// inteiro a partir da largura real do espaço medida no DOM — posição fracionária em
-// `ch` fazia o fio borrar em 2px em algumas colunas. Só as linhas visíveis
-// são decoradas, então o custo não cresce com o documento.
-function detectarUnidadeIndentacao(doc: Text): number {
-  const deltas = new Map<number, number>()
-  const limite = Math.min(doc.lines, 3000)
-  let anterior: number | null = null
-  for (let numero = 1; numero <= limite; numero++) {
-    const texto = doc.line(numero).text
-    if (texto.trim() === '') continue
-    let espacos = 0
-    while (espacos < texto.length && texto[espacos] === ' ') espacos++
-    if (anterior !== null && espacos > anterior) {
-      const delta = espacos - anterior
-      if (delta >= 2 && delta <= 8) {
-        deltas.set(delta, (deltas.get(delta) ?? 0) + 1)
-      }
-    }
-    anterior = espacos
-  }
-  let unidade = 4
-  let melhorContagem = 0
-  for (const [delta, contagem] of deltas) {
-    if (contagem > melhorContagem) {
-      melhorContagem = contagem
-      unidade = delta
-    }
-  }
-  return unidade
+// Guias de indentação por blocos do SQL, à maneira do Code Structure
+// Highlight do CnPack (Delphi): BEGIN…END, IF…END IF, WHILE, REPEAT, LOOP e
+// CASE viram pares abertura/fechamento com um fio de 1px na coluna do par
+// (a menor coluna entre abertura e fechamento), cantos horizontais de uma
+// célula na abertura/fechamento e conector pontilhado até ELSE/ELSEIF/WHEN.
+// O par sob o cursor fica destacado. Strings/comentários são ignorados
+// pela árvore de sintaxe; a posição é snapada em pixel inteiro a partir do
+// avanço real do espaço medido no DOM.
+interface BlocoSql {
+  abertura: number
+  fechamento: number | null
+  colunaGuia: number
+  colunaAbertura: number
+  colunaFechamento: number
+  meios: Array<{ linha: number; coluna: number }>
 }
 
-/** Largura do recuo em colunas (espaço = 1; tab até o próximo múltiplo de 4). */
-function larguraIndentacao(texto: string): number {
-  let largura = 0
-  for (const caractere of texto) {
-    if (caractere === ' ') largura++
-    else if (caractere === '\t') largura += 4 - (largura % 4)
-    else break
+function extrairBlocos(view: EditorView): BlocoSql[] {
+  const doc = view.state.doc
+  if (doc.length > 2_000_000) return []
+  const mascaras: Array<[number, number]> = []
+  syntaxTree(view.state).iterate({
+    enter(no) {
+      if (/string|comment/i.test(no.type.name)) {
+        mascaras.push([no.from, no.to])
+      }
+    }
+  })
+
+  interface Palavra {
+    texto: string
+    pos: number
+    fim: number
   }
-  return largura
+  const texto = doc.toString()
+  const palavras: Palavra[] = []
+  let indiceMascara = 0
+  for (const casamento of texto.matchAll(/[A-Za-z_][A-Za-z0-9_$]*/g)) {
+    const pos = casamento.index
+    while (
+      indiceMascara < mascaras.length &&
+      mascaras[indiceMascara][1] <= pos
+    ) {
+      indiceMascara++
+    }
+    const mascara = mascaras[indiceMascara]
+    if (mascara && pos >= mascara[0] && pos < mascara[1]) continue
+    palavras.push({ texto: casamento[0].toUpperCase(), pos, fim: pos + casamento[0].length })
+  }
+
+  const proximoNaoEspaco = (pos: number): string => {
+    let i = pos
+    while (i < texto.length && /\s/.test(texto[i])) i++
+    return texto[i] ?? ''
+  }
+  const linhaDe = (pos: number): number => doc.lineAt(pos).number
+  const colunaDe = (palavra: Palavra): number =>
+    palavra.pos - doc.lineAt(palavra.pos).from
+
+  interface Aberto extends BlocoSql {
+    tipo: string
+    rotulo: string | null
+  }
+  const blocos: BlocoSql[] = []
+  const pilha: Aberto[] = []
+
+  const fechar = (tipo: string | null, rotulo: string | null, linha: number, coluna: number) => {
+    for (let i = pilha.length - 1; i >= 0; i--) {
+      const alvo = pilha[i]
+      if (
+        (tipo !== null && alvo.tipo === tipo) ||
+        (rotulo !== null && alvo.rotulo === rotulo) ||
+        (tipo === null && rotulo === null)
+      ) {
+        alvo.fechamento = linha
+        alvo.colunaFechamento = coluna
+        alvo.colunaGuia = Math.min(alvo.colunaAbertura, coluna)
+        pilha.length = i
+        return
+      }
+    }
+  }
+
+  const tipoPorPalavra: Record<string, string> = {
+    BEGIN: 'begin',
+    IF: 'if',
+    WHILE: 'while',
+    REPEAT: 'repeat',
+    LOOP: 'loop',
+    CASE: 'case'
+  }
+
+  for (let i = 0; i < palavras.length; i++) {
+    const palavra = palavras[i]
+    const linha = linhaDe(palavra.pos)
+    const coluna = colunaDe(palavra)
+
+    if (palavra.texto === 'END') {
+      const proxima = palavras[i + 1]
+      const tipoProxima = proxima ? tipoPorPalavra[proxima.texto] : undefined
+      if (proxima && tipoProxima) {
+        fechar(tipoProxima, null, linha, coluna)
+        i++
+      } else if (proxima && proximoNaoEspaco(proxima.fim) === ';') {
+        // END <rotulo>; — só é rótulo se o próximo sinal for ';'
+        // (senão é a instrução seguinte: END; SELECT ...).
+        fechar(null, proxima.texto.toLowerCase(), linha, coluna)
+        i++
+      } else {
+        fechar(null, null, linha, coluna)
+      }
+      continue
+    }
+
+    if (palavra.texto === 'ELSEIF' || palavra.texto === 'ELSE' || palavra.texto === 'WHEN') {
+      const topo = pilha[pilha.length - 1]
+      if (topo && (topo.tipo === 'if' || topo.tipo === 'case')) {
+        topo.meios.push({ linha, coluna })
+      }
+      continue
+    }
+
+    const tipo = tipoPorPalavra[palavra.texto]
+    if (!tipo) continue
+    if (palavra.texto === 'BEGIN' && proximoNaoEspaco(palavra.fim) === ';') {
+      continue // BEGIN de transação, não abre bloco
+    }
+    if (palavra.texto === 'IF' && proximoNaoEspaco(palavra.fim) === '(') {
+      continue // função IF(...)
+    }
+    const anterior = palavras[i - 1]
+    const rotulo =
+      anterior && texto.slice(anterior.fim, palavra.pos).trim() === ':'
+        ? anterior.texto.toLowerCase()
+        : null
+    const bloco: Aberto = {
+      abertura: linha,
+      fechamento: null,
+      colunaGuia: coluna,
+      colunaAbertura: coluna,
+      colunaFechamento: coluna,
+      meios: [],
+      tipo,
+      rotulo
+    }
+    blocos.push(bloco)
+    pilha.push(bloco)
+  }
+  return blocos
 }
 
 interface MedicaoCaractere {
@@ -208,12 +312,14 @@ interface MedicaoCaractere {
 
 /** Avanço real do espaço e deslocamento do padding, medidos no DOM.
  *  O `defaultCharacterWidth` do CodeMirror subestima o avanço nesta fonte
- *  (7,0px contra 7,83px reais) e o gradiente nasce na borda do elemento,
- *  não no início do texto — os dois erros jogavam as guias ~1 caractere
- *  para a esquerda (posições 3, 7, 11 em vez de 4, 8, 12). */
+ *  e o gradiente nasce na borda do elemento, não no início do texto. */
 function medirCaractere(view: EditorView): MedicaoCaractere {
   type NoTexto = ReturnType<typeof document.createTextNode>
   const doc = view.state.doc
+  const reserva: MedicaoCaractere = {
+    avanco: view.defaultCharacterWidth || 8,
+    deslocamento: 0
+  }
   for (const faixa of view.visibleRanges) {
     let pos = faixa.from
     while (pos <= faixa.to) {
@@ -221,7 +327,13 @@ function medirCaractere(view: EditorView): MedicaoCaractere {
       let recuo = 0
       while (recuo < linha.text.length && linha.text[recuo] === ' ') recuo++
       if (recuo >= 2 && recuo < linha.text.length) {
-        const noInicial = view.domAtPos(linha.from).node
+        let noInicial: Node
+        try {
+          noInicial = view.domAtPos(linha.from).node
+        } catch {
+          // View ainda em construção: domAtPos não é seguro no construtor.
+          return reserva
+        }
         const elemento = (
           noInicial.nodeType === 1
             ? (noInicial as HTMLElement)
@@ -263,136 +375,11 @@ function medirCaractere(view: EditorView): MedicaoCaractere {
       pos = linha.to + 1
     }
   }
-  return { avanco: view.defaultCharacterWidth || 8, deslocamento: 0 }
-}
-
-interface BlocoSql {
-  abertura: number
-  fechamento: number | null
-  coluna: number
-}
-
-/** Blocos do SQL (BEGIN, IF, WHILE, REPEAT, LOOP, CASE) com sua coluna-guia,
- *  calculada do recuo da linha de abertura + uma unidade. Strings e
- *  comentários são mascarados pela árvore de sintaxe. */
-function extrairBlocos(view: EditorView, unidade: number): BlocoSql[] {
-  const doc = view.state.doc
-  if (doc.length > 2_000_000) return []
-  const mascaras: Array<[number, number]> = []
-  syntaxTree(view.state).iterate({
-    enter(no) {
-      if (/string|comment/i.test(no.type.name)) {
-        mascaras.push([no.from, no.to])
-      }
-    }
-  })
-
-  interface Palavra {
-    texto: string
-    pos: number
-    fim: number
-  }
-  const texto = doc.toString()
-  const palavras: Palavra[] = []
-  let indiceMascara = 0
-  for (const casamento of texto.matchAll(/[A-Za-z_][A-Za-z0-9_$]*/g)) {
-    const pos = casamento.index
-    while (
-      indiceMascara < mascaras.length &&
-      mascaras[indiceMascara][1] <= pos
-    ) {
-      indiceMascara++
-    }
-    const mascara = mascaras[indiceMascara]
-    if (mascara && pos >= mascara[0] && pos < mascara[1]) continue
-    palavras.push({ texto: casamento[0].toUpperCase(), pos, fim: pos + casamento[0].length })
-  }
-
-  const proximoNaoEspaco = (pos: number): string => {
-    let i = pos
-    while (i < texto.length && /\s/.test(texto[i])) i++
-    return texto[i] ?? ''
-  }
-
-  interface Aberto extends BlocoSql {
-    tipo: string
-    rotulo: string | null
-  }
-  const blocos: BlocoSql[] = []
-  const pilha: Aberto[] = []
-
-  const fechar = (tipo: string | null, rotulo: string | null, linha: number) => {
-    for (let i = pilha.length - 1; i >= 0; i--) {
-      const alvo = pilha[i]
-      if (
-        (tipo !== null && alvo.tipo === tipo) ||
-        (rotulo !== null && alvo.rotulo === rotulo) ||
-        (tipo === null && rotulo === null)
-      ) {
-        for (let j = pilha.length - 1; j >= i; j--) pilha.pop()!.fechamento = linha
-        return
-      }
-    }
-  }
-
-  const tipoPorPalavra: Record<string, string> = {
-    BEGIN: 'begin',
-    IF: 'if',
-    WHILE: 'while',
-    REPEAT: 'repeat',
-    LOOP: 'loop',
-    CASE: 'case'
-  }
-
-  for (let i = 0; i < palavras.length; i++) {
-    const palavra = palavras[i]
-    const linha = doc.lineAt(palavra.pos).number
-    const tipo = tipoPorPalavra[palavra.texto]
-
-    if (palavra.texto === 'END') {
-      const proxima = palavras[i + 1]
-      const tipoProxima = proxima ? tipoPorPalavra[proxima.texto] : undefined
-      if (proxima && tipoProxima) {
-        fechar(tipoProxima, null, linha)
-        i++
-      } else if (proxima && proximoNaoEspaco(proxima.fim) === ';') {
-        // END <rotulo>; — só é rótulo se o próximo sinal for o ponto-e-vírgula
-        // (senão é a instrução seguinte: END; SELECT ...).
-        fechar(null, proxima.texto.toLowerCase(), linha)
-        i++
-      } else {
-        fechar(null, null, linha)
-      }
-      continue
-    }
-    if (!tipo) continue
-    if (palavra.texto === 'BEGIN' && proximoNaoEspaco(palavra.fim) === ';') {
-      continue // BEGIN de transação, não abre bloco
-    }
-    if (palavra.texto === 'IF' && proximoNaoEspaco(palavra.fim) === '(') {
-      continue // função IF(...)
-    }
-    const anterior = palavras[i - 1]
-    const rotulo =
-      anterior && texto.slice(anterior.fim, palavra.pos).trim() === ':'
-        ? anterior.texto.toLowerCase()
-        : null
-    const bloco: Aberto = {
-      abertura: linha,
-      fechamento: null,
-      coluna: larguraIndentacao(doc.line(linha).text) + unidade,
-      tipo,
-      rotulo
-    }
-    blocos.push(bloco)
-    pilha.push(bloco)
-  }
-  return blocos
+  return reserva
 }
 
 function construirGuias(
   view: EditorView,
-  unidade: number,
   medicao: MedicaoCaractere,
   blocos: BlocoSql[]
 ): DecorationSet {
@@ -408,33 +395,84 @@ function construirGuias(
     }
   }
 
+  const px = (coluna: number): number =>
+    Math.round(medicao.deslocamento + coluna * medicao.avanco)
+
   const ranges: Array<Range<Decoration>> = []
   for (const faixa of view.visibleRanges) {
     let pos = faixa.from
     while (pos <= faixa.to) {
       const linha = doc.lineAt(pos)
-      const fundos: string[] = []
+      const imagens: string[] = []
+      const tamanhos: string[] = []
+      const posicoes: string[] = []
+      const repeticoes: string[] = []
+      const vertical = (coluna: number, cor: string) => {
+        const ate = px(coluna)
+        imagens.push(
+          `linear-gradient(to right, transparent ${ate - 1}px, ${cor} ${ate - 1}px, ${cor} ${ate}px, transparent ${ate}px)`
+        )
+        tamanhos.push('100% 100%')
+        posicoes.push('0 0')
+        repeticoes.push('no-repeat')
+      }
+      const horizontal = (
+        coluna: number,
+        ateColuna: number,
+        cor: string,
+        noTopo: boolean,
+        pontilhado: boolean
+      ) => {
+        const inicio = px(coluna)
+        const largura = Math.max(1, px(ateColuna) - inicio)
+        imagens.push(
+          pontilhado
+            ? `repeating-linear-gradient(to right, ${cor} 0 1px, transparent 1px 3px)`
+            : `linear-gradient(to right, ${cor}, ${cor})`
+        )
+        tamanhos.push(`${largura}px 1px`)
+        posicoes.push(`${inicio}px ${noTopo ? '0' : 'calc(100% - 1px)'}`)
+        repeticoes.push('no-repeat')
+      }
+
       for (const bloco of blocos) {
-        if (
-          bloco.abertura < linha.number &&
-          (bloco.fechamento === null || linha.number < bloco.fechamento)
-        ) {
-          const cor =
-            bloco === blocoAtivo
-              ? 'var(--guia-indentacao-ativa)'
-              : 'var(--guia-indentacao)'
-          const ate =
-            Math.round(medicao.deslocamento + bloco.coluna * medicao.avanco)
-          fundos.push(
-            `linear-gradient(to right, transparent ${ate - 1}px, ${cor} ${ate - 1}px, ${cor} ${ate}px, transparent ${ate}px)`
-          )
+        const cor =
+          bloco === blocoAtivo
+            ? 'var(--guia-indentacao-ativa)'
+            : 'var(--guia-indentacao)'
+        const fim = bloco.fechamento ?? doc.lines + 1
+        if (linha.number === bloco.abertura && bloco.fechamento !== null) {
+          // Canto da abertura: tick no topo + vertical na coluna-guia.
+          horizontal(bloco.colunaGuia, bloco.colunaGuia + 1, cor, true, false)
+          vertical(bloco.colunaGuia, cor)
+        } else if (linha.number === bloco.fechamento) {
+          // Canto do fechamento: vertical só se as colunas coincidirem,
+          // tick na base a partir da coluna-guia.
+          if (bloco.colunaFechamento === bloco.colunaGuia) {
+            vertical(bloco.colunaGuia, cor)
+          }
+          horizontal(bloco.colunaGuia, bloco.colunaFechamento + 1, cor, false, false)
+        } else if (bloco.abertura < linha.number && linha.number < fim) {
+          vertical(bloco.colunaGuia, cor)
+        } else {
+          continue
+        }
+        for (const meio of bloco.meios) {
+          if (meio.linha === linha.number && meio.coluna > bloco.colunaGuia) {
+            horizontal(bloco.colunaGuia, meio.coluna, cor, false, true)
+          }
         }
       }
-      if (fundos.length > 0) {
+
+      if (imagens.length > 0) {
         ranges.push(
           Decoration.line({
             attributes: {
-              style: `background-image: ${fundos.join(', ')}`
+              style:
+                `background-image: ${imagens.join(', ')}; ` +
+                `background-size: ${tamanhos.join(', ')}; ` +
+                `background-position: ${posicoes.join(', ')}; ` +
+                `background-repeat: ${repeticoes.join(', ')}`
             }
           }).range(linha.from)
         )
@@ -447,24 +485,22 @@ function construirGuias(
 
 class GuiasIndentacao implements PluginValue {
   decorations: DecorationSet
-  unidade: number
   blocos: BlocoSql[]
 
   constructor(view: EditorView) {
-    this.unidade = detectarUnidadeIndentacao(view.state.doc)
-    this.blocos = extrairBlocos(view, this.unidade)
-    this.decorations = construirGuias(
-      view,
-      this.unidade,
-      medirCaractere(view),
-      this.blocos
-    )
+    this.blocos = extrairBlocos(view)
+    // Sem medir no construtor: domAtPos ainda não é seguro durante o
+    // new EditorView (o plugin é criado na construção). O primeiro
+    // update já roda com a view pronta e mede de verdade.
+    this.decorations = construirGuias(view, {
+      avanco: view.defaultCharacterWidth || 8,
+      deslocamento: 0
+    }, this.blocos)
   }
 
   update(atualizacao: ViewUpdate): void {
     if (atualizacao.docChanged) {
-      this.unidade = detectarUnidadeIndentacao(atualizacao.state.doc)
-      this.blocos = extrairBlocos(atualizacao.view, this.unidade)
+      this.blocos = extrairBlocos(atualizacao.view)
     }
     if (
       atualizacao.docChanged ||
@@ -473,7 +509,6 @@ class GuiasIndentacao implements PluginValue {
     ) {
       this.decorations = construirGuias(
         atualizacao.view,
-        this.unidade,
         medirCaractere(atualizacao.view),
         this.blocos
       )
