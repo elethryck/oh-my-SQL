@@ -298,15 +298,6 @@
   — não continuação no ponto — mas a definição original do servidor
   continua sendo a restaurada ao encerrar. `DialogoDebug.tsx`,
   `main/db/debug.ts` (`ddlEditado` no pedido) e i18n.
-- **Guias de indentação no editor** (2026-12-12): os blocos do SQL
-  (`BEGIN…END`, `IF…END IF`, `WHILE`, `REPEAT`, `LOOP`, `CASE…END CASE`)
-  ganham um fio vertical de 1px na coluna do corpo do bloco, só entre a
-  abertura e o fechamento (estilo VS Code), com o bloco sob o cursor
-  destacado. Strings/comentários são ignorados pela árvore de sintaxe, a
-  largura do nível é detectada do documento (2 no SQL colado, 4 no
-  formatado) e cada coluna é snapada em pixel inteiro a partir do avanço
-  real do espaço medido no DOM. `EditorSQL.tsx` (ViewPlugin + marcas CSS;
-  os blocos são recalculados só ao editar, não a cada movimento do cursor).
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318
