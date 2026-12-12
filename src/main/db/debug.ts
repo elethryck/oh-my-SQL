@@ -1264,11 +1264,19 @@ async function gravarBreakpoints(
   breakpoints: BreakpointDebug[]
 ): Promise<void> {
   const meta = obterMeta(sessao.pedido.perfilId)
-  await meta.query(
-    `DELETE FROM ${SCHEMA}.breakpoints WHERE session_id = ?`,
-    [sessao.sessaoId]
-  )
 
+  // Valida e normaliza tudo antes de tocar no banco: uma condição inválida
+  // não pode deixar a sessão com metade dos breakpoints apagados.
+  interface LinhaBreakpoint {
+    modulo: string
+    linha: number
+    condicao: string | null
+    ignorarAte: number | null
+    log: string | null
+    enabled: number
+    temporario: number
+  }
+  const linhas: LinhaBreakpoint[] = []
   const vistos = new Set<string>()
   for (const ponto of breakpoints) {
     const linha = Math.trunc(Number(ponto.linha))
@@ -1292,26 +1300,62 @@ async function gravarBreakpoints(
       }
     }
 
-    const ignorarAte =
-      ponto.ignorarAte && ponto.ignorarAte > 0
-        ? Math.trunc(ponto.ignorarAte)
-        : null
-    const log = ponto.log?.trim() || null
+    linhas.push({
+      modulo: ponto.modulo,
+      linha,
+      condicao,
+      ignorarAte:
+        ponto.ignorarAte && ponto.ignorarAte > 0
+          ? Math.trunc(ponto.ignorarAte)
+          : null,
+      log: ponto.log?.trim() || null,
+      enabled: ponto.ativo === false ? 0 : 1,
+      temporario: ponto.temporario ? 1 : 0
+    })
+  }
 
+  // Apaga só os breakpoints que saíram da lista; os que ficam passam por
+  // upsert preservando `hits` (apagar-e-reinserir zerava a contagem de hits
+  // e a cobertura no meio da execução).
+  if (linhas.length === 0) {
+    await meta.query(
+      `DELETE FROM ${SCHEMA}.breakpoints WHERE session_id = ?`,
+      [sessao.sessaoId]
+    )
+    return
+  }
+  const pares = linhas.map(() => '(?, ?)').join(', ')
+  await meta.query(
+    `DELETE FROM ${SCHEMA}.breakpoints
+      WHERE session_id = ?
+        AND (module_name, line_no) NOT IN (${pares})`,
+    [
+      sessao.sessaoId,
+      ...linhas.flatMap((item) => [item.modulo, item.linha])
+    ]
+  )
+
+  for (const item of linhas) {
     await meta.query(
       `INSERT INTO ${SCHEMA}.breakpoints
          (session_id, module_name, line_no, condicao, ignorar_ate,
           log_message, enabled, temporary, hits)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+       ON DUPLICATE KEY UPDATE
+         condicao = VALUES(condicao),
+         ignorar_ate = VALUES(ignorar_ate),
+         log_message = VALUES(log_message),
+         enabled = VALUES(enabled),
+         temporary = VALUES(temporary)`,
       [
         sessao.sessaoId,
-        ponto.modulo,
-        linha,
-        condicao,
-        ignorarAte,
-        log,
-        ponto.ativo === false ? 0 : 1,
-        ponto.temporario ? 1 : 0
+        item.modulo,
+        item.linha,
+        item.condicao,
+        item.ignorarAte,
+        item.log,
+        item.enabled,
+        item.temporario
       ]
     )
   }

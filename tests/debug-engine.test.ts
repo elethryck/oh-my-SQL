@@ -18,6 +18,7 @@ import {
   CRIAR_LEAVE_FRAME,
   CRIAR_ABORTAR,
   criarCheckpoint,
+  criarBreakpointsExcecao,
   suportaGetDiagnostics
 } from '../src/main/db/debug-sql.ts'
 import {
@@ -208,7 +209,7 @@ async function esperarPausa(
   const limite = Date.now() + ESPERA
   while (Date.now() < limite) {
     const [linhas] = await conexao.query(
-      `SELECT status, current_line, current_stmt
+      `SELECT status, current_line, current_stmt, current_module
          FROM ${SCHEMA}.control WHERE session_id = ?`,
       [sessao.id]
     )
@@ -1437,6 +1438,428 @@ END`
   }
 )
 
+
+test(
+  'step_over não entra no callee e step_out sai do callee',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const moduloCaller = `${SCHEMA}.probe_caller_depth`
+      const moduloCallee = `${SCHEMA}.probe_callee_depth`
+
+      const ddlCallee = `CREATE PROCEDURE ${SCHEMA}.probe_callee_depth(IN x INT)
+BEGIN
+  SET @ohmy_dbg_step_callee = x + 1;
+  SET @ohmy_dbg_step_callee = @ohmy_dbg_step_callee + 10;
+END`
+      // O callee começa como caixa-preta; só é instrumentado depois da pausa,
+      // simulando o F7 sob demanda na conexão auxiliar.
+      await conexao.query(ddlCallee)
+      const callee = instrumentarProcedure(
+        SCHEMA,
+        'probe_callee_depth',
+        ddlCallee,
+        { modulo: moduloCallee, frameProprio: true }
+      )
+
+      const ddlCaller = `CREATE PROCEDURE ${SCHEMA}.probe_caller_depth()
+BEGIN
+  CALL ${SCHEMA}.probe_callee_depth(1);
+  SET @ohmy_dbg_step_caller = 2;
+END`
+      const caller = instrumentarProcedure(
+        SCHEMA,
+        'probe_caller_depth',
+        ddlCaller,
+        { instrumentadas: [] }
+      )
+      await conexao.query(caller.ddl)
+
+      const pontoChamada = caller.pontos.find((ponto) =>
+        ponto.texto.startsWith('CALL')
+      )
+      const pontoApos = caller.pontos.find((ponto) =>
+        ponto.texto.startsWith('SET @ohmy_dbg_step_caller')
+      )
+      const pontoCallee1 = callee.pontos.find((ponto) =>
+        ponto.texto.startsWith('SET @ohmy_dbg_step_callee = x')
+      )
+      const pontoCallee2 = callee.pontos.find((ponto) =>
+        ponto.texto.startsWith('SET @ohmy_dbg_step_callee = @ohmy_dbg_step_callee')
+      )
+      assert.ok(pontoChamada && pontoApos && pontoCallee1 && pontoCallee2)
+
+      // Espera pausa num módulo+linha específicos: a pausa anterior pode
+      // ainda estar gravada no control quando a ação é trocada.
+      const esperarPausaModulo = async (
+        sessao: Sessao,
+        modulo: string,
+        linha: number
+      ): Promise<Record<string, unknown>> => {
+        const limite = Date.now() + ESPERA
+        while (Date.now() < limite) {
+          const [linhas] = await conexao.query(
+            `SELECT status, current_line, current_module
+               FROM ${SCHEMA}.control WHERE session_id = ?`,
+            [sessao.id]
+          )
+          const atual = (linhas as Array<Record<string, unknown>>)[0]
+          if (
+            atual?.status === 'paused' &&
+            String(atual.current_module) === modulo &&
+            Number(atual.current_line) === linha
+          ) {
+            return atual
+          }
+          if (sessao.concluida) {
+            throw new Error('A rotina terminou antes de pausar.')
+          }
+          await dormir(50)
+        }
+        throw new Error('Tempo esgotado esperando a pausa.')
+      }
+
+      const acao = async (sessao: Sessao, valor: string) => {
+        await conexao.query(
+          `UPDATE ${SCHEMA}.control SET action = ? WHERE session_id = ?`,
+          [valor, sessao.id]
+        )
+      }
+
+      // --- step_over a partir da linha do CALL: o callee executa inteiro
+      // (frame depth 1 é criado) mas a pausa volta ao chamador, na linha
+      // seguinte ao CALL, sem parar dentro do callee.
+      const sobre = await criarSessao(conexao, sessoes, 'step', {
+        rotina: 'probe_caller_depth',
+        chamada: `CALL ${SCHEMA}.probe_caller_depth()`
+      })
+      await esperarPausa(conexao, sobre, pontoChamada.linha)
+
+      await conexao.query(`DROP PROCEDURE ${SCHEMA}.probe_callee_depth`)
+      await conexao.query(callee.ddl)
+
+      await acao(sobre, 'step_over')
+      const pausaSobre = await esperarPausa(conexao, sobre, pontoApos.linha)
+      assert.equal(String(pausaSobre.current_module), moduloCaller)
+      assert.equal(Number(pausaSobre.current_line), pontoApos.linha)
+
+      const [framesSobre] = await conexao.query(
+        `SELECT depth FROM ${SCHEMA}.frames
+          WHERE session_id = ? AND module_name = ?`,
+        [sobre.id, moduloCallee]
+      )
+      assert.equal((framesSobre as unknown[]).length, 1)
+
+      await acao(sobre, 'continue')
+      assert.equal(await esperarConclusao(sobre), 'ok')
+
+      // --- step_out de dentro do callee: pula o restante do callee e para
+      // na linha seguinte ao CALL, já no frame do chamador (depth 0).
+      const fora = await criarSessao(conexao, sessoes, 'step', {
+        rotina: 'probe_caller_depth',
+        chamada: `CALL ${SCHEMA}.probe_caller_depth()`
+      })
+      await esperarPausa(conexao, fora, pontoChamada.linha)
+      await acao(fora, 'step')
+      const pausaCallee = await esperarPausaModulo(
+        fora,
+        moduloCallee,
+        pontoCallee1.linha
+      )
+      assert.equal(String(pausaCallee.current_module), moduloCallee)
+
+      await acao(fora, 'step_out')
+      const pausaFora = await esperarPausaModulo(
+        fora,
+        moduloCaller,
+        pontoApos.linha
+      )
+      assert.equal(String(pausaFora.current_module), moduloCaller)
+      assert.equal(Number(pausaFora.current_line), pontoApos.linha)
+
+      await acao(fora, 'continue')
+      assert.equal(await esperarConclusao(fora), 'ok')
+
+      // --- step_over dentro do callee (depth 1): para na instrução
+      // seguinte do próprio callee (depth <= start_depth).
+      const dentro = await criarSessao(conexao, sessoes, 'step', {
+        rotina: 'probe_caller_depth',
+        chamada: `CALL ${SCHEMA}.probe_caller_depth()`
+      })
+      await esperarPausa(conexao, dentro, pontoChamada.linha)
+      await acao(dentro, 'step')
+      await esperarPausaModulo(dentro, moduloCallee, pontoCallee1.linha)
+      await acao(dentro, 'step_over')
+      const pausaDentro = await esperarPausaModulo(
+        dentro,
+        moduloCallee,
+        pontoCallee2.linha
+      )
+      assert.equal(String(pausaDentro.current_module), moduloCallee)
+      assert.equal(Number(pausaDentro.current_line), pontoCallee2.linha)
+
+      await acao(dentro, 'continue')
+      assert.equal(await esperarConclusao(dentro), 'ok')
+
+      const [valores] = await dentro.executor.query(
+        'SELECT @ohmy_dbg_step_callee AS callee, @ohmy_dbg_step_caller AS caller'
+      )
+      const valor = (
+        valores as Array<{ callee: number; caller: number }>
+      )[0]
+      assert.equal(Number(valor?.callee), 12)
+      assert.equal(Number(valor?.caller), 2)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'executa REPEAT/ELSEIF/ITERATE e pausa em SIGNAL do usuário',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      // REPEAT rotulado com ITERATE (pula o somando v=2) + ELSEIF:
+      // s = 1 + 3 + 4 + 5 = 13, logo y = 2.
+      const ddlLoops = `CREATE PROCEDURE ${SCHEMA}.probe_loops(OUT y INT)
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  DECLARE s INT DEFAULT 0;
+  calc: REPEAT
+    SET v = v + 1;
+    IF v = 2 THEN ITERATE calc; END IF;
+    SET s = s + v;
+  UNTIL v >= 5 END REPEAT;
+  IF s < 10 THEN
+    SET y = 1;
+  ELSEIF s < 20 THEN
+    SET y = 2;
+  ELSE
+    SET y = 3;
+  END IF;
+  SET @ohmy_dbg_probe_s = s;
+END`
+      const loops = instrumentarProcedure(SCHEMA, 'probe_loops', ddlLoops)
+      assert.ok(
+        loops.pontos.some((ponto) => ponto.texto.startsWith('ITERATE')),
+        'ITERATE não virou ponto'
+      )
+      await conexao.query(loops.ddl)
+
+      const sessaoLoops = await criarSessao(conexao, sessoes, 'continue', {
+        rotina: 'probe_loops',
+        chamada: `CALL ${SCHEMA}.probe_loops(@ohmy_dbg_probe_y)`
+      })
+      assert.equal(await esperarConclusao(sessaoLoops), 'ok')
+      const [valoresLoops] = await sessaoLoops.executor.query(
+        'SELECT @ohmy_dbg_probe_s AS s, @ohmy_dbg_probe_y AS y'
+      )
+      const soma = (
+        valoresLoops as Array<{ s: number; y: number }>
+      )[0]
+      assert.equal(Number(soma?.s), 13)
+      assert.equal(Number(soma?.y), 2)
+
+      // SIGNAL do usuário: ponto tipo 'signal', breakpoint automático de
+      // exceção o inclui e o checkpoint antes do SIGNAL pausa; ao continuar,
+      // o erro sobe e a instrução seguinte não executa.
+      const ddlSignal = `CREATE PROCEDURE ${SCHEMA}.probe_signal()
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'probe signal';
+  SET @ohmy_dbg_probe_depois = 1;
+END`
+      const sinal = instrumentarProcedure(SCHEMA, 'probe_signal', ddlSignal)
+      const pontoSignal = sinal.pontos.find(
+        (ponto) => ponto.tipo === 'signal'
+      )
+      assert.ok(pontoSignal, 'SIGNAL não virou ponto signal')
+      const automaticos = criarBreakpointsExcecao(sinal.pontos, [])
+      assert.ok(
+        automaticos.some(
+          (ponto) =>
+            ponto.modulo === `${SCHEMA}.probe_signal` &&
+            ponto.linha === pontoSignal.linha
+        ),
+        'breakpoint automático não inclui a linha do SIGNAL'
+      )
+      await conexao.query(sinal.ddl)
+
+      const sessaoSignal = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_signal',
+        chamada: `CALL ${SCHEMA}.probe_signal()`,
+        breakpoints: [
+          { modulo: `${SCHEMA}.probe_signal`, linha: pontoSignal.linha }
+        ]
+      })
+      await esperarPausa(conexao, sessaoSignal, sinal.pontos[0]?.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessaoSignal.id]
+      )
+      const pausaSignal = await esperarPausa(
+        conexao,
+        sessaoSignal,
+        pontoSignal.linha
+      )
+      assert.equal(
+        String(pausaSignal.current_module),
+        `${SCHEMA}.probe_signal`
+      )
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessaoSignal.id]
+      )
+      const resultadoSignal = await esperarConclusao(sessaoSignal)
+      assert.match(resultadoSignal, /^erro:/)
+      assert.match(resultadoSignal, /probe signal/)
+
+      const [depois] = await sessaoSignal.executor.query(
+        'SELECT @ohmy_dbg_probe_depois AS depois'
+      )
+      assert.equal(
+        (depois as Array<{ depois: unknown }>)[0]?.depois,
+        null
+      )
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'cursor com capturarExcecoes pausa no erro e aborta a cópia',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+      const [versao] = await conexao.query('SELECT VERSION() AS versao')
+      const textoVersao = String(
+        (versao as Array<{ versao?: string }>)[0]?.versao ?? ''
+      )
+      if (!suportaGetDiagnostics(textoVersao)) return
+
+      await conexao.query(
+        `CREATE TABLE ${SCHEMA}.cursor_exc_itens (id INT PRIMARY KEY)`
+      )
+      await conexao.query(
+        `CREATE TABLE ${SCHEMA}.cursor_exc_copia (id INT PRIMARY KEY)`
+      )
+      await conexao.query(
+        `INSERT INTO ${SCHEMA}.cursor_exc_itens VALUES (1), (2), (3)`
+      )
+      // O id 2 já existe na cópia: a segunda iteração do cursor falha.
+      await conexao.query(
+        `INSERT INTO ${SCHEMA}.cursor_exc_copia VALUES (2)`
+      )
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_cursor_exc()
+BEGIN
+  DECLARE done INT DEFAULT 0;
+  DECLARE v INT DEFAULT 0;
+  DECLARE c CURSOR FOR SELECT id FROM ${SCHEMA}.cursor_exc_itens ORDER BY id;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+  OPEN c;
+  read_loop: LOOP
+    FETCH c INTO v;
+    IF done = 1 THEN LEAVE read_loop; END IF;
+    INSERT INTO ${SCHEMA}.cursor_exc_copia VALUES (v);
+  END LOOP;
+  CLOSE c;
+END`
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_cursor_exc',
+        ddl,
+        { capturarExcecoes: true }
+      )
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_cursor_exc',
+        chamada: `CALL ${SCHEMA}.probe_cursor_exc()`,
+        pararEmExcecao: true
+      })
+      await esperarPausa(conexao, sessao, instrumentada.pontos[0]?.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+
+      const limite = Date.now() + ESPERA
+      let excecao: Record<string, unknown> | undefined
+      while (Date.now() < limite) {
+        const [linhas] = await conexao.query(
+          `SELECT e.message, e.err_no, e.sql_state, e.variables_json, c.status
+             FROM ${SCHEMA}.events e
+             JOIN ${SCHEMA}.control c ON c.session_id = e.session_id
+            WHERE e.session_id = ? AND e.event = 'exception'
+            ORDER BY e.id DESC LIMIT 1`,
+          [sessao.id]
+        )
+        const linha = (linhas as Array<Record<string, unknown>>)[0]
+        if (linha && linha.status === 'paused') {
+          excecao = linha
+          break
+        }
+        await dormir(50)
+      }
+      assert.ok(excecao, 'pausa em exceção dentro do cursor não apareceu')
+      assert.equal(Number(excecao?.err_no), 1062)
+      assert.equal(String(excecao?.sql_state), '23000')
+      assert.match(String(excecao?.variables_json), /v=/)
+
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.match(await esperarConclusao(sessao), /^erro:/)
+
+      // A cópia parou na falha: o id 3 nunca foi inserido pelo cursor.
+      const [naoCopiado] = await conexao.query(
+        `SELECT COUNT(*) AS n FROM ${SCHEMA}.cursor_exc_copia WHERE id = 3`
+      )
+      assert.equal(Number((naoCopiado as Array<{ n: number }>)[0]?.n), 0)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
 
 test('result sets são publicados antes do fim do CALL', async () => {
   if (pular) return

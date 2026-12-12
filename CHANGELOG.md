@@ -268,6 +268,16 @@
   para `Painel*` próprios com props explícitas (setters encapsulados no
   pai); o `DialogoDebug` mantém só estado, efeitos e a montagem do layout.
   `DialogoDebug.tsx`; E2E de UI verde em container xvfb + MariaDB 11.
+- **Rede de segurança do engine de debug** (2026-12-12): a suíte de
+  integração ganhou testes executados de `step_over`/`step_out` (a lógica de
+  profundidade nunca tinha rodado: step-over não entra no callee, step-out
+  volta ao chamador), `REPEAT`/`ELSEIF`/`ITERATE`, pausa em `SIGNAL` do
+  usuário (breakpoint automático no ponto `signal`) e cursor com
+  `capturarExcecoes` pausando no erro e abortando a cópia — 15 testes no
+  total. `gravarBreakpoints` virou upsert: preserva `hits` ao editar
+  breakpoints no meio da execução (antes apagava e reinseria zerando a
+  contagem) e valida tudo antes de tocar no banco.
+  `tests/debug-engine.test.ts` e `main/db/debug.ts`.
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318
