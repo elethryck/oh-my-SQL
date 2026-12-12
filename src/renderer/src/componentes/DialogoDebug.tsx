@@ -37,6 +37,7 @@ import {
 } from 'lucide-react'
 import {
   Fragment,
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -470,7 +471,7 @@ function estiloToken(tipo: TipoTokenSql, tema: Tema): CSSProperties {
   }
 }
 
-function LinhaCodigo({
+const LinhaCodigo = memo(function LinhaCodigo({
   tokens,
   tema,
   variaveis
@@ -520,7 +521,7 @@ function LinhaCodigo({
       })}
     </>
   )
-}
+})
 
 function corEvento(evento: string): string {
   switch (evento) {
@@ -570,6 +571,60 @@ function traduzirParametrosMock(
     saida = saida.replace(regex, nome)
   }
   return saida
+}
+
+/**
+ * Igualdade do estado vindo do poll: pausado e parado, nada muda entre
+ * ciclos — sem isto, cada poll de 150 ms re-renderizava a janela inteira.
+ * Eventos novos e módulos novos sempre contam como mudança (tratados à
+ * parte no loop); resultados/avisos são append-only no servidor, então
+ * comparar comprimentos basta.
+ */
+function estadoDebugIgual(anterior: EstadoDebug | null, novo: EstadoDebug): boolean {
+  if (!anterior || anterior.sessaoId !== novo.sessaoId) return false
+  if (
+    anterior.status !== novo.status ||
+    anterior.linhaAtual !== novo.linhaAtual ||
+    anterior.instrucaoAtual !== novo.instrucaoAtual ||
+    anterior.moduloAtual !== novo.moduloAtual ||
+    anterior.frameAtual !== novo.frameAtual ||
+    anterior.erro !== novo.erro ||
+    anterior.erroCodigo !== novo.erroCodigo ||
+    anterior.erroSqlState !== novo.erroSqlState ||
+    anterior.erroRestauracao !== novo.erroRestauracao ||
+    anterior.restaurada !== novo.restaurada
+  ) {
+    return false
+  }
+  if (
+    anterior.frames.length !== novo.frames.length ||
+    anterior.frames.some((frame, indice) => frame.id !== novo.frames[indice].id) ||
+    anterior.resultados.length !== novo.resultados.length ||
+    anterior.avisos.length !== novo.avisos.length ||
+    anterior.dados.length !== novo.dados.length ||
+    anterior.dados.some(
+      (dado, indice) =>
+        dado.hits !== novo.dados[indice].hits ||
+        dado.habilitado !== novo.dados[indice].habilitado
+    )
+  ) {
+    return false
+  }
+  const av = anterior.avaliacao
+  const bv = novo.avaliacao
+  if (
+    (av?.id ?? null) !== (bv?.id ?? null) ||
+    (av?.status ?? null) !== (bv?.status ?? null) ||
+    (av?.resultado ?? null) !== (bv?.resultado ?? null) ||
+    (av?.erro ?? null) !== (bv?.erro ?? null)
+  ) {
+    return false
+  }
+  return (
+    JSON.stringify(anterior.parametrosFinais) ===
+      JSON.stringify(novo.parametrosFinais) &&
+    JSON.stringify(anterior.variaveis) === JSON.stringify(novo.variaveis)
+  )
 }
 
 export default function DialogoDebug({
@@ -770,6 +825,7 @@ export default function DialogoDebug({
   const dialogoRef = useRef<HTMLDivElement | null>(null)
   const arrasteTimelineRef = useRef<{ x: number; largura: number } | null>(null)
   const ultimoEventoRef = useRef(0)
+  const ultimoEstadoRef = useRef<EstadoDebug | null>(null)
   const ultimaAvaliacaoWatches = useRef('')
   const sessaoRef = useRef<string | null>(null)
   const enviarRef = useRef<(acao: AcaoDebug) => Promise<void>>(async () => undefined)
@@ -1058,7 +1114,17 @@ export default function DialogoDebug({
             return atualizado
           })
         }
-        setEstado(dados)
+        // Pausado e parado, o estado se repete a cada poll: sem mudança,
+        // não re-renderiza a janela inteira. Eventos/módulos novos já
+        // alimentaram seus próprios estados acima.
+        if (
+          dados.eventos.length > 0 ||
+          (dados.modulosNovos?.length ?? 0) > 0 ||
+          !estadoDebugIgual(ultimoEstadoRef.current, dados)
+        ) {
+          ultimoEstadoRef.current = dados
+          setEstado(dados)
+        }
         if (finalizado(dados.status)) {
           // Libera a sessão no processo principal e volta ao botão Start; o
           // estado final (watcher/OUT) continua visível até iniciar de novo.
@@ -1481,6 +1547,7 @@ export default function DialogoDebug({
     setBinlog(null)
     variaveisAnteriores.current = null
     ultimoEventoRef.current = 0
+    ultimoEstadoRef.current = null
     setConflitoAberto(false)
     setConflitoResolvido(false)
     conflitoMostradoRef.current = null

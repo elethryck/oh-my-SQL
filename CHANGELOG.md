@@ -253,6 +253,14 @@
 
 ### Debug
 
+- **Poll da janela de debug sem re-render ocioso** (2026-12-12): o estado
+  recebido a cada 150 ms só entra via `setEstado` quando muda de fato
+  (`estadoDebugIgual` compara status/linha/frame/frames/resultados/avaliação/
+  variáveis; eventos e módulos novos sempre contam) — pausado e parado, a
+  janela não re-renderiza mais ~6,6×/s. `LinhaCodigo` virou `memo` (props só
+  dados). Primeira fatia da decomposição do componente monolítico antes das
+  frentes de batching/edit-and-continue/replay. `DialogoDebug.tsx`; E2E de UI
+  cobre o fluxo completo.
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318
