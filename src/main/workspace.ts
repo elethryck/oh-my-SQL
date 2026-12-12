@@ -26,6 +26,12 @@ function marcador(): string {
 let fila: Promise<void> = Promise.resolve()
 let ultimoConteudo: string | null = null
 let fechamentoAbrupto = false
+// Coalescência: salvar em sequência rápida (várias execuções) mantém só o
+// snapshot mais recente pendente, em vez de enfileirar uma escrita completa
+// por chamada. `naFila` evita agendar drenagens duplicadas.
+let pendente: string | null = null
+let ultimoGravado: string | null = null
+let naFila = false
 
 async function escrever(conteudo: string): Promise<void> {
   const caminho = arquivo()
@@ -36,17 +42,33 @@ async function escrever(conteudo: string): Promise<void> {
   await rename(temporario, caminho)
 }
 
+function agendarGravacao(): void {
+  if (naFila) return
+  naFila = true
+
+  fila = fila
+    .catch(() => undefined)
+    .then(async () => {
+      naFila = false
+      while (pendente !== null) {
+        const conteudo = pendente
+        pendente = null
+        if (conteudo === ultimoGravado) continue
+        await escrever(conteudo)
+        ultimoGravado = conteudo
+      }
+    })
+    .catch((erro) => {
+      console.error('Falha ao salvar o workspace:', erro)
+    })
+}
+
 export function salvarWorkspace(estado: WorkspaceSalvo): void {
   try {
-    ultimoConteudo = JSON.stringify(estado, null, 2)
-    const conteudo = ultimoConteudo
-
-    fila = fila
-      .catch(() => undefined)
-      .then(() => escrever(conteudo))
-      .catch((erro) => {
-        console.error('Falha ao salvar o workspace:', erro)
-      })
+    // Compacto: é o arquivo inteiro (todas as abas) a cada gravação.
+    ultimoConteudo = JSON.stringify(estado)
+    pendente = ultimoConteudo
+    agendarGravacao()
   } catch (erro) {
     console.error('Falha ao serializar o workspace:', erro)
   }
@@ -63,6 +85,8 @@ export function gravarAgora(): void {
     const caminho = arquivo()
     mkdirSync(dirname(caminho), { recursive: true })
     writeFileSync(caminho, ultimoConteudo, 'utf8')
+    ultimoGravado = ultimoConteudo
+    pendente = null
   } catch (erro) {
     console.error('Falha ao gravar o workspace no encerramento:', erro)
   }
@@ -71,8 +95,10 @@ export function gravarAgora(): void {
 /** Grava o snapshot recebido na hora, sem passar pela fila assíncrona. */
 export function gravarWorkspaceAgora(estado: WorkspaceSalvo): void {
   try {
-    const conteudo = JSON.stringify(estado, null, 2)
+    const conteudo = JSON.stringify(estado)
     ultimoConteudo = conteudo
+    ultimoGravado = conteudo
+    pendente = null
 
     const caminho = arquivo()
     mkdirSync(dirname(caminho), { recursive: true })
@@ -90,6 +116,8 @@ export function gravarWorkspaceAgora(estado: WorkspaceSalvo): void {
  */
 export function limparWorkspace(): Promise<void> {
   ultimoConteudo = null
+  pendente = null
+  ultimoGravado = null
   fechamentoAbrupto = false
 
   try {

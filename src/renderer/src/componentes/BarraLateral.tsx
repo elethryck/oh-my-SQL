@@ -84,6 +84,18 @@ export default function BarraLateral({
   larguraRef.current = largura
 
   useEffect(() => {
+    // No máximo um setState por frame: `mousemove` dispara muito mais que o
+    // refresh, e cada setState re-renderiza a árvore inteira.
+    let quadro = 0
+    let pendente: number | null = null
+
+    function aplicarPendente(): void {
+      quadro = 0
+      if (pendente === null) return
+      setLargura(pendente)
+      pendente = null
+    }
+
     function mover(evento: MouseEvent): void {
       if (!redimensionando.current) return
 
@@ -95,12 +107,15 @@ export default function BarraLateral({
         )
       )
       larguraRef.current = nova
-      setLargura(nova)
+      pendente = nova
+      if (!quadro) quadro = window.requestAnimationFrame(aplicarPendente)
     }
 
     function soltar(): void {
       if (!redimensionando.current) return
       redimensionando.current = null
+      if (quadro) window.cancelAnimationFrame(quadro)
+      aplicarPendente()
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
       localStorage.setItem(CHAVE_LARGURA, String(larguraRef.current))
@@ -111,6 +126,7 @@ export default function BarraLateral({
     return () => {
       window.removeEventListener('mousemove', mover)
       window.removeEventListener('mouseup', soltar)
+      if (quadro) window.cancelAnimationFrame(quadro)
     }
   }, [])
 

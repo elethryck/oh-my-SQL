@@ -157,13 +157,28 @@ export default function PainelConexao({
   }
 
   useEffect(() => {
+    // No máximo um setState por frame (ver BarraLateral): cada um
+    // re-renderiza editor e grade.
+    let quadro = 0
+    let pendente: number | null = null
+
+    function aplicarPendente(): void {
+      quadro = 0
+      if (pendente === null) return
+      setAlturaEditor(pendente)
+      pendente = null
+    }
+
     function mover(evento: MouseEvent): void {
       if (!inicio.current) return
       const delta = evento.clientY - inicio.current.y
-      setAlturaEditor(Math.max(110, Math.min(window.innerHeight - 320, inicio.current.altura + delta)))
+      pendente = Math.max(110, Math.min(window.innerHeight - 320, inicio.current.altura + delta))
+      if (!quadro) quadro = window.requestAnimationFrame(aplicarPendente)
     }
 
     function soltar(): void {
+      if (quadro) window.cancelAnimationFrame(quadro)
+      aplicarPendente()
       inicio.current = null
       document.body.style.cursor = ''
     }
@@ -173,6 +188,7 @@ export default function PainelConexao({
     return () => {
       window.removeEventListener('mousemove', mover)
       window.removeEventListener('mouseup', soltar)
+      if (quadro) window.cancelAnimationFrame(quadro)
     }
   }, [])
 

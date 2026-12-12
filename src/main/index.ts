@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
 import { encerrarSessao, gravarAgora, iniciarSessao } from './workspace'
-import { idiomaAtual, lerConfig } from './config'
+import { gravarConfigAgora, idiomaAtual, lerConfig } from './config'
 import { montarMenu } from './menu'
 import { aoPerderConexao, fecharTodas } from './db/sessoes'
 import {
@@ -212,6 +212,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', (evento) => {
+  gravarConfigAgora()
   gravarAgora()
   destruirJanelaDebug()
 
@@ -229,6 +230,7 @@ app.on('before-quit', (evento) => {
 })
 
 app.on('will-quit', () => {
+  gravarConfigAgora()
   gravarAgora()
   destruirJanelaDebug()
   encerrarSessao()

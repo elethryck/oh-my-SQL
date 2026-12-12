@@ -26,7 +26,7 @@ import { openSearchPanel } from '@codemirror/search'
 import type { ChaveI18n } from '@shared/i18n'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
-import { declaracaoNaPosicao, intervaloDaDeclaracao } from '@shared/sql'
+import { declaracaoComIntervalo, intervaloDaDeclaracao } from '@shared/sql'
 import { formatarSql, maiusculaPalavraSql } from '@shared/formatador-sql'
 import type { ContextoEditor } from '../tipos-ui'
 import { extensaoTemaEditor } from '../editor-tema'
@@ -314,6 +314,10 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   const rotinaRef = useRef(aoEditarRotina)
   const contextoRef = useRef(aoMudarContexto)
   const ultimoContexto = useRef<ContextoEditor>({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
+  /** Último texto vindo do próprio documento (sincronia rápida de `valor`). */
+  const ultimoValorRef = useRef<string>('')
+  /** Últimos breakpoints despachados ao gutter (evita transação repetida). */
+  const breakpointsDespachadosRef = useRef<{ linhas: number[]; mostrar: boolean } | null>(null)
   const compartimentoLinguagem = useRef(new Compartment())
   const compartimentoTema = useRef(new Compartment())
   const compartimentoFrases = useRef(new Compartment())
@@ -592,14 +596,23 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
           }
         }),
         EditorView.updateListener.of((atualizacao) => {
-          if (atualizacao.docChanged) mudarRef.current(atualizacao.state.doc.toString())
+          if (!atualizacao.docChanged && !atualizacao.selectionSet) return
+
+          // Uma cópia do documento e uma varredura por tecla/seleção; o
+          // texto é reutilizado pela sincronização de `valor` abaixo.
+          const doc = atualizacao.state.doc.toString()
+          if (atualizacao.docChanged) {
+            ultimoValorRef.current = doc
+            mudarRef.current(doc)
+          }
 
           if (atualizacao.selectionSet || atualizacao.docChanged) {
             const { from, to } = atualizacao.state.selection.main
-            const doc = atualizacao.state.doc.toString()
             const selecao = from === to ? '' : atualizacao.state.sliceDoc(from, to)
-            const intervalo = from === to ? intervaloDaDeclaracao(doc, from) : null
-            const declaracao = from === to ? (declaracaoNaPosicao(doc, from) ?? '') : ''
+            const { intervalo, declaracao } =
+              from === to
+                ? declaracaoComIntervalo(doc, from)
+                : { intervalo: null, declaracao: '' }
             const inicio = from === to ? (intervalo?.inicio ?? 0) : from
             const fim = from === to ? (intervalo?.fim ?? doc.length) : to
 
@@ -633,6 +646,17 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     const vm = visao.current
     if (!vm) return
 
+    const linhas = linhasBreakpoint ?? []
+    const mostrar = mostrarBreakpoints ?? false
+    const anterior = breakpointsDespachadosRef.current
+    const iguais =
+      anterior !== null &&
+      anterior.mostrar === mostrar &&
+      anterior.linhas.length === linhas.length &&
+      anterior.linhas.every((linha, indice) => linha === linhas[indice])
+    if (iguais) return
+    breakpointsDespachadosRef.current = { linhas, mostrar }
+
     vm.dispatch({
       effects: compartimentoBreakpoints.current.reconfigure(
         mostrarBreakpoints
@@ -640,7 +664,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
           : []
       )
     })
-    vm.dispatch({ effects: definirBreakpoints.of(linhasBreakpoint ?? []) })
+    vm.dispatch({ effects: definirBreakpoints.of(linhas) })
   }, [linhasBreakpoint, mostrarBreakpoints])
 
   // Linha pausada no debugger (janela separada) destacada no editor.
@@ -656,8 +680,13 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     const vm = visao.current
     if (!vm) return
 
+    // Caminho quente (digitação): `valor` é a string que o próprio documento
+    // emitiu, então a igualdade por referência dispensa copiar o documento.
+    if (valor === ultimoValorRef.current) return
+
     const atual = vm.state.doc.toString()
     if (atual === valor) return
+    ultimoValorRef.current = valor
 
     vm.dispatch({
       changes: { from: 0, to: atual.length, insert: valor },

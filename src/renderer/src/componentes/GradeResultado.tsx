@@ -137,10 +137,16 @@ export default function GradeResultado({
   const carregando = executando || recarregando
 
   const inicial = edicaoAutomatica ? (tabelasConsulta[0] ?? null) : null
-  const podeAjustarLimite = Boolean(
-    execucao?.sql && adicionarLimite(execucao.sql, 1) !== null
+  // Sem memo, estas duas varreduras do SQL rodavam a cada render — inclusive
+  // a cada tecla no editor, quando a grade re-renderiza junto.
+  const podeAjustarLimite = useMemo(
+    () => Boolean(execucao?.sql && adicionarLimite(execucao.sql, 1) !== null),
+    [execucao?.sql]
   )
-  const limiteDeclarado = execucao?.sql ? limiteDaConsulta(execucao.sql) : null
+  const limiteDeclarado = useMemo(
+    () => (execucao?.sql ? limiteDaConsulta(execucao.sql) : null),
+    [execucao?.sql]
+  )
   const mostraLimite = Boolean(
     resultado.colunas.length > 0 && (podeAjustarLimite || limiteDeclarado !== null)
   )
@@ -277,10 +283,19 @@ export default function GradeResultado({
     return estrutura.colunas.some((item) => item.nome === nomeReal(coluna))
   }
 
-  const indicesAlvo = resultado.colunas.reduce<number[]>((lista, coluna, indice) => {
-    if (colunaDoAlvo(coluna)) lista.push(indice)
-    return lista
-  }, [])
+  // Memoizados: identidade nova a cada render invalidava o memo de
+  // `alvoInserts` e `bloqueio`, reconstruindo o payload de todas as linhas
+  // a cada tecla/seleção/render qualquer.
+  const indicesAlvo = useMemo(
+    () =>
+      resultado.colunas.reduce<number[]>((lista, coluna, indice) => {
+        if (colunaDoAlvo(coluna)) lista.push(indice)
+        return lista
+      }, []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [resultado.colunas, estrutura, tabelaEdicao, bancoEdicao]
+  )
+  const indicesAlvoSet = useMemo(() => new Set(indicesAlvo), [indicesAlvo])
 
   function indicesDaChave(): number[] | null {
     if (!estrutura || estrutura.chavePrimaria.length === 0) return null
@@ -301,7 +316,11 @@ export default function GradeResultado({
     return indices
   }
 
-  const indicesChave = indicesDaChave()
+  const indicesChave = useMemo(
+    () => indicesDaChave(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [resultado.colunas, estrutura, tabelaEdicao, bancoEdicao]
+  )
 
   const podeEditar = Boolean(
     tabelaEdicao &&
@@ -575,7 +594,7 @@ export default function GradeResultado({
   }
 
   function colunaEditavel(indice: number): boolean {
-    return podeEditar && indicesAlvo.includes(indice)
+    return podeEditar && indicesAlvoSet.has(indice)
   }
 
   function iniciarEdicao(posicao: number, coluna: number, inicial?: string): void {
@@ -850,16 +869,28 @@ export default function GradeResultado({
     setEstrutura(null)
   }
 
+  // Conjuntos pré-computados por estrutura: antes, cada célula visível fazia
+  // um `find`/`some` sobre as colunas/índices a cada render.
+  const nomesAutoIncremento = useMemo(
+    () =>
+      new Set(
+        (estrutura?.colunas ?? [])
+          .filter((item) => /auto_increment/i.test(item.extra ?? ''))
+          .map((item) => item.nome)
+      ),
+    [estrutura]
+  )
+  const nomesColunasUnicas = useMemo(
+    () => new Set((estrutura?.indicesUnicos ?? []).flat()),
+    [estrutura]
+  )
+
   function colunaUnica(coluna: number): boolean {
-    const nome = nomeReal(resultado.colunas[coluna])
-    return estrutura?.indicesUnicos.some((indice) => indice.includes(nome)) ?? false
+    return nomesColunasUnicas.has(nomeReal(resultado.colunas[coluna]))
   }
 
   function ehAutoIncremento(coluna: number): boolean {
-    const definicao = estrutura?.colunas.find(
-      (item) => item.nome === nomeReal(resultado.colunas[coluna])
-    )
-    return /auto_increment/i.test(definicao?.extra ?? '')
+    return nomesAutoIncremento.has(nomeReal(resultado.colunas[coluna]))
   }
 
   function primeiraColunaEditavel(): number {
@@ -1439,14 +1470,25 @@ export default function GradeResultado({
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
 
+    // No máximo um redesenho da grade por frame durante o arrasto.
+    let quadro = 0
+    let pendente = inicioLargura
+
     function mover(movimento: MouseEvent): void {
-      const largura = Math.max(LARGURA_MINIMA, inicioLargura + movimento.clientX - inicioX)
-      ajustarLargura(nome, largura)
+      pendente = Math.max(LARGURA_MINIMA, inicioLargura + movimento.clientX - inicioX)
+      if (!quadro) {
+        quadro = window.requestAnimationFrame(() => {
+          quadro = 0
+          ajustarLargura(nome, pendente)
+        })
+      }
     }
 
     function soltar(): void {
       document.removeEventListener('mousemove', mover)
       document.removeEventListener('mouseup', soltar)
+      if (quadro) window.cancelAnimationFrame(quadro)
+      ajustarLargura(nome, pendente)
       document.body.style.cursor = ''
       document.body.style.userSelect = ''
     }
@@ -1683,7 +1725,7 @@ export default function GradeResultado({
                     const alterada = !excluida && mesmaColuna(referencia, indice)
                     const ativa = celula?.posicao === item.index && celula?.coluna === indice
                     const editandoEsta = editando && ativa
-                    const editavel = podeEditar && indicesAlvo.includes(indice) && !excluida
+                    const editavel = podeEditar && indicesAlvoSet.has(indice) && !excluida
                     const unica = Boolean(
                       nova && definido && !ehAutoIncremento(indice) && colunaUnica(indice)
                     )
@@ -1714,14 +1756,14 @@ export default function GradeResultado({
                         } ${alterada ? 'bg-marca/10' : ''} ${
                           unica ? 'bg-alerta/10 shadow-[inset_3px_0_0_0_var(--alerta)]' : ''
                         } ${
-                          podeEditar && !indicesAlvo.includes(indice) ? 'text-suave/60' : ''
+                          podeEditar && !indicesAlvoSet.has(indice) ? 'text-suave/60' : ''
                         } ${nova && definido && valor === null ? 'text-suave' : ''}`}
                         title={
                           unica
                             ? t('edition.uniqueValue')
                             : valor === null
                               ? 'NULL'
-                              : podeEditar && !indicesAlvo.includes(indice)
+                              : podeEditar && !indicesAlvoSet.has(indice)
                                 ? t('edition.notEditable')
                                 : String(valor)
                         }

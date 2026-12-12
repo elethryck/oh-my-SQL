@@ -37,6 +37,28 @@
   `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
   têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
 
+### Desempenho
+
+- **Resposta da interface ao digitar/navegar** (2026-12-12): primeira fase da
+  otimização do "lag percebido". O listener do editor faz uma única varredura
+  do documento por tecla (`declaracaoComIntervalo` em `shared/sql.ts`, que
+  também deixou de fatiar o resto do texto a cada `END`); `extrairProcedureDeSql`
+  só tokeniza quando há `CREATE` de rotina/evento; `breakpointsEditor` é
+  memoizado e o `EditorSQL` ignora dispatch com os mesmos valores;
+  `atualizarAba`/`atualizarConexao`/`selecionarBanco` não geram novo estado
+  sem mudança real; `montarWorkspace` tem identidade estável (via ref), sem
+  reinscrever efeitos/listeners a cada tecla; na grade, `indicesAlvo`/
+  `indicesChave` e os limites da consulta são memoizados (o payload de
+  inserts não é mais reconstruído a cada render) e os testes por célula usam
+  conjuntos pré-computados; os três arrastos de resize aplicam no máximo um
+  `setState` por frame (`requestAnimationFrame`). No processo principal: a
+  fila do workspace coalesce snapshots (só o mais recente pendente, JSON
+  compacto), a varredura de temas do VSCodium ganha cache de processo e
+  `config.json` grava com debounce (flush no encerramento). Arquivos:
+  `App.tsx`, `EditorSQL.tsx`, `GradeResultado.tsx`, `BarraLateral.tsx`,
+  `PainelConexao.tsx`, `shared/sql.ts`, `main/workspace.ts`, `main/config.ts`,
+  `main/temas/repositorio.ts`, `main/index.ts`.
+
 ### Debug
 
 - **Binlog fora da sessão de debug** (2026-12-12): as conexões usadas pelo

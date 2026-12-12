@@ -79,10 +79,38 @@ export function idiomaAtual(): Idioma {
   return lerConfig().idioma
 }
 
-function gravar(): void {
+let timerGravacao: ReturnType<typeof setTimeout> | null = null
+
+function gravarAgora(): void {
+  if (timerGravacao) {
+    clearTimeout(timerGravacao)
+    timerGravacao = null
+  }
   const caminho = arquivo()
   mkdirSync(dirname(caminho), { recursive: true })
   writeFileSync(caminho, JSON.stringify(cache, null, 2), 'utf8')
+}
+
+/**
+ * Grava com debounce: a roda de zoom emite uma mudança por tick, e cada uma
+ * era uma escrita síncrona na thread principal. O `cache` em memória já é a
+ * fonte da verdade para leitura; `gravarConfigAgora` força no encerramento.
+ */
+function gravar(): void {
+  if (timerGravacao) clearTimeout(timerGravacao)
+  timerGravacao = setTimeout(() => {
+    timerGravacao = null
+    try {
+      gravarAgora()
+    } catch {
+      // A próxima mudança tenta de novo; leitura segue pelo cache.
+    }
+  }, 250)
+}
+
+export function gravarConfigAgora(): void {
+  if (!timerGravacao || !cache) return
+  gravarAgora()
 }
 
 export function definirIdioma(idioma: Idioma): void {

@@ -887,19 +887,34 @@ export default function App(): JSX.Element {
 
   const atualizarConexao = useCallback(
     (conexaoId: string, mudanca: (conexao: ConexaoAberta) => ConexaoAberta) => {
-      setConexoes((lista) =>
-        lista.map((conexao) => (conexao.id === conexaoId ? mudanca(conexao) : conexao))
-      )
+      setConexoes((lista) => {
+        let mudou = false
+        const proxima = lista.map((conexao) => {
+          if (conexao.id !== conexaoId) return conexao
+          const alterada = mudanca(conexao)
+          if (alterada !== conexao) mudou = true
+          return alterada
+        })
+        // Sem mudança real, manter a referência faz o React ignorar o render.
+        return mudou ? proxima : lista
+      })
     },
     []
   )
 
   const atualizarAba = useCallback(
     (perfilId: string, abaId: string, mudanca: Partial<AbaConsulta>) => {
-      atualizarConexao(perfilId, (conexao) => ({
-        ...conexao,
-        abas: conexao.abas.map((aba) => (aba.id === abaId ? { ...aba, ...mudanca } : aba))
-      }))
+      atualizarConexao(perfilId, (conexao) => {
+        const aba = conexao.abas.find((item) => item.id === abaId)
+        if (!aba) return conexao
+        if (Object.keys(mudanca).every((chave) => Object.is(aba[chave as keyof AbaConsulta], mudanca[chave as keyof AbaConsulta]))) {
+          return conexao
+        }
+        return {
+          ...conexao,
+          abas: conexao.abas.map((item) => (item.id === abaId ? { ...item, ...mudanca } : item))
+        }
+      })
     },
     [atualizarConexao]
   )
@@ -1079,7 +1094,9 @@ export default function App(): JSX.Element {
       if (!ativa) return
       if (!podeSelecionarBanco(ativa, banco)) return
 
-      atualizarConexao(ativa, (conexao) => ({ ...conexao, bancoSelecionado: banco }))
+      atualizarConexao(ativa, (conexao) =>
+        conexao.bancoSelecionado === banco ? conexao : { ...conexao, bancoSelecionado: banco }
+      )
     },
     [atualizarConexao, podeSelecionarBanco]
   )
@@ -1350,7 +1367,7 @@ export default function App(): JSX.Element {
     ]
   )
 
-  const montarWorkspace = useCallback((): WorkspaceSalvo => {
+  const montarWorkspaceAtual = useCallback((): WorkspaceSalvo => {
     const indiceAtivo = conexoes.findIndex((conexao) => conexao.id === conexaoAtivaId)
 
     return {
@@ -1377,6 +1394,13 @@ export default function App(): JSX.Element {
       })
     }
   }, [conexaoAtivaId, conexoes])
+
+  // Identidade estável: a versão acima muda a cada tecla (dep `conexoes`),
+  // o que reinscrevia efeitos/listeners. Este wrapper lê sempre o snapshot
+  // mais recente através da ref.
+  const montarWorkspaceRef = useRef(montarWorkspaceAtual)
+  montarWorkspaceRef.current = montarWorkspaceAtual
+  const montarWorkspace = useCallback((): WorkspaceSalvo => montarWorkspaceRef.current(), [])
 
   // Grava o snapshot atual a cada execução, independentemente das preferências
   // de workspace: é a proteção contra queda de energia/travamento.
@@ -2350,7 +2374,9 @@ export default function App(): JSX.Element {
   /* -------------------------------- workspace --------------------------------- */
 
 
-  // Grava com atraso curto para não escrever a cada tecla digitada.
+  // Grava com atraso curto para não escrever a cada tecla digitada. O timer
+  // reinicia a cada mudança de `conexoes`, mas `montarWorkspace` é estável
+  // (lê o snapshot pela ref), então nada reinscreve listeners por tecla.
   useEffect(() => {
     if (!pronto || !preferencias.salvarWorkspace) return
 
@@ -2359,7 +2385,7 @@ export default function App(): JSX.Element {
     }, 700)
 
     return () => window.clearTimeout(timer)
-  }, [montarWorkspace, preferencias.salvarWorkspace, pronto])
+  }, [conexoes, conexaoAtivaId, montarWorkspace, preferencias.salvarWorkspace, pronto])
 
   // Última gravação ao fechar a janela, caso o atraso acima não tenha rodado.
   useEffect(() => {
@@ -3080,10 +3106,16 @@ export default function App(): JSX.Element {
       ? t('query.runStatement')
       : t('query.execute')
 
-  const procedureDaAba = useMemo(
-    () => extrairProcedureDeSql(abaAtiva?.sql ?? ''),
-    [abaAtiva?.sql]
-  )
+  const procedureDaAba = useMemo(() => {
+    const sql = abaAtiva?.sql ?? ''
+    // Tokenizar o documento inteiro a cada tecla só para o botão de debug é
+    // caro em scripts grandes; sem um CREATE de rotina/evento, nem começa.
+    // Falsos positivos (string/comentário) apenas seguem para a tokenização.
+    if (!/\bcreate\b[\s\S]{0,200}?\b(?:procedure|function|trigger|event)\b/i.test(sql)) {
+      return null
+    }
+    return extrairProcedureDeSql(sql)
+  }, [abaAtiva?.sql])
   const podeDepurarSql = Boolean(
     conexaoAtiva?.sessao &&
       bancoAtivo &&
@@ -3154,26 +3186,35 @@ export default function App(): JSX.Element {
     abrirJanelaDebugAgora(pendente.pedido)
   }, [abrirJanelaDebugAgora, avisar, debugConfirmacao, debugEmSessao, t])
 
+  const abaTipo = abaAtiva?.tipo
+  const abaBanco = abaAtiva?.banco
   const rotinaAba = useMemo(() => {
-    if (!abaAtiva || abaAtiva.tipo !== 'consulta' || !procedureDaAba) return null
+    if (abaTipo !== 'consulta' || !procedureDaAba) return null
     return {
-      banco: procedureDaAba.banco ?? abaAtiva.banco ?? bancoAtivo ?? '',
+      banco: procedureDaAba.banco ?? abaBanco ?? bancoAtivo ?? '',
       nome: procedureDaAba.nome,
       inicioLinha: procedureDaAba.inicioLinha
     }
-  }, [abaAtiva, bancoAtivo, procedureDaAba])
+  }, [abaTipo, abaBanco, bancoAtivo, procedureDaAba])
 
   const chaveRotinaAba = rotinaAba
     ? `${conexaoAtiva?.perfil.id ?? ''}:${rotinaAba.banco}:${rotinaAba.nome}`
     : null
-  const breakpointsRotinaAba = chaveRotinaAba
-    ? breakpointsPorRotina[chaveRotinaAba] ?? []
-    : []
-  const breakpointsEditor = rotinaAba
-    ? breakpointsRotinaAba.map(
-        (breakpoint) => breakpoint.linha + rotinaAba.inicioLinha - 1
-      )
-    : []
+  const breakpointsRotinaAba = useMemo(
+    () => (chaveRotinaAba ? breakpointsPorRotina[chaveRotinaAba] ?? [] : []),
+    [breakpointsPorRotina, chaveRotinaAba]
+  )
+  // Memoizado: array novo a cada render fazia o EditorSQL reconfigurar o
+  // gutter do CodeMirror (2 transações) a cada tecla digitada.
+  const breakpointsEditor = useMemo(
+    () =>
+      rotinaAba
+        ? breakpointsRotinaAba.map(
+            (breakpoint) => breakpoint.linha + rotinaAba.inicioLinha - 1
+          )
+        : [],
+    [breakpointsRotinaAba, rotinaAba]
+  )
 
   const linhaDebugAba = useMemo(() => {
     if (!rotinaAba || !debugJanelaStatus) return null

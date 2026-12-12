@@ -310,7 +310,16 @@ function pastasDeTemas(): string[] {
   return pastas.filter((pasta) => existsSync(pasta))
 }
 
-export function varrerVSCodium(): { encontrados: TemaEncontrado[]; pastas: string[] } {
+type ResultadoVarrida = { encontrados: TemaEncontrado[]; pastas: string[] }
+
+// Cache de processo: a varredura lê package.json de todas as extensões do
+// VSCodium/VS Code de forma síncrona; as pastas de temas não mudam com o
+// uso do app (importar/remover mexe só em temas.json, fora desta varredura).
+let cacheVarrida: ResultadoVarrida | null = null
+
+export function varrerVSCodium(): ResultadoVarrida {
+  if (cacheVarrida) return cacheVarrida
+
   const pastas = pastasDeTemas()
   const encontrados: TemaEncontrado[] = []
   const vistos = new Set<string>()
@@ -362,7 +371,8 @@ export function varrerVSCodium(): { encontrados: TemaEncontrado[]; pastas: strin
   }
 
   encontrados.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-  return { encontrados, pastas }
+  cacheVarrida = { encontrados, pastas }
+  return cacheVarrida
 }
 
 export function listarDisponiveis(): TemasDisponiveis {

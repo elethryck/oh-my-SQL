@@ -154,8 +154,19 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
         if (profundidade > 0) profundidade--
 
         // `END IF`, `END LOOP`… são um único fechamento, não um novo bloco.
-        const qualificador = /^\s+(IF|LOOP|WHILE|CASE|REPEAT)\b/i.exec(texto.slice(fim))
-        if (qualificador) fim += qualificador[0].length
+        // Varre só os espaços seguintes (sem fatiar o resto do documento).
+        let depois = fim
+        while (depois < texto.length && /\s/.test(texto[depois])) depois++
+        if (depois > fim) {
+          const resto = texto.slice(depois, depois + 7).toUpperCase()
+          for (const qualificador of ['REPEAT', 'WHILE', 'CASE', 'LOOP', 'IF']) {
+            if (!resto.startsWith(qualificador)) continue
+            const proximo = texto[depois + qualificador.length]
+            if (proximo !== undefined && ehParteDePalavra(proximo)) continue
+            fim = depois + qualificador.length
+            break
+          }
+        }
         inicioInstrucao = true
       } else if (
         ABRE_BLOCO.has(palavra) &&
@@ -294,6 +305,22 @@ export function declaracaoNaPosicao(texto: string, posicao: number): string | nu
 
   const trecho = texto.slice(encontrada.inicio, encontrada.fim).trim()
   return temCodigo(trecho) ? trecho : null
+}
+
+/**
+ * Intervalo e texto da instrução sob `posicao` numa única varredura do
+ * documento. Usado pelo editor a cada tecla: chamar `intervaloDaDeclaracao`
+ * e `declaracaoNaPosicao` em sequência varreria o texto duas vezes.
+ */
+export function declaracaoComIntervalo(
+  texto: string,
+  posicao: number
+): { intervalo: Declaracao | null; declaracao: string } {
+  const intervalo = intervaloDaDeclaracao(texto, posicao)
+  if (!intervalo) return { intervalo, declaracao: '' }
+
+  const trecho = texto.slice(intervalo.inicio, intervalo.fim).trim()
+  return { intervalo, declaracao: temCodigo(trecho) ? trecho : '' }
 }
 
 
