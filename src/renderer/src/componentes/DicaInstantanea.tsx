@@ -51,6 +51,16 @@ export default function DicaInstantanea(): JSX.Element | null {
       mostrar(alvo)
     }
 
+    // pointerover cobre alvos SVG/navegadores onde o mouseover pode vir
+    // apenas no pai; mousemove reexibe se um mouseout anterior escondeu
+    // enquanto o cursor continua sobre o mesmo alvo.
+    function aoMover(evento: MouseEvent): void {
+      if (alvoRef.current) return
+      const origin = evento.target as HTMLElement | null
+      const alvo = origin?.closest<HTMLElement>('[data-tip]')
+      if (alvo) mostrar(alvo)
+    }
+
     function aoSair(evento: MouseEvent): void {
       const alvo = alvoRef.current
       if (!alvo) return
@@ -64,12 +74,16 @@ export default function DicaInstantanea(): JSX.Element | null {
     }
 
     document.addEventListener('mouseover', aoEntrar)
+    document.addEventListener('pointerover', aoEntrar)
+    document.addEventListener('mousemove', aoMover)
     document.addEventListener('mouseout', aoSair)
     document.addEventListener('scroll', aoRolar, true)
     document.addEventListener('mousedown', aoRolar)
 
     return () => {
       document.removeEventListener('mouseover', aoEntrar)
+      document.removeEventListener('pointerover', aoEntrar)
+      document.removeEventListener('mousemove', aoMover)
       document.removeEventListener('mouseout', aoSair)
       document.removeEventListener('scroll', aoRolar, true)
       document.removeEventListener('mousedown', aoRolar)
