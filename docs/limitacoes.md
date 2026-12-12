@@ -41,9 +41,10 @@
   que executa uma procedure temporária sem alterar o original; no trigger, cada
   `NEW.col`/`OLD.col` vira parâmetro `IN` com o tipo da coluna.
 - Events exigem corpo `BEGIN...END`; no disparo real de triggers, informe o DML
-  de teste no painel. No mock, **Preencher a partir de INSERT** lê um INSERT que
-  insere uma única linha e usa os defaults da coluna quando o campo não vem no
-  comando; o SQL não é executado.
+  de teste no painel. No mock, **Preencher a partir do DML** aceita
+  INSERT/UPDATE/DELETE: INSERT usa literais/defaults; UPDATE lê a linha atual
+  pelo WHERE (`OLD.*`) e avalia o SET (`NEW.*`); DELETE preenche `OLD.*`. O SQL
+  não é executado.
 - O passo a passo é entre instruções: não há pausa no meio de um `UPDATE`/
   `SELECT` longo. Result sets são publicados na aba **Saída** assim que chegam,
   inclusive durante a pausa.

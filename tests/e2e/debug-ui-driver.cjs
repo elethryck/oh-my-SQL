@@ -466,6 +466,113 @@ async function executar() {
     falhar('trigger como procedure não concluiu')
   }
 
+  // Trigger UPDATE: SET preenche NEW.*; a linha atual preenche OLD.*.
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:trigger:trg_e2e_update"]')`
+    ))
+  ) {
+    falhar('trigger trg_e2e_update não apareceu')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:trigger:trg_e2e_update"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('label')].some((l) => l.innerText.includes('Debug as procedure'))`,
+      20_000
+    ))
+  ) {
+    falhar('opção de depurar UPDATE como procedure não apareceu')
+  }
+  const updateMarcado = await jsDebug(
+    `(() => {
+      const label = [...document.querySelectorAll('label')].find((l) => l.innerText.includes('Debug as procedure'))
+      return label?.querySelector('input[type="checkbox"]')?.checked === true
+    })()`
+  )
+  if (!updateMarcado) {
+    await jsDebug(
+      `(() => { const label = [...document.querySelectorAll('label')].find((l) => l.innerText.includes('Debug as procedure')); label?.querySelector('input[type="checkbox"]')?.click(); return true })()`
+    )
+  }
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-parametro="__od_n_1"]'))`,
+      20_000
+    ))
+  ) {
+    falhar('parâmetros do UPDATE não apareceram')
+  }
+  await jsDebug(
+    `(() => {
+      const ta = document.querySelector('textarea')
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+      set.call(ta, 'UPDATE e2e_debug.e2e_update_t SET v = 10 WHERE id = 1;')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+      return true
+    })()`
+  )
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Fill'); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-parametro="__od_n_1"] input')?.value === '0'`,
+      10_000
+    ))
+  ) {
+    falhar('NEW.w não foi preenchido com a linha atual')
+  }
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-parametro="__od_n_2"] input')?.value === '10'`,
+      10_000
+    ))
+  ) {
+    falhar('NEW.v não foi preenchido pelo SET')
+  }
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-parametro="__od_o_1"] input')?.value === '5'`,
+      10_000
+    ))
+  ) {
+    falhar('OLD.v não foi preenchido com a linha atual')
+  }
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do UPDATE como procedure não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('UPDATE como procedure não pausou')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('done')`,
+      20_000
+    ))
+  ) {
+    falhar('UPDATE como procedure não concluiu')
+  }
+
   // SQL dinâmico: PREPARE/EXECUTE são caixa-preta; o restante é depurável.
   if (
     !(await esperarPor(

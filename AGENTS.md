@@ -355,10 +355,11 @@ src/renderer/    React + Tailwind
   alterada. Functions e triggers podem ser convertidos em procedure temporária
   pela opção **Debug as procedure**; no trigger, cada `NEW.col`/`OLD.col` usado
   no corpo vira parâmetro `IN` com o tipo da coluna. No mock, o campo
-  **Preencher a partir de INSERT** lê um INSERT que insere uma única linha e
-  preenche os `NEW.*`; campos ausentes usam o default da coluna quando possível
-  (literal, `AUTO_INCREMENT` = 0, `CURRENT_TIMESTAMP`/`CURDATE`/`CURTIME`), e
-  expressões ou colunas geradas ficam para preenchimento manual
+  **Preencher a partir do DML** aceita INSERT/UPDATE/DELETE. INSERT preenche
+  os `NEW.*` com literais/defaults; UPDATE usa o WHERE para ler a linha atual
+  (`OLD.*`) e avalia o SET para `NEW.*`; DELETE preenche `OLD.*` com a linha
+  atual. Campos ausentes no INSERT usam defaults (literal, `AUTO_INCREMENT` = 0,
+  `CURRENT_TIMESTAMP`/`CURDATE`/`CURTIME`); expressões/geradas ficam manuais
   (`shared/trigger-insert.ts`). Sem a conversão, o disparo real fica em modo
   trace (`checkpoint_fn`); events usam o corpo como procedure temporária. A
   tabela `routines` marca a

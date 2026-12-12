@@ -22,8 +22,9 @@ quando mexermos no editor inline. O estado da UI está em
   temporária). Functions e triggers podem ser convertidos em procedure
   temporária pela opção **Debug as procedure**; no trigger, cada
   `NEW.col`/`OLD.col` usado no corpo vira parâmetro `IN` com o tipo real da
-  coluna. No mock, **Preencher a partir de INSERT** completa os `NEW.*` com os
-  literais e usa o default da coluna quando o campo não aparece; o ícone de olho
+  coluna. No mock, **Preencher a partir do DML** completa INSERT com
+  literais/defaults, UPDATE com a linha atual (`OLD.*`) e o SET (`NEW.*`) e
+  DELETE com a linha atual (`OLD.*`); o ícone de olho
   no painel **Locals** fixa/remove a variável dos watches. Sem a conversão, o
   disparo real fica em modo trace (`checkpoint_fn`).
 - Cópia temporária a partir do editor, restauração com verificação de hash,

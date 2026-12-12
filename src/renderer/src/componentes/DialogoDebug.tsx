@@ -58,7 +58,7 @@ import {
   type TipoRotina,
   type TriggerConvertida
 } from '@shared/instrumentador-procedure'
-import { lerInsertTrigger, valorDefaultColuna } from '@shared/trigger-insert'
+import { lerDmlTrigger, valorDefaultColuna } from '@shared/trigger-insert'
 import {
   resultadoParaCsv,
   resultadoParaJson,
@@ -601,8 +601,8 @@ export default function DialogoDebug({
   >({})
   const [triggerConvertida, setTriggerConvertida] =
     useState<TriggerConvertida | null>(null)
-  const [insertDados, setInsertDados] = useState('')
-  const [mensagemInsert, setMensagemInsert] = useState<{
+  const [dmlDados, setDmlDados] = useState('')
+  const [mensagemDml, setMensagemDml] = useState<{
     tipo: 'ok' | 'erro' | 'alerta'
     texto: string
   } | null>(null)
@@ -913,8 +913,8 @@ export default function DialogoDebug({
   ])
 
   useEffect(() => {
-    setInsertDados('')
-    setMensagemInsert(null)
+    setDmlDados('')
+    setMensagemDml(null)
   }, [banco, rotina])
 
   const moduloAnterior = useRef(moduloRaiz)
@@ -1239,11 +1239,17 @@ export default function DialogoDebug({
     (tipo === 'funcao' || tipo === 'trigger') && comoProcedimento
   const precisaTeste = tipo === 'trigger' && !comoProcedimento
   const semPausa = !converte && (tipo === 'funcao' || tipo === 'trigger')
-  const podePreencherInsert =
+  const podePreencherDml =
     tipo === 'trigger' &&
     comoProcedimento &&
-    triggerConvertida?.evento === 'INSERT' &&
-    triggerConvertida.parametros.some((p) => p.origem === 'NEW')
+    Boolean(triggerConvertida) &&
+    (triggerConvertida?.parametros.length ?? 0) > 0
+  const placeholderDml =
+    triggerConvertida?.evento === 'INSERT'
+      ? "INSERT INTO tabela (coluna) VALUES ('valor');"
+      : triggerConvertida?.evento === 'UPDATE'
+        ? 'UPDATE tabela SET coluna = valor WHERE id = 1;'
+        : 'DELETE FROM tabela WHERE id = 1;'
   const podeIniciar =
     !sessaoId &&
     Boolean(instrumentada) &&
@@ -1741,28 +1747,37 @@ export default function DialogoDebug({
     salvarHistorico(moduloRaiz, [])
   }
 
-  function preencherComInsert(): void {
-    if (!triggerConvertida || triggerConvertida.evento !== 'INSERT') return
+  async function preencherComDml(): Promise<void> {
+    if (!triggerConvertida) return
 
-    const resultado = lerInsertTrigger(insertDados)
+    const resultado = lerDmlTrigger(dmlDados)
     if (!resultado.ok) {
-      setMensagemInsert({ tipo: 'erro', texto: resultado.erro })
+      setMensagemDml({ tipo: 'erro', texto: resultado.erro })
+      return
+    }
+
+    const tipoEsperado = triggerConvertida.evento.toLowerCase()
+    if (resultado.tipo !== tipoEsperado) {
+      setMensagemDml({
+        tipo: 'erro',
+        texto: t('debug.dmlWrongType', { tipo: triggerConvertida.evento })
+      })
       return
     }
 
     const esquemaTrigger = triggerConvertida.tabelaBanco ?? banco
-    const esquemaInsert = resultado.tabelaBanco ?? banco
+    const esquemaDml = resultado.tabelaBanco ?? banco
     if (
       resultado.tabela.toLowerCase() !==
         triggerConvertida.tabela.toLowerCase() ||
-      esquemaInsert.toLowerCase() !== esquemaTrigger.toLowerCase()
+      esquemaDml.toLowerCase() !== esquemaTrigger.toLowerCase()
     ) {
-      const alvo = triggerConvertida.tabelaBanco
+      const alvoNome = triggerConvertida.tabelaBanco
         ? `${triggerConvertida.tabelaBanco}.${triggerConvertida.tabela}`
         : triggerConvertida.tabela
-      setMensagemInsert({
+      setMensagemDml({
         tipo: 'erro',
-        texto: t('debug.insertWrongTable', { tabela: alvo })
+        texto: t('debug.dmlWrongTable', { tabela: alvoNome })
       })
       return
     }
@@ -1772,50 +1787,178 @@ export default function DialogoDebug({
     const defaults: string[] = []
     const naoPreenchidos: string[] = []
     const ignorados: string[] = []
-    const usadas = new Set(
-      triggerConvertida.parametros
-        .filter((parametro) => parametro.origem === 'NEW')
-        .map((parametro) => parametro.coluna.toLowerCase())
-    )
+    const errosSet: string[] = []
+    const metaDe = (coluna: string) =>
+      triggerConvertida.colunasTabela.find(
+        (item) => item.nome.toLowerCase() === coluna.toLowerCase()
+      )
 
-    for (const coluna of resultado.colunas) {
-      if (!usadas.has(coluna.toLowerCase())) ignorados.push(coluna)
-    }
-
-    for (const parametro of triggerConvertida.parametros) {
-      if (parametro.origem !== 'NEW') continue
-      const alvo = `${parametro.origem}.${parametro.coluna}`
-      const colunaLower = parametro.coluna.toLowerCase()
-      const literal = Object.entries(resultado.valores).find(
-        ([coluna]) => coluna.toLowerCase() === colunaLower
-      )?.[1]
-      if (literal !== undefined) {
-        novos[parametro.nome] = literal
-        preenchidos.push(alvo)
-        continue
+    if (resultado.tipo === 'insert') {
+      const usadas = new Set(
+        triggerConvertida.parametros
+          .filter((parametro) => parametro.origem === 'NEW')
+          .map((parametro) => parametro.coluna.toLowerCase())
+      )
+      for (const coluna of resultado.colunas) {
+        if (!usadas.has(coluna.toLowerCase())) ignorados.push(coluna)
       }
 
-      const presente = resultado.colunas.some(
-        (coluna) => coluna.toLowerCase() === colunaLower
-      )
-      if (presente) {
-        novos[parametro.nome] = ''
-        naoPreenchidos.push(alvo)
-        continue
+      for (const parametro of triggerConvertida.parametros) {
+        if (parametro.origem !== 'NEW') continue
+        const alvoParametro = `${parametro.origem}.${parametro.coluna}`
+        const colunaLower = parametro.coluna.toLowerCase()
+        const literal = Object.entries(resultado.valores).find(
+          ([coluna]) => coluna.toLowerCase() === colunaLower
+        )?.[1]
+        if (literal !== undefined) {
+          novos[parametro.nome] = literal
+          preenchidos.push(alvoParametro)
+          continue
+        }
+
+        const presente = resultado.colunas.some(
+          (coluna) => coluna.toLowerCase() === colunaLower
+        )
+        if (presente) {
+          novos[parametro.nome] = ''
+          naoPreenchidos.push(alvoParametro)
+          continue
+        }
+
+        const meta = metaDe(parametro.coluna)
+        const padrao = meta
+          ? valorDefaultColuna(meta)
+          : { aplicado: false, valor: '' }
+        if (padrao.aplicado) {
+          novos[parametro.nome] = padrao.valor
+          defaults.push(alvoParametro)
+        } else {
+          novos[parametro.nome] = ''
+          naoPreenchidos.push(alvoParametro)
+        }
+      }
+    } else {
+      if (!resultado.where) {
+        setMensagemDml({ tipo: 'erro', texto: t('debug.dmlWhereRequired') })
+        return
       }
 
-      const meta = triggerConvertida.colunasTabela.find(
-        (coluna) => coluna.nome.toLowerCase() === colunaLower
-      )
-      const padrao = meta
-        ? valorDefaultColuna(meta)
-        : { aplicado: false, valor: '' }
-      if (padrao.aplicado) {
-        novos[parametro.nome] = padrao.valor
-        defaults.push(alvo)
-      } else {
-        novos[parametro.nome] = ''
-        naoPreenchidos.push(alvo)
+      const sets = resultado.tipo === 'update' ? resultado.sets : []
+      let dados
+      try {
+        dados = await desembrulhar(
+          window.ohMySql.debug.lerLinhaTrigger(
+            perfilId,
+            esquemaTrigger,
+            triggerConvertida.tabela,
+            resultado.where,
+            sets
+          )
+        )
+      } catch (falha) {
+        setMensagemDml({ tipo: 'erro', texto: mensagemDe(falha) })
+        return
+      }
+
+      if (!dados.linha) {
+        setMensagemDml({ tipo: 'erro', texto: t('debug.dmlNoRow') })
+        return
+      }
+
+      const linha = dados.linha
+      const valorLinha = (
+        coluna: string
+      ): string | null | undefined => {
+        const chave = Object.keys(linha).find(
+          (item) => item.toLowerCase() === coluna.toLowerCase()
+        )
+        return chave === undefined ? undefined : linha[chave]
+      }
+      const setDaColuna = (coluna: string) =>
+        sets.find(
+          (item) => item.coluna.toLowerCase() === coluna.toLowerCase()
+        )
+      const novoDaColuna = (
+        coluna: string
+      ): string | null | undefined => {
+        const chave = Object.keys(dados.novos).find(
+          (item) => item.toLowerCase() === coluna.toLowerCase()
+        )
+        return chave === undefined ? undefined : dados.novos[chave]
+      }
+
+      for (const erro of dados.erros) {
+        errosSet.push(erro.coluna)
+      }
+
+      for (const parametro of triggerConvertida.parametros) {
+        const alvoParametro = `${parametro.origem}.${parametro.coluna}`
+        const colunaLower = parametro.coluna.toLowerCase()
+
+        if (parametro.origem === 'OLD') {
+          const valor = valorLinha(parametro.coluna)
+          if (valor !== undefined) {
+            novos[parametro.nome] = valor ?? ''
+            preenchidos.push(alvoParametro)
+          } else {
+            novos[parametro.nome] = ''
+            naoPreenchidos.push(alvoParametro)
+          }
+          continue
+        }
+
+        if (resultado.tipo === 'delete') {
+          novos[parametro.nome] = ''
+          naoPreenchidos.push(alvoParametro)
+          continue
+        }
+
+        const set = setDaColuna(parametro.coluna)
+        if (!set) {
+          const valor = valorLinha(parametro.coluna)
+          if (valor !== undefined) {
+            novos[parametro.nome] = valor ?? ''
+            preenchidos.push(`${alvoParametro} (inalterado)`)
+          } else {
+            novos[parametro.nome] = ''
+            naoPreenchidos.push(alvoParametro)
+          }
+          continue
+        }
+
+        if (set.expressao.trim().toUpperCase() === 'DEFAULT') {
+          const meta = metaDe(parametro.coluna)
+          const padrao = meta
+            ? valorDefaultColuna(meta)
+            : { aplicado: false, valor: '' }
+          if (padrao.aplicado) {
+            novos[parametro.nome] = padrao.valor
+            defaults.push(alvoParametro)
+          } else {
+            novos[parametro.nome] = ''
+            naoPreenchidos.push(alvoParametro)
+          }
+          continue
+        }
+
+        if (
+          dados.erros.some(
+            (erro) => erro.coluna.toLowerCase() === colunaLower
+          )
+        ) {
+          novos[parametro.nome] = ''
+          naoPreenchidos.push(alvoParametro)
+          continue
+        }
+
+        const novo = novoDaColuna(parametro.coluna)
+        if (novo !== undefined) {
+          novos[parametro.nome] = novo ?? ''
+          preenchidos.push(alvoParametro)
+        } else {
+          novos[parametro.nome] = ''
+          naoPreenchidos.push(alvoParametro)
+        }
       }
     }
 
@@ -1823,27 +1966,36 @@ export default function DialogoDebug({
     const partes: string[] = []
     if (preenchidos.length > 0) {
       partes.push(
-        t('debug.insertFilled', {
+        t('debug.dmlFilled', {
           n: preenchidos.length,
           valores: preenchidos.join(', ')
         })
       )
     }
     if (defaults.length > 0) {
-      partes.push(t('debug.insertDefaults', { valores: defaults.join(', ') }))
+      partes.push(t('debug.dmlDefaults', { valores: defaults.join(', ') }))
     }
     if (naoPreenchidos.length > 0) {
       partes.push(
-        t('debug.insertNotFilled', { valores: naoPreenchidos.join(', ') })
+        t('debug.dmlNotFilled', { valores: naoPreenchidos.join(', ') })
       )
     }
     if (ignorados.length > 0) {
-      partes.push(t('debug.insertIgnored', { valores: ignorados.join(', ') }))
+      partes.push(t('debug.dmlIgnored', { valores: ignorados.join(', ') }))
+    }
+    if (errosSet.length > 0) {
+      partes.push(
+        t('debug.dmlEvalErrors', { valores: errosSet.join(', ') })
+      )
     }
     const algum = preenchidos.length + defaults.length > 0
-    setMensagemInsert({
-      tipo: !algum ? 'erro' : naoPreenchidos.length > 0 ? 'alerta' : 'ok',
-      texto: partes.join(' ') || t('debug.insertNothing')
+    setMensagemDml({
+      tipo: !algum
+        ? 'erro'
+        : naoPreenchidos.length > 0 || errosSet.length > 0
+          ? 'alerta'
+          : 'ok',
+      texto: partes.join(' ') || t('debug.dmlNothing')
     })
   }
 
@@ -2198,46 +2350,46 @@ export default function DialogoDebug({
                   {t('debug.triggerParametersHint')}
                 </p>
               )}
-              {podePreencherInsert && (
+              {podePreencherDml && (
                 <div className="mb-2 rounded border border-borda bg-painel2/30 p-1.5">
                   <label className="mb-1 block text-[9px] font-medium uppercase tracking-wide text-suave">
-                    {t('debug.insertFill')}
+                    {t('debug.dmlFill')}
                   </label>
                   <textarea
-                    value={insertDados}
+                    value={dmlDados}
                     onChange={(evento) => {
-                      setInsertDados(evento.target.value)
-                      setMensagemInsert(null)
+                      setDmlDados(evento.target.value)
+                      setMensagemDml(null)
                     }}
                     rows={3}
                     disabled={Boolean(sessaoId)}
-                    placeholder={t('debug.insertFillPlaceholder')}
+                    placeholder={placeholderDml}
                     className="w-full resize-y rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
                   />
                   <div className="mt-1 flex items-start gap-1.5">
                     <button
                       type="button"
-                      onClick={preencherComInsert}
-                      disabled={Boolean(sessaoId) || insertDados.trim() === ''}
+                      onClick={() => void preencherComDml()}
+                      disabled={Boolean(sessaoId) || dmlDados.trim() === ''}
                       className="shrink-0 rounded border border-marca/40 bg-marca/10 px-2 py-0.5 text-[10px] text-marca transition hover:bg-marca/20 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      {t('debug.insertFillButton')}
+                      {t('debug.dmlFillButton')}
                     </button>
                     <span className="text-[9px] leading-snug text-suave/60">
-                      {t('debug.insertFillHint')}
+                      {t('debug.dmlFillHint')}
                     </span>
                   </div>
-                  {mensagemInsert && (
+                  {mensagemDml && (
                     <p
                       className={`mt-1 break-words text-[9px] ${
-                        mensagemInsert.tipo === 'ok'
+                        mensagemDml.tipo === 'ok'
                           ? 'text-ok'
-                          : mensagemInsert.tipo === 'alerta'
+                          : mensagemDml.tipo === 'alerta'
                             ? 'text-alerta'
                             : 'text-erro'
                       }`}
                     >
-                      {mensagemInsert.texto}
+                      {mensagemDml.texto}
                     </p>
                   )}
                 </div>

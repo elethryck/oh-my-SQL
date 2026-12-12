@@ -226,6 +226,21 @@ export function registrarIpc(): void {
       responder(() => debug.converterTriggerDebug(perfilId, banco, rotina))
   )
 
+  ipcMain.handle(
+    'debug:lerLinhaTrigger',
+    (
+      _evento,
+      perfilId: string,
+      banco: string,
+      tabela: string,
+      where: string,
+      sets: Array<{ coluna: string; expressao: string }>
+    ) =>
+      responder(() =>
+        debug.lerLinhaTriggerDml(perfilId, banco, tabela, where, sets)
+      )
+  )
+
   ipcMain.handle('debug:executar', (_evento, pedido: PedidoTrace) =>
     responder(() => debug.executarTrace(pedido))
   )

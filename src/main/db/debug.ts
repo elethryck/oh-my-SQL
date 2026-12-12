@@ -1,13 +1,15 @@
 import { app } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
-import type { Connection, Pool } from 'mysql2/promise'
+import { createConnection, type Connection, type Pool } from 'mysql2/promise'
 import { coletarResultados } from './resultados'
 import {
   conexaoDaAba,
   cancelarAba,
   definirLeituraNaoConfirmada,
   fecharConexaoAba,
-  obterMeta
+  obter,
+  obterMeta,
+  opcoesDeConexao
 } from './sessoes'
 import {
   analisarTrigger,
@@ -56,6 +58,7 @@ import type {
   EventoTrace,
   DadoDebug,
   FrameDebug,
+  LinhaTriggerDml,
   ModuloDebugAdicionado,
   ParametroDebug,
   PedidoInicioDebug,
@@ -676,6 +679,74 @@ export async function converterTriggerDebug(
     ddl,
     gerarNomeTemporario(rotina)
   )
+}
+
+function valorLinhaDml(valor: unknown): string | null {
+  if (valor === null || valor === undefined) return null
+  if (Buffer.isBuffer(valor)) return valor.toString('hex')
+  if (valor instanceof Date) {
+    return valor.toISOString().slice(0, 19).replace('T', ' ')
+  }
+  return String(valor)
+}
+
+/**
+ * Lê a linha atual da tabela para preencher OLD.* e avalia as expressões do
+ * SET para preencher NEW.* no mock de trigger. Usa uma conexão descartável
+ * com multipleStatements desligado (o WHERE vem do usuário).
+ */
+export async function lerLinhaTriggerDml(
+  perfilId: string,
+  banco: string,
+  tabela: string,
+  where: string,
+  sets: Array<{ coluna: string; expressao: string }>
+): Promise<LinhaTriggerDml> {
+  const condicao = where.trim()
+  if (!condicao) {
+    throw new Error('Informe um WHERE para escolher a linha do mock.')
+  }
+
+  const sessao = obter(perfilId)
+  const conexao = await createConnection({
+    ...opcoesDeConexao(sessao.perfil, sessao.destinoLocal, sessao.charset),
+    multipleStatements: false
+  })
+
+  try {
+    const alvoSql = alvo(banco, tabela)
+    const [linhas] = await conexao.query(
+      `SELECT * FROM ${alvoSql} WHERE ${condicao} LIMIT 1`
+    )
+    const linha = (linhas as Array<Record<string, unknown>>)[0]
+    if (!linha) return { linha: null, novos: {}, erros: [] }
+
+    const antiga: Record<string, string | null> = {}
+    for (const [coluna, valor] of Object.entries(linha)) {
+      antiga[coluna] = valorLinhaDml(valor)
+    }
+
+    const novos: Record<string, string | null> = {}
+    const erros: Array<{ coluna: string; erro: string }> = []
+    for (const set of sets) {
+      if (set.expressao.trim().toUpperCase() === 'DEFAULT') continue
+      try {
+        const [resultado] = await conexao.query(
+          `SELECT (${set.expressao}) AS valor FROM ${alvoSql} WHERE ${condicao} LIMIT 1`
+        )
+        const novaLinha = (resultado as Array<Record<string, unknown>>)[0]
+        novos[set.coluna] = novaLinha
+          ? valorLinhaDml(novaLinha.valor)
+          : null
+      } catch (falha) {
+        erros.push({ coluna: set.coluna, erro: mensagemDe(falha) })
+      }
+    }
+
+    return { linha: antiga, novos, erros }
+  } finally {
+    await conexao.end().catch(() => undefined)
+  }
 }
 
 /** Monta o plano de instrumentação, incluindo as procedures chamadas por CALL. */

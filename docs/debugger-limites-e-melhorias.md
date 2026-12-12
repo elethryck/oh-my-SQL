@@ -287,8 +287,8 @@ Pendências priorizadas e guardrails do editor inline:
 - [x] Functions, triggers e events: functions/triggers podem ser convertidos
   em procedure temporária (**Debug as procedure**); no trigger, `NEW.col`/
   `OLD.col` viram parâmetros `IN` com o tipo da coluna e o mock aceita
-  **Preencher a partir de INSERT**, com defaults da coluna para campos
-  ausentes. O disparo real continua em trace (`checkpoint_fn`, DML de teste).
+  **Preencher a partir do DML**: INSERT usa literais/defaults; UPDATE lê a
+  linha atual pelo WHERE e avalia o SET; DELETE usa a linha atual. O disparo real continua em trace (`checkpoint_fn`, DML de teste).
   Events via procedure temporária (pausa e Evaluate).
 - [x] Breakpoints de dados (parar quando uma variável observada mudar).
 - [x] Janela separada do debug, com abas e layout em colunas, Saída e filtro no

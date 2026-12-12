@@ -800,15 +800,17 @@ passo)**:
 
 1. O corpo do trigger vira uma procedure temporária; cada `NEW.col`/`OLD.col`
    usado no corpo aparece em **Parâmetros** com o tipo da coluna.
-2. No campo **Preencher a partir de INSERT**, cole um `INSERT` que insere uma
-   única linha na tabela do trigger (por exemplo,
-   `INSERT INTO produto (preco) VALUES (150);`) e clique em **Preencher**.
-   O SQL **não é executado**: os literais preenchem os `NEW.*`. Campos ausentes
-   usam o default da coluna quando possível (literal, `AUTO_INCREMENT` = 0,
-   `CURRENT_TIMESTAMP`/`CURDATE`/`CURTIME`); expressões e colunas geradas ficam
-   para preenchimento manual. Informe a lista de colunas ou use
-   `INSERT ... SET`; o comando precisa inserir uma única linha e apontar para a
-   tabela do trigger.
+2. No campo **Preencher a partir do DML**, cole o comando que dispara o
+   trigger:
+   - **INSERT**: `INSERT INTO produto (preco) VALUES (150);` — preenche
+     `NEW.*` com literais e defaults das colunas ausentes.
+   - **UPDATE**: `UPDATE produto SET preco = 150 WHERE id = 1;` — o WHERE
+     escolhe a linha; `OLD.*` vem da linha atual e `NEW.*` do SET (as
+     expressões são avaliadas pelo MySQL).
+   - **DELETE**: `DELETE FROM produto WHERE id = 1;` — `OLD.*` vem da linha
+     atual.
+   O SQL **não é executado**. Em UPDATE/DELETE o WHERE é obrigatório; no
+   INSERT use `(colunas) VALUES (...)` ou `SET` com uma única linha.
 3. Ajuste o que faltar (por exemplo, `OLD.*` em triggers de UPDATE) e inicie: a
    sessão pausa e permite F7/F8/F9/F10, breakpoints (inclusive condicionais/hit
    count/logpoint), Locals, watches, Evaluate e edição de variável.

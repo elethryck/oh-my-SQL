@@ -22,6 +22,13 @@
 
 ### Debug
 
+- **Mock de trigger para UPDATE/DELETE** (2026-12-11): o campo **Preencher a
+  partir do DML** agora aceita UPDATE e DELETE além de INSERT. UPDATE usa o
+  WHERE para ler a linha atual (`OLD.*`) e avalia as expressões do SET para
+  `NEW.*`; colunas fora do SET herdam a linha atual. DELETE preenche `OLD.*`.
+  INSERT continua com literais/defaults. O SQL não é executado; `WHERE` é
+  obrigatório em UPDATE/DELETE. `shared/trigger-insert.ts`, `main/db/debug.ts`,
+  `DialogoDebug.tsx` e i18n; testes de parser e E2E cobrem o UPDATE.
 - **Exportação de result sets (P2)** (2026-12-11): cada result set da aba
   **Saída** pode ser copiado como TSV para o clipboard ou exportado em CSV/JSON
   pelo diálogo de salvar. `shared/resultado-debug.ts`, `DialogoDebug.tsx` e

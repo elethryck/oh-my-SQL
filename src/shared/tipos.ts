@@ -353,6 +353,12 @@ export interface ResultadoDebug {
   truncado: boolean
 }
 
+export interface LinhaTriggerDml {
+  linha: Record<string, string | null> | null
+  novos: Record<string, string | null>
+  erros: Array<{ coluna: string; erro: string }>
+}
+
 export interface AvaliacaoDebug {
   id: number
   status: 'idle' | 'pending' | 'done' | 'error'
@@ -847,6 +853,13 @@ export interface ApiOhMySql {
       banco: string,
       rotina: string
     ) => Promise<Resposta<TriggerConvertida>>
+    lerLinhaTrigger: (
+      perfilId: string,
+      banco: string,
+      tabela: string,
+      where: string,
+      sets: Array<{ coluna: string; expressao: string }>
+    ) => Promise<Resposta<LinhaTriggerDml>>
     executar: (pedido: PedidoTrace) => Promise<Resposta<ResultadoTrace>>
     iniciar: (
       pedido: PedidoInicioDebug

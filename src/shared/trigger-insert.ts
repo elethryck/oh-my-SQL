@@ -10,6 +10,7 @@ import type { ColunaTabelaTrigger } from './instrumentador-procedure'
 
 export interface ResultadoInsertTrigger {
   ok: true
+  tipo: 'insert'
   tabelaBanco: string | null
   tabela: string
   colunas: string[]
@@ -23,11 +24,11 @@ export interface ErroInsertTrigger {
 }
 
 type Token =
-  | { tipo: 'palavra'; valor: string; palavra: string }
-  | { tipo: 'numero'; valor: string }
-  | { tipo: 'string'; valor: string }
-  | { tipo: 'identificador'; valor: string }
-  | { tipo: 'simbolo'; valor: string }
+  | { tipo: 'palavra'; valor: string; palavra: string; inicio: number; fim: number }
+  | { tipo: 'numero'; valor: string; inicio: number; fim: number }
+  | { tipo: 'string'; valor: string; inicio: number; fim: number }
+  | { tipo: 'identificador'; valor: string; inicio: number; fim: number }
+  | { tipo: 'simbolo'; valor: string; inicio: number; fim: number }
 
 function tokenizar(sql: string): Token[] {
   const tokens: Token[] = []
@@ -75,7 +76,7 @@ function tokenizar(sql: string): Token[] {
         }
         i++
       }
-      tokens.push({ tipo: 'string', valor: sql.slice(inicio, i) })
+      tokens.push({ tipo: 'string', valor: sql.slice(inicio, i), inicio, fim: i })
       continue
     }
 
@@ -93,7 +94,7 @@ function tokenizar(sql: string): Token[] {
         }
         i++
       }
-      tokens.push({ tipo: 'identificador', valor: sql.slice(inicio, i) })
+      tokens.push({ tipo: 'identificador', valor: sql.slice(inicio, i), inicio, fim: i })
       continue
     }
 
@@ -101,7 +102,7 @@ function tokenizar(sql: string): Token[] {
       const inicio = i
       while (i < sql.length && /[A-Za-z0-9_$]/.test(sql[i])) i++
       const valor = sql.slice(inicio, i)
-      tokens.push({ tipo: 'palavra', valor, palavra: valor.toUpperCase() })
+      tokens.push({ tipo: 'palavra', valor, palavra: valor.toUpperCase(), inicio, fim: i })
       continue
     }
 
@@ -122,11 +123,11 @@ function tokenizar(sql: string): Token[] {
           i = salvo
         }
       }
-      tokens.push({ tipo: 'numero', valor: sql.slice(inicio, i) })
+      tokens.push({ tipo: 'numero', valor: sql.slice(inicio, i), inicio, fim: i })
       continue
     }
 
-    tokens.push({ tipo: 'simbolo', valor: atual })
+    tokens.push({ tipo: 'simbolo', valor: atual, inicio: i, fim: i + 1 })
     i++
   }
 
@@ -387,7 +388,15 @@ export function lerInsertTrigger(
     else valores[colunas[c]] = literal
   }
 
-  return { ok: true, tabelaBanco, tabela, colunas, valores, ignorados }
+  return {
+    ok: true,
+    tipo: 'insert',
+    tabelaBanco,
+    tabela,
+    colunas,
+    valores,
+    ignorados
+  }
 }
 
 
@@ -502,4 +511,205 @@ export function valorDefaultColuna(
   }
 
   return { aplicado: false, valor: '' }
+}
+
+export interface ResultadoUpdateTrigger {
+  ok: true
+  tipo: 'update'
+  tabelaBanco: string | null
+  tabela: string
+  sets: Array<{ coluna: string; expressao: string }>
+  where: string | null
+}
+
+export interface ResultadoDeleteTrigger {
+  ok: true
+  tipo: 'delete'
+  tabelaBanco: string | null
+  tabela: string
+  where: string | null
+}
+
+export type ResultadoDmlTrigger =
+  | ResultadoInsertTrigger
+  | ResultadoUpdateTrigger
+  | ResultadoDeleteTrigger
+  | ErroInsertTrigger
+
+function palavraEm(tokens: Token[], indice: number): string {
+  return tokens[indice]?.tipo === 'palavra'
+    ? (tokens[indice] as { palavra: string }).palavra
+    : ''
+}
+
+function lerTabelaDml(
+  tokens: Token[],
+  indice: number
+): { tabelaBanco: string | null; tabela: string; proximo: number } | null {
+  let i = indice
+  const primeiro = nomeToken(tokens[i])
+  if (!primeiro) return null
+  i++
+  let tabelaBanco: string | null = null
+  let tabela = primeiro
+  if (tokens[i]?.tipo === 'simbolo' && tokens[i].valor === '.') {
+    i++
+    const segundo = nomeToken(tokens[i])
+    if (!segundo) return null
+    tabelaBanco = primeiro
+    tabela = segundo
+    i++
+  }
+  return { tabelaBanco, tabela, proximo: i }
+}
+
+function lerWhereDml(
+  sql: string,
+  tokens: Token[],
+  indice: number
+): { where: string | null; proximo: number } {
+  if (palavraEm(tokens, indice) !== 'WHERE') {
+    return { where: null, proximo: indice }
+  }
+  const i = indice + 1
+  const comeco = tokens[i]?.inicio
+  let profundidade = 0
+  let fim = sql.length
+  let j = i
+  for (; j < tokens.length; j++) {
+    const token = tokens[j]
+    if (token.tipo === 'simbolo' && token.valor === '(') profundidade++
+    else if (token.tipo === 'simbolo' && token.valor === ')') profundidade--
+    if (
+      profundidade === 0 &&
+      token.tipo === 'palavra' &&
+      (token.palavra === 'ORDER' || token.palavra === 'LIMIT')
+    ) {
+      fim = token.inicio
+      break
+    }
+  }
+  if (comeco === undefined) return { where: null, proximo: i }
+  const where = sql
+    .slice(comeco, fim)
+    .trim()
+    .replace(/;+\s*$/, '')
+    .trim()
+  return { where: where || null, proximo: j }
+}
+
+function lerUpdateTrigger(sql: string, tokens: Token[]): ResultadoDmlTrigger {
+  let i = 0
+  if (palavraEm(tokens, i) !== 'UPDATE') {
+    return erro('O texto precisa começar com UPDATE.')
+  }
+  i++
+  while (['LOW_PRIORITY', 'IGNORE'].includes(palavraEm(tokens, i))) i++
+
+  const tabela = lerTabelaDml(tokens, i)
+  if (!tabela) return erro('Tabela do UPDATE não encontrada.')
+  i = tabela.proximo
+  if (palavraEm(tokens, i) !== 'SET') return erro('Use SET no UPDATE.')
+  i++
+
+  const sets: Array<{ coluna: string; expressao: string }> = []
+  while (i < tokens.length) {
+    const coluna = nomeToken(tokens[i])
+    if (!coluna) return erro('Atribuição SET inválida.')
+    i++
+    if (!(tokens[i]?.tipo === 'simbolo' && tokens[i].valor === '=')) {
+      return erro('Atribuição SET inválida.')
+    }
+    i++
+
+    const inicio = i
+    let profundidade = 0
+    while (i < tokens.length) {
+      const token = tokens[i]
+      if (token.tipo === 'simbolo' && token.valor === '(') profundidade++
+      else if (token.tipo === 'simbolo' && token.valor === ')') profundidade--
+      if (profundidade === 0 && token.tipo === 'simbolo' && token.valor === ',') {
+        break
+      }
+      if (
+        profundidade === 0 &&
+        token.tipo === 'palavra' &&
+        (token.palavra === 'WHERE' ||
+          token.palavra === 'ORDER' ||
+          token.palavra === 'LIMIT')
+      ) {
+        break
+      }
+      i++
+    }
+
+    const comeco = tokens[inicio]?.inicio
+    const fim = tokens[i]?.inicio ?? sql.length
+    if (comeco === undefined || fim <= comeco) {
+      return erro('Valor do SET inválido.')
+    }
+    const expressao = sql
+      .slice(comeco, fim)
+      .trim()
+      .replace(/;+\s*$/, '')
+      .trim()
+    if (!expressao) return erro('Valor do SET inválido.')
+    sets.push({ coluna, expressao })
+
+    if (tokens[i]?.tipo === 'simbolo' && tokens[i].valor === ',') {
+      i++
+      continue
+    }
+    break
+  }
+
+  if (sets.length === 0) return erro('Nenhuma atribuição SET encontrada.')
+  const { where } = lerWhereDml(sql, tokens, i)
+  return {
+    ok: true,
+    tipo: 'update',
+    tabelaBanco: tabela.tabelaBanco,
+    tabela: tabela.tabela,
+    sets,
+    where
+  }
+}
+
+function lerDeleteTrigger(sql: string, tokens: Token[]): ResultadoDmlTrigger {
+  let i = 0
+  if (palavraEm(tokens, i) !== 'DELETE') {
+    return erro('O texto precisa começar com DELETE.')
+  }
+  i++
+  while (['LOW_PRIORITY', 'QUICK', 'IGNORE'].includes(palavraEm(tokens, i))) i++
+  if (palavraEm(tokens, i) === 'FROM') i++
+
+  const tabela = lerTabelaDml(tokens, i)
+  if (!tabela) return erro('Tabela do DELETE não encontrada.')
+  i = tabela.proximo
+  const { where } = lerWhereDml(sql, tokens, i)
+  return {
+    ok: true,
+    tipo: 'delete',
+    tabelaBanco: tabela.tabelaBanco,
+    tabela: tabela.tabela,
+    where
+  }
+}
+
+/** Lê INSERT, UPDATE ou DELETE para preencher os parâmetros do mock. */
+export function lerDmlTrigger(sql: string): ResultadoDmlTrigger {
+  const tokens = tokenizar(sql)
+  let i = 0
+  while (
+    tokens[i]?.tipo === 'simbolo' &&
+    (tokens[i] as { valor: string }).valor === ';'
+  ) {
+    i++
+  }
+  const comando = palavraEm(tokens, i)
+  if (comando === 'INSERT') return lerInsertTrigger(sql)
+  if (comando === 'UPDATE') return lerUpdateTrigger(sql, tokens)
+  if (comando === 'DELETE') return lerDeleteTrigger(sql, tokens)
+  return erro('O texto precisa começar com INSERT, UPDATE ou DELETE.')
 }

@@ -95,12 +95,11 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - **Trigger como procedure**: a mesma opção converte o corpo do trigger em uma
   procedure temporária. Cada `NEW.col`/`OLD.col` usado no corpo vira um
   parâmetro `IN` com o tipo real da coluna (o nome interno aparece como
-  `NEW.col`/`OLD.col` em Parâmetros). O campo **Preencher a partir de INSERT**
-  lê um
-  `INSERT` que insere uma única linha e preenche os `NEW.*` com os literais;
-  campos ausentes usam o default da coluna quando possível. O SQL não é
-  executado. O trigger original não é alterado nem disparado; o disparo real
-  continua em modo trace.
+  `NEW.col`/`OLD.col` em Parâmetros). O campo **Preencher a partir do DML** aceita INSERT/UPDATE/DELETE: INSERT
+  preenche `NEW.*` com literais/defaults; UPDATE usa o WHERE para ler a linha
+  atual (`OLD.*`) e avalia o SET para `NEW.*`; DELETE preenche `OLD.*` com a
+  linha atual. O SQL não é executado. O trigger original não é alterado nem
+  disparado; o disparo real continua em modo trace.
 - Events usam o corpo como procedure temporária; a fonte exibida continua sendo
   o `CREATE EVENT` e o event original não é alterado.
 - **Break on exceptions**: em MySQL 5.6+ cada statement ganha um `EXIT HANDLER

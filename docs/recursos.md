@@ -28,10 +28,10 @@ pilha, watches, avaliação de expressões e timeline. Procedures e events pausa
 normalmente. Functions e triggers podem ser depurados passo a passo com
 **Debug as procedure (step by step)**: o corpo vira uma procedure temporária,
 sem alterar o original. No trigger, cada `NEW.col`/`OLD.col` usado no corpo vira
-um parâmetro de entrada com o tipo da coluna; o campo **Preencher a partir de
-INSERT** lê um `INSERT` que insere uma única linha e completa os `NEW.*` com os
-literais, usando o default da coluna quando o campo não aparece (o SQL não é
-executado).
+um parâmetro de entrada com o tipo da coluna; o campo **Preencher a partir do
+DML** aceita INSERT/UPDATE/DELETE. INSERT completa os `NEW.*` com literais e
+defaults; UPDATE lê a linha atual pelo WHERE para `OLD.*` e avalia o SET para
+`NEW.*`; DELETE preenche `OLD.*` com a linha atual. O SQL não é executado.
 Sem a conversão, o disparo real de functions/triggers fica em **modo trace**
 (registra eventos, hits e logpoints, sem pausar), por restrição do MySQL;
 triggers pedem o DML que os dispara. No **F7 sobre um `CALL`**, o callee é
