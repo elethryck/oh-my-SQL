@@ -186,6 +186,94 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
   return declaracoes
 }
 
+export interface Expressao {
+  texto: string
+  inicio: number
+  fim: number
+}
+
+/**
+ * Divide o console de debug em expressões por `;` ou quebra de linha no nível
+ * de fora dos parênteses, respeitando strings e comentários. Diferente de
+ * `dividirDeclaracoes`, não tenta entender BEGIN/END: o console avalia
+ * expressões, não scripts de rotina.
+ */
+export function dividirExpressoes(texto: string): Expressao[] {
+  const partes: Expressao[] = []
+  let inicio = 0
+  let i = 0
+  let profundidade = 0
+
+  const adicionar = (fim: number): void => {
+    const bruto = texto.slice(inicio, fim)
+    const inicioAjustado = inicio + (bruto.length - bruto.trimStart().length)
+    const fimAjustado = fim - (bruto.length - bruto.trimEnd().length)
+    const trecho = texto.slice(inicioAjustado, fimAjustado)
+    if (!temCodigo(trecho)) return
+    partes.push({ texto: trecho, inicio: inicioAjustado, fim: fimAjustado })
+  }
+
+  while (i < texto.length) {
+    const atual = texto[i]
+
+    if (atual === "'" || atual === '"' || atual === '`') {
+      i = fimDeTexto(texto, i, atual)
+      continue
+    }
+
+    if (atual === '-' && texto[i + 1] === '-') {
+      if (profundidade === 0) {
+        adicionar(i)
+        inicio = fimDeLinha(texto, i)
+        i = inicio
+      } else {
+        i = fimDeLinha(texto, i)
+      }
+      continue
+    }
+
+    if (atual === '#') {
+      if (profundidade === 0) {
+        adicionar(i)
+        inicio = fimDeLinha(texto, i)
+        i = inicio
+      } else {
+        i = fimDeLinha(texto, i)
+      }
+      continue
+    }
+
+    if (atual === '/' && texto[i + 1] === '*') {
+      i = fimDeBloco(texto, i)
+      continue
+    }
+
+    if (atual === '(') {
+      profundidade++
+      i++
+      continue
+    }
+
+    if (atual === ')') {
+      if (profundidade > 0) profundidade--
+      i++
+      continue
+    }
+
+    if ((atual === ';' || atual === '\n') && profundidade === 0) {
+      adicionar(i)
+      inicio = i + 1
+      i++
+      continue
+    }
+
+    i++
+  }
+
+  adicionar(texto.length)
+  return partes
+}
+
 /** Intervalo da instrução que contém a posição informada. */
 export function intervaloDaDeclaracao(texto: string, posicao: number): Declaracao | null {
   const declaracoes = dividirDeclaracoes(texto)

@@ -128,7 +128,9 @@ POC continua em `docs/poc-trace-rotinas.md`.
   um aviso.
 - Watches aceitam variáveis ou expressões, são persistidos por rotina e as
   expressões são reavaliadas a cada pausa.
-- Evaluate aceita **uma expressão**, sem `;`/comentários, com timeout de ~4 s.
+- Evaluate aceita **várias expressões por envio** (uma por linha ou `;`),
+  avaliadas em ordem, com timeout de ~4 s por expressão; a primeira com erro
+  interrompe o lote. Statements SQL completos não são executados no console.
 - **Editar variável** e **Immediate Window** com histórico estão disponíveis no
   frame atual pausado (procedures/events e functions/triggers convertidos). No
   disparo real em trace não há frame pausado para editar. O Immediate Window
@@ -313,8 +315,8 @@ Pendências priorizadas e guardrails do editor inline:
 - [ ] “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH
   já usa o túnel do perfil.
 - [x] Debug Console: log de expressões com resultado/erro, reutilização,
-  inspeção do resultado e limpeza. A avaliação continua uma expressão por vez;
-  múltiplas instruções somente leitura seguem pendentes.
+  inspeção e limpeza. Aceita várias expressões por envio (linha/`;`), em ordem,
+  parando no primeiro erro; statements SQL completos continuam no editor.
 - [x] Inspeção de JSON/BLOB: valor completo, JSON formatado e dump hex, com
   cópia; sem expansão em árvore.
 - [x] Source map/valores inline: o instrumentador preserva as linhas (o painel

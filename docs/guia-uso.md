@@ -815,7 +815,8 @@ valores inline (`variável = valor`) das variáveis usadas nela; o botão
 **Inline** alterna. O ícone de lupa em uma variável, expressão ou célula abre o
 inspetor com texto completo, JSON formatado e dump hex/cópia. A **janela
 imediata** registra cada expressão com o resultado ou erro e permite reutilizar,
-inspecionar e limpar o console. Na aba **Saída**,
+inspecionar e limpar o console; várias expressões podem ser enviadas de uma vez
+(uma por linha ou separadas por `;`), parando no primeiro erro. Na aba **Saída**,
 cada result set pode ser copiado/exportado e dois resultados podem ser
 comparados com diferenças destacadas. A janela, os atalhos
 F7–F10 e o step into sob demanda estão em [debugger-ui.md](debugger-ui.md).

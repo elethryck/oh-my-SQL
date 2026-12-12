@@ -142,7 +142,8 @@ quando mexermos no editor inline. O estado da UI está em
   linhas executadas/não executadas na aba **Cobertura**.
 - Edit and continue (recompilar/reiniciar de um checkpoint; sem estado nativo).
 - [x] Debug Console: log de expressões com resultado/erro, reutilização,
-  inspeção e limpeza. Múltiplas instruções somente leitura seguem pendentes.
+  inspeção e limpeza; várias expressões por envio (linha/`;`), em ordem,
+  parando no primeiro erro. Statements SQL completos continuam no editor.
 - [x] Inspeção de JSON/BLOB: valor completo, JSON formatado e dump hex, com
   cópia; sem expansão em árvore.
 - [x] Source map/valores inline: as linhas são preservadas e a linha pausada

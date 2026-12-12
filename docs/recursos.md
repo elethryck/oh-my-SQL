@@ -39,7 +39,8 @@ instrumentado na hora (step into sob demanda), com o frame dele na pilha; a
 cadeia de chamadas não é preparada na abertura. Variáveis locais podem ser
 **editadas** no frame pausado, o **Immediate window** mantém um console com a
 expressão, o resultado e o erro de cada avaliação, além do histórico para
-reutilizar; os erros mostram `errno`/`SQLSTATE` com a pilha. Logpoints aceitam
+reutilizar; várias expressões podem ser enviadas por vez (linha/`;`), parando no
+primeiro erro. Os erros mostram `errno`/`SQLSTATE` com a pilha. Logpoints aceitam
 `{variavel}` e gravam o valor atual na timeline sem pausar. A pilha copia o
 stack trace ou exporta JSON com frames, linha e erro. A linha pausada também
 fica destacada no editor principal quando a aba da rotina está ativa. O painel **Locals**

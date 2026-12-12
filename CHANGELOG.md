@@ -39,6 +39,12 @@
 
 ### Debug
 
+- **Múltiplas expressões no console** (2026-12-12): a janela imediata aceita
+  várias expressões por envio, uma por linha ou separadas por `;`, avaliadas em
+  ordem; a primeira com erro interrompe o lote. O campo virou textarea
+  (`Shift+Enter` quebra linha) e cada expressão continua gerando sua própria
+  entrada, com inspeção e reuso. `DialogoDebug.tsx`, `shared/sql.ts` e i18n;
+  E2E cobre três expressões e a parada no erro.
 - **Linha pausada destacada no editor** (2026-12-12): a janela de debug envia a
   linha atual no status e o editor principal destaca `cm-linha-debug` quando a
   aba da mesma conexão/banco/rotina está ativa; o destaque some ao continuar ou

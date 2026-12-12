@@ -73,6 +73,7 @@ import {
   atalhosDebug,
   type ModoAtalhosDebug
 } from '@shared/atalhos-debug'
+import { dividirExpressoes } from '@shared/sql'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
@@ -1989,11 +1990,8 @@ export default function DialogoDebug({
     )
   }
 
-  async function avaliar(): Promise<void> {
-    const texto = expressao.trim()
-    if (!sessaoId || !pausado || !texto) return
-
-    registrarHistorico(texto)
+  async function avaliarUma(texto: string): Promise<boolean> {
+    if (!sessaoId) return false
 
     if (
       /^[A-Za-z0-9_$]+$/.test(texto) &&
@@ -2001,19 +1999,13 @@ export default function DialogoDebug({
       Object.prototype.hasOwnProperty.call(variaveisVisiveis, texto)
     ) {
       registrarConsole(texto, variaveisVisiveis[texto], null)
-      return
+      return true
     }
 
     if (!frameNoAtual) {
-      registrarConsole(
-        texto,
-        null,
-        t('debug.evaluateCurrentFrameOnly')
-      )
-      return
+      registrarConsole(texto, null, t('debug.evaluateCurrentFrameOnly'))
+      return false
     }
-
-    setAvaliando(true)
 
     try {
       const resultado = await desembrulhar(
@@ -2023,8 +2015,27 @@ export default function DialogoDebug({
         )
       )
       registrarConsole(texto, resultado.resultado, resultado.erro)
+      return !resultado.erro
     } catch (falha) {
       registrarConsole(texto, null, mensagemDe(falha))
+      return false
+    }
+  }
+
+  async function avaliar(): Promise<void> {
+    const bruto = expressao.trim()
+    if (!sessaoId || !pausado || !bruto) return
+
+    const instrucoes = dividirExpressoes(bruto).map((item) => item.texto)
+    if (instrucoes.length === 0) return
+
+    registrarHistorico(bruto)
+    setAvaliando(true)
+
+    try {
+      for (const texto of instrucoes) {
+        if (!(await avaliarUma(texto))) break
+      }
     } finally {
       setAvaliando(false)
     }
@@ -3089,21 +3100,33 @@ export default function DialogoDebug({
               </div>
 
               <form
-                className="flex gap-1"
+                className="flex items-start gap-1"
                 onSubmit={(evento) => {
                   evento.preventDefault()
                   void avaliar()
                 }}
               >
-                <input
+                <textarea
+                  data-avaliacao-input="true"
+                  rows={2}
                   value={expressao}
                   onChange={(evento) => {
                     setExpressao(evento.target.value)
                     setIndiceHistorico(-1)
                   }}
                   onKeyDown={(evento) => {
+                    if (evento.key === 'Enter' && !evento.shiftKey) {
+                      evento.preventDefault()
+                      void avaliar()
+                      return
+                    }
                     if (historicoAvaliacao.length === 0) return
-                    if (evento.key === 'ArrowUp') {
+                    const alvo = evento.currentTarget
+                    if (
+                      evento.key === 'ArrowUp' &&
+                      alvo.selectionStart === 0 &&
+                      alvo.selectionEnd === 0
+                    ) {
                       evento.preventDefault()
                       const proximo = Math.min(
                         historicoAvaliacao.length - 1,
@@ -3113,7 +3136,9 @@ export default function DialogoDebug({
                       setExpressao(historicoAvaliacao[proximo])
                     } else if (
                       evento.key === 'ArrowDown' &&
-                      indiceHistorico >= 0
+                      indiceHistorico >= 0 &&
+                      alvo.selectionStart === alvo.value.length &&
+                      alvo.selectionEnd === alvo.value.length
                     ) {
                       evento.preventDefault()
                       const proximo = indiceHistorico - 1
@@ -3123,9 +3148,9 @@ export default function DialogoDebug({
                       )
                     }
                   }}
-                  placeholder={t('debug.evaluatePlaceholder')}
+                  placeholder={t('debug.evaluatePlaceholderMulti')}
                   disabled={!pausado || avaliando}
-                  className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
+                  className="min-h-[2.25rem] min-w-0 flex-1 resize-none rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
                 />
                 <button
                   type="submit"
@@ -3140,6 +3165,12 @@ export default function DialogoDebug({
                   )}
                 </button>
               </form>
+
+              {pausado && frameNoAtual && (
+                <p className="mt-1 text-[9px] text-suave/60">
+                  {t('debug.evaluateMultiHint')}
+                </p>
+              )}
 
               {!pausado ? (
                 <p className="mt-1 text-[9px] text-suave/60">

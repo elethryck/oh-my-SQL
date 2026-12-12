@@ -182,7 +182,11 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - **Immediate window / console**: cada expressão avaliada entra num log com a
   expressão, o resultado e o erro, em ordem de execução; clicar na expressão
   reutiliza no campo, clicar no resultado abre o inspetor e **Clear** limpa o
-  log. `↑`/`↓` continua percorrendo o histórico persistido no `localStorage`.
+  log. O campo aceita **várias expressões por envio** (uma por linha ou
+  separadas por `;`), avaliadas em ordem; a primeira com erro interrompe o lote.
+  `Shift+Enter` quebra a linha e `↑`/`↓` continua percorrendo o histórico
+  persistido no `localStorage`. Statements SQL completos (`SELECT ... FROM`)
+  não são executados no console; para consultas, use o editor.
 - **Erros estruturados**: eventos de exceção trazem `errno`/`SQLSTATE` na
   timeline e no rodapé, junto da mensagem e da pilha de chamadas.
 - **SQL dinâmico**: `PREPARE`/`EXECUTE`/`DEALLOCATE` aparecem como pontos

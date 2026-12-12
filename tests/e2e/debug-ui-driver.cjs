@@ -83,7 +83,14 @@ async function executar() {
       debug.webContents.once('did-finish-load', resolve)
     )
   }
-  const jsDebug = (codigo) => debug.webContents.executeJavaScript(codigo)
+  const jsDebug = async (codigo) => {
+    try {
+      return await debug.webContents.executeJavaScript(codigo)
+    } catch (erro) {
+      console.error('JS_DEBUG_FAIL', String(codigo).slice(0, 240), erro)
+      throw erro
+    }
+  }
   const esperarDebug = async (expr, limite = 30_000) => {
     const fim = Date.now() + limite
     while (Date.now() < fim) {
@@ -766,8 +773,8 @@ async function executar() {
   // Console do Immediate: registra resultados, permite inspecionar e limpar.
   await jsDebug(
     `(() => {
-      const input = document.querySelector('input[placeholder^="Expression"]');
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      const input = document.querySelector('[data-avaliacao-input]');
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
       set.call(input, '2 + 2');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.closest('form')?.querySelector('button[type="submit"]')?.click();
@@ -812,6 +819,73 @@ async function executar() {
   ) {
     falhar('console não foi limpo')
   }
+
+  // Várias expressões no mesmo envio: uma entrada por expressão.
+  await jsDebug(
+    `(() => {
+      const input = document.querySelector('[data-avaliacao-input]');
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(input, '1 + 1; 2 + 2; 3 + 3');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.closest('form')?.querySelector('button[type="submit"]')?.click();
+      return true;
+    })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelectorAll('[data-console-entrada]').length === 3`,
+      10_000
+    ))
+  ) {
+    falhar('console não registrou as três expressões')
+  }
+  if (
+    !(await jsDebug(
+      `['2','4','6'].every((valor) => document.querySelector('[data-console]')?.innerText.includes(valor))`
+    ))
+  ) {
+    falhar('resultados das três expressões não apareceram')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('[data-console]')].map((c)=>[...c.parentElement.querySelectorAll('button')].find((x)=>x.innerText.trim()==='Clear'))[0]; b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-console-entrada]')`
+    ))
+  ) {
+    falhar('console não foi limpo depois das três expressões')
+  }
+
+  // Erro na segunda expressão interrompe o lote sem executar a terceira.
+  await jsDebug(
+    `(() => {
+      const input = document.querySelector('[data-avaliacao-input]');
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(input, '1 + 1; 1 +; 3 + 3');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.closest('form')?.querySelector('button[type="submit"]')?.click();
+      return true;
+    })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelectorAll('[data-console-entrada]').length === 2`,
+      10_000
+    ))
+  ) {
+    falhar('lote com erro não parou na segunda expressão')
+  }
+  if (
+    !(await jsDebug(
+      `Boolean(document.querySelectorAll('[data-console-entrada]')[1]?.querySelector('.text-erro'))`
+    ))
+  ) {
+    falhar('erro da segunda expressão não apareceu no console')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('[data-console]')].map((c)=>[...c.parentElement.querySelectorAll('button')].find((x)=>x.innerText.trim()==='Clear'))[0]; b?.click(); return Boolean(b) })()`
+  )
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Locals'); b?.click(); return Boolean(b) })()`
   )
