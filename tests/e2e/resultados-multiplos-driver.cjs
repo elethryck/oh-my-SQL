@@ -59,14 +59,14 @@ async function executar() {
 
   if (
     !(await esperar(
-      `[...document.querySelectorAll('button')].some((b) => (b.title || '').startsWith('Run selection'))`
+      `[...document.querySelectorAll('button')].some((b) => (b.dataset.tip || b.getAttribute('aria-label') || b.title || '').startsWith('Run selection'))`
     ))
   ) {
     falhar('seleção não habilitou Run selection')
   }
 
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.title || '').startsWith('Run selection')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.title || '').startsWith('Run selection')); b?.click(); return true })()`
   )
 
   if (!(await esperar(`document.querySelector('[data-resultados="3"]')`))) {

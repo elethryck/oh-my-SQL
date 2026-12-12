@@ -96,7 +96,7 @@ async function executar() {
   await ESPERA(500)
   await js(`(() => {
     const executar=[...document.querySelectorAll('button')].find(
-      (b)=>!(b.disabled) && (b.title||'').includes('(F9)')
+      (b)=>!(b.disabled) && (b.dataset.tip || b.getAttribute('aria-label') || b.title || '').includes('(F9)')
     );
     executar?.click();
     return Boolean(executar)
@@ -143,7 +143,7 @@ async function executar() {
 
   // Tema escuro.
   await js(`(() => {
-    const botao=[...document.querySelectorAll('button')].find((b)=>(b.title||'').startsWith('Theme:'));
+    const botao=[...document.querySelectorAll('button')].find((b)=>(b.dataset.tip || b.getAttribute('aria-label') || b.title || '').startsWith('Theme:'));
     botao?.click();
     return Boolean(botao)
   })()`)
