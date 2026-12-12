@@ -748,6 +748,56 @@ async function executar() {
   ) {
     falhar('watch de expressão não foi avaliado')
   }
+
+  // Console do Immediate: registra resultados, permite inspecionar e limpar.
+  await jsDebug(
+    `(() => {
+      const input = document.querySelector('input[placeholder^="Expression"]');
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(input, '2 + 2');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.closest('form')?.querySelector('button[type="submit"]')?.click();
+      return true;
+    })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-console-entrada]')?.innerText.includes('4')`,
+      10_000
+    ))
+  ) {
+    falhar('console não registrou o resultado')
+  }
+  await jsDebug(
+    `document.querySelector('[data-inspecionar-avaliacao="true"]')?.click()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.querySelector('[data-inspecionar-valor]')?.innerText.includes('4')`
+    ))
+  ) {
+    falhar('inspetor do console não abriu com o resultado')
+  }
+  await jsDebug(
+    `window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-inspecionar-valor]')`
+    ))
+  ) {
+    falhar('inspetor do console não fechou')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('[data-console]')].map((c)=>[...c.parentElement.querySelectorAll('button')].find((x)=>x.innerText.trim()==='Clear'))[0]; b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-console-entrada]')`
+    ))
+  ) {
+    falhar('console não foi limpo')
+  }
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Locals'); b?.click(); return Boolean(b) })()`
   )

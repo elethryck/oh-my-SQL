@@ -311,8 +311,9 @@ Pendências priorizadas e guardrails do editor inline:
   recompilar e reiniciar de um checkpoint, perdendo o estado.
 - [ ] “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH
   já usa o túnel do perfil.
-- [ ] Debug Console completo e avaliação de múltiplas instruções somente
-  leitura.
+- [x] Debug Console: log de expressões com resultado/erro, reutilização,
+  inspeção do resultado e limpeza. A avaliação continua uma expressão por vez;
+  múltiplas instruções somente leitura seguem pendentes.
 - [x] Inspeção de JSON/BLOB: valor completo, JSON formatado e dump hex, com
   cópia; sem expansão em árvore.
 - [x] Source map/valores inline: o instrumentador preserva as linhas (o painel

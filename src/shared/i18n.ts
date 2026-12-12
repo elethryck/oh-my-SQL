@@ -744,6 +744,9 @@ const en = {
   'debug.evaluatePlaceholder': 'Expression (e.g. v * 2)',
   'debug.evaluateHint': 'Pause execution to evaluate an expression in the current frame.',
   'debug.immediate': 'Immediate window',
+  'debug.consoleLog': 'Console',
+  'debug.consoleEmpty': 'Run an expression to see the result here.',
+  'debug.consoleClear': 'Clear console',
   'debug.dataBreakpointHint':
     'Use the activity icon next to a value to pause when it changes.',
   'debug.dataBreakpointAdd': 'Break when this variable changes',
@@ -2055,6 +2058,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.evaluatePlaceholder': 'Expressão (ex.: v * 2)',
   'debug.evaluateHint': 'Pause a execução para avaliar uma expressão no frame atual.',
   'debug.immediate': 'Janela imediata',
+  'debug.consoleLog': 'Console',
+  'debug.consoleEmpty': 'Execute uma expressão para ver o resultado aqui.',
+  'debug.consoleClear': 'Limpar console',
   'debug.dataBreakpointHint':
     'Use o ícone de atividade ao lado de um valor para pausar quando ele mudar.',
   'debug.dataBreakpointAdd': 'Parar quando esta variável mudar',

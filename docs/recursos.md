@@ -37,8 +37,9 @@ Sem a conversão, o disparo real de functions/triggers fica em **modo trace**
 triggers pedem o DML que os dispara. No **F7 sobre um `CALL`**, o callee é
 instrumentado na hora (step into sob demanda), com o frame dele na pilha; a
 cadeia de chamadas não é preparada na abertura. Variáveis locais podem ser
-**editadas** no frame pausado, o **Immediate window** guarda o histórico de
-expressões e os erros mostram `errno`/`SQLSTATE` com a pilha. O painel **Locals**
+**editadas** no frame pausado, o **Immediate window** mantém um console com a
+expressão, o resultado e o erro de cada avaliação, além do histórico para
+reutilizar; os erros mostram `errno`/`SQLSTATE` com a pilha. O painel **Locals**
 permite **breakpoint de dados** (pausa quando o valor da variável muda) e o
 ícone de **olho** fixa/remove a variável dos watches; o painel **Watches**
 continua aceitando variáveis ou expressões digitadas, reavaliadas a cada pausa.

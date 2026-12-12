@@ -44,7 +44,6 @@ import {
 } from 'react'
 import type {
   AcaoDebug,
-  AvaliacaoDebug,
   BreakpointDebug,
   EstadoDebug,
   EventoTrace,
@@ -110,6 +109,15 @@ function finalizado(status: string | undefined): boolean {
 }
 
 type AbaDock = 'locais' | 'breaks' | 'watch' | 'pilha' | 'trace' | 'cobertura'
+
+interface EntradaConsoleDebug {
+  id: number
+  expressao: string
+  resultado: string | null
+  erro: string | null
+}
+
+const LIMITE_CONSOLE_DEBUG = 100
 type LayoutDebug = 'abas' | 'colunas'
 
 const CHAVE_LAYOUT_DEBUG = 'oh-my-sql:debug-layout'
@@ -695,9 +703,9 @@ export default function DialogoDebug({
   const [novoWatch, setNovoWatch] = useState('')
   const [expressao, setExpressao] = useState('')
   const [avaliando, setAvaliando] = useState(false)
-  const [avaliacao, setAvaliacao] = useState<AvaliacaoDebug | null>(null)
-  const [expressaoAvaliada, setExpressaoAvaliada] = useState('')
-  const [erroAvaliacao, setErroAvaliacao] = useState<string | null>(null)
+  const [consoleDebug, setConsoleDebug] = useState<EntradaConsoleDebug[]>([])
+  const proximaEntradaConsole = useRef(0)
+  const listaConsoleRef = useRef<HTMLDivElement>(null)
   const [historicoAvaliacao, setHistoricoAvaliacao] = useState<string[]>(() =>
     carregarHistorico(moduloRaiz)
   )
@@ -1421,9 +1429,8 @@ export default function DialogoDebug({
     setMudados(new Set())
     setPainelPrincipal('codigo')
     setParando(false)
-    setAvaliacao(null)
-    setExpressaoAvaliada('')
-    setErroAvaliacao(null)
+    setConsoleDebug([])
+    proximaEntradaConsole.current = 0
     variaveisAnteriores.current = null
     ultimoEventoRef.current = 0
     setConflitoAberto(false)
@@ -1496,10 +1503,6 @@ export default function DialogoDebug({
         )
       )
       if (acao === 'stop') setParando(true)
-      else {
-        setAvaliacao(null)
-        setErroAvaliacao(null)
-      }
     } catch (falha) {
       setErro(mensagemDe(falha))
     }
@@ -1698,12 +1701,6 @@ export default function DialogoDebug({
       return novo
     })
     setIndiceHistorico(-1)
-  }
-
-  function limparHistorico(): void {
-    setHistoricoAvaliacao([])
-    setIndiceHistorico(-1)
-    salvarHistorico(moduloRaiz, [])
   }
 
   function alternarInline(): void {
@@ -1973,31 +1970,40 @@ export default function DialogoDebug({
     })
   }
 
+  function registrarConsole(
+    texto: string,
+    resultado: string | null,
+    erro: string | null
+  ): void {
+    const id = ++proximaEntradaConsole.current
+    setConsoleDebug((atuais) =>
+      [...atuais, { id, expressao: texto, resultado, erro }].slice(
+        -LIMITE_CONSOLE_DEBUG
+      )
+    )
+  }
+
   async function avaliar(): Promise<void> {
     const texto = expressao.trim()
     if (!sessaoId || !pausado || !texto) return
 
     registrarHistorico(texto)
-    setErroAvaliacao(null)
-    setAvaliacao(null)
-    setExpressaoAvaliada(texto)
 
     if (
       /^[A-Za-z0-9_$]+$/.test(texto) &&
       variaveisVisiveis &&
       Object.prototype.hasOwnProperty.call(variaveisVisiveis, texto)
     ) {
-      setAvaliacao({
-        id: Date.now(),
-        status: 'done',
-        resultado: variaveisVisiveis[texto],
-        erro: null
-      })
+      registrarConsole(texto, variaveisVisiveis[texto], null)
       return
     }
 
     if (!frameNoAtual) {
-      setErroAvaliacao(t('debug.evaluateCurrentFrameOnly'))
+      registrarConsole(
+        texto,
+        null,
+        t('debug.evaluateCurrentFrameOnly')
+      )
       return
     }
 
@@ -2010,14 +2016,18 @@ export default function DialogoDebug({
           traduzirParametrosMock(texto, rotulosParametros)
         )
       )
-      setAvaliacao(resultado)
-      if (resultado.erro) setErroAvaliacao(resultado.erro)
+      registrarConsole(texto, resultado.resultado, resultado.erro)
     } catch (falha) {
-      setErroAvaliacao(mensagemDe(falha))
+      registrarConsole(texto, null, mensagemDe(falha))
     } finally {
       setAvaliando(false)
     }
   }
+
+  useEffect(() => {
+    const lista = listaConsoleRef.current
+    lista?.scrollTo({ top: lista.scrollHeight })
+  }, [consoleDebug.length])
 
   async function pausear(): Promise<void> {
     if (!sessaoId || pausado) return
@@ -3132,73 +3142,87 @@ export default function DialogoDebug({
                 </p>
               ) : null}
 
-              {avaliacao && (
-                <p
-                  data-avaliacao="resultado"
-                  className="mt-1 flex items-start gap-1 break-words font-mono text-[10px]"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="text-suave">{expressaoAvaliada} = </span>
-                    <span className="text-texto">
-                      {avaliacao.resultado === null
-                        ? 'NULL'
-                        : formatarValor(avaliacao.resultado)}
-                    </span>
+              <div className="mt-1.5 border-t border-borda/50 pt-1">
+                <div className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-wide text-suave/70">
+                  <span>{t('debug.consoleLog')}</span>
+                  <span className="rounded bg-painel2 px-1 font-mono text-[8px]">
+                    {consoleDebug.length}
                   </span>
-                  <button
-                    type="button"
-                    data-inspecionar-avaliacao="true"
-                    onClick={() =>
-                      setValorInspecionado({
-                        titulo: expressaoAvaliada,
-                        contexto: moduloVisivel,
-                        valor: avaliacao.resultado ?? 'NULL'
-                      })
-                    }
-                    title={t('debug.inspectValue')}
-                    aria-label={t('debug.inspectValue')}
-                    className="shrink-0 rounded p-px text-suave/50 transition hover:text-marca"
-                  >
-                    <ScanSearch size={10} />
-                  </button>
-                </p>
-              )}
-              {erroAvaliacao && (
-                <p className="mt-1 break-words text-[9px] text-erro">
-                  {erroAvaliacao}
-                </p>
-              )}
-
-              {historicoAvaliacao.length > 0 && (
-                <div className="mt-1.5 border-t border-borda/50 pt-1">
-                  <div className="flex items-center justify-between text-[8px] font-semibold uppercase tracking-wide text-suave/70">
-                    <span>{t('debug.evaluateHistory')}</span>
+                  {consoleDebug.length > 0 && (
                     <button
                       type="button"
-                      onClick={limparHistorico}
-                      className="rounded px-1 text-[8px] normal-case text-suave transition hover:text-erro"
+                      onClick={() => setConsoleDebug([])}
+                      title={t('debug.consoleClear')}
+                      className="ml-auto rounded px-1 text-[8px] normal-case text-suave transition hover:text-erro"
                     >
                       {t('debug.clearHistory')}
                     </button>
-                  </div>
-                  <div className="mt-0.5 max-h-24 space-y-0.5 overflow-auto">
-                    {historicoAvaliacao.map((item, indice) => (
-                      <button
-                        key={`${indice}:${item}`}
-                        type="button"
-                        onClick={() => {
-                          setExpressao(item)
-                          setIndiceHistorico(-1)
-                        }}
-                        title={item}
-                        className="block w-full truncate rounded px-1 py-0.5 text-left font-mono text-[9px] text-suave transition hover:bg-painel2 hover:text-texto"
+                  )}
+                </div>
+                {consoleDebug.length === 0 ? (
+                  <p className="mt-0.5 text-[9px] text-suave/60">
+                    {t('debug.consoleEmpty')}
+                  </p>
+                ) : (
+                  <div
+                    ref={listaConsoleRef}
+                    data-console="true"
+                    className="mt-0.5 max-h-40 space-y-1 overflow-auto"
+                  >
+                    {consoleDebug.map((entrada) => (
+                      <div
+                        key={entrada.id}
+                        data-console-entrada={entrada.id}
+                        className="border-l border-borda/50 pl-1.5"
                       >
-                        {item}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExpressao(entrada.expressao)
+                            setIndiceHistorico(-1)
+                          }}
+                          title={entrada.expressao}
+                          className="flex w-full items-center gap-1 truncate text-left font-mono text-[9px] text-suave transition hover:text-texto"
+                        >
+                          <span className="shrink-0 text-marca">›</span>
+                          <span className="truncate">{entrada.expressao}</span>
+                        </button>
+                        <div className="flex items-start gap-1 pl-2 font-mono text-[10px]">
+                          {entrada.erro ? (
+                            <span className="min-w-0 flex-1 break-words text-erro">
+                              {entrada.erro}
+                            </span>
+                          ) : (
+                            <>
+                              <span className="min-w-0 flex-1 break-words text-texto">
+                                {entrada.resultado === null
+                                  ? 'NULL'
+                                  : formatarValor(entrada.resultado)}
+                              </span>
+                              <button
+                                type="button"
+                                data-inspecionar-avaliacao="true"
+                                onClick={() =>
+                                  setValorInspecionado({
+                                    titulo: entrada.expressao,
+                                    contexto: moduloVisivel,
+                                    valor: entrada.resultado ?? 'NULL'
+                                  })
+                                }
+                                title={t('debug.inspectValue')}
+                                aria-label={t('debug.inspectValue')}
+                                className="shrink-0 rounded p-px text-suave/50 transition hover:text-marca"
+                              >
+                                <ScanSearch size={10} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </section>
   )
 

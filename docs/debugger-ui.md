@@ -172,8 +172,10 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - **Editar variável**: no painel Locals, clique no valor de um local (frame
   atual e sessão pausada) para abrir o editor; o valor ou expressão é aplicado
   quando a execução continua. Functions/triggers em modo trace não editam.
-- **Immediate window**: o painel de Evaluate mantém as últimas expressões no
-  `localStorage`; `↑`/`↓` no campo e a lista de recentes reutilizam a expressão.
+- **Immediate window / console**: cada expressão avaliada entra num log com a
+  expressão, o resultado e o erro, em ordem de execução; clicar na expressão
+  reutiliza no campo, clicar no resultado abre o inspetor e **Clear** limpa o
+  log. `↑`/`↓` continua percorrendo o histórico persistido no `localStorage`.
 - **Erros estruturados**: eventos de exceção trazem `errno`/`SQLSTATE` na
   timeline e no rodapé, junto da mensagem e da pilha de chamadas.
 - **SQL dinâmico**: `PREPARE`/`EXECUTE`/`DEALLOCATE` aparecem como pontos
