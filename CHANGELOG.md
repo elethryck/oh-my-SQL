@@ -22,6 +22,11 @@
 
 ### Interface
 
+- **Localizar no histórico com Ctrl+F** (2026-12-12): a aba de histórico não
+  tinha busca; agora `Ctrl+F` abre um campo no cabeçalho (focado e selecionado)
+  que afunila a lista por SQL/comandos, banco, verbo, erro e avisos, com
+  contador `visíveis/total`, estado vazio próprio, X para limpar o termo e
+  `Esc` para limpar e fechar. `HistoricoOperacoes.tsx` e i18n.
 - **Múltiplos result sets em abas** (2026-12-12): ao executar uma seleção/script
   com várias instruções que devolvem linhas, a área de resultados abre uma aba
   por conjunto (`Result 1`, `Result 2`, …) com contagem de linhas e tempo total.

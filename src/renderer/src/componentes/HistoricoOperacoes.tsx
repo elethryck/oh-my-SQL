@@ -1,5 +1,5 @@
-import { History, Trash2 } from 'lucide-react'
-import type { JSX } from 'react'
+import { History, Search, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import type { HistoricoOperacao } from '../tipos-ui'
 import { formatarTempo } from '../lib/api'
 import { useI18n } from '../i18n'
@@ -20,6 +20,46 @@ export default function HistoricoOperacoes({
   aoLimpar
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const [buscaAberta, setBuscaAberta] = useState(false)
+  const [termo, setTermo] = useState('')
+  const campoRef = useRef<HTMLInputElement>(null)
+
+  // Localizar com Ctrl+F (como na árvore): abre o campo já focado/selecionado.
+  // É só afunilar a lista — sem campo permanente ocupando o cabeçalho.
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (!(evento.ctrlKey || evento.metaKey) || evento.key.toLowerCase() !== 'f') return
+      if (document.querySelector('.fixed.inset-0')) return
+      evento.preventDefault()
+      setBuscaAberta(true)
+      window.requestAnimationFrame(() => {
+        campoRef.current?.focus()
+        campoRef.current?.select()
+      })
+    }
+
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [])
+
+  const filtrados = useMemo(() => {
+    const alvo = termo.trim().toLowerCase()
+    if (!alvo) return historico
+    return historico.filter((item) => {
+      const comandos = item.comandos?.length ? item.comandos : [item.sql]
+      const texto = [
+        comandoDaOperacao(item),
+        item.banco ?? '',
+        item.erro ?? '',
+        item.aviso ?? '',
+        ...(item.avisos ?? []),
+        ...comandos
+      ]
+        .join('\n')
+        .toLowerCase()
+      return texto.includes(alvo)
+    })
+  }, [historico, termo])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-fundo">
@@ -27,8 +67,42 @@ export default function HistoricoOperacoes({
         <History size={13} className="shrink-0 text-marca" />
         <span className="text-[11px] font-semibold">{t('history.title')}</span>
         <span className="rounded bg-painel2 px-1.5 py-0.5 text-[10px] text-suave">
-          {historico.length}
+          {termo.trim() ? `${filtrados.length}/${historico.length}` : historico.length}
         </span>
+        {buscaAberta && (
+          <div className="relative">
+            <Search
+              size={12}
+              className="absolute left-2 top-1/2 -translate-y-1/2 text-suave/70"
+            />
+            <input
+              ref={campoRef}
+              value={termo}
+              onChange={(evento) => setTermo(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key !== 'Escape') return
+                evento.preventDefault()
+                setTermo('')
+                setBuscaAberta(false)
+                evento.currentTarget.blur()
+              }}
+              placeholder={t('history.filter')}
+              className="w-48 rounded-md border border-borda bg-fundo py-1 pl-7 pr-6 text-[11px] outline-none transition focus:border-marca"
+            />
+            {termo && (
+              <button
+                onClick={() => {
+                  setTermo('')
+                  campoRef.current?.focus()
+                }}
+                className="absolute right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition hover:bg-painel2 hover:text-texto"
+                aria-label={t('history.clearFilter')}
+              >
+                <X size={11} />
+              </button>
+            )}
+          </div>
+        )}
         <button
           onClick={aoLimpar}
           disabled={historico.length === 0}
@@ -45,9 +119,14 @@ export default function HistoricoOperacoes({
             <History size={24} />
             <p className="text-xs">{t('history.empty')}</p>
           </div>
+        ) : filtrados.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-suave/70">
+            <Search size={24} />
+            <p className="text-xs">{t('history.noMatch')}</p>
+          </div>
         ) : (
           <div className="py-0.5 font-mono text-[10.5px]">
-            {historico.map((item) => {
+            {filtrados.map((item) => {
               const comandos = item.comandos?.length ? item.comandos : [item.sql]
 
               return (
