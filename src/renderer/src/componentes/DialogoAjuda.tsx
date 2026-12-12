@@ -73,7 +73,6 @@ const GRUPOS: Grupo[] = [
       { acao: 'help.treeCopy', teclas: ['Ctrl+C'] },
       { acao: 'help.treeDelete', teclas: ['Del'] },
       { acao: 'help.treeSearch', teclas: ['Ctrl+F'] },
-      { acao: 'help.typeFilter', teclas: ['A–Z'] },
       { acao: 'help.treeNavigate', teclas: ['↑', '↓'] },
       { acao: 'help.treeExpand', teclas: ['→', '←'] },
       { acao: 'help.zoomTree', teclas: ['Ctrl+scroll'] }

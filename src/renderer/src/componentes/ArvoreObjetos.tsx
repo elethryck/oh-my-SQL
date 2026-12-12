@@ -931,20 +931,6 @@ export default function ArvoreObjetos({
       }
     }
 
-    // Datilografia com o foco na árvore manda o texto para o campo de filtro.
-    if (
-      !editavel &&
-      evento.key.length === 1 &&
-      !evento.ctrlKey &&
-      !evento.metaKey &&
-      !evento.altKey
-    ) {
-      evento.preventDefault()
-      setFiltro(evento.key)
-      filtroRef.current?.focus()
-      return
-    }
-
     const alvo = evento.target as HTMLElement
     const atual = alvo.closest<HTMLElement>('[data-arvore]')
     if (!atual) return

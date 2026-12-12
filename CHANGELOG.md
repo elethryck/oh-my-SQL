@@ -88,6 +88,16 @@
   lento/script de MBs: virtualização da árvore, edição de célula isolada e
   texto do editor fora do estado do React.
 
+### Árvore de objetos
+
+- **Digitar na árvore não filtra mais** (2026-12-12): removido o comportamento
+  herdado do SQLyog em que digitar com o foco na árvore jogava o texto para o
+  filtro de bancos. Com um campo de filtro por grupo e `Ctrl+F` focando a
+  busca do nó em contexto, o desvio só atrapalhava. Bancos filtram pelo campo
+  próprio; grupos/tabelas, pelo `Ctrl+F` ou pelo campo do grupo. Linha
+  removida da Ajuda (atalhos da árvore) e chave `help.typeFilter` apagada.
+  `ArvoreObjetos.tsx`, `DialogoAjuda.tsx`, `i18n.ts`.
+
 ### Debug
 
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`

@@ -466,8 +466,9 @@ src/renderer/    React + Tailwind
   setas movem o cursor. Os filtros de cada grupo seguem a mesma regra: `↓` no
   fim seleciona o primeiro objeto visível do grupo e `↑` no início volta ao
   cabeçalho do grupo. No filtro de bancos, `↓` no fim foca o primeiro banco.
-  Digitar um caractere com o foco na árvore joga o texto e o foco no
-  campo de filtro principal (`aoTeclarArvore` ignora inputs editáveis).
+  Digitar caracteres com o foco na árvore **não** filtra nada (comportamento
+  removido): para filtrar bancos, usar o campo de filtro de bancos; para um
+  grupo/tabela, `Ctrl+F` (abaixo).
   **Enter** no nó `objeto:*` faz o mesmo que o duplo clique: tabela/view chama
   `aoAbrirTabela`; rotina/trigger/evento chama `aoAbrirDefinicao`. `F6`
   edita o nó focado: tabela abre o designer, índice abre o designer na aba
