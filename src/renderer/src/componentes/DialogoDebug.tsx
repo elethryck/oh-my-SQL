@@ -44,13 +44,15 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type JSX
+  type JSX,
+  type RefObject
 } from 'react'
 import type {
   AcaoDebug,
   BreakpointDebug,
   EstadoBinlog,
   EstadoDebug,
+  FrameDebug,
   EventoTrace,
   ResultadoDebug
 } from '@shared/tipos'
@@ -2306,661 +2308,107 @@ export default function DialogoDebug({
   }, [eventos.length])
 
   const secaoCodigo = (
-<section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-borda bg-fundo/40">
-            <div className="flex items-center gap-2 border-b border-borda/70 px-3 py-1.5 text-[10px] text-suave">
-              <Braces size={12} className="text-marca" />
-              <span className="font-semibold uppercase tracking-wider">
-                {t('debug.source')}
-              </span>
-              <span className="truncate font-mono text-[9px] text-suave/60">
-                {rotuloModulo(moduloVisivel)}
-              </span>
-              {painelPrincipal === 'codigo' &&
-                estado?.linhaAtual !== null &&
-                estado?.linhaAtual !== undefined && (
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono ${
-                    pausado ? 'bg-alerta/15 text-alerta' : 'bg-painel2 text-suave'
-                  }`}
-                >
-                  {t('debug.currentLine', { n: estado.linhaAtual })}
-                </span>
-              )}
-              {historicoAtivo && eventoHistorico?.linha != null && (
-                <span className="rounded bg-marca/15 px-1.5 py-0.5 font-mono text-marca">
-                  {t('debug.historicalLine', { n: eventoHistorico.linha })}
-                </span>
-              )}
-              {dentroDeOutraRotina && painelPrincipal === 'codigo' && (
-                <span className="ml-2 rounded bg-alerta/10 px-1.5 py-0.5 text-alerta">
-                  {t('debug.insideRoutine', {
-                    nome: rotuloModulo(estado?.moduloAtual ?? '')
-                  })}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={alternarInline}
-                data-inline-toggle="true"
-                aria-pressed={mostrarInline}
-                title={
-                  mostrarInline ? t('debug.inlineHide') : t('debug.inlineShow')
-                }
-                className={`ml-auto flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
-                  mostrarInline
-                    ? 'border-marca/40 bg-marca/10 text-marca'
-                    : 'border-borda bg-painel/60 text-suave hover:text-texto'
-                }`}
-              >
-                {mostrarInline ? <Eye size={11} /> : <EyeOff size={11} />}
-                {t('debug.inline')}
-              </button>
-              {temSaida && (
-                <div className="ml-0.5 flex items-center gap-0.5 rounded border border-borda bg-painel/60 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setPainelPrincipal('codigo')}
-                    className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
-                      painelPrincipal === 'codigo'
-                        ? 'bg-painel text-texto shadow-sm'
-                        : 'text-suave hover:text-texto'
-                    }`}
-                  >
-                    {t('debug.source')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPainelPrincipal('saida')}
-                    className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
-                      painelPrincipal === 'saida'
-                        ? 'bg-painel text-texto shadow-sm'
-                        : 'text-suave hover:text-texto'
-                    }`}
-                  >
-                    {t('debug.output')}
-                    <span className="ml-1 font-mono text-[8px] opacity-70">
-                      {estado!.resultados.length + estado!.avisos.length}
-                    </span>
-                  </button>
-                </div>
-
-              )}
-            </div>
-
-            {temporaria && (
-              <div className="flex items-start gap-1.5 border-b border-alerta/40 bg-alerta/10 px-3 py-1.5 text-[9px] leading-snug text-alerta">
-                <AlertTriangle size={11} className="mt-px shrink-0" />
-                <span>{t('debug.temporaryBanner')}</span>
-              </div>
-            )}
-
-            {painelPrincipal === 'saida' && estado ? (
-              <SaidaDebug estado={estado} />
-            ) : (
-            <div
-              ref={codigoRef}
-              className="min-h-0 flex-1 overflow-auto font-mono text-[11px] leading-[1.55]"
-            >
-              {preparando ? (
-                <p className="flex items-center gap-2 p-3 text-suave">
-                  <Loader2 size={13} className="animate-spin text-marca" />
-                  {t('debug.preparing')}
-                </p>
-              ) : (
-                linhasCodigo.map((texto, indice) => {
-                  const numero = indice + 1
-                  const ponto = pontosPorLinha.get(numero)
-                  const chavePonto = chaveBreakpoint(moduloVisivel, numero)
-                  const marcado = breakpoints.has(chavePonto)
-                  const detalheBreakpoint = breakpoints.get(chavePonto)
-                  const sinal =
-                    pararEmExcecao && ponto?.tipo === 'signal'
-                  const atual =
-                    pausado &&
-                    estado?.moduloAtual === moduloVisivel &&
-                    estado.linhaAtual === numero
-                  const cursor =
-                    pontoCursor?.modulo === moduloVisivel &&
-                    pontoCursor.linha === numero
-
-                  return (
-                    <Fragment key={numero}>
-                    <div
-                      data-linha={numero}
-                      className={`group flex min-w-max items-start ${
-                        atual
-                          ? 'bg-alerta/15'
-                          : cursor
-                            ? 'bg-marca/10'
-                            : 'hover:bg-painel2/60'
-                      }`}
-                      onClick={() => selecionarLinha(numero)}
-                    >
-                      <button
-                        onClick={(evento) => {
-                          evento.stopPropagation()
-                          if (ponto) void alternarBreakpoint(numero)
-                          else selecionarLinha(numero)
-                        }}
-                        className="sticky left-0 flex w-9 shrink-0 items-center justify-end gap-1 bg-painel/80 px-1.5 py-[1px] tabular-nums text-suave/60 hover:text-texto"
-                        title={
-                          sinal
-                            ? t('debug.signalLine', { n: numero })
-                            : ponto
-                              ? t('debug.breakpointLine', { n: numero })
-                              : t('debug.cursorHint')
-                        }
-                      >
-                        {atual && (
-                          <CornerDownRight size={10} className="text-alerta" />
-                        )}
-                        {marcado ? (
-                          <span
-                            data-breakpoint="true"
-                            className={`size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)] ${
-                              breakpointsMudos ||
-                              detalheBreakpoint?.ativo === false
-                                ? 'opacity-40'
-                                : ''
-                            }`}
-                          />
-                        ) : sinal ? (
-                          <span className="size-1.5 rounded-full border border-alerta/70 bg-alerta/25" />
-                        ) : ponto ? (
-                          <span className="size-1.5 rounded-full border border-suave/30 group-hover:border-erro/60" />
-                        ) : null}
-                        <span className="w-4 text-right">{numero}</span>
-                      </button>
-                      <pre
-                        className={`px-2 py-[1px] ${
-                          atual ? 'font-semibold text-texto' : 'text-texto/90'
-                        }`}
-                      >
-                        {linhasTokenizadas[indice].length === 0 ? (
-                          ' '
-                        ) : (
-                          <LinhaCodigo
-                            tokens={linhasTokenizadas[indice]}
-                            tema={tema}
-                            variaveis={variaveisVisiveis}
-                          />
-                        )}
-                      </pre>
-                    </div>
-                    {atual && mostrarInline && valoresInline.length > 0 && (
-                      <div
-                        data-inline-values="true"
-                        className="sticky left-0 flex w-full flex-wrap items-center gap-1 border-y border-marca/20 bg-marca/5 px-10 py-0.5 font-mono text-[9px] text-marca"
-                      >
-                        {valoresInline.slice(0, 6).map((item) => (
-                          <button
-                            type="button"
-                            key={item.nome}
-                            data-inline-var={item.nome}
-                            onClick={() =>
-                              setValorInspecionado({
-                                titulo: item.rotulo,
-                                contexto: moduloVisivel,
-                                valor: item.valor ?? 'NULL'
-                              })
-                            }
-                            className="flex min-w-0 max-w-[18rem] items-center gap-1 rounded bg-marca/10 px-1 py-px text-left transition hover:bg-marca/20"
-                            title={`${item.rotulo} = ${item.valor ?? 'NULL'}`}
-                          >
-                            <span className="shrink-0 font-semibold">
-                              {item.rotulo}
-                            </span>
-                            <span className="text-suave">=</span>
-                            <span className="truncate">
-                              {item.valor === null
-                                ? 'NULL'
-                                : formatarValor(item.valor)}
-                            </span>
-                          </button>
-                        ))}
-                        {valoresInline.length > 6 && (
-                          <span className="text-suave/60">
-                            +{valoresInline.length - 6}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    </Fragment>
-                  )
-                })
-              )}
-            </div>
-            )}
-          </section>
+    <PainelCodigo
+      rotuloModulo={rotuloModulo}
+      moduloVisivel={moduloVisivel}
+      painelPrincipal={painelPrincipal}
+      aoMudarPainelPrincipal={setPainelPrincipal}
+      estado={estado}
+      pausado={pausado}
+      historicoAtivo={historicoAtivo}
+      eventoHistorico={eventoHistorico}
+      dentroDeOutraRotina={dentroDeOutraRotina}
+      aoAlternarInline={alternarInline}
+      mostrarInline={mostrarInline}
+      temSaida={temSaida}
+      temporaria={Boolean(temporaria)}
+      preparando={preparando}
+      codigoRef={codigoRef}
+      linhasCodigo={linhasCodigo}
+      linhasTokenizadas={linhasTokenizadas}
+      pontosPorLinha={pontosPorLinha}
+      breakpoints={breakpoints}
+      pararEmExcecao={pararEmExcecao}
+      pontoCursor={pontoCursor}
+      aoSelecionarLinha={selecionarLinha}
+      aoAlternarBreakpoint={(linha) => void alternarBreakpoint(linha)}
+      breakpointsMudos={breakpointsMudos}
+      tema={tema}
+      variaveisVisiveis={variaveisVisiveis}
+      valoresInline={valoresInline}
+      aoInspecionar={(titulo, contexto, valor) =>
+        setValorInspecionado({ titulo, contexto, valor })
+      }
+    />
   )
 
   const secaoParametros = (
-<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                <Layers size={11} className="text-marca" />
-                {t('debug.parameters')}
-              </div>
-
-              {(tipo === 'funcao' || tipo === 'trigger') && (
-                <label className="mb-1.5 flex cursor-pointer items-start gap-1.5 rounded border border-borda bg-painel2/30 px-1.5 py-1 text-[10px] leading-snug text-suave">
-                  <input
-                    type="checkbox"
-                    checked={comoProcedimento}
-                    disabled={Boolean(sessaoId) || preparando || iniciando}
-                    onChange={(evento) =>
-                      setComoProcedimento(evento.target.checked)
-                    }
-                    className="mt-0.5"
-                  />
-                  <span className="min-w-0">
-                    <span className="block font-medium text-texto">
-                      {t(
-                        tipo === 'trigger'
-                          ? 'debug.triggerAsProcedure'
-                          : 'debug.functionAsProcedure'
-                      )}
-                    </span>
-                    <span className="block text-[9px] text-suave">
-                      {t(
-                        tipo === 'trigger'
-                          ? 'debug.triggerAsProcedureHint'
-                          : 'debug.functionAsProcedureHint'
-                      )}
-                    </span>
-                  </span>
-                </label>
-              )}
-              {tipo === 'trigger' && comoProcedimento && (
-                <p className="mb-1.5 rounded border border-marca/40 bg-marca/10 px-1.5 py-1 text-[9px] leading-snug text-suave">
-                  {t('debug.triggerParametersHint')}
-                </p>
-              )}
-              {podePreencherDml && (
-                <div className="mb-2 rounded border border-borda bg-painel2/30 p-1.5">
-                  <label className="mb-1 block text-[9px] font-medium uppercase tracking-wide text-suave">
-                    {t('debug.dmlFill')}
-                  </label>
-                  <textarea
-                    value={dmlDados}
-                    onChange={(evento) => {
-                      setDmlDados(evento.target.value)
-                      setMensagemDml(null)
-                    }}
-                    rows={3}
-                    disabled={Boolean(sessaoId)}
-                    placeholder={placeholderDml}
-                    className="w-full resize-y rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
-                  />
-                  <div className="mt-1 flex items-start gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void preencherComDml()}
-                      disabled={Boolean(sessaoId) || dmlDados.trim() === ''}
-                      className="shrink-0 rounded border border-marca/40 bg-marca/10 px-2 py-0.5 text-[10px] text-marca transition hover:bg-marca/20 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {t('debug.dmlFillButton')}
-                    </button>
-                    <span className="text-[9px] leading-snug text-suave/60">
-                      {t('debug.dmlFillHint')}
-                    </span>
-                  </div>
-                  {mensagemDml && (
-                    <p
-                      className={`mt-1 break-words text-[9px] ${
-                        mensagemDml.tipo === 'ok'
-                          ? 'text-ok'
-                          : mensagemDml.tipo === 'alerta'
-                            ? 'text-alerta'
-                            : 'text-erro'
-                      }`}
-                    >
-                      {mensagemDml.texto}
-                    </p>
-                  )}
-                </div>
-              )}
-              {semPausa && (
-                <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
-                  {t('debug.traceOnlyHint')}
-                </p>
-              )}
-              {temDinamico && (
-                <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
-                  {t('debug.dynamicHint')}
-                </p>
-              )}
-
-              {parametros.length === 0 ? (
-                <p className="text-[10px] text-suave/70">
-                  {t('debug.noParameters')}
-                </p>
-              ) : (
-                <div className="space-y-1.5">
-                  {parametros.map((parametro) => {
-                    const final =
-                      estado?.parametrosFinais?.[parametro.nome] ?? null
-                    return (
-                      <label
-                        key={parametro.nome}
-                        data-parametro={parametro.nome}
-                        className="flex items-center gap-2 text-[10px]"
-                      >
-                        <span
-                          className="w-24 shrink-0 truncate font-mono text-texto"
-                          title={rotulosParametros[parametro.nome] ?? parametro.nome}
-                        >
-                          {rotulosParametros[parametro.nome] ?? parametro.nome}
-                          <span className="ml-1 text-[8px] uppercase text-suave/60">
-                            {parametro.modo}
-                          </span>
-                        </span>
-                        {parametro.modo === 'OUT' ? (
-                          <span className="min-w-0 flex-1 truncate rounded border border-borda/60 bg-painel2/40 px-1.5 py-1 font-mono text-suave">
-                            {encerrado ? formatarValor(final) : parametro.tipo}
-                          </span>
-                        ) : (
-                          <input
-                            value={valores[parametro.nome] ?? ''}
-                            onChange={(evento) =>
-                              atualizarValor(parametro.nome, evento.target.value)
-                            }
-                            disabled={Boolean(sessaoId)}
-                            placeholder={`${parametro.tipo}${parametro.modo === 'INOUT' ? ` · ${t('debug.inoutHint')}` : ''}`}
-                            className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
-                          />
-                        )}
-                      </label>
-                    )
-                  })}
-                  {!sessaoId && (
-                    <p className="text-[9px] text-suave/60">{t('debug.paramHint')}</p>
-                  )}
-                  {encerrado &&
-                    estado?.parametrosFinais &&
-                    parametros.some((parametro) => parametro.modo !== 'IN') && (
-                      <div className="mt-1 border-t border-borda/50 pt-1.5">
-                        <p className="mb-0.5 text-[9px] font-semibold uppercase tracking-wider text-suave/70">
-                          {t('debug.outValues')}
-                        </p>
-                        {Object.entries(estado.parametrosFinais)
-                          .filter(
-                            ([nome]) =>
-                              parametros.find(
-                                (parametro) => parametro.nome === nome
-                              )?.modo !== 'IN'
-                          )
-                          .map(([nome, valor]) => (
-                            <p key={nome} className="truncate font-mono text-[9px]">
-                              <span className="text-suave">{nome} = </span>
-                              <span className="text-texto">
-                                {formatarValor(valor)}
-                              </span>
-                            </p>
-                          ))}
-                      </div>
-                    )}
-                </div>
-              )}
-              {tipo === 'funcao' && comoProcedimento && (
-                <div className="mt-1.5 flex items-center gap-2 text-[10px]">
-                  <span className="w-24 shrink-0 truncate text-suave">
-                    {t('debug.returnValue')}
-                  </span>
-                  <span
-                    data-retorno="true"
-                    className="min-w-0 flex-1 truncate rounded border border-borda/60 bg-painel2/40 px-1.5 py-1 font-mono text-suave"
-                  >
-                    {encerrado
-                      ? formatarValor(retornoFuncao)
-                      : t('debug.returnValuePending')}
-                  </span>
-                </div>
-              )}
-              <label
-                className="mt-1.5 flex items-center gap-1.5 text-[9px] text-suave"
-                title={
-                  semPausa
-                    ? t('debug.traceOnlyHint')
-                    : capturarExcecoes
-                      ? t('debug.breakOnSignalHint')
-                      : t('debug.breakOnSignalUnsupported')
-                }
-              >
-                <input
-                  type="checkbox"
-                  checked={pararEmExcecao}
-                  onChange={(evento) =>
-                    setPararEmExcecao(evento.target.checked)
-                  }
-                  disabled={Boolean(sessaoId) || !capturarExcecoes || semPausa}
-                  className="size-3 accent-[var(--marca)]"
-                />
-                {t('debug.breakOnSignal')}
-              </label>
-              {!capturarExcecoes && (
-                <p className="text-[9px] text-suave/60">
-                  {t('debug.breakOnSignalUnsupported')}
-                </p>
-              )}
-
-              <label
-                className="flex items-start gap-1.5 text-[9px] text-alerta"
-                title={t('debug.noRollbackHint')}
-              >
-                <input
-                  type="checkbox"
-                  checked={manterAlteracoes}
-                  onChange={(evento) =>
-                    setManterAlteracoes(evento.target.checked)
-                  }
-                  disabled={Boolean(sessaoId)}
-                  className="mt-px size-3 shrink-0 accent-[var(--alerta)]"
-                />
-                <span>{t('debug.noRollback')}</span>
-              </label>
-              {manterAlteracoes && binlog?.ligado && binlog.suprimido && (
-                <p className="text-[9px] text-alerta">
-                  {t('debug.binlogKeptWarning')}
-                </p>
-              )}
-
-              <label
-                className="flex items-start gap-1.5 text-[9px] text-marca"
-                title={t('debug.readUncommittedHint')}
-              >
-                <input
-                  type="checkbox"
-                  checked={leituraNaoConfirmada}
-                  onChange={(evento) =>
-                    void alternarLeitura(evento.target.checked)
-                  }
-                  disabled={encerrado}
-                  className="mt-px size-3 shrink-0 accent-[var(--marca)]"
-                />
-                <span>{t('debug.readUncommitted')}</span>
-              </label>
-
-              {tipo === 'trigger' && !comoProcedimento && (
-                <div className="space-y-1">
-                  <label className="block text-[9px] font-medium uppercase tracking-wide text-suave">
-                    {t('debug.testSql')}
-                  </label>
-                  <textarea
-                    value={testeSql}
-                    onChange={(evento) => setTesteSql(evento.target.value)}
-                    disabled={Boolean(sessaoId)}
-                    rows={3}
-                    placeholder={t('debug.testSqlPlaceholder')}
-                    className="w-full resize-y rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
-                  />
-                  <p className="text-[9px] text-suave/60">
-                    {t('debug.testSqlHint')}
-                  </p>
-                </div>
-              )}
-            </section>
+    <PainelParametros
+      tipo={tipo}
+      comoProcedimento={comoProcedimento}
+      aoMudarComoProcedimento={setComoProcedimento}
+      temSessao={Boolean(sessaoId)}
+      preparando={preparando}
+      iniciando={iniciando}
+      podePreencherDml={podePreencherDml}
+      dmlDados={dmlDados}
+      aoMudarDml={(valor) => {
+        setDmlDados(valor)
+        setMensagemDml(null)
+      }}
+      placeholderDml={placeholderDml}
+      aoPreencherDml={() => void preencherComDml()}
+      mensagemDml={mensagemDml}
+      semPausa={semPausa}
+      temDinamico={temDinamico}
+      parametros={parametros}
+      rotulosParametros={rotulosParametros}
+      parametrosFinais={estado?.parametrosFinais ?? null}
+      encerrado={encerrado}
+      valores={valores}
+      atualizarValor={atualizarValor}
+      retornoFuncao={retornoFuncao}
+      pararEmExcecao={pararEmExcecao}
+      aoMudarPararEmExcecao={setPararEmExcecao}
+      capturarExcecoes={capturarExcecoes === true}
+      manterAlteracoes={manterAlteracoes}
+      aoMudarManterAlteracoes={setManterAlteracoes}
+      binlog={binlog}
+      leituraNaoConfirmada={leituraNaoConfirmada}
+      aoAlternarLeitura={(valor) => void alternarLeitura(valor)}
+      testeSql={testeSql}
+      aoMudarTesteSql={setTesteSql}
+    />
   )
 
   const secaoBreakpoints = (
-<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                <Circle size={9} className="text-erro" />
-                {t('debug.breakpoints')}
-                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
-                  {listaBreakpoints.length}
-                </span>
-              </div>
-
-              {listaBreakpoints.length === 0 ? (
-                <p className="text-[9px] text-suave/60">
-                  {t('debug.breakpointsEmpty')}
-                </p>
-              ) : (
-                <div className="space-y-0.5">
-                  {listaBreakpoints.map((ponto) => {
-                    const chave = chaveBreakpoint(moduloRaiz, ponto.linha)
-                    const selecionado = breakpointSelecionado === chave
-                    return (
-                      <button
-                        key={chave}
-                        type="button"
-                        onClick={() => selecionarBreakpoint(chave)}
-                        className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[10px] ${
-                          selecionado
-                            ? 'bg-marca/10 text-texto'
-                            : 'text-suave hover:text-texto'
-                        }`}
-                      >
-                        <span
-                          className={`size-2 shrink-0 rounded-full bg-erro ${
-                            breakpointsMudos || ponto.ativo === false
-                              ? 'opacity-40'
-                              : ''
-                          }`}
-                        />
-                        <span className="w-7 shrink-0 text-suave">
-                          L{ponto.linha}
-                        </span>
-                        <span className="truncate">
-                          {resumoBreakpoint(ponto) || t('debug.breakpointEvery')}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-
-              {breakpointSelecionado && (
-                <form
-                  className="mt-1.5 space-y-1 border-t border-borda/50 pt-1.5"
-                  onSubmit={(evento) => {
-                    evento.preventDefault()
-                    gravarBreakpointSelecionado()
-                  }}
-                >
-                  <input
-                    value={condicaoBreakpoint}
-                    onChange={(evento) =>
-                      setCondicaoBreakpoint(evento.target.value)
-                    }
-                    placeholder={t('debug.breakpointConditionPlaceholder')}
-                    disabled={semPausa}
-                    title={
-                      semPausa ? t('debug.traceOnlyCondition') : undefined
-                    }
-                    className="w-full rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
-                  />
-                  <div className="flex gap-1">
-                    <input
-                      type="number"
-                      min={1}
-                      value={hitBreakpoint}
-                      onChange={(evento) =>
-                        setHitBreakpoint(evento.target.value)
-                      }
-                      placeholder={t('debug.breakpointHitPlaceholder')}
-                      className="w-24 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
-                    />
-                    <input
-                      value={logBreakpoint}
-                      onChange={(evento) =>
-                        setLogBreakpoint(evento.target.value)
-                      }
-                      placeholder={t('debug.breakpointLogPlaceholder')}
-                      className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[9px] text-suave">
-                    <label className="flex items-center gap-1">
-                      <input
-                        type="checkbox"
-                        checked={ativoBreakpoint}
-                        onChange={(evento) =>
-                          setAtivoBreakpoint(evento.target.checked)
-                        }
-                        className="size-3 accent-[var(--marca)]"
-                      />
-                      {t('debug.breakpointEnabled')}
-                    </label>
-                    <label className="flex items-center gap-1">
-                      <input
-                        type="checkbox"
-                        checked={temporarioBreakpoint}
-                        onChange={(evento) =>
-                          setTemporarioBreakpoint(evento.target.checked)
-                        }
-                        className="size-3 accent-[var(--marca)]"
-                      />
-                      {t('debug.breakpointTemporary')}
-                    </label>
-                  </div>
-                  <p className="text-[9px] text-suave/60">
-                    {t('debug.breakpointLogHint')}
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="submit"
-                      className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-marca hover:text-texto"
-                    >
-                      {t('debug.breakpointApply')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={removerBreakpointSelecionado}
-                      className="rounded border border-erro/40 px-2 py-1 text-[10px] text-erro transition hover:bg-erro/10"
-                    >
-                      {t('debug.breakpointRemove')}
-                    </button>
-                  </div>
-                  <p className="text-[9px] text-suave/60">
-                    {t('debug.breakpointHint')}
-                  </p>
-                </form>
-              )}
-
-              <div className="mt-1.5 border-t border-borda/50 pt-1.5">
-                <div className="mb-1 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
-                  <CircleSlash2 size={10} className="text-suave/70" />
-                  {t('debug.blackbox')}
-                </div>
-                <textarea
-                  data-blackbox="true"
-                  rows={3}
-                  value={blackboxTexto}
-                  onChange={(evento) => {
-                    const texto = evento.target.value
-                    setBlackboxTexto(texto)
-                    salvarBlackbox(texto)
-                    agendarBlackbox(texto)
-                  }}
-                  placeholder={t('debug.blackboxPlaceholder')}
-                  className="w-full resize-none rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
-                />
-                <p className="mt-0.5 text-[9px] text-suave/60">
-                  {t('debug.blackboxHint')}
-                </p>
-              </div>
-            </section>
+    <PainelBreakpoints
+      listaBreakpoints={listaBreakpoints}
+      moduloRaiz={moduloRaiz}
+      breakpointSelecionado={breakpointSelecionado}
+      aoSelecionarBreakpoint={selecionarBreakpoint}
+      breakpointsMudos={breakpointsMudos}
+      resumoBreakpoint={resumoBreakpoint}
+      condicaoBreakpoint={condicaoBreakpoint}
+      aoMudarCondicao={setCondicaoBreakpoint}
+      hitBreakpoint={hitBreakpoint}
+      aoMudarHit={setHitBreakpoint}
+      logBreakpoint={logBreakpoint}
+      aoMudarLog={setLogBreakpoint}
+      ativoBreakpoint={ativoBreakpoint}
+      aoMudarAtivo={setAtivoBreakpoint}
+      temporarioBreakpoint={temporarioBreakpoint}
+      aoMudarTemporario={setTemporarioBreakpoint}
+      semPausa={semPausa}
+      aoGravarSelecionado={gravarBreakpointSelecionado}
+      aoRemoverSelecionado={removerBreakpointSelecionado}
+      blackboxTexto={blackboxTexto}
+      aoMudarBlackbox={(texto) => {
+        setBlackboxTexto(texto)
+        salvarBlackbox(texto)
+        agendarBlackbox(texto)
+      }}
+    />
   )
 
   // Handlers estáveis para o FragmentoVariavel memoizado: a lógica atual
@@ -3000,416 +2448,73 @@ export default function DialogoDebug({
   )
 
   const secaoLocais = (
-<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                <Eye size={11} className="text-marca" />
-                {t('debug.watch')}
-                {historicoAtivo ? (
-                  <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-marca">
-                    <History size={9} />
-                    {t('debug.historical')}
-                  </span>
-                ) : !frameNoAtual ? (
-                  <span className="ml-auto text-[8px] font-normal normal-case text-alerta">
-                    {t('debug.selectedFrame')}
-                  </span>
-                ) : ativo && variaveisVisiveis ? (
-                  <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-ok">
-                    <span className="size-1.5 animate-pulse rounded-full bg-ok" />
-                    {t('debug.live')}
-                  </span>
-                ) : null}
-              </div>
-
-              {historicoAtivo && !variaveisExibidas ? (
-                <p className="text-[10px] text-suave/70">
-                  {t('debug.eventNoVariables')}
-                </p>
-              ) : !variaveisExibidas ? (
-                <p className="text-[10px] text-suave/70">{t('debug.noWatch')}</p>
-              ) : (
-                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-x-2 gap-y-0.5 font-mono text-[10px]">
-                  {Object.entries(variaveisExibidas)
-                    .filter(([nome]) => nome !== PARAMETRO_RETORNO_FUNCAO)
-                    .map(([nome, valor]) => (
-                    <FragmentoVariavel
-                      key={nome}
-                      nome={nome}
-                      rotulo={rotulosParametros[nome] ?? nome}
-                      rotuloParametro={rotulosParametros[nome]}
-                      valor={formatarValor(valor)}
-                      valorBruto={valor}
-                      mudou={!historicoAtivo && mudados.has(nome)}
-                      watchAtivo={
-                        watches.includes(rotulosParametros[nome] ?? nome) ||
-                        watches.includes(nome)
-                      }
-                      podeEditar={
-                        !historicoAtivo && pausado && !semPausa && frameNoAtual
-                      }
-                      podeDado={
-                        !historicoAtivo && pausado && !semPausa && frameNoAtual
-                      }
-                      aoInspecionar={inspecionarVariavel}
-                      aoEditar={editarVariavelEstavel}
-                      aoAlternarDado={alternarDadoEstavel}
-                      aoAlternarWatch={alternarWatchEstavel}
-                      dadoAtivo={dadosAtivos.has(`${moduloVisivel}:${nome}`)}
-                    />
-                    ))}
-                </div>
-              )}
-
-              {!historicoAtivo && pausado && !semPausa && frameNoAtual && (
-                <p className="mt-1 text-[9px] text-suave/60">
-                  {t('debug.dataBreakpointHint')}
-                </p>
-              )}
-              {historicoAtivo && (
-                <p className="mt-1 text-[9px] text-marca/80">
-                  {t('debug.historicalHint')}
-                </p>
-              )}
-              {erroDado && (
-                <p className="mt-0.5 break-words text-[9px] text-erro">
-                  {erroDado}
-                </p>
-              )}
-
-              {!historicoAtivo && pausado && !semPausa && variavelEditando && (
-                <form
-                  className="mt-1.5 border-t border-borda/50 pt-1.5"
-                  onSubmit={(evento) => {
-                    evento.preventDefault()
-                    void aplicarEdicaoVariavel()
-                  }}
-                >
-                  <div className="flex items-center gap-1">
-                    <span className="shrink-0 font-mono text-[10px] text-suave">
-                      {rotulosParametros[variavelEditando] ?? variavelEditando} =
-                    </span>
-                    <input
-                      autoFocus
-                      data-edicao-variavel={variavelEditando}
-                      value={valorVariavel}
-                      onChange={(evento) => setValorVariavel(evento.target.value)}
-                      disabled={editandoVariavel}
-                      placeholder={t('debug.editVariablePlaceholder')}
-                      className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
-                    />
-                    <button
-                      type="submit"
-                      disabled={editandoVariavel || !valorVariavel.trim()}
-                      className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                      title={t('debug.applyEdit')}
-                    >
-                      {editandoVariavel ? (
-                        <Loader2 size={10} className="animate-spin" />
-                      ) : (
-                        '='
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={cancelarEdicaoVariavel}
-                      className="rounded p-1 text-suave transition hover:text-erro"
-                      title={t('debug.cancel')}
-                    >
-                      <X size={11} />
-                    </button>
-                  </div>
-                  <p className="mt-0.5 text-[9px] text-suave/60">
-                    {t('debug.editVariableHint')}
-                  </p>
-                  {erroVariavel && (
-                    <p className="mt-0.5 break-words text-[9px] text-erro">
-                      {erroVariavel}
-                    </p>
-                  )}
-                </form>
-              )}
-            </section>
+    <PainelLocais
+      historicoAtivo={historicoAtivo}
+      frameNoAtual={frameNoAtual}
+      ativo={ativo}
+      variaveisVisiveis={variaveisVisiveis}
+      variaveisExibidas={variaveisExibidas}
+      mudados={mudados}
+      watches={watches}
+      dadosAtivos={dadosAtivos}
+      moduloVisivel={moduloVisivel}
+      rotulosParametros={rotulosParametros}
+      pausado={pausado}
+      semPausa={semPausa}
+      variavelEditando={variavelEditando}
+      valorVariavel={valorVariavel}
+      aoMudarValorVariavel={setValorVariavel}
+      editandoVariavel={editandoVariavel}
+      aoAplicarEdicao={() => void aplicarEdicaoVariavel()}
+      aoCancelarEdicao={cancelarEdicaoVariavel}
+      erroVariavel={erroVariavel}
+      erroDado={erroDado}
+      aoInspecionar={inspecionarVariavel}
+      aoEditar={editarVariavelEstavel}
+      aoAlternarDado={alternarDadoEstavel}
+      aoAlternarWatch={alternarWatchEstavel}
+    />
   )
 
   const secaoWatches = (
-<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                <Eye size={11} className="text-marca" />
-                {t('debug.watches')}
-                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
-                  {watches.length}
-                </span>
-              </div>
-
-              {historicoAtivo && (
-                <p className="mb-1 text-[9px] text-marca/80">
-                  {t('debug.historicalWatchLive')}
-                </p>
-              )}
-
-              <form
-                className="mb-1.5 flex gap-1"
-                onSubmit={(evento) => {
-                  evento.preventDefault()
-                  adicionarWatch()
-                }}
-              >
-                <input
-                  value={novoWatch}
-                  onChange={(evento) => setNovoWatch(evento.target.value)}
-                  placeholder={t('debug.addWatch')}
-                  className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
-                />
-                <button
-                  type="submit"
-                  disabled={!novoWatch.trim()}
-                  className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                  title={t('debug.watches')}
-                >
-                  +
-                </button>
-              </form>
-
-              {watches.length === 0 ? (
-                <p className="text-[9px] text-suave/60">{t('debug.watchHint')}</p>
-              ) : (
-                <div className="space-y-0.5">
-                  {watches.map((nome) => {
-                    const simples = /^[A-Za-z0-9_$]+$/.test(nome)
-                    const valorExpressao = valoresWatches[nome]
-                    const temValor = simples
-                      ? variaveisVisiveis
-                        ? Object.prototype.hasOwnProperty.call(
-                            variaveisVisiveis,
-                            nome
-                          )
-                        : false
-                      : Boolean(valorExpressao)
-                    const textoValor = simples
-                      ? temValor
-                        ? formatarValor(variaveisVisiveis?.[nome] ?? null)
-                        : t('debug.outOfScope')
-                      : valorExpressao?.avaliando
-                        ? '…'
-                        : valorExpressao?.erro
-                          ? valorExpressao.erro
-                          : formatarValor(valorExpressao?.valor ?? null)
-                    return (
-                      <div
-                        key={nome}
-                        data-watch={nome}
-                        className="flex items-center gap-1.5 font-mono text-[10px]"
-                      >
-                        <span
-                          className="min-w-0 flex-1 truncate text-suave"
-                          title={nome}
-                        >
-                          {nome}
-                        </span>
-                        <span
-                          className={`min-w-0 flex-1 truncate text-right ${
-                            valorExpressao?.erro
-                              ? 'text-erro'
-                              : temValor
-                                ? 'text-texto'
-                                : 'text-suave/50'
-                          }`}
-                          title={textoValor}
-                        >
-                          {textoValor}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removerWatch(nome)}
-                          className="rounded p-0.5 text-suave/50 transition hover:text-erro"
-                          title={t('debug.removeWatch')}
-                        >
-                          <X size={9} />
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
+    <PainelWatches
+      watches={watches}
+      historicoAtivo={historicoAtivo}
+      novoWatch={novoWatch}
+      aoMudarNovoWatch={setNovoWatch}
+      aoAdicionar={adicionarWatch}
+      aoRemover={removerWatch}
+      valoresWatches={valoresWatches}
+      variaveisVisiveis={variaveisVisiveis}
+    />
   )
 
   const secaoAvaliacao = (
-<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                <Braces size={11} className="text-marca" />
-                {t('debug.immediate')}
-              </div>
-
-              <form
-                className="flex items-start gap-1"
-                onSubmit={(evento) => {
-                  evento.preventDefault()
-                  void avaliar()
-                }}
-              >
-                <textarea
-                  data-avaliacao-input="true"
-                  rows={2}
-                  value={expressao}
-                  onChange={(evento) => {
-                    setExpressao(evento.target.value)
-                    setIndiceHistorico(-1)
-                  }}
-                  onKeyDown={(evento) => {
-                    if (evento.key === 'Enter' && !evento.shiftKey) {
-                      evento.preventDefault()
-                      void avaliar()
-                      return
-                    }
-                    if (historicoAvaliacao.length === 0) return
-                    const alvo = evento.currentTarget
-                    if (
-                      evento.key === 'ArrowUp' &&
-                      alvo.selectionStart === 0 &&
-                      alvo.selectionEnd === 0
-                    ) {
-                      evento.preventDefault()
-                      const proximo = Math.min(
-                        historicoAvaliacao.length - 1,
-                        indiceHistorico + 1
-                      )
-                      setIndiceHistorico(proximo)
-                      setExpressao(historicoAvaliacao[proximo])
-                    } else if (
-                      evento.key === 'ArrowDown' &&
-                      indiceHistorico >= 0 &&
-                      alvo.selectionStart === alvo.value.length &&
-                      alvo.selectionEnd === alvo.value.length
-                    ) {
-                      evento.preventDefault()
-                      const proximo = indiceHistorico - 1
-                      setIndiceHistorico(proximo)
-                      setExpressao(
-                        proximo >= 0 ? historicoAvaliacao[proximo] : ''
-                      )
-                    }
-                  }}
-                  placeholder={t('debug.evaluatePlaceholderMulti')}
-                  disabled={!pausado || avaliando || historicoAtivo}
-                  className="min-h-[2.25rem] min-w-0 flex-1 resize-none rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
-                />
-                <button
-                  type="submit"
-                  disabled={!pausado || avaliando || historicoAtivo || !expressao.trim()}
-                  className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                  title={t('debug.evaluate')}
-                >
-                  {avaliando ? (
-                    <Loader2 size={10} className="animate-spin" />
-                  ) : (
-                    '='
-                  )}
-                </button>
-              </form>
-
-              {historicoAtivo ? (
-                <p className="mt-1 text-[9px] text-marca/80">
-                  {t('debug.historicalNoEval')}
-                </p>
-              ) : pausado && frameNoAtual ? (
-                <p className="mt-1 text-[9px] text-suave/60">
-                  {t('debug.evaluateMultiHint')}
-                </p>
-              ) : null}
-
-              {!pausado ? (
-                <p className="mt-1 text-[9px] text-suave/60">
-                  {t('debug.evaluateHint')}
-                </p>
-              ) : !frameNoAtual ? (
-                <p className="mt-1 text-[9px] text-alerta">
-                  {t('debug.evaluateCurrentFrameOnly')}
-                </p>
-              ) : null}
-
-              <div className="mt-1.5 border-t border-borda/50 pt-1">
-                <div className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-wide text-suave/70">
-                  <span>{t('debug.consoleLog')}</span>
-                  <span className="rounded bg-painel2 px-1 font-mono text-[8px]">
-                    {consoleDebug.length}
-                  </span>
-                  {consoleDebug.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setConsoleDebug([])}
-                      title={t('debug.consoleClear')}
-                      className="ml-auto rounded px-1 text-[8px] normal-case text-suave transition hover:text-erro"
-                    >
-                      {t('debug.clearHistory')}
-                    </button>
-                  )}
-                </div>
-                {consoleDebug.length === 0 ? (
-                  <p className="mt-0.5 text-[9px] text-suave/60">
-                    {t('debug.consoleEmpty')}
-                  </p>
-                ) : (
-                  <div
-                    ref={listaConsoleRef}
-                    data-console="true"
-                    className="mt-0.5 max-h-40 space-y-1 overflow-auto"
-                  >
-                    {consoleDebug.map((entrada) => (
-                      <div
-                        key={entrada.id}
-                        data-console-entrada={entrada.id}
-                        className="border-l border-borda/50 pl-1.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setExpressao(entrada.expressao)
-                            setIndiceHistorico(-1)
-                          }}
-                          title={entrada.expressao}
-                          className="flex w-full items-center gap-1 truncate text-left font-mono text-[9px] text-suave transition hover:text-texto"
-                        >
-                          <span className="shrink-0 text-marca">›</span>
-                          <span className="truncate">{entrada.expressao}</span>
-                        </button>
-                        <div className="flex items-start gap-1 pl-2 font-mono text-[10px]">
-                          {entrada.erro ? (
-                            <span className="min-w-0 flex-1 break-words text-erro">
-                              {entrada.erro}
-                            </span>
-                          ) : (
-                            <>
-                              <span className="min-w-0 flex-1 break-words text-texto">
-                                {entrada.resultado === null
-                                  ? 'NULL'
-                                  : formatarValor(entrada.resultado)}
-                              </span>
-                              <button
-                                type="button"
-                                data-inspecionar-avaliacao="true"
-                                onClick={() =>
-                                  setValorInspecionado({
-                                    titulo: entrada.expressao,
-                                    contexto: moduloVisivel,
-                                    valor: entrada.resultado ?? 'NULL'
-                                  })
-                                }
-                                title={t('debug.inspectValue')}
-                                aria-label={t('debug.inspectValue')}
-                                className="shrink-0 rounded p-px text-suave/50 transition hover:text-marca"
-                              >
-                                <ScanSearch size={10} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
+    <PainelAvaliacao
+      expressao={expressao}
+      aoMudarExpressao={(valor) => {
+        setExpressao(valor)
+        setIndiceHistorico(-1)
+      }}
+      aoDefinirExpressao={(valor, indice) => {
+        setExpressao(valor)
+        setIndiceHistorico(indice)
+      }}
+      historicoAvaliacao={historicoAvaliacao}
+      indiceHistorico={indiceHistorico}
+      aoAvaliar={() => void avaliar()}
+      avaliando={avaliando}
+      pausado={pausado}
+      historicoAtivo={historicoAtivo}
+      frameNoAtual={frameNoAtual}
+      consoleDebug={consoleDebug}
+      aoLimparConsole={() => setConsoleDebug([])}
+      listaConsoleRef={listaConsoleRef}
+      moduloVisivel={moduloVisivel}
+      aoInspecionar={(titulo, contexto, valor) =>
+        setValorInspecionado({ titulo, contexto, valor })
+      }
+    />
   )
 
   function dadosPilha(): Record<string, unknown> {
@@ -3487,420 +2592,65 @@ export default function DialogoDebug({
   }
 
   const secaoPilha = (
-<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                <Layers size={11} className="text-marca" />
-                {t('debug.stack')}
-                <div className="ml-auto flex items-center gap-0.5">
-                  {frameAtual && (
-                    <span className="mr-0.5 font-mono text-[8px] font-normal normal-case text-suave/60">
-                      {t('debug.depth', { n: frameAtual.profundidade })}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void copiarPilha()}
-                    disabled={!estado}
-                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
-                    title={t('debug.copyStack')}
-                    aria-label={t('debug.copyStack')}
-                  >
-                    <Copy size={10} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void exportarPilha()}
-                    disabled={!estado}
-                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
-                    title={t('debug.exportStack')}
-                    aria-label={t('debug.exportStack')}
-                  >
-                    <Download size={10} />
-                  </button>
-                </div>
-              </div>
-
-              {mensagemPilha && (
-                <p
-                  className={`mb-1 break-words text-[9px] ${
-                    mensagemPilha.erro ? 'text-erro' : 'text-ok'
-                  }`}
-                >
-                  {mensagemPilha.texto}
-                </p>
-              )}
-
-              {estado && estado.frames.length > 0 ? (
-                <div className="space-y-0.5">
-                  {[...estado.frames].reverse().map((frame) => {
-                    const atual = frame.id === estado.frameAtual
-                    const selecionado = frame.id === frameSelecionado
-                    const visto = frame.modulo === moduloVisivel
-                    const temFonte = Boolean(fontes[frame.modulo])
-                    return (
-                      <button
-                        key={frame.id}
-                        type="button"
-                        onClick={() => {
-                          if (!temFonte) return
-                          setEventoHistorico(null)
-                          setFrameSelecionado(frame.id)
-                          setModuloVisivel(frame.modulo)
-                          const primeiro = pontos.find(
-                            (ponto) => ponto.modulo === frame.modulo
-                          )
-                          setLinhaCursor({
-                            modulo: frame.modulo,
-                            linha: primeiro?.linha ?? 1
-                          })
-                        }}
-                        className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[9px] ${
-                          atual
-                            ? 'bg-alerta/10 text-alerta'
-                            : selecionado
-                              ? 'bg-marca/10 text-texto'
-                              : visto
-                                ? 'bg-marca/5 text-texto'
-                                : 'text-suave hover:text-texto'
-                        } ${temFonte ? 'cursor-pointer' : 'cursor-default'}`}
-                        style={{ paddingLeft: `${frame.profundidade * 8 + 4}px` }}
-                        title={rotuloModulo(frame.modulo)}
-                      >
-                        {atual ? (
-                          <ChevronRight size={9} />
-                        ) : (
-                          <Circle size={5} className="opacity-40" />
-                        )}
-                        <span className="truncate">
-                          {rotuloModulo(frame.modulo)}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : (
-                <p className="text-[10px] text-suave/70">{t('debug.noStack')}</p>
-              )}
-            </section>
+    <PainelPilha
+      estado={estado}
+      frameAtual={frameAtual}
+      frameSelecionado={frameSelecionado}
+      moduloVisivel={moduloVisivel}
+      fontes={fontes}
+      pontos={pontos}
+      mensagemPilha={mensagemPilha}
+      rotuloModulo={rotuloModulo}
+      aoCopiar={() => void copiarPilha()}
+      aoExportar={() => void exportarPilha()}
+      aoSelecionarFrame={(frame) => {
+        setEventoHistorico(null)
+        setFrameSelecionado(frame.id)
+        setModuloVisivel(frame.modulo)
+        const primeiro = pontos.find((ponto) => ponto.modulo === frame.modulo)
+        setLinhaCursor({ modulo: frame.modulo, linha: primeiro?.linha ?? 1 })
+      }}
+    />
   )
 
   const secaoCobertura = (
-<section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
-              <div className="flex items-center gap-1.5 border-b border-borda/60 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
-                <Target size={11} className="text-marca" />
-                {t('debug.coverage')}
-                {totalPontos > 0 && (
-                  <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
-                    {t('debug.coverageSummary', {
-                      executados: pontosExecutados,
-                      total: totalPontos
-                    })}
-                  </span>
-                )}
-              </div>
-
-              {totalPontos > 0 && (
-                <div className="px-2.5 pt-1.5">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-borda/50">
-                    <div
-                      className="h-full rounded-full bg-ok transition-all"
-                      style={{
-                        width: `${(pontosExecutados / totalPontos) * 100}%`
-                      }}
-                    />
-                  </div>
-                  {pontosNaoExecutados > 0 && (
-                    <p className="mt-1 text-[9px] text-alerta">
-                      {t('debug.coverageNotExecuted', {
-                        n: pontosNaoExecutados
-                      })}
-                    </p>
-                  )}
-                  <p className="mt-0.5 text-[8px] leading-snug text-suave/50">
-                    {t('debug.coverageTimeHint')}
-                  </p>
-                </div>
-              )}
-
-              <div className="min-h-0 flex-1 space-y-2 overflow-auto p-2">
-                {totalPontos === 0 ? (
-                  <p className="text-[10px] text-suave/70">
-                    {t('debug.noCoverage')}
-                  </p>
-                ) : (
-                  cobertura.map(([modulo, lista]) => (
-                    <div key={modulo}>
-                      <p
-                        className="mb-0.5 truncate text-[9px] font-semibold uppercase tracking-wide text-suave/60"
-                        title={modulo}
-                      >
-                        {rotuloModulo(modulo)}
-                      </p>
-                      <div className="space-y-0.5">
-                        {lista.map(({ ponto, hits, tempoMs }) => (
-                          <div
-                            key={`${ponto.modulo}:${ponto.id}`}
-                            data-cobertura-ponto={`${ponto.modulo}:${ponto.id}`}
-                            className={`flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[9px] ${
-                              hits > 0
-                                ? 'bg-ok/5 text-texto'
-                                : 'bg-painel/30 text-suave/60'
-                            }`}
-                            title={ponto.texto}
-                          >
-                            <span className="w-8 shrink-0 text-right text-suave/70">
-                              L{ponto.linha}
-                            </span>
-                            <span
-                              className={`min-w-0 flex-1 truncate ${
-                                hits > 0 ? 'text-texto' : 'text-suave/50'
-                              }`}
-                            >
-                              {textoCobertura(
-                                ponto.texto.trim(),
-                                rotulosParametros
-                              ) || ponto.tipo}
-                            </span>
-                            <span
-                              className="w-8 shrink-0 text-right tabular-nums"
-                              title={t('debug.coverageHits')}
-                            >
-                              {hits}
-                            </span>
-                            <span
-                              className="w-10 shrink-0 text-right tabular-nums text-suave/60"
-                              title={t('debug.coverageTime')}
-                            >
-                              {formatarTempoCobertura(tempoMs)}
-                            </span>
-                            <span
-                              className={`w-3 shrink-0 text-center ${
-                                hits > 0 ? 'text-ok' : 'text-suave/30'
-                              }`}
-                              title={
-                                hits > 0
-                                  ? t('debug.covered')
-                                  : t('debug.notCovered')
-                              }
-                            >
-                              {hits > 0 ? '●' : '○'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
+    <PainelCobertura
+      totalPontos={totalPontos}
+      pontosExecutados={pontosExecutados}
+      pontosNaoExecutados={pontosNaoExecutados}
+      cobertura={cobertura}
+      rotulosParametros={rotulosParametros}
+      rotuloModulo={rotuloModulo}
+    />
   )
 
   const secaoTrace = (
-<section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
-              <div className="flex items-center gap-1 border-b border-borda/60">
-                <button
-                  type="button"
-                  onClick={() => setMostrarEventos((valor) => !valor)}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80 hover:text-texto"
-                >
-                  {mostrarEventos ? (
-                    <ChevronDown size={11} />
-                  ) : (
-                    <ChevronRight size={11} />
-                  )}
-                  {t('debug.events')}
-                  <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
-                    {eventosVisiveis.length}
-                    {filtroEventos ? `/${eventos.length}` : ''}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navegarEvento(-1)}
-                  disabled={eventosVisiveis.length === 0}
-                  className="shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
-                  title={t('debug.previousEvent')}
-                  aria-label={t('debug.previousEvent')}
-                >
-                  <ChevronUp size={11} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navegarEvento(1)}
-                  disabled={eventosVisiveis.length === 0}
-                  className="shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
-                  title={t('debug.nextEvent')}
-                  aria-label={t('debug.nextEvent')}
-                >
-                  <ChevronDown size={11} />
-                </button>
-                {historicoAtivo && (
-                  <button
-                    type="button"
-                    data-voltar-atual="true"
-                    onClick={voltarAoAtual}
-                    className="shrink-0 rounded p-1 text-marca transition hover:bg-marca/10"
-                    title={t('debug.backToCurrent')}
-                    aria-label={t('debug.backToCurrent')}
-                  >
-                    <X size={11} />
-                  </button>
-                )}
-                {layoutDebug === 'colunas' && (
-                  <button
-                    type="button"
-                    onClick={() => setTimelineRecolhida(true)}
-                    className="mr-1 shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto"
-                    title={t('debug.collapseTimeline')}
-                    aria-label={t('debug.collapseTimeline')}
-                  >
-                    <ChevronRight size={11} />
-                  </button>
-                )}
-              </div>
-
-              {mostrarEventos && (
-                <div className="flex items-center gap-1 border-b border-borda/40 px-1.5 py-1">
-                  <input
-                    value={filtroEventos}
-                    onChange={(evento) => setFiltroEventos(evento.target.value)}
-                    placeholder={t('debug.filterEvents')}
-                    className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[9px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
-                  />
-                  {filtroEventos && (
-                    <button
-                      type="button"
-                      onClick={() => setFiltroEventos('')}
-                      className="rounded p-0.5 text-suave hover:text-texto"
-                      aria-label={t('debug.clearFilter')}
-                      title={t('debug.clearFilter')}
-                    >
-                      <X size={10} />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void copiarTrace()}
-                    disabled={eventos.length === 0}
-                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
-                    title={t('debug.copyTrace')}
-                    aria-label={t('debug.copyTrace')}
-                  >
-                    <Copy size={10} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void exportarTrace()}
-                    disabled={eventos.length === 0 || exportandoTrace}
-                    className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
-                    title={t('debug.exportTrace')}
-                    aria-label={t('debug.exportTrace')}
-                  >
-                    {exportandoTrace ? (
-                      <Loader2 size={10} className="animate-spin" />
-                    ) : (
-                      <Download size={10} />
-                    )}
-                  </button>
-                </div>
-              )}
-
-              {mensagemTrace && (
-                <p className="border-b border-borda/40 px-2 py-0.5 text-[9px] text-ok">
-                  {mensagemTrace}
-                </p>
-              )}
-
-              {mostrarEventos && (
-                <div
-                  ref={eventosRef}
-                  className="min-h-0 flex-1 space-y-0.5 overflow-auto p-1.5"
-                >
-                  {eventos.length === 0 ? (
-                    <p className="px-1 py-0.5 text-[10px] text-suave/70">
-                      {t('debug.noEvents')}
-                    </p>
-                  ) : eventosVisiveis.length === 0 ? (
-                    <p className="px-1 py-0.5 text-[10px] text-suave/70">
-                      {t('debug.noMatchingEvents')}
-                    </p>
-                  ) : (
-                    eventosVisiveis.map((evento) => (
-                      <div
-                        key={evento.id}
-                        data-evento={evento.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={eventoHistorico?.id === evento.id}
-                        onClick={() => selecionarEvento(evento)}
-                        onKeyDown={(tecla) => {
-                          if (tecla.key !== 'Enter' && tecla.key !== ' ') return
-                          tecla.preventDefault()
-                          selecionarEvento(evento)
-                        }}
-                        className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[9px] leading-relaxed transition ${
-                          eventoHistorico?.id === evento.id
-                            ? 'bg-marca/15 ring-1 ring-marca/40'
-                            : pausado &&
-                                estado?.linhaAtual === evento.linha &&
-                                evento.evento === 'before'
-                              ? 'bg-alerta/10 hover:bg-alerta/15'
-                              : 'bg-painel/40 hover:bg-painel2'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`rounded px-1 py-px text-[8px] font-semibold uppercase ${corEvento(
-                              evento.evento
-                            )}`}
-                          >
-                            {evento.evento}
-                          </span>
-                          {(evento.sqlState || evento.erroCodigo != null) && (
-                            <span className="shrink-0 rounded bg-erro/10 px-1 py-px text-[8px] text-erro">
-                              {evento.sqlState &&
-                                `${t('debug.sqlState')} ${evento.sqlState}`}
-                              {evento.sqlState && evento.erroCodigo != null
-                                ? ' · '
-                                : ''}
-                              {evento.erroCodigo != null &&
-                                `${t('debug.errno')} ${evento.erroCodigo}`}
-                            </span>
-                          )}
-                          <span className="text-suave/80">L{evento.linha ?? '—'}</span>
-                          <span className="truncate text-suave/50">
-                            {rotuloModulo(evento.modulo)}
-                          </span>
-                          {temposEventos.get(evento.id) && (
-                            <span
-                              className="ml-auto shrink-0 text-suave/45"
-                              title={evento.em}
-                            >
-                              {temposEventos.get(evento.id)}
-                            </span>
-                          )}
-                          {evento.linhas !== null && evento.linhas !== undefined && (
-                            <span
-                              className={`${
-                                temposEventos.get(evento.id) ? '' : 'ml-auto'
-                              } shrink-0 text-suave/60`}
-                            >
-                              {t('history.rows', { n: evento.linhas })}
-                            </span>
-                          )}
-                        </div>
-                        {evento.mensagem && (
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[9px] text-erro">
-                            {evento.mensagem}
-                          </p>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </section>
+    <PainelTrace
+      mostrarEventos={mostrarEventos}
+      aoAlternarMostrarEventos={() => setMostrarEventos((valor) => !valor)}
+      eventos={eventos}
+      eventosVisiveis={eventosVisiveis}
+      filtroEventos={filtroEventos}
+      aoMudarFiltro={setFiltroEventos}
+      historicoAtivo={historicoAtivo}
+      aoNavegarEvento={navegarEvento}
+      aoVoltarAtual={voltarAoAtual}
+      podeRecolher={layoutDebug === 'colunas'}
+      aoRecolher={() => setTimelineRecolhida(true)}
+      aoCopiarTrace={() => void copiarTrace()}
+      aoExportarTrace={() => void exportarTrace()}
+      exportandoTrace={exportandoTrace}
+      mensagemTrace={mensagemTrace}
+      eventosRef={eventosRef}
+      eventoHistoricoId={eventoHistorico?.id ?? null}
+      aoSelecionarEvento={selecionarEvento}
+      pausado={pausado}
+      linhaAtual={estado?.linhaAtual ?? null}
+      temposEventos={temposEventos}
+      rotuloModulo={rotuloModulo}
+    />
   )
+
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-fundo">
@@ -4809,3 +3559,1846 @@ function IconeBarra({
     </button>
   )
 }
+
+function PainelPilha({
+  estado,
+  frameAtual,
+  frameSelecionado,
+  moduloVisivel,
+  fontes,
+  pontos,
+  mensagemPilha,
+  rotuloModulo,
+  aoCopiar,
+  aoExportar,
+  aoSelecionarFrame
+}: {
+  estado: EstadoDebug | null
+  frameAtual: FrameDebug | undefined
+  frameSelecionado: string | null
+  moduloVisivel: string
+  fontes: Record<string, string>
+  pontos: PontoInstrumentacao[]
+  mensagemPilha: { texto: string; erro: boolean } | null
+  rotuloModulo: (modulo: string) => string
+  aoCopiar: () => void
+  aoExportar: () => void
+  aoSelecionarFrame: (frame: FrameDebug) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              <Layers size={11} className="text-marca" />
+              {t('debug.stack')}
+              <div className="ml-auto flex items-center gap-0.5">
+                {frameAtual && (
+                  <span className="mr-0.5 font-mono text-[8px] font-normal normal-case text-suave/60">
+                    {t('debug.depth', { n: frameAtual.profundidade })}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={aoCopiar}
+                  disabled={!estado}
+                  className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                  title={t('debug.copyStack')}
+                  aria-label={t('debug.copyStack')}
+                >
+                  <Copy size={10} />
+                </button>
+                <button
+                  type="button"
+                  onClick={aoExportar}
+                  disabled={!estado}
+                  className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                  title={t('debug.exportStack')}
+                  aria-label={t('debug.exportStack')}
+                >
+                  <Download size={10} />
+                </button>
+              </div>
+            </div>
+
+            {mensagemPilha && (
+              <p
+                className={`mb-1 break-words text-[9px] ${
+                  mensagemPilha.erro ? 'text-erro' : 'text-ok'
+                }`}
+              >
+                {mensagemPilha.texto}
+              </p>
+            )}
+
+            {estado && estado.frames.length > 0 ? (
+              <div className="space-y-0.5">
+                {[...estado.frames].reverse().map((frame) => {
+                  const atual = frame.id === estado.frameAtual
+                  const selecionado = frame.id === frameSelecionado
+                  const visto = frame.modulo === moduloVisivel
+                  const temFonte = Boolean(fontes[frame.modulo])
+                  return (
+                    <button
+                      key={frame.id}
+                      type="button"
+                      onClick={() => temFonte && aoSelecionarFrame(frame)}
+                      className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[9px] ${
+                        atual
+                          ? 'bg-alerta/10 text-alerta'
+                          : selecionado
+                            ? 'bg-marca/10 text-texto'
+                            : visto
+                              ? 'bg-marca/5 text-texto'
+                              : 'text-suave hover:text-texto'
+                      } ${temFonte ? 'cursor-pointer' : 'cursor-default'}`}
+                      style={{ paddingLeft: `${frame.profundidade * 8 + 4}px` }}
+                      title={rotuloModulo(frame.modulo)}
+                    >
+                      {atual ? (
+                        <ChevronRight size={9} />
+                      ) : (
+                        <Circle size={5} className="opacity-40" />
+                      )}
+                      <span className="truncate">
+                        {rotuloModulo(frame.modulo)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="text-[10px] text-suave/70">{t('debug.noStack')}</p>
+            )}
+          </section>
+  )
+}
+
+function PainelCobertura({
+  totalPontos,
+  pontosExecutados,
+  pontosNaoExecutados,
+  cobertura,
+  rotulosParametros,
+  rotuloModulo
+}: {
+  totalPontos: number
+  pontosExecutados: number
+  pontosNaoExecutados: number
+  cobertura: Array<
+    [string, Array<{ ponto: PontoInstrumentacao; hits: number; tempoMs: number }>]
+  >
+  rotulosParametros: Record<string, string>
+  rotuloModulo: (modulo: string) => string
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
+            <div className="flex items-center gap-1.5 border-b border-borda/60 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              <Target size={11} className="text-marca" />
+              {t('debug.coverage')}
+              {totalPontos > 0 && (
+                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                  {t('debug.coverageSummary', {
+                    executados: pontosExecutados,
+                    total: totalPontos
+                  })}
+                </span>
+              )}
+            </div>
+
+            {totalPontos > 0 && (
+              <div className="px-2.5 pt-1.5">
+                <div className="h-1.5 overflow-hidden rounded-full bg-borda/50">
+                  <div
+                    className="h-full rounded-full bg-ok transition-all"
+                    style={{
+                      width: `${(pontosExecutados / totalPontos) * 100}%`
+                    }}
+                  />
+                </div>
+                {pontosNaoExecutados > 0 && (
+                  <p className="mt-1 text-[9px] text-alerta">
+                    {t('debug.coverageNotExecuted', {
+                      n: pontosNaoExecutados
+                    })}
+                  </p>
+                )}
+                <p className="mt-0.5 text-[8px] leading-snug text-suave/50">
+                  {t('debug.coverageTimeHint')}
+                </p>
+              </div>
+            )}
+
+            <div className="min-h-0 flex-1 space-y-2 overflow-auto p-2">
+              {totalPontos === 0 ? (
+                <p className="text-[10px] text-suave/70">
+                  {t('debug.noCoverage')}
+                </p>
+              ) : (
+                cobertura.map(([modulo, lista]) => (
+                  <div key={modulo}>
+                    <p
+                      className="mb-0.5 truncate text-[9px] font-semibold uppercase tracking-wide text-suave/60"
+                      title={modulo}
+                    >
+                      {rotuloModulo(modulo)}
+                    </p>
+                    <div className="space-y-0.5">
+                      {lista.map(({ ponto, hits, tempoMs }) => (
+                        <div
+                          key={`${ponto.modulo}:${ponto.id}`}
+                          data-cobertura-ponto={`${ponto.modulo}:${ponto.id}`}
+                          className={`flex items-center gap-1.5 rounded px-1 py-0.5 font-mono text-[9px] ${
+                            hits > 0
+                              ? 'bg-ok/5 text-texto'
+                              : 'bg-painel/30 text-suave/60'
+                          }`}
+                          title={ponto.texto}
+                        >
+                          <span className="w-8 shrink-0 text-right text-suave/70">
+                            L{ponto.linha}
+                          </span>
+                          <span
+                            className={`min-w-0 flex-1 truncate ${
+                              hits > 0 ? 'text-texto' : 'text-suave/50'
+                            }`}
+                          >
+                            {textoCobertura(
+                              ponto.texto.trim(),
+                              rotulosParametros
+                            ) || ponto.tipo}
+                          </span>
+                          <span
+                            className="w-8 shrink-0 text-right tabular-nums"
+                            title={t('debug.coverageHits')}
+                          >
+                            {hits}
+                          </span>
+                          <span
+                            className="w-10 shrink-0 text-right tabular-nums text-suave/60"
+                            title={t('debug.coverageTime')}
+                          >
+                            {formatarTempoCobertura(tempoMs)}
+                          </span>
+                          <span
+                            className={`w-3 shrink-0 text-center ${
+                              hits > 0 ? 'text-ok' : 'text-suave/30'
+                            }`}
+                            title={
+                              hits > 0
+                                ? t('debug.covered')
+                                : t('debug.notCovered')
+                            }
+                          >
+                            {hits > 0 ? '●' : '○'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+  )
+}
+
+function PainelTrace({
+  mostrarEventos,
+  aoAlternarMostrarEventos,
+  eventos,
+  eventosVisiveis,
+  filtroEventos,
+  aoMudarFiltro,
+  historicoAtivo,
+  aoNavegarEvento,
+  aoVoltarAtual,
+  podeRecolher,
+  aoRecolher,
+  aoCopiarTrace,
+  aoExportarTrace,
+  exportandoTrace,
+  mensagemTrace,
+  eventosRef,
+  eventoHistoricoId,
+  aoSelecionarEvento,
+  pausado,
+  linhaAtual,
+  temposEventos,
+  rotuloModulo
+}: {
+  mostrarEventos: boolean
+  aoAlternarMostrarEventos: () => void
+  eventos: EventoTrace[]
+  eventosVisiveis: EventoTrace[]
+  filtroEventos: string
+  aoMudarFiltro: (valor: string) => void
+  historicoAtivo: boolean
+  aoNavegarEvento: (delta: number) => void
+  aoVoltarAtual: () => void
+  podeRecolher: boolean
+  aoRecolher: () => void
+  aoCopiarTrace: () => void
+  aoExportarTrace: () => void
+  exportandoTrace: boolean
+  mensagemTrace: string | null
+  eventosRef: RefObject<HTMLDivElement | null>
+  eventoHistoricoId: number | null
+  aoSelecionarEvento: (evento: EventoTrace) => void
+  pausado: boolean
+  linhaAtual: number | null
+  temposEventos: Map<number, string>
+  rotuloModulo: (modulo: string) => string
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
+            <div className="flex items-center gap-1 border-b border-borda/60">
+              <button
+                type="button"
+                onClick={aoAlternarMostrarEventos}
+                className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80 hover:text-texto"
+              >
+                {mostrarEventos ? (
+                  <ChevronDown size={11} />
+                ) : (
+                  <ChevronRight size={11} />
+                )}
+                {t('debug.events')}
+                <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                  {eventosVisiveis.length}
+                  {filtroEventos ? `/${eventos.length}` : ''}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => aoNavegarEvento(-1)}
+                disabled={eventosVisiveis.length === 0}
+                className="shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
+                title={t('debug.previousEvent')}
+                aria-label={t('debug.previousEvent')}
+              >
+                <ChevronUp size={11} />
+              </button>
+              <button
+                type="button"
+                onClick={() => aoNavegarEvento(1)}
+                disabled={eventosVisiveis.length === 0}
+                className="shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
+                title={t('debug.nextEvent')}
+                aria-label={t('debug.nextEvent')}
+              >
+                <ChevronDown size={11} />
+              </button>
+              {historicoAtivo && (
+                <button
+                  type="button"
+                  data-voltar-atual="true"
+                  onClick={aoVoltarAtual}
+                  className="shrink-0 rounded p-1 text-marca transition hover:bg-marca/10"
+                  title={t('debug.backToCurrent')}
+                  aria-label={t('debug.backToCurrent')}
+                >
+                  <X size={11} />
+                </button>
+              )}
+              {podeRecolher && (
+                <button
+                  type="button"
+                  onClick={aoRecolher}
+                  className="mr-1 shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto"
+                  title={t('debug.collapseTimeline')}
+                  aria-label={t('debug.collapseTimeline')}
+                >
+                  <ChevronRight size={11} />
+                </button>
+              )}
+            </div>
+
+            {mostrarEventos && (
+              <div className="flex items-center gap-1 border-b border-borda/40 px-1.5 py-1">
+                <input
+                  value={filtroEventos}
+                  onChange={(evento) => aoMudarFiltro(evento.target.value)}
+                  placeholder={t('debug.filterEvents')}
+                  className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[9px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                />
+                {filtroEventos && (
+                  <button
+                    type="button"
+                    onClick={() => aoMudarFiltro('')}
+                    className="rounded p-0.5 text-suave hover:text-texto"
+                    aria-label={t('debug.clearFilter')}
+                    title={t('debug.clearFilter')}
+                  >
+                    <X size={10} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={aoCopiarTrace}
+                  disabled={eventos.length === 0}
+                  className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                  title={t('debug.copyTrace')}
+                  aria-label={t('debug.copyTrace')}
+                >
+                  <Copy size={10} />
+                </button>
+                <button
+                  type="button"
+                  onClick={aoExportarTrace}
+                  disabled={eventos.length === 0 || exportandoTrace}
+                  className="rounded p-0.5 text-suave transition hover:text-texto disabled:opacity-40"
+                  title={t('debug.exportTrace')}
+                  aria-label={t('debug.exportTrace')}
+                >
+                  {exportandoTrace ? (
+                    <Loader2 size={10} className="animate-spin" />
+                  ) : (
+                    <Download size={10} />
+                  )}
+                </button>
+              </div>
+            )}
+
+            {mensagemTrace && (
+              <p className="border-b border-borda/40 px-2 py-0.5 text-[9px] text-ok">
+                {mensagemTrace}
+              </p>
+            )}
+
+            {mostrarEventos && (
+              <div
+                ref={eventosRef}
+                className="min-h-0 flex-1 space-y-0.5 overflow-auto p-1.5"
+              >
+                {eventos.length === 0 ? (
+                  <p className="px-1 py-0.5 text-[10px] text-suave/70">
+                    {t('debug.noEvents')}
+                  </p>
+                ) : eventosVisiveis.length === 0 ? (
+                  <p className="px-1 py-0.5 text-[10px] text-suave/70">
+                    {t('debug.noMatchingEvents')}
+                  </p>
+                ) : (
+                  eventosVisiveis.map((evento) => (
+                    <div
+                      key={evento.id}
+                      data-evento={evento.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={eventoHistoricoId === evento.id}
+                      onClick={() => aoSelecionarEvento(evento)}
+                      onKeyDown={(tecla) => {
+                        if (tecla.key !== 'Enter' && tecla.key !== ' ') return
+                        tecla.preventDefault()
+                        aoSelecionarEvento(evento)
+                      }}
+                      className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[9px] leading-relaxed transition ${
+                        eventoHistoricoId === evento.id
+                          ? 'bg-marca/15 ring-1 ring-marca/40'
+                          : pausado &&
+                              linhaAtual === evento.linha &&
+                              evento.evento === 'before'
+                            ? 'bg-alerta/10 hover:bg-alerta/15'
+                            : 'bg-painel/40 hover:bg-painel2'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded px-1 py-px text-[8px] font-semibold uppercase ${corEvento(
+                            evento.evento
+                          )}`}
+                        >
+                          {evento.evento}
+                        </span>
+                        {(evento.sqlState || evento.erroCodigo != null) && (
+                          <span className="shrink-0 rounded bg-erro/10 px-1 py-px text-[8px] text-erro">
+                            {evento.sqlState &&
+                              `${t('debug.sqlState')} ${evento.sqlState}`}
+                            {evento.sqlState && evento.erroCodigo != null
+                              ? ' · '
+                              : ''}
+                            {evento.erroCodigo != null &&
+                              `${t('debug.errno')} ${evento.erroCodigo}`}
+                          </span>
+                        )}
+                        <span className="text-suave/80">L{evento.linha ?? '—'}</span>
+                        <span className="truncate text-suave/50">
+                          {rotuloModulo(evento.modulo)}
+                        </span>
+                        {temposEventos.get(evento.id) && (
+                          <span
+                            className="ml-auto shrink-0 text-suave/45"
+                            title={evento.em}
+                          >
+                            {temposEventos.get(evento.id)}
+                          </span>
+                        )}
+                        {evento.linhas !== null && evento.linhas !== undefined && (
+                          <span
+                            className={`${
+                              temposEventos.get(evento.id) ? '' : 'ml-auto'
+                            } shrink-0 text-suave/60`}
+                          >
+                            {t('history.rows', { n: evento.linhas })}
+                          </span>
+                        )}
+                      </div>
+                      {evento.mensagem && (
+                        <p className="mt-0.5 whitespace-pre-wrap break-words text-[9px] text-erro">
+                          {evento.mensagem}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </section>
+  )
+}
+
+function PainelWatches({
+  watches,
+  historicoAtivo,
+  novoWatch,
+  aoMudarNovoWatch,
+  aoAdicionar,
+  aoRemover,
+  valoresWatches,
+  variaveisVisiveis
+}: {
+  watches: string[]
+  historicoAtivo: boolean
+  novoWatch: string
+  aoMudarNovoWatch: (valor: string) => void
+  aoAdicionar: () => void
+  aoRemover: (nome: string) => void
+  valoresWatches: Record<
+    string,
+    { valor: string | null; erro: string | null; avaliando: boolean }
+  >
+  variaveisVisiveis: Record<string, string | null> | null
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              <Eye size={11} className="text-marca" />
+              {t('debug.watches')}
+              <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                {watches.length}
+              </span>
+            </div>
+
+            {historicoAtivo && (
+              <p className="mb-1 text-[9px] text-marca/80">
+                {t('debug.historicalWatchLive')}
+              </p>
+            )}
+
+            <form
+              className="mb-1.5 flex gap-1"
+              onSubmit={(evento) => {
+                evento.preventDefault()
+                aoAdicionar()
+              }}
+            >
+              <input
+                value={novoWatch}
+                onChange={(evento) => aoMudarNovoWatch(evento.target.value)}
+                placeholder={t('debug.addWatch')}
+                className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+              />
+              <button
+                type="submit"
+                disabled={!novoWatch.trim()}
+                className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                title={t('debug.watches')}
+              >
+                +
+              </button>
+            </form>
+
+            {watches.length === 0 ? (
+              <p className="text-[9px] text-suave/60">{t('debug.watchHint')}</p>
+            ) : (
+              <div className="space-y-0.5">
+                {watches.map((nome) => {
+                  const simples = /^[A-Za-z0-9_$]+$/.test(nome)
+                  const valorExpressao = valoresWatches[nome]
+                  const temValor = simples
+                    ? variaveisVisiveis
+                      ? Object.prototype.hasOwnProperty.call(
+                          variaveisVisiveis,
+                          nome
+                        )
+                      : false
+                    : Boolean(valorExpressao)
+                  const textoValor = simples
+                    ? temValor
+                      ? formatarValor(variaveisVisiveis?.[nome] ?? null)
+                      : t('debug.outOfScope')
+                    : valorExpressao?.avaliando
+                      ? '…'
+                      : valorExpressao?.erro
+                        ? valorExpressao.erro
+                        : formatarValor(valorExpressao?.valor ?? null)
+                  return (
+                    <div
+                      key={nome}
+                      data-watch={nome}
+                      className="flex items-center gap-1.5 font-mono text-[10px]"
+                    >
+                      <span
+                        className="min-w-0 flex-1 truncate text-suave"
+                        title={nome}
+                      >
+                        {nome}
+                      </span>
+                      <span
+                        className={`min-w-0 flex-1 truncate text-right ${
+                          valorExpressao?.erro
+                            ? 'text-erro'
+                            : temValor
+                              ? 'text-texto'
+                              : 'text-suave/50'
+                        }`}
+                        title={textoValor}
+                      >
+                        {textoValor}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => aoRemover(nome)}
+                        className="rounded p-0.5 text-suave/50 transition hover:text-erro"
+                        title={t('debug.removeWatch')}
+                      >
+                        <X size={9} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+  )
+}
+
+function PainelAvaliacao({
+  expressao,
+  aoMudarExpressao,
+  aoDefinirExpressao,
+  historicoAvaliacao,
+  indiceHistorico,
+  aoAvaliar,
+  avaliando,
+  pausado,
+  historicoAtivo,
+  frameNoAtual,
+  consoleDebug,
+  aoLimparConsole,
+  listaConsoleRef,
+  moduloVisivel,
+  aoInspecionar
+}: {
+  expressao: string
+  aoMudarExpressao: (valor: string) => void
+  aoDefinirExpressao: (valor: string, indice: number) => void
+  historicoAvaliacao: string[]
+  indiceHistorico: number
+  aoAvaliar: () => void
+  avaliando: boolean
+  pausado: boolean
+  historicoAtivo: boolean
+  frameNoAtual: boolean
+  consoleDebug: EntradaConsoleDebug[]
+  aoLimparConsole: () => void
+  listaConsoleRef: RefObject<HTMLDivElement | null>
+  moduloVisivel: string
+  aoInspecionar: (titulo: string, contexto: string, valor: string) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              <Braces size={11} className="text-marca" />
+              {t('debug.immediate')}
+            </div>
+
+            <form
+              className="flex items-start gap-1"
+              onSubmit={(evento) => {
+                evento.preventDefault()
+                aoAvaliar()
+              }}
+            >
+              <textarea
+                data-avaliacao-input="true"
+                rows={2}
+                value={expressao}
+                onChange={(evento) => aoMudarExpressao(evento.target.value)}
+                onKeyDown={(evento) => {
+                  if (evento.key === 'Enter' && !evento.shiftKey) {
+                    evento.preventDefault()
+                    aoAvaliar()
+                    return
+                  }
+                  if (historicoAvaliacao.length === 0) return
+                  const alvo = evento.currentTarget
+                  if (
+                    evento.key === 'ArrowUp' &&
+                    alvo.selectionStart === 0 &&
+                    alvo.selectionEnd === 0
+                  ) {
+                    evento.preventDefault()
+                    const proximo = Math.min(
+                      historicoAvaliacao.length - 1,
+                      indiceHistorico + 1
+                    )
+                    aoDefinirExpressao(historicoAvaliacao[proximo], proximo)
+                  } else if (
+                    evento.key === 'ArrowDown' &&
+                    indiceHistorico >= 0 &&
+                    alvo.selectionStart === alvo.value.length &&
+                    alvo.selectionEnd === alvo.value.length
+                  ) {
+                    evento.preventDefault()
+                    const proximo = indiceHistorico - 1
+                    aoDefinirExpressao(
+                      proximo >= 0 ? historicoAvaliacao[proximo] : '',
+                      proximo
+                    )
+                  }
+                }}
+                placeholder={t('debug.evaluatePlaceholderMulti')}
+                disabled={!pausado || avaliando || historicoAtivo}
+                className="min-h-[2.25rem] min-w-0 flex-1 resize-none rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
+              />
+              <button
+                type="submit"
+                disabled={!pausado || avaliando || historicoAtivo || !expressao.trim()}
+                className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                title={t('debug.evaluate')}
+              >
+                {avaliando ? (
+                  <Loader2 size={10} className="animate-spin" />
+                ) : (
+                  '='
+                )}
+              </button>
+            </form>
+
+            {historicoAtivo ? (
+              <p className="mt-1 text-[9px] text-marca/80">
+                {t('debug.historicalNoEval')}
+              </p>
+            ) : pausado && frameNoAtual ? (
+              <p className="mt-1 text-[9px] text-suave/60">
+                {t('debug.evaluateMultiHint')}
+              </p>
+            ) : null}
+
+            {!pausado ? (
+              <p className="mt-1 text-[9px] text-suave/60">
+                {t('debug.evaluateHint')}
+              </p>
+            ) : !frameNoAtual ? (
+              <p className="mt-1 text-[9px] text-alerta">
+                {t('debug.evaluateCurrentFrameOnly')}
+              </p>
+            ) : null}
+
+            <div className="mt-1.5 border-t border-borda/50 pt-1">
+              <div className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-wide text-suave/70">
+                <span>{t('debug.consoleLog')}</span>
+                <span className="rounded bg-painel2 px-1 font-mono text-[8px]">
+                  {consoleDebug.length}
+                </span>
+                {consoleDebug.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={aoLimparConsole}
+                    title={t('debug.consoleClear')}
+                    className="ml-auto rounded px-1 text-[8px] normal-case text-suave transition hover:text-erro"
+                  >
+                    {t('debug.clearHistory')}
+                  </button>
+                )}
+              </div>
+              {consoleDebug.length === 0 ? (
+                <p className="mt-0.5 text-[9px] text-suave/60">
+                  {t('debug.consoleEmpty')}
+                </p>
+              ) : (
+                <div
+                  ref={listaConsoleRef}
+                  data-console="true"
+                  className="mt-0.5 max-h-40 space-y-1 overflow-auto"
+                >
+                  {consoleDebug.map((entrada) => (
+                    <div
+                      key={entrada.id}
+                      data-console-entrada={entrada.id}
+                      className="border-l border-borda/50 pl-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => aoMudarExpressao(entrada.expressao)}
+                        title={entrada.expressao}
+                        className="flex w-full items-center gap-1 truncate text-left font-mono text-[9px] text-suave transition hover:text-texto"
+                      >
+                        <span className="shrink-0 text-marca">›</span>
+                        <span className="truncate">{entrada.expressao}</span>
+                      </button>
+                      <div className="flex items-start gap-1 pl-2 font-mono text-[10px]">
+                        {entrada.erro ? (
+                          <span className="min-w-0 flex-1 break-words text-erro">
+                            {entrada.erro}
+                          </span>
+                        ) : (
+                          <>
+                            <span className="min-w-0 flex-1 break-words text-texto">
+                              {entrada.resultado === null
+                                ? 'NULL'
+                                : formatarValor(entrada.resultado)}
+                            </span>
+                            <button
+                              type="button"
+                              data-inspecionar-avaliacao="true"
+                              onClick={() =>
+                                aoInspecionar(
+                                  entrada.expressao,
+                                  moduloVisivel,
+                                  entrada.resultado ?? 'NULL'
+                                )
+                              }
+                              title={t('debug.inspectValue')}
+                              aria-label={t('debug.inspectValue')}
+                              className="shrink-0 rounded p-px text-suave/50 transition hover:text-marca"
+                            >
+                              <ScanSearch size={10} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+  )
+}
+
+function PainelLocais({
+  historicoAtivo,
+  frameNoAtual,
+  ativo,
+  variaveisVisiveis,
+  variaveisExibidas,
+  mudados,
+  watches,
+  dadosAtivos,
+  moduloVisivel,
+  rotulosParametros,
+  pausado,
+  semPausa,
+  variavelEditando,
+  valorVariavel,
+  aoMudarValorVariavel,
+  editandoVariavel,
+  aoAplicarEdicao,
+  aoCancelarEdicao,
+  erroVariavel,
+  erroDado,
+  aoInspecionar,
+  aoEditar,
+  aoAlternarDado,
+  aoAlternarWatch
+}: {
+  historicoAtivo: boolean
+  frameNoAtual: boolean
+  ativo: boolean
+  variaveisVisiveis: Record<string, string | null> | null
+  variaveisExibidas: Record<string, string | null> | null
+  mudados: Set<string>
+  watches: string[]
+  dadosAtivos: Set<string>
+  moduloVisivel: string
+  rotulosParametros: Record<string, string>
+  pausado: boolean
+  semPausa: boolean
+  variavelEditando: string | null
+  valorVariavel: string
+  aoMudarValorVariavel: (valor: string) => void
+  editandoVariavel: boolean
+  aoAplicarEdicao: () => void
+  aoCancelarEdicao: () => void
+  erroVariavel: string | null
+  erroDado: string | null
+  aoInspecionar: (nome: string, rotulo: string, valor: string | null | undefined) => void
+  aoEditar: (nome: string) => void
+  aoAlternarDado: (nome: string) => void
+  aoAlternarWatch: (nome: string, rotuloParametro?: string) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              <Eye size={11} className="text-marca" />
+              {t('debug.watch')}
+              {historicoAtivo ? (
+                <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-marca">
+                  <History size={9} />
+                  {t('debug.historical')}
+                </span>
+              ) : !frameNoAtual ? (
+                <span className="ml-auto text-[8px] font-normal normal-case text-alerta">
+                  {t('debug.selectedFrame')}
+                </span>
+              ) : ativo && variaveisVisiveis ? (
+                <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-ok">
+                  <span className="size-1.5 animate-pulse rounded-full bg-ok" />
+                  {t('debug.live')}
+                </span>
+              ) : null}
+            </div>
+
+            {historicoAtivo && !variaveisExibidas ? (
+              <p className="text-[10px] text-suave/70">
+                {t('debug.eventNoVariables')}
+              </p>
+            ) : !variaveisExibidas ? (
+              <p className="text-[10px] text-suave/70">{t('debug.noWatch')}</p>
+            ) : (
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-x-2 gap-y-0.5 font-mono text-[10px]">
+                {Object.entries(variaveisExibidas)
+                  .filter(([nome]) => nome !== PARAMETRO_RETORNO_FUNCAO)
+                  .map(([nome, valor]) => (
+                  <FragmentoVariavel
+                    key={nome}
+                    nome={nome}
+                    rotulo={rotulosParametros[nome] ?? nome}
+                    rotuloParametro={rotulosParametros[nome]}
+                    valor={formatarValor(valor)}
+                    valorBruto={valor}
+                    mudou={!historicoAtivo && mudados.has(nome)}
+                    watchAtivo={
+                      watches.includes(rotulosParametros[nome] ?? nome) ||
+                      watches.includes(nome)
+                    }
+                    podeEditar={
+                      !historicoAtivo && pausado && !semPausa && frameNoAtual
+                    }
+                    podeDado={
+                      !historicoAtivo && pausado && !semPausa && frameNoAtual
+                    }
+                    aoInspecionar={aoInspecionar}
+                    aoEditar={aoEditar}
+                    aoAlternarDado={aoAlternarDado}
+                    aoAlternarWatch={aoAlternarWatch}
+                    dadoAtivo={dadosAtivos.has(`${moduloVisivel}:${nome}`)}
+                  />
+                  ))}
+              </div>
+            )}
+
+            {!historicoAtivo && pausado && !semPausa && frameNoAtual && (
+              <p className="mt-1 text-[9px] text-suave/60">
+                {t('debug.dataBreakpointHint')}
+              </p>
+            )}
+            {historicoAtivo && (
+              <p className="mt-1 text-[9px] text-marca/80">
+                {t('debug.historicalHint')}
+              </p>
+            )}
+            {erroDado && (
+              <p className="mt-0.5 break-words text-[9px] text-erro">
+                {erroDado}
+              </p>
+            )}
+
+            {!historicoAtivo && pausado && !semPausa && variavelEditando && (
+              <form
+                className="mt-1.5 border-t border-borda/50 pt-1.5"
+                onSubmit={(evento) => {
+                  evento.preventDefault()
+                  aoAplicarEdicao()
+                }}
+              >
+                <div className="flex items-center gap-1">
+                  <span className="shrink-0 font-mono text-[10px] text-suave">
+                    {rotulosParametros[variavelEditando] ?? variavelEditando} =
+                  </span>
+                  <input
+                    autoFocus
+                    data-edicao-variavel={variavelEditando}
+                    value={valorVariavel}
+                    onChange={(evento) => aoMudarValorVariavel(evento.target.value)}
+                    disabled={editandoVariavel}
+                    placeholder={t('debug.editVariablePlaceholder')}
+                    className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={editandoVariavel || !valorVariavel.trim()}
+                    className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                    title={t('debug.applyEdit')}
+                  >
+                    {editandoVariavel ? (
+                      <Loader2 size={10} className="animate-spin" />
+                    ) : (
+                      '='
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={aoCancelarEdicao}
+                    className="rounded p-1 text-suave transition hover:text-erro"
+                    title={t('debug.cancel')}
+                  >
+                    <X size={11} />
+                  </button>
+                </div>
+                <p className="mt-0.5 text-[9px] text-suave/60">
+                  {t('debug.editVariableHint')}
+                </p>
+                {erroVariavel && (
+                  <p className="mt-0.5 break-words text-[9px] text-erro">
+                    {erroVariavel}
+                  </p>
+                )}
+              </form>
+            )}
+          </section>
+  )
+}
+
+function PainelParametros({
+  tipo,
+  comoProcedimento,
+  aoMudarComoProcedimento,
+  temSessao,
+  preparando,
+  iniciando,
+  podePreencherDml,
+  dmlDados,
+  aoMudarDml,
+  placeholderDml,
+  aoPreencherDml,
+  mensagemDml,
+  semPausa,
+  temDinamico,
+  parametros,
+  rotulosParametros,
+  parametrosFinais,
+  encerrado,
+  valores,
+  atualizarValor,
+  retornoFuncao,
+  pararEmExcecao,
+  aoMudarPararEmExcecao,
+  capturarExcecoes,
+  manterAlteracoes,
+  aoMudarManterAlteracoes,
+  binlog,
+  leituraNaoConfirmada,
+  aoAlternarLeitura,
+  testeSql,
+  aoMudarTesteSql
+}: {
+  tipo: TipoRotina
+  comoProcedimento: boolean
+  aoMudarComoProcedimento: (valor: boolean) => void
+  temSessao: boolean
+  preparando: boolean
+  iniciando: boolean
+  podePreencherDml: boolean
+  dmlDados: string
+  aoMudarDml: (valor: string) => void
+  placeholderDml: string
+  aoPreencherDml: () => void
+  mensagemDml: { tipo: 'ok' | 'erro' | 'alerta'; texto: string } | null
+  semPausa: boolean
+  temDinamico: boolean
+  parametros: ParametroProcedure[]
+  rotulosParametros: Record<string, string>
+  parametrosFinais: EstadoDebug['parametrosFinais']
+  encerrado: boolean
+  valores: Record<string, string>
+  atualizarValor: (nome: string, valor: string) => void
+  retornoFuncao: string | null
+  pararEmExcecao: boolean
+  aoMudarPararEmExcecao: (valor: boolean) => void
+  capturarExcecoes: boolean
+  manterAlteracoes: boolean
+  aoMudarManterAlteracoes: (valor: boolean) => void
+  binlog: EstadoBinlog | null
+  leituraNaoConfirmada: boolean
+  aoAlternarLeitura: (valor: boolean) => void
+  testeSql: string
+  aoMudarTesteSql: (valor: string) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              <Layers size={11} className="text-marca" />
+              {t('debug.parameters')}
+            </div>
+
+            {(tipo === 'funcao' || tipo === 'trigger') && (
+              <label className="mb-1.5 flex cursor-pointer items-start gap-1.5 rounded border border-borda bg-painel2/30 px-1.5 py-1 text-[10px] leading-snug text-suave">
+                <input
+                  type="checkbox"
+                  checked={comoProcedimento}
+                  disabled={temSessao || preparando || iniciando}
+                  onChange={(evento) =>
+                    aoMudarComoProcedimento(evento.target.checked)
+                  }
+                  className="mt-0.5"
+                />
+                <span className="min-w-0">
+                  <span className="block font-medium text-texto">
+                    {t(
+                      tipo === 'trigger'
+                        ? 'debug.triggerAsProcedure'
+                        : 'debug.functionAsProcedure'
+                    )}
+                  </span>
+                  <span className="block text-[9px] text-suave">
+                    {t(
+                      tipo === 'trigger'
+                        ? 'debug.triggerAsProcedureHint'
+                        : 'debug.functionAsProcedureHint'
+                    )}
+                  </span>
+                </span>
+              </label>
+            )}
+            {tipo === 'trigger' && comoProcedimento && (
+              <p className="mb-1.5 rounded border border-marca/40 bg-marca/10 px-1.5 py-1 text-[9px] leading-snug text-suave">
+                {t('debug.triggerParametersHint')}
+              </p>
+            )}
+            {podePreencherDml && (
+              <div className="mb-2 rounded border border-borda bg-painel2/30 p-1.5">
+                <label className="mb-1 block text-[9px] font-medium uppercase tracking-wide text-suave">
+                  {t('debug.dmlFill')}
+                </label>
+                <textarea
+                  value={dmlDados}
+                  onChange={(evento) => aoMudarDml(evento.target.value)}
+                  rows={3}
+                  disabled={temSessao}
+                  placeholder={placeholderDml}
+                  className="w-full resize-y rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
+                />
+                <div className="mt-1 flex items-start gap-1.5">
+                  <button
+                    type="button"
+                    onClick={aoPreencherDml}
+                    disabled={temSessao || dmlDados.trim() === ''}
+                    className="shrink-0 rounded border border-marca/40 bg-marca/10 px-2 py-0.5 text-[10px] text-marca transition hover:bg-marca/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {t('debug.dmlFillButton')}
+                  </button>
+                  <span className="text-[9px] leading-snug text-suave/60">
+                    {t('debug.dmlFillHint')}
+                  </span>
+                </div>
+                {mensagemDml && (
+                  <p
+                    className={`mt-1 break-words text-[9px] ${
+                      mensagemDml.tipo === 'ok'
+                        ? 'text-ok'
+                        : mensagemDml.tipo === 'alerta'
+                          ? 'text-alerta'
+                          : 'text-erro'
+                    }`}
+                  >
+                    {mensagemDml.texto}
+                  </p>
+                )}
+              </div>
+            )}
+            {semPausa && (
+              <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
+                {t('debug.traceOnlyHint')}
+              </p>
+            )}
+            {temDinamico && (
+              <p className="mb-1.5 rounded border border-alerta/40 bg-alerta/10 px-1.5 py-1 text-[9px] leading-snug text-alerta">
+                {t('debug.dynamicHint')}
+              </p>
+            )}
+
+            {parametros.length === 0 ? (
+              <p className="text-[10px] text-suave/70">
+                {t('debug.noParameters')}
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {parametros.map((parametro) => {
+                  const final =
+                    parametrosFinais?.[parametro.nome] ?? null
+                  return (
+                    <label
+                      key={parametro.nome}
+                      data-parametro={parametro.nome}
+                      className="flex items-center gap-2 text-[10px]"
+                    >
+                      <span
+                        className="w-24 shrink-0 truncate font-mono text-texto"
+                        title={rotulosParametros[parametro.nome] ?? parametro.nome}
+                      >
+                        {rotulosParametros[parametro.nome] ?? parametro.nome}
+                        <span className="ml-1 text-[8px] uppercase text-suave/60">
+                          {parametro.modo}
+                        </span>
+                      </span>
+                      {parametro.modo === 'OUT' ? (
+                        <span className="min-w-0 flex-1 truncate rounded border border-borda/60 bg-painel2/40 px-1.5 py-1 font-mono text-suave">
+                          {encerrado ? formatarValor(final) : parametro.tipo}
+                        </span>
+                      ) : (
+                        <input
+                          value={valores[parametro.nome] ?? ''}
+                          onChange={(evento) =>
+                            atualizarValor(parametro.nome, evento.target.value)
+                          }
+                          disabled={temSessao}
+                          placeholder={`${parametro.tipo}${parametro.modo === 'INOUT' ? ` · ${t('debug.inoutHint')}` : ''}`}
+                          className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
+                        />
+                      )}
+                    </label>
+                  )
+                })}
+                {!temSessao && (
+                  <p className="text-[9px] text-suave/60">{t('debug.paramHint')}</p>
+                )}
+                {encerrado &&
+                  parametrosFinais &&
+                  parametros.some((parametro) => parametro.modo !== 'IN') && (
+                    <div className="mt-1 border-t border-borda/50 pt-1.5">
+                      <p className="mb-0.5 text-[9px] font-semibold uppercase tracking-wider text-suave/70">
+                        {t('debug.outValues')}
+                      </p>
+                      {Object.entries(parametrosFinais ?? {})
+                        .filter(
+                          ([nome]) =>
+                            parametros.find(
+                              (parametro) => parametro.nome === nome
+                            )?.modo !== 'IN'
+                        )
+                        .map(([nome, valor]) => (
+                          <p key={nome} className="truncate font-mono text-[9px]">
+                            <span className="text-suave">{nome} = </span>
+                            <span className="text-texto">
+                              {formatarValor(valor)}
+                            </span>
+                          </p>
+                        ))}
+                    </div>
+                  )}
+              </div>
+            )}
+            {tipo === 'funcao' && comoProcedimento && (
+              <div className="mt-1.5 flex items-center gap-2 text-[10px]">
+                <span className="w-24 shrink-0 truncate text-suave">
+                  {t('debug.returnValue')}
+                </span>
+                <span
+                  data-retorno="true"
+                  className="min-w-0 flex-1 truncate rounded border border-borda/60 bg-painel2/40 px-1.5 py-1 font-mono text-suave"
+                >
+                  {encerrado
+                    ? formatarValor(retornoFuncao)
+                    : t('debug.returnValuePending')}
+                </span>
+              </div>
+            )}
+            <label
+              className="mt-1.5 flex items-center gap-1.5 text-[9px] text-suave"
+              title={
+                semPausa
+                  ? t('debug.traceOnlyHint')
+                  : capturarExcecoes
+                    ? t('debug.breakOnSignalHint')
+                    : t('debug.breakOnSignalUnsupported')
+              }
+            >
+              <input
+                type="checkbox"
+                checked={pararEmExcecao}
+                onChange={(evento) =>
+                  aoMudarPararEmExcecao(evento.target.checked)
+                }
+                disabled={temSessao || !capturarExcecoes || semPausa}
+                className="size-3 accent-[var(--marca)]"
+              />
+              {t('debug.breakOnSignal')}
+            </label>
+            {!capturarExcecoes && (
+              <p className="text-[9px] text-suave/60">
+                {t('debug.breakOnSignalUnsupported')}
+              </p>
+            )}
+
+            <label
+              className="flex items-start gap-1.5 text-[9px] text-alerta"
+              title={t('debug.noRollbackHint')}
+            >
+              <input
+                type="checkbox"
+                checked={manterAlteracoes}
+                onChange={(evento) =>
+                  aoMudarManterAlteracoes(evento.target.checked)
+                }
+                disabled={temSessao}
+                className="mt-px size-3 shrink-0 accent-[var(--alerta)]"
+              />
+              <span>{t('debug.noRollback')}</span>
+            </label>
+            {manterAlteracoes && binlog?.ligado && binlog.suprimido && (
+              <p className="text-[9px] text-alerta">
+                {t('debug.binlogKeptWarning')}
+              </p>
+            )}
+
+            <label
+              className="flex items-start gap-1.5 text-[9px] text-marca"
+              title={t('debug.readUncommittedHint')}
+            >
+              <input
+                type="checkbox"
+                checked={leituraNaoConfirmada}
+                onChange={(evento) =>
+                  aoAlternarLeitura(evento.target.checked)
+                }
+                disabled={encerrado}
+                className="mt-px size-3 shrink-0 accent-[var(--marca)]"
+              />
+              <span>{t('debug.readUncommitted')}</span>
+            </label>
+
+            {tipo === 'trigger' && !comoProcedimento && (
+              <div className="space-y-1">
+                <label className="block text-[9px] font-medium uppercase tracking-wide text-suave">
+                  {t('debug.testSql')}
+                </label>
+                <textarea
+                  value={testeSql}
+                  onChange={(evento) => aoMudarTesteSql(evento.target.value)}
+                  disabled={temSessao}
+                  rows={3}
+                  placeholder={t('debug.testSqlPlaceholder')}
+                  className="w-full resize-y rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
+                />
+                <p className="text-[9px] text-suave/60">
+                  {t('debug.testSqlHint')}
+                </p>
+              </div>
+            )}
+          </section>
+  )
+}
+
+function PainelBreakpoints({
+  listaBreakpoints,
+  moduloRaiz,
+  breakpointSelecionado,
+  aoSelecionarBreakpoint,
+  breakpointsMudos,
+  resumoBreakpoint,
+  condicaoBreakpoint,
+  aoMudarCondicao,
+  hitBreakpoint,
+  aoMudarHit,
+  logBreakpoint,
+  aoMudarLog,
+  ativoBreakpoint,
+  aoMudarAtivo,
+  temporarioBreakpoint,
+  aoMudarTemporario,
+  semPausa,
+  aoGravarSelecionado,
+  aoRemoverSelecionado,
+  blackboxTexto,
+  aoMudarBlackbox
+}: {
+  listaBreakpoints: BreakpointDebug[]
+  moduloRaiz: string
+  breakpointSelecionado: string | null
+  aoSelecionarBreakpoint: (chave: string) => void
+  breakpointsMudos: boolean
+  resumoBreakpoint: (ponto: BreakpointDebug) => string
+  condicaoBreakpoint: string
+  aoMudarCondicao: (valor: string) => void
+  hitBreakpoint: string
+  aoMudarHit: (valor: string) => void
+  logBreakpoint: string
+  aoMudarLog: (valor: string) => void
+  ativoBreakpoint: boolean
+  aoMudarAtivo: (valor: boolean) => void
+  temporarioBreakpoint: boolean
+  aoMudarTemporario: (valor: boolean) => void
+  semPausa: boolean
+  aoGravarSelecionado: () => void
+  aoRemoverSelecionado: () => void
+  blackboxTexto: string
+  aoMudarBlackbox: (texto: string) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              <Circle size={9} className="text-erro" />
+              {t('debug.breakpoints')}
+              <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
+                {listaBreakpoints.length}
+              </span>
+            </div>
+
+            {listaBreakpoints.length === 0 ? (
+              <p className="text-[9px] text-suave/60">
+                {t('debug.breakpointsEmpty')}
+              </p>
+            ) : (
+              <div className="space-y-0.5">
+                {listaBreakpoints.map((ponto) => {
+                  const chave = chaveBreakpoint(moduloRaiz, ponto.linha)
+                  const selecionado = breakpointSelecionado === chave
+                  return (
+                    <button
+                      key={chave}
+                      type="button"
+                      onClick={() => aoSelecionarBreakpoint(chave)}
+                      className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[10px] ${
+                        selecionado
+                          ? 'bg-marca/10 text-texto'
+                          : 'text-suave hover:text-texto'
+                      }`}
+                    >
+                      <span
+                        className={`size-2 shrink-0 rounded-full bg-erro ${
+                          breakpointsMudos || ponto.ativo === false
+                            ? 'opacity-40'
+                            : ''
+                        }`}
+                      />
+                      <span className="w-7 shrink-0 text-suave">
+                        L{ponto.linha}
+                      </span>
+                      <span className="truncate">
+                        {resumoBreakpoint(ponto) || t('debug.breakpointEvery')}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {breakpointSelecionado && (
+              <form
+                className="mt-1.5 space-y-1 border-t border-borda/50 pt-1.5"
+                onSubmit={(evento) => {
+                  evento.preventDefault()
+                  aoGravarSelecionado()
+                }}
+              >
+                <input
+                  value={condicaoBreakpoint}
+                  onChange={(evento) =>
+                    aoMudarCondicao(evento.target.value)
+                  }
+                  placeholder={t('debug.breakpointConditionPlaceholder')}
+                  disabled={semPausa}
+                  title={
+                    semPausa ? t('debug.traceOnlyCondition') : undefined
+                  }
+                  className="w-full rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-60"
+                />
+                <div className="flex gap-1">
+                  <input
+                    type="number"
+                    min={1}
+                    value={hitBreakpoint}
+                    onChange={(evento) =>
+                      aoMudarHit(evento.target.value)
+                    }
+                    placeholder={t('debug.breakpointHitPlaceholder')}
+                    className="w-24 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                  />
+                  <input
+                    value={logBreakpoint}
+                    onChange={(evento) =>
+                      aoMudarLog(evento.target.value)
+                    }
+                    placeholder={t('debug.breakpointLogPlaceholder')}
+                    className="min-w-0 flex-1 rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-[9px] text-suave">
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={ativoBreakpoint}
+                      onChange={(evento) =>
+                        aoMudarAtivo(evento.target.checked)
+                      }
+                      className="size-3 accent-[var(--marca)]"
+                    />
+                    {t('debug.breakpointEnabled')}
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={temporarioBreakpoint}
+                      onChange={(evento) =>
+                        aoMudarTemporario(evento.target.checked)
+                      }
+                      className="size-3 accent-[var(--marca)]"
+                    />
+                    {t('debug.breakpointTemporary')}
+                  </label>
+                </div>
+                <p className="text-[9px] text-suave/60">
+                  {t('debug.breakpointLogHint')}
+                </p>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="submit"
+                    className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-marca hover:text-texto"
+                  >
+                    {t('debug.breakpointApply')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={aoRemoverSelecionado}
+                    className="rounded border border-erro/40 px-2 py-1 text-[10px] text-erro transition hover:bg-erro/10"
+                  >
+                    {t('debug.breakpointRemove')}
+                  </button>
+                </div>
+                <p className="text-[9px] text-suave/60">
+                  {t('debug.breakpointHint')}
+                </p>
+              </form>
+            )}
+
+            <div className="mt-1.5 border-t border-borda/50 pt-1.5">
+              <div className="mb-1 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
+                <CircleSlash2 size={10} className="text-suave/70" />
+                {t('debug.blackbox')}
+              </div>
+              <textarea
+                data-blackbox="true"
+                rows={3}
+                value={blackboxTexto}
+                onChange={(evento) => aoMudarBlackbox(evento.target.value)}
+                placeholder={t('debug.blackboxPlaceholder')}
+                className="w-full resize-none rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+              />
+              <p className="mt-0.5 text-[9px] text-suave/60">
+                {t('debug.blackboxHint')}
+              </p>
+            </div>
+          </section>
+  )
+}
+
+function PainelCodigo({
+  rotuloModulo,
+  moduloVisivel,
+  painelPrincipal,
+  aoMudarPainelPrincipal,
+  estado,
+  pausado,
+  historicoAtivo,
+  eventoHistorico,
+  dentroDeOutraRotina,
+  aoAlternarInline,
+  mostrarInline,
+  temSaida,
+  temporaria,
+  preparando,
+  codigoRef,
+  linhasCodigo,
+  linhasTokenizadas,
+  pontosPorLinha,
+  breakpoints,
+  pararEmExcecao,
+  pontoCursor,
+  aoSelecionarLinha,
+  aoAlternarBreakpoint,
+  breakpointsMudos,
+  tema,
+  variaveisVisiveis,
+  valoresInline,
+  aoInspecionar
+}: {
+  rotuloModulo: (modulo: string) => string
+  moduloVisivel: string
+  painelPrincipal: 'codigo' | 'saida'
+  aoMudarPainelPrincipal: (painel: 'codigo' | 'saida') => void
+  estado: EstadoDebug | null
+  pausado: boolean
+  historicoAtivo: boolean
+  eventoHistorico: EventoTrace | null
+  dentroDeOutraRotina: boolean
+  aoAlternarInline: () => void
+  mostrarInline: boolean
+  temSaida: boolean
+  temporaria: boolean
+  preparando: boolean
+  codigoRef: RefObject<HTMLDivElement | null>
+  linhasCodigo: string[]
+  linhasTokenizadas: TokenSql[][]
+  pontosPorLinha: Map<number, PontoInstrumentacao>
+  breakpoints: Map<string, BreakpointDebug>
+  pararEmExcecao: boolean
+  pontoCursor: PontoInstrumentacao | null
+  aoSelecionarLinha: (linha: number) => void
+  aoAlternarBreakpoint: (linha: number) => void
+  breakpointsMudos: boolean
+  tema: Tema
+  variaveisVisiveis: Record<string, string | null> | null
+  valoresInline: Array<{ nome: string; rotulo: string; valor: string | null }>
+  aoInspecionar: (titulo: string, contexto: string, valor: string) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+<section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-borda bg-fundo/40">
+          <div className="flex items-center gap-2 border-b border-borda/70 px-3 py-1.5 text-[10px] text-suave">
+            <Braces size={12} className="text-marca" />
+            <span className="font-semibold uppercase tracking-wider">
+              {t('debug.source')}
+            </span>
+            <span className="truncate font-mono text-[9px] text-suave/60">
+              {rotuloModulo(moduloVisivel)}
+            </span>
+            {painelPrincipal === 'codigo' &&
+              estado?.linhaAtual !== null &&
+              estado?.linhaAtual !== undefined && (
+              <span
+                className={`rounded px-1.5 py-0.5 font-mono ${
+                  pausado ? 'bg-alerta/15 text-alerta' : 'bg-painel2 text-suave'
+                }`}
+              >
+                {t('debug.currentLine', { n: estado.linhaAtual })}
+              </span>
+            )}
+            {historicoAtivo && eventoHistorico?.linha != null && (
+              <span className="rounded bg-marca/15 px-1.5 py-0.5 font-mono text-marca">
+                {t('debug.historicalLine', { n: eventoHistorico.linha })}
+              </span>
+            )}
+            {dentroDeOutraRotina && painelPrincipal === 'codigo' && (
+              <span className="ml-2 rounded bg-alerta/10 px-1.5 py-0.5 text-alerta">
+                {t('debug.insideRoutine', {
+                  nome: rotuloModulo(estado?.moduloAtual ?? '')
+                })}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={aoAlternarInline}
+              data-inline-toggle="true"
+              aria-pressed={mostrarInline}
+              title={
+                mostrarInline ? t('debug.inlineHide') : t('debug.inlineShow')
+              }
+              className={`ml-auto flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
+                mostrarInline
+                  ? 'border-marca/40 bg-marca/10 text-marca'
+                  : 'border-borda bg-painel/60 text-suave hover:text-texto'
+              }`}
+            >
+              {mostrarInline ? <Eye size={11} /> : <EyeOff size={11} />}
+              {t('debug.inline')}
+            </button>
+            {temSaida && (
+              <div className="ml-0.5 flex items-center gap-0.5 rounded border border-borda bg-painel/60 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => aoMudarPainelPrincipal('codigo')}
+                  className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
+                    painelPrincipal === 'codigo'
+                      ? 'bg-painel text-texto shadow-sm'
+                      : 'text-suave hover:text-texto'
+                  }`}
+                >
+                  {t('debug.source')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => aoMudarPainelPrincipal('saida')}
+                  className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
+                    painelPrincipal === 'saida'
+                      ? 'bg-painel text-texto shadow-sm'
+                      : 'text-suave hover:text-texto'
+                  }`}
+                >
+                  {t('debug.output')}
+                  <span className="ml-1 font-mono text-[8px] opacity-70">
+                    {estado!.resultados.length + estado!.avisos.length}
+                  </span>
+                </button>
+              </div>
+
+            )}
+          </div>
+
+          {temporaria && (
+            <div className="flex items-start gap-1.5 border-b border-alerta/40 bg-alerta/10 px-3 py-1.5 text-[9px] leading-snug text-alerta">
+              <AlertTriangle size={11} className="mt-px shrink-0" />
+              <span>{t('debug.temporaryBanner')}</span>
+            </div>
+          )}
+
+          {painelPrincipal === 'saida' && estado ? (
+            <SaidaDebug estado={estado} />
+          ) : (
+          <div
+            ref={codigoRef}
+            className="min-h-0 flex-1 overflow-auto font-mono text-[11px] leading-[1.55]"
+          >
+            {preparando ? (
+              <p className="flex items-center gap-2 p-3 text-suave">
+                <Loader2 size={13} className="animate-spin text-marca" />
+                {t('debug.preparing')}
+              </p>
+            ) : (
+              linhasCodigo.map((texto, indice) => {
+                const numero = indice + 1
+                const ponto = pontosPorLinha.get(numero)
+                const chavePonto = chaveBreakpoint(moduloVisivel, numero)
+                const marcado = breakpoints.has(chavePonto)
+                const detalheBreakpoint = breakpoints.get(chavePonto)
+                const sinal =
+                  pararEmExcecao && ponto?.tipo === 'signal'
+                const atual =
+                  pausado &&
+                  estado?.moduloAtual === moduloVisivel &&
+                  estado.linhaAtual === numero
+                const cursor =
+                  pontoCursor?.modulo === moduloVisivel &&
+                  pontoCursor.linha === numero
+
+                return (
+                  <Fragment key={numero}>
+                  <div
+                    data-linha={numero}
+                    className={`group flex min-w-max items-start ${
+                      atual
+                        ? 'bg-alerta/15'
+                        : cursor
+                          ? 'bg-marca/10'
+                          : 'hover:bg-painel2/60'
+                    }`}
+                    onClick={() => aoSelecionarLinha(numero)}
+                  >
+                    <button
+                      onClick={(evento) => {
+                        evento.stopPropagation()
+                        if (ponto) aoAlternarBreakpoint(numero)
+                        else aoSelecionarLinha(numero)
+                      }}
+                      className="sticky left-0 flex w-9 shrink-0 items-center justify-end gap-1 bg-painel/80 px-1.5 py-[1px] tabular-nums text-suave/60 hover:text-texto"
+                      title={
+                        sinal
+                          ? t('debug.signalLine', { n: numero })
+                          : ponto
+                            ? t('debug.breakpointLine', { n: numero })
+                            : t('debug.cursorHint')
+                      }
+                    >
+                      {atual && (
+                        <CornerDownRight size={10} className="text-alerta" />
+                      )}
+                      {marcado ? (
+                        <span
+                          data-breakpoint="true"
+                          className={`size-2.5 rounded-full bg-erro shadow-[0_0_0_2px_var(--painel)] ${
+                            breakpointsMudos ||
+                            detalheBreakpoint?.ativo === false
+                              ? 'opacity-40'
+                              : ''
+                          }`}
+                        />
+                      ) : sinal ? (
+                        <span className="size-1.5 rounded-full border border-alerta/70 bg-alerta/25" />
+                      ) : ponto ? (
+                        <span className="size-1.5 rounded-full border border-suave/30 group-hover:border-erro/60" />
+                      ) : null}
+                      <span className="w-4 text-right">{numero}</span>
+                    </button>
+                    <pre
+                      className={`px-2 py-[1px] ${
+                        atual ? 'font-semibold text-texto' : 'text-texto/90'
+                      }`}
+                    >
+                      {linhasTokenizadas[indice].length === 0 ? (
+                        ' '
+                      ) : (
+                        <LinhaCodigo
+                          tokens={linhasTokenizadas[indice]}
+                          tema={tema}
+                          variaveis={variaveisVisiveis}
+                        />
+                      )}
+                    </pre>
+                  </div>
+                  {atual && mostrarInline && valoresInline.length > 0 && (
+                    <div
+                      data-inline-values="true"
+                      className="sticky left-0 flex w-full flex-wrap items-center gap-1 border-y border-marca/20 bg-marca/5 px-10 py-0.5 font-mono text-[9px] text-marca"
+                    >
+                      {valoresInline.slice(0, 6).map((item) => (
+                        <button
+                          type="button"
+                          key={item.nome}
+                          data-inline-var={item.nome}
+                          onClick={() =>
+                            aoInspecionar(
+                              item.rotulo,
+                              moduloVisivel,
+                              item.valor ?? 'NULL'
+                            )
+                          }
+                          className="flex min-w-0 max-w-[18rem] items-center gap-1 rounded bg-marca/10 px-1 py-px text-left transition hover:bg-marca/20"
+                          title={`${item.rotulo} = ${item.valor ?? 'NULL'}`}
+                        >
+                          <span className="shrink-0 font-semibold">
+                            {item.rotulo}
+                          </span>
+                          <span className="text-suave">=</span>
+                          <span className="truncate">
+                            {item.valor === null
+                              ? 'NULL'
+                              : formatarValor(item.valor)}
+                          </span>
+                        </button>
+                      ))}
+                      {valoresInline.length > 6 && (
+                        <span className="text-suave/60">
+                          +{valoresInline.length - 6}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  </Fragment>
+                )
+              })
+            )}
+          </div>
+          )}
+        </section>
+  )
+}
+

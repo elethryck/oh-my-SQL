@@ -263,6 +263,11 @@
   cobre o fluxo completo. Segunda fatia: o loop de poll saiu para o hook
   `usePollDebug` (com a guarda de igualdade), `FragmentoVariavel` virou
   `memo` com handlers estáveis por ref no pai e `SaidaDebug` ganhou `memo`.
+  Terceira fatia: as seções Pilha, Cobertura, Trace, Watches, Avaliação,
+  Locais, Parâmetros, Breakpoints e Código saíram do corpo do componente
+  para `Painel*` próprios com props explícitas (setters encapsulados no
+  pai); o `DialogoDebug` mantém só estado, efeitos e a montagem do layout.
+  `DialogoDebug.tsx`; E2E de UI verde em container xvfb + MariaDB 11.
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318
