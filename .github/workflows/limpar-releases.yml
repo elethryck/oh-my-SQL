@@ -1,0 +1,44 @@
+name: Limpar releases antigas
+
+# Mantém apenas as 3 releases mais recentes (por data de criação) e apaga
+# as demais junto com suas tags. A publicação de release nova continua no
+# release.yml; esta limpeza roda no dia 1 de cada mês e pode ser acionada
+# manualmente (com simulação ligada por padrão).
+on:
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: 'Apenas listar o que seria apagado (não apaga)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  limpar:
+    name: Manter as 3 releases mais recentes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apagar releases antigas e suas tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIMULAR: ${{ github.event_name == 'workflow_dispatch' && inputs.simular }}
+        run: |
+          set -euo pipefail
+          gh release list --repo "${{ github.repository }}" --limit 100 \
+            --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[].tagName' > /tmp/tags.txt
+          total=$(grep -c . /tmp/tags.txt || true)
+          echo "Releases encontradas: $total (mantendo as 3 mais recentes)"
+          tail -n +4 /tmp/tags.txt | while read -r tag; do
+            [ -n "$tag" ] || continue
+            if [ "${SIMULAR:-false}" = "true" ]; then
+              echo "SIMULAR: apagaria a release $tag e a tag"
+            else
+              echo "Apagando release $tag e sua tag..."
+              gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag
+            fi
+          done
