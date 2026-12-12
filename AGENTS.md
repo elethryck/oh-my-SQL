@@ -254,9 +254,9 @@ src/renderer/    React + Tailwind
   (sessões, frames, eventos, `control`, `breakpoints`, `data_breakpoints`,
   `routines` e `meta` em
   MyISAM) e as procedures `trace`, `checkpoint`, `checkpoint_fn`,
-  `enter_frame`, `leave_frame` e `abortar`. O `checkpoint` grava o evento
+  `enter_frame`, `leave_frame`, `mirror_vars` e `abortar`. O `checkpoint` grava o evento
   `before`, atualiza a linha/frame
-  atuais e, quando a ação é `step_in`/`step_out`/`continue`/`run_cursor`/`stop`,
+  atuais e, quando a ação é `step_in`/`step_over`/`step_out`/`continue`/`run_cursor`/`stop`,
   bloqueia em um laço de `SLEEP(sleep_ms/1000)` (20 ms padrão) até o comando da
   segunda conexão; os breakpoints são comparados por `modulo:linha`.
   `enter_frame`/`leave_frame` mantêm a pilha e `@ohmy_dbg_frame` (para `CALL`s
@@ -351,7 +351,7 @@ src/renderer/    React + Tailwind
   bloqueia e avisa; o botão de bug e **Trace routine** da árvore ficam
   desabilitados, mesmo trocando de conexão. Sessões `done`/`error`/`cancelled`
   liberam a abertura de outra. Antes de abrir, hosts remotos (banco, SSH ou
-  **ou conexão marcada como produção** (`perfil.producao`, mesmo em loopback)
+  jump) **ou conexão marcada como produção** (`perfil.producao`, mesmo em loopback)
   pedem confirmação uma vez por servidor/perfil em cada execução
   (`avaliarGuardaDebug` em `shared/debug-guard.ts`); o diálogo reforça com o
   texto de produção quando marcada. A timeline copia/exporta JSON e mostra o
@@ -431,7 +431,8 @@ src/renderer/    React + Tailwind
   integração em
   `tests/debug-engine.test.ts`. O E2E da UI fica em
   `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`); o E2E de múltiplos
-  resultados fica em `tests/e2e/resultados-multiplos.mjs`
+  resultados do **editor** (abas de result set, não a Saída do debugger) fica
+  em `tests/e2e/resultados-multiplos.mjs`
   (`npm run test:resultados`). O CI cobre MySQL 8/5.7/5.5, MariaDB e os dois
   E2E (com xvfb).
   Limites/roadmap em

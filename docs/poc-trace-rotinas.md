@@ -11,6 +11,13 @@ marcadas como "fase futura", "próximos passos" ou "fora do escopo" ficam como
 `docs/debugger-limites-e-melhorias.md`. O texto abaixo preserva o histórico do
 POC.
 
+> **Nota (12/12):** schema, assinaturas e números de polling das seções
+> normativas abaixo são do desenho original de 11/12 — o engine atual é a
+> v15 (`trace` com 9 argumentos, `mirror_vars`, colunas `err_no`/`sql_state`/
+> `edit_*`/`abort_reason` e a tabela `data_breakpoints`), poll da UI a cada
+> 150 ms e `sleep_ms` de 20 ms no checkpoint. Vale o código em
+> `debug-sql.ts`/`debug.ts` e os docs `debugger-ui.md`/`debugger-limites-e-melhorias.md`.
+
 **Status:** fases 1–5 implementadas para o subconjunto — motor de trace,
 instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas),
 breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,

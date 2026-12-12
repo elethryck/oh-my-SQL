@@ -47,7 +47,7 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - **SQL dinâmico em caixa-preta**: `PREPARE`/`EXECUTE`/`DEALLOCATE` viram pontos
   normais; o SQL montado em runtime não recebe checkpoints. O mesmo vale para
   DDL/administrativos (`CREATE`/`DROP`/`ALTER`/`TRUNCATE`/`RENAME`/`KILL`) e
-  comandos de transação (`START TRANSACTION`/`COMMIT`/`ROLLBACK`/`SAVEPOINT`).
+  comandos de transação (`START TRANSACTION`/`COMMIT`/`ROLLBACK`/`SAVEPOINT`/`RELEASE`).
   DDL/`TRUNCATE`/`COMMIT` não são desfeitos pelo rollback.
 - `OUT`/`INOUT` finais, `ROW_COUNT()` nos eventos de DML.
 - Result sets da rotina e `SHOW WARNINGS` no painel.
@@ -110,8 +110,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   e grava o valor do snapshot na mensagem; placeholders desconhecidos ficam como
   estão. O hit count pausa a partir da N-ésima execução. Breakpoints podem ser
   ativados/desativados e temporários (somem após a primeira pausa).
-- Break on exception: pausa antes de `SIGNAL`/`RESIGNAL` e em erros de runtime
-  (duplicate key, deadlock etc.) no MySQL 5.6+, reemitindo o erro ao continuar.
+- Break on exception (**opt-in desligado por padrão**, exige suporte a
+  `SIGNAL`): quando ligado, pausa antes de `SIGNAL`/`RESIGNAL` e em erros de
+  runtime (duplicate key, deadlock etc.) no MySQL 5.6+, reemitindo o erro ao
+  continuar.
 - **Breakpoint de dados** disponível: o Locals observa uma variável e pausa
   quando o valor muda. O editor principal destaca a linha pausada da rotina
   aberta na aba ativa; a janela de debug continua sendo a superfície principal.
@@ -137,9 +139,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
   interrompe o lote. Statements SQL completos não são executados no console.
 - **Editar variável** e **Immediate Window** com histórico estão disponíveis no
   frame atual pausado (procedures/events e functions/triggers convertidos). No
-  disparo real em trace não há frame pausado para editar. O Immediate Window
-  executa uma expressão por vez, sem múltiplas
-  instruções; a edição é aplicada à variável local quando a execução continua.
+  disparo real em trace não há frame pausado para editar. A edição é aplicada
+  à variável local quando a execução continua.
 - Valores são strings; o inspetor mostra o valor completo, JSON formatado e
   dump hex/binário, mas não há expansão em árvore de objetos JSON aninhados nem
   decimais de alta precisão. O JSON do watcher é truncado em 8 KB por variável.
@@ -200,8 +201,9 @@ Limitações:
   mesma rotina.
 - Queda abrupta (SIGKILL) ainda deixa sessão/cópia órfã até a próxima limpeza.
 - Fechar a aba de conexão durante o debug pode quebrar a restauração.
-- Hosts remotos (banco, SSH ou jump) pedem confirmação uma vez por servidor em
-  cada execução; loopback não pergunta (`shared/debug-guard.ts`).
+- Hosts remotos (banco, SSH ou jump) ou conexão marcada como produção (mesmo
+  local) pedem confirmação uma vez por servidor/perfil em cada execução
+  (`avaliarGuardaDebug` em `shared/debug-guard.ts`).
 - Timeout de pausa de ~5 min; sem configuração.
 - O evaluator pode executar subqueries/funções com os privilégios do definer.
 
@@ -231,8 +233,8 @@ Limitações:
 - Abas **Locais/Breaks/Watch/Pilha/Trace**, **Saída** para result sets/warnings,
   filtro no trace e contadores implementados; o trace pode ser copiado ou
   exportado em JSON e mostra o intervalo desde o evento anterior.
-- O **Immediate Window** executa uma expressão por vez (com histórico); não é
-  um Debug Console multi-statement.
+- O **Immediate Window** aceita várias expressões por envio (com histórico);
+  não é um Debug Console multi-statement.
 - Erros do engine em português mesmo no idioma inglês.
 - Atalhos configuráveis apenas entre os presets Clássico e VS, sem
   remapeamento tecla a tecla.
@@ -303,7 +305,8 @@ Pendências priorizadas e guardrails do editor inline:
   trace, cópia/exportação JSON e duração por evento.
 - [x] Tema/idioma ao vivo e posição/tamanho da janela persistidos.
 - [x] Atalhos configuráveis e modo “VS-like” opcional (F5/F10/F11/Shift+F11).
-- [x] Guard de produção (confirmação por host remoto) e lock entre instâncias
+- [x] Guard de produção (confirmação por host remoto ou conexão marcada como
+  produção) e lock entre instâncias
   do app (`GET_LOCK` por `banco.rotina`).
 - [x] Aplicar `sql_mode` e charset/collation da rotina e preservar o `DEFINER`
   no DDL. `COMMIT`/DDL continuam fora do rollback (limite do servidor).

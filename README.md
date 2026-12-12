@@ -24,8 +24,8 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
 
 ## Diferenciais
 
-- **Debug de rotinas** — debugger integrado para investigar procedures e
-  events, com execução passo a passo, breakpoints (inclusive de dados),
+- **Debug de rotinas** — debugger integrado para investigar procedures,
+  functions, triggers e events, com execução passo a passo, breakpoints (inclusive de dados),
   logpoints, watches de expressão, valores inline, inspeção de JSON/BLOB e
   edição de variáveis. Functions também podem ser depuradas como procedure
   temporária. Chegou na 0.76.0 e evolui a cada versão.

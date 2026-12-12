@@ -72,9 +72,10 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 ## Guard e opções de execução
 
-- Antes de abrir uma sessão, hosts remotos (banco, SSH ou jump) pedem
-  confirmação com a lista de endpoints. O aviso aparece uma vez por servidor
-  em cada execução; loopback/socket não pergunta.
+- Antes de abrir uma sessão, hosts remotos (banco, SSH ou jump) **ou conexão
+  marcada como produção** (mesmo em loopback) pedem confirmação, com a lista
+  de endpoints quando remotos e o texto de produção quando marcada. O aviso
+  aparece uma vez por servidor/perfil em cada execução.
 - O painel de parâmetros oferece **Não fazer ROLLBACK no final**, com aviso.
   Sem ele, o runner faz `ROLLBACK`; com ele, o DML da rotina é confirmado ao
   encerrar.
@@ -102,11 +103,13 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   disparado; o disparo real continua em modo trace.
 - Events usam o corpo como procedure temporária; a fonte exibida continua sendo
   o `CREATE EVENT` e o event original não é alterado.
-- **Break on exceptions**: em MySQL 5.6+ cada statement ganha um `EXIT HANDLER
-  FOR SQLEXCEPTION`; o debugger pausa no erro, mostra a mensagem e reemite a
-  exceção com `RESIGNAL`.
+- **Break on exceptions** (opt-in, desligado por padrão; exige suporte a
+  `SIGNAL`): quando ligado, em MySQL 5.6+ cada statement ganha um `EXIT
+  HANDLER FOR SQLEXCEPTION`; o debugger pausa no erro, mostra a mensagem e
+  reemite a exceção com `RESIGNAL`.
 - O E2E da UI fica em `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e roda
-  no CI com MariaDB + xvfb.
+  no CI com MariaDB + xvfb. Sem `OHMY_DEBUG_TEST_PORT` definido, o script é
+  pulado e sai com código 0 (verde falso em máquina sem servidor descartável).
 
 ## Dados e watches
 

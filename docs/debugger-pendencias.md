@@ -9,10 +9,13 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v13, compatível com MySQL 5.1+ (validado em 5.1.37 real,
+- Engine `ohmy_dbg` v15 (constante `ENGINE_VERSION` em `debug-sql.ts`), compatível com MySQL 5.1+ (validado em 5.1.37 real,
   5.5.62, 8.0.46 e MariaDB 12.3.4).
 - Debugger em **janela separada**, maximizada. A janela principal continua
   livre para consultar dados, editar outros scripts e trocar de banco.
+- Sessões de debug tentam `SET SESSION sql_log_bin=0` (conexões `debug-*` e
+  pool de metadados), mantendo engine, cópia temporária e restore fora do
+  binlog sem tocar no global; a janela mostra o estado ou avisa sem `SUPER`.
 - Layout em **abas** ou **colunas**; no layout em colunas a timeline é uma
   coluna direita, redimensionável e recolhível para um botão no canto inferior
   direito.
@@ -66,9 +69,10 @@ quando mexermos no editor inline. O estado da UI está em
 
 ### P0 — estabilidade e segurança
 
-- [x] **Guard de produção**: hosts remotos (banco, SSH ou jump) pedem
-  confirmação antes de abrir a janela; o aviso é por servidor em cada execução
-  e o loopback não pergunta. A detecção fica em `shared/debug-guard.ts`.
+- [x] **Guard de produção**: hosts remotos (banco, SSH ou jump) **ou conexão
+  marcada como produção** (mesmo em loopback) pedem confirmação antes de abrir
+  a janela; o aviso é por servidor/perfil em cada execução. A detecção fica em
+  `shared/debug-guard.ts` (`avaliarGuardaDebug`).
 - [x] **Testes E2E automatizados da UI**: `tests/e2e/debug-ui.mjs` (script
   `test:debug-ui`) abre a janela, pausa, valida banco/conexão travados, Monitor
   e liberação após Stop. O workflow tem o job `debug-ui` com MariaDB + xvfb.
@@ -191,9 +195,9 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
    continua em trace, por limite do MySQL.
 2. **P2 avançado**: cobertura, comparação/exportação de result sets, valores
    inline, inspeção de JSON/BLOB, console do Immediate e cópia da pilha estão
-   concluídos. Seguem a otimização de snapshots/batching, “Just My Code”, edit
-   and continue e time travel. Múltiplas sessões/dashboard ficam como último
-   item, por decisão de produto.
+   concluídos. Seguem a otimização de snapshots/batching de eventos, edit and
+   continue e step back/replay real. Múltiplas sessões/dashboard ficam como
+   último item, por decisão de produto.
 
 ## Guardrails para o editor inline
 

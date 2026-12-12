@@ -323,7 +323,7 @@
 - **Console do Immediate window (P2)** (2026-12-12): cada expressão avaliada
   entra num log com expressão, resultado e erro; clicar na expressão reutiliza,
   clicar no resultado abre o inspetor e **Clear** limpa o log. O histórico
-  `↑`/`↓` continua. A avaliação segue uma expressão por vez. `DialogoDebug.tsx`
+  `↑`/`↓` continua. (Avaliação em lote por envio: ver entrada anterior.) `DialogoDebug.tsx`
   e i18n; E2E cobre.
 - **Inspeção de JSON/BLOB (P2)** (2026-12-12): variáveis, watches, resultados do
   Immediate window, chips inline e células da aba **Saída** abrem um inspetor
