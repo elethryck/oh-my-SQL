@@ -307,7 +307,10 @@ Pendências priorizadas e guardrails do editor inline:
 
 ### P2 — avançado
 
-- [ ] Time travel/replay da timeline e step back aproximado.
+- [x] Time travel de inspeção: playback da timeline com snapshot, navegação
+  anterior/próximo e volta ao estado atual.
+- [ ] Step back/replay real: voltar o ponteiro de execução e continuar dali
+  (exige estado transacional/determinístico; ver limites abaixo).
 - [x] Coverage/profiling: hits, tempo aproximado por instrução (precisão de
   segundos) e linhas executadas/não executadas na aba **Cobertura**.
 - [ ] Edit and continue: no MySQL/MariaDB não existe nativamente; o máximo é

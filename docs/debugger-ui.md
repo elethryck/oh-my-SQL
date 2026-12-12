@@ -120,6 +120,22 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   ao lado de cada variável adiciona/remove o watch fixo sem digitar o nome; o
   campo digitável continua disponível para expressões ou nomes digitados.
 
+## Time travel de inspeção
+
+- Clicar em um evento da timeline abre o **snapshot daquele instante**: o código
+  vai para a linha/módulo do evento, o painel **Locals** mostra as variáveis
+  gravadas no evento e o cabeçalho ganha o selo **Historical**.
+- As setas **↑/↓** no cabeçalho da timeline navegam pelos eventos visíveis; o
+  **X** (ou **Back to current**) volta ao estado atual.
+- Enquanto o histórico está ativo, edição de variável, breakpoint de dados e
+  avaliação de expressões ficam desabilitados; os **Watches** continuam
+  mostrando os valores atuais, com um aviso. A linha histórica aparece no
+  código como `Historical line: N`.
+- É **playback**, não rewind: a execução real continua pausada no ponto atual.
+  Continuar, dar passo, pausar ou reiniciar volta ao modo live.
+- O snapshot vem de `events.variables_json`, já gravado pelo checkpoint; não há
+  reexecução nem alteração de estado.
+
 ## Just My Code / caixa-preta
 
 - O painel **Breakpoints** tem o campo **Black box**, com um padrão por linha:

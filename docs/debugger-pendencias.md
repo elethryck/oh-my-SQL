@@ -137,7 +137,9 @@ quando mexermos no editor inline. O estado da UI está em
 
 ### P2 — avançado
 
-- Time travel/replay e step back aproximado.
+- [x] Time travel de inspeção: playback da timeline com snapshot, navegação e
+  volta ao atual.
+- Step back/replay real (voltar o ponteiro e continuar dali).
 - [x] Coverage/profiling: hits, tempo aproximado por instrução (segundos) e
   linhas executadas/não executadas na aba **Cobertura**.
 - Edit and continue (recompilar/reiniciar de um checkpoint; sem estado nativo).

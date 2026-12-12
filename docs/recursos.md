@@ -44,8 +44,9 @@ primeiro erro. Os erros mostram `errno`/`SQLSTATE` com a pilha. Logpoints aceita
 `{variavel}` e gravam o valor atual na timeline sem pausar. A pilha copia o
 stack trace ou exporta JSON com frames, linha e erro. A lista **Black box**
 (`banco.rotina`, `banco.*` ou `rotina`) faz o F7 pular chamadas como caixa-preta.
-A linha pausada também fica destacada no editor principal quando a aba da rotina
-está ativa. O painel **Locals**
+A timeline também tem **time travel de inspeção**: clicar num evento mostra o
+snapshot daquele instante, com navegação e volta ao atual. A linha pausada
+também fica destacada no editor principal quando a aba da rotina está ativa. O painel **Locals**
 permite **breakpoint de dados** (pausa quando o valor da variável muda) e o
 ícone de **olho** fixa/remove a variável dos watches; o painel **Watches**
 continua aceitando variáveis ou expressões digitadas, reavaliadas a cada pausa.

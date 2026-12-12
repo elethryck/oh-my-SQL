@@ -665,6 +665,36 @@ async function executar() {
     falhar('editor principal não destacou a linha pausada')
   }
 
+  // Time travel de inspeção: clicar num evento mostra o snapshot histórico.
+  if (!(await esperarDebug(`document.querySelector('[data-evento]')`))) {
+    falhar('timeline sem eventos para o time travel')
+  }
+  await jsDebug(`document.querySelector('[data-evento]')?.click()`)
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.includes('Historical')`
+    ))
+  ) {
+    falhar('snapshot histórico não apareceu no Locals')
+  }
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-voltar-atual]'))`
+    ))
+  ) {
+    falhar('botão de voltar ao atual não apareceu')
+  }
+  await jsDebug(
+    `document.querySelector('[data-voltar-atual]')?.click()`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.body.innerText.includes('Historical')`
+    ))
+  ) {
+    falhar('snapshot histórico não foi fechado')
+  }
+
   // Valores inline na linha pausada (v aparece no SET) e alternância.
   if (
     !(await esperarDebug(

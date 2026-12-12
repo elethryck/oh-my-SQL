@@ -39,6 +39,13 @@
 
 ### Debug
 
+- **Time travel de inspeção (P2)** (2026-12-12): clicar num evento da timeline
+  mostra o snapshot daquele instante — código na linha/módulo, variáveis no
+  **Locals** e selo **Historical** — com navegação anterior/próximo e **Back to
+  current**. Edição, data breakpoint e avaliação ficam desabilitados no modo
+  histórico; os watches continuam live. É playback, não rewind: continuar,
+  step ou pausar volta ao modo atual. `DialogoDebug.tsx`, `shared/variaveis.ts`
+  e i18n; E2E cobre abrir/fechar o snapshot.
 - **Just My Code / caixa-preta (P2)** (2026-12-12): o painel Breakpoints ganhou
   a lista **Black box** com padrões `banco.rotina`, `banco.*` e `rotina`. O F7
   num `CALL` que casa executa a chamada inteira (step over), sem instrumentar o

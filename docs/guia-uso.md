@@ -804,9 +804,12 @@ selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION
 Logpoints gravam a mensagem na timeline sem pausar e aceitam `{variavel}`.
 A pilha copia o stack trace ou exporta JSON. Em **Breakpoints → Black box**, uma
 rotina por linha (`banco.rotina`, `banco.*` ou `rotina`) faz o F7 executar a
-chamada inteira, sem abrir o frame do callee. Enquanto a sessão está pausada, a
-linha atual fica destacada no editor principal se a aba da rotina estiver ativa.
-Functions e triggers podem ser depurados passo a passo marcando **Debug as
+chamada inteira, sem abrir o frame do callee. Na timeline, clicar em um evento
+abre o snapshot daquele instante no **Locals** (selo **Historical**), com setas
+para navegar e **Back to current** para voltar; é inspeção, não rewind.
+Enquanto a sessão está pausada, a linha atual fica destacada no editor principal
+se a aba da rotina estiver ativa. Functions e triggers podem ser depurados passo
+a passo marcando **Debug as
 procedure (step by step)** no painel de parâmetros: o corpo é convertido em uma
 procedure temporária, sem alterar o original. Em um trigger, cada `NEW.col`/
 `OLD.col` usado no corpo vira um parâmetro de entrada com o tipo da coluna;

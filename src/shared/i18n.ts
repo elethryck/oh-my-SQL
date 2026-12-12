@@ -200,7 +200,7 @@ const en = {
     'Move your connections and favorites to another computer with a passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Separate window with breakpoints, logpoints, black-box routines, steps, locals, inline values, watches, console, value inspector, coverage, result sets and trigger mock.',
+    'Separate window with breakpoints, logpoints, black-box routines, timeline snapshots, steps, locals, inline values, watches, console, value inspector, coverage, result sets and trigger mock.',
   'help.screen.debug.use':
     'Debug a pricing procedure, inspect the variables and compare the result sets before and after the calculation.',
   'help.screen.tema.title': 'Theme editor',
@@ -743,6 +743,17 @@ const en = {
   'debug.blackboxPlaceholder': 'schema.routine, schema.* or routine',
   'debug.blackboxHint':
     'Step into runs matching calls without opening their frames.',
+  'debug.historical': 'Historical',
+  'debug.historicalLine': 'Historical line: {n}',
+  'debug.historicalHint':
+    'Showing the snapshot from this event. Return to current to evaluate or edit.',
+  'debug.historicalNoEval': 'Return to current to evaluate expressions.',
+  'debug.historicalWatchLive':
+    'Watches show live values; Locals shows the historical snapshot.',
+  'debug.backToCurrent': 'Back to current',
+  'debug.previousEvent': 'Previous event',
+  'debug.nextEvent': 'Next event',
+  'debug.eventNoVariables': 'No variable snapshot for this event.',
   'debug.watches': 'Watches',
   'debug.addWatch': 'Pin a variable or expression…',
   'debug.watchHint': 'Pin a variable or expression to follow it in the current frame.',
@@ -1530,7 +1541,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Leve suas conexões e favoritos para outro computador com uma passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Janela separada com breakpoints, logpoints, rotinas caixa-preta, passos, locais, valores inline, watches, console, inspetor de valores, cobertura, result sets e mock de triggers.',
+    'Janela separada com breakpoints, logpoints, rotinas caixa-preta, snapshots da timeline, passos, locais, valores inline, watches, console, inspetor de valores, cobertura, result sets e mock de triggers.',
   'help.screen.debug.use':
     'Depure uma procedure de preços, inspecione as variáveis e compare os resultados antes e depois do cálculo.',
   'help.screen.tema.title': 'Editor de tema',
@@ -2074,6 +2085,17 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.blackboxPlaceholder': 'banco.rotina, banco.* ou rotina',
   'debug.blackboxHint':
     'O step into executa chamadas que casam sem abrir os frames.',
+  'debug.historical': 'Histórico',
+  'debug.historicalLine': 'Linha histórica: {n}',
+  'debug.historicalHint':
+    'Mostrando o snapshot deste evento. Volte ao atual para avaliar ou editar.',
+  'debug.historicalNoEval': 'Volte ao atual para avaliar expressões.',
+  'debug.historicalWatchLive':
+    'Os watches mostram valores atuais; Locals mostra o snapshot histórico.',
+  'debug.backToCurrent': 'Voltar ao atual',
+  'debug.previousEvent': 'Evento anterior',
+  'debug.nextEvent': 'Próximo evento',
+  'debug.eventNoVariables': 'Sem snapshot de variáveis para este evento.',
   'debug.watches': 'Watches',
   'debug.addWatch': 'Fixar uma variável ou expressão…',
   'debug.watchHint': 'Fixe uma variável ou expressão para acompanhá-la no frame atual.',

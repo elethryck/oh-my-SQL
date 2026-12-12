@@ -7,6 +7,7 @@ import {
   Bug,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Circle,
   CircleHelp,
   Columns3,
@@ -16,6 +17,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  History,
   Layers,
   List,
   Loader2,
@@ -74,6 +76,7 @@ import {
   type ModoAtalhosDebug
 } from '@shared/atalhos-debug'
 import { padroesCaixaPreta } from '@shared/blackbox'
+import { lerVariaveis } from '@shared/variaveis'
 import { dividirExpressoes } from '@shared/sql'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
@@ -598,6 +601,9 @@ export default function DialogoDebug({
   const [estado, setEstado] = useState<EstadoDebug | null>(null)
   const [frameSelecionado, setFrameSelecionado] = useState<string | null>(null)
   const [eventos, setEventos] = useState<EventoTrace[]>([])
+  const [eventoHistorico, setEventoHistorico] = useState<EventoTrace | null>(
+    null
+  )
   const [coberturaEventos, setCoberturaEventos] = useState<
     Map<string, { hits: number; tempoMs: number; inicio: number | null }>
   >(new Map())
@@ -1176,6 +1182,16 @@ export default function DialogoDebug({
     ? estado?.variaveis ?? null
     : variaveisFrameSelecionado
 
+  const variaveisHistoricas = useMemo(
+    () =>
+      eventoHistorico ? lerVariaveis(eventoHistorico.variaveis) : null,
+    [eventoHistorico]
+  )
+  const historicoAtivo = eventoHistorico !== null
+  const variaveisExibidas = historicoAtivo
+    ? variaveisHistoricas
+    : variaveisVisiveis
+
   useEffect(() => {
     const caixa = codigoRef.current
     if (caixa && estado?.linhaAtual && estado.moduloAtual === moduloVisivel) {
@@ -1459,6 +1475,7 @@ export default function DialogoDebug({
     setParando(false)
     setConsoleDebug([])
     proximaEntradaConsole.current = 0
+    setEventoHistorico(null)
     variaveisAnteriores.current = null
     ultimoEventoRef.current = 0
     setConflitoAberto(false)
@@ -1521,6 +1538,7 @@ export default function DialogoDebug({
 
   async function enviar(acao: AcaoDebug): Promise<void> {
     if (!sessaoId) return
+    setEventoHistorico(null)
 
     try {
       await desembrulhar(
@@ -2069,7 +2087,7 @@ export default function DialogoDebug({
 
   async function avaliar(): Promise<void> {
     const bruto = expressao.trim()
-    if (!sessaoId || !pausado || !bruto) return
+    if (!sessaoId || !pausado || !bruto || historicoAtivo) return
 
     const instrucoes = dividirExpressoes(bruto).map((item) => item.texto)
     if (instrucoes.length === 0) return
@@ -2093,6 +2111,7 @@ export default function DialogoDebug({
 
   async function pausear(): Promise<void> {
     if (!sessaoId || pausado) return
+    setEventoHistorico(null)
     try {
       await desembrulhar(window.ohMySql.debug.comando(sessaoId, 'step'))
     } catch (falha) {
@@ -2176,6 +2195,34 @@ export default function DialogoDebug({
     setLinhaCursor({ modulo: moduloVisivel, linha: ponto?.linha ?? linha })
   }
 
+  function selecionarEvento(evento: EventoTrace): void {
+    setEventoHistorico(evento)
+    if (evento.linha != null && fontes[evento.modulo]) {
+      setModuloVisivel(evento.modulo)
+      setLinhaCursor({ modulo: evento.modulo, linha: evento.linha })
+    }
+    setAbaDock('locais')
+  }
+
+  function voltarAoAtual(): void {
+    setEventoHistorico(null)
+  }
+
+  function navegarEvento(delta: number): void {
+    if (eventosVisiveis.length === 0) return
+    const indice = eventoHistorico
+      ? eventosVisiveis.findIndex((item) => item.id === eventoHistorico.id)
+      : -1
+    const proximo =
+      indice === -1
+        ? delta > 0
+          ? 0
+          : eventosVisiveis.length - 1
+        : indice + delta
+    if (proximo < 0 || proximo >= eventosVisiveis.length) return
+    selecionarEvento(eventosVisiveis[proximo])
+  }
+
   const parametros: ParametroProcedure[] = (
     instrumentada?.parametros ?? []
   ).filter((parametro) => parametro.nome !== PARAMETRO_RETORNO_FUNCAO)
@@ -2191,6 +2238,7 @@ export default function DialogoDebug({
     if (
       !mostrarInline ||
       !pausado ||
+      historicoAtivo ||
       !estado ||
       estado.moduloAtual !== moduloVisivel ||
       !estado.linhaAtual ||
@@ -2218,6 +2266,7 @@ export default function DialogoDebug({
   }, [
     mostrarInline,
     pausado,
+    historicoAtivo,
     estado,
     moduloVisivel,
     linhasCodigo,
@@ -2305,6 +2354,11 @@ export default function DialogoDebug({
                   }`}
                 >
                   {t('debug.currentLine', { n: estado.linhaAtual })}
+                </span>
+              )}
+              {historicoAtivo && eventoHistorico?.linha != null && (
+                <span className="rounded bg-marca/15 px-1.5 py-0.5 font-mono text-marca">
+                  {t('debug.historicalLine', { n: eventoHistorico.linha })}
                 </span>
               )}
               {dentroDeOutraRotina && painelPrincipal === 'codigo' && (
@@ -2939,7 +2993,12 @@ export default function DialogoDebug({
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 <Eye size={11} className="text-marca" />
                 {t('debug.watch')}
-                {!frameNoAtual ? (
+                {historicoAtivo ? (
+                  <span className="ml-auto inline-flex items-center gap-1 text-[8px] font-normal normal-case text-marca">
+                    <History size={9} />
+                    {t('debug.historical')}
+                  </span>
+                ) : !frameNoAtual ? (
                   <span className="ml-auto text-[8px] font-normal normal-case text-alerta">
                     {t('debug.selectedFrame')}
                   </span>
@@ -2951,11 +3010,15 @@ export default function DialogoDebug({
                 ) : null}
               </div>
 
-              {!variaveisVisiveis ? (
+              {historicoAtivo && !variaveisExibidas ? (
+                <p className="text-[10px] text-suave/70">
+                  {t('debug.eventNoVariables')}
+                </p>
+              ) : !variaveisExibidas ? (
                 <p className="text-[10px] text-suave/70">{t('debug.noWatch')}</p>
               ) : (
                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-x-2 gap-y-0.5 font-mono text-[10px]">
-                  {Object.entries(variaveisVisiveis)
+                  {Object.entries(variaveisExibidas)
                     .filter(([nome]) => nome !== PARAMETRO_RETORNO_FUNCAO)
                     .map(([nome, valor]) => (
                     <FragmentoVariavel
@@ -2970,7 +3033,7 @@ export default function DialogoDebug({
                           valor: valor ?? 'NULL'
                         })
                       }
-                      mudou={mudados.has(nome)}
+                      mudou={!historicoAtivo && mudados.has(nome)}
                       watchAtivo={
                         watches.includes(rotulosParametros[nome] ?? nome) ||
                         watches.includes(nome)
@@ -2982,12 +3045,12 @@ export default function DialogoDebug({
                         )
                       }
                       aoEditar={
-                        pausado && !semPausa && frameNoAtual
+                        !historicoAtivo && pausado && !semPausa && frameNoAtual
                           ? () => abrirEdicaoVariavel(nome)
                           : undefined
                       }
                       aoAlternarDado={
-                        pausado && !semPausa && frameNoAtual
+                        !historicoAtivo && pausado && !semPausa && frameNoAtual
                           ? () => void alternarDado(nome)
                           : undefined
                       }
@@ -2997,9 +3060,14 @@ export default function DialogoDebug({
                 </div>
               )}
 
-              {pausado && !semPausa && frameNoAtual && (
+              {!historicoAtivo && pausado && !semPausa && frameNoAtual && (
                 <p className="mt-1 text-[9px] text-suave/60">
                   {t('debug.dataBreakpointHint')}
+                </p>
+              )}
+              {historicoAtivo && (
+                <p className="mt-1 text-[9px] text-marca/80">
+                  {t('debug.historicalHint')}
                 </p>
               )}
               {erroDado && (
@@ -3008,7 +3076,7 @@ export default function DialogoDebug({
                 </p>
               )}
 
-              {pausado && !semPausa && variavelEditando && (
+              {!historicoAtivo && pausado && !semPausa && variavelEditando && (
                 <form
                   className="mt-1.5 border-t border-borda/50 pt-1.5"
                   onSubmit={(evento) => {
@@ -3072,6 +3140,12 @@ export default function DialogoDebug({
                   {watches.length}
                 </span>
               </div>
+
+              {historicoAtivo && (
+                <p className="mb-1 text-[9px] text-marca/80">
+                  {t('debug.historicalWatchLive')}
+                </p>
+              )}
 
               <form
                 className="mb-1.5 flex gap-1"
@@ -3217,12 +3291,12 @@ export default function DialogoDebug({
                     }
                   }}
                   placeholder={t('debug.evaluatePlaceholderMulti')}
-                  disabled={!pausado || avaliando}
+                  disabled={!pausado || avaliando || historicoAtivo}
                   className="min-h-[2.25rem] min-w-0 flex-1 resize-none rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca disabled:opacity-50"
                 />
                 <button
                   type="submit"
-                  disabled={!pausado || avaliando || !expressao.trim()}
+                  disabled={!pausado || avaliando || historicoAtivo || !expressao.trim()}
                   className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
                   title={t('debug.evaluate')}
                 >
@@ -3234,11 +3308,15 @@ export default function DialogoDebug({
                 </button>
               </form>
 
-              {pausado && frameNoAtual && (
+              {historicoAtivo ? (
+                <p className="mt-1 text-[9px] text-marca/80">
+                  {t('debug.historicalNoEval')}
+                </p>
+              ) : pausado && frameNoAtual ? (
                 <p className="mt-1 text-[9px] text-suave/60">
                   {t('debug.evaluateMultiHint')}
                 </p>
-              )}
+              ) : null}
 
               {!pausado ? (
                 <p className="mt-1 text-[9px] text-suave/60">
@@ -3465,6 +3543,7 @@ export default function DialogoDebug({
                         type="button"
                         onClick={() => {
                           if (!temFonte) return
+                          setEventoHistorico(null)
                           setFrameSelecionado(frame.id)
                           setModuloVisivel(frame.modulo)
                           const primeiro = pontos.find(
@@ -3635,6 +3714,38 @@ export default function DialogoDebug({
                     {filtroEventos ? `/${eventos.length}` : ''}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navegarEvento(-1)}
+                  disabled={eventosVisiveis.length === 0}
+                  className="shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
+                  title={t('debug.previousEvent')}
+                  aria-label={t('debug.previousEvent')}
+                >
+                  <ChevronUp size={11} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navegarEvento(1)}
+                  disabled={eventosVisiveis.length === 0}
+                  className="shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-30"
+                  title={t('debug.nextEvent')}
+                  aria-label={t('debug.nextEvent')}
+                >
+                  <ChevronDown size={11} />
+                </button>
+                {historicoAtivo && (
+                  <button
+                    type="button"
+                    data-voltar-atual="true"
+                    onClick={voltarAoAtual}
+                    className="shrink-0 rounded p-1 text-marca transition hover:bg-marca/10"
+                    title={t('debug.backToCurrent')}
+                    aria-label={t('debug.backToCurrent')}
+                  >
+                    <X size={11} />
+                  </button>
+                )}
                 {layoutDebug === 'colunas' && (
                   <button
                     type="button"
@@ -3717,12 +3828,24 @@ export default function DialogoDebug({
                     eventosVisiveis.map((evento) => (
                       <div
                         key={evento.id}
-                        className={`rounded px-1.5 py-0.5 font-mono text-[9px] leading-relaxed ${
-                          pausado &&
-                          estado?.linhaAtual === evento.linha &&
-                          evento.evento === 'before'
-                            ? 'bg-alerta/10'
-                            : 'bg-painel/40'
+                        data-evento={evento.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={eventoHistorico?.id === evento.id}
+                        onClick={() => selecionarEvento(evento)}
+                        onKeyDown={(tecla) => {
+                          if (tecla.key !== 'Enter' && tecla.key !== ' ') return
+                          tecla.preventDefault()
+                          selecionarEvento(evento)
+                        }}
+                        className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[9px] leading-relaxed transition ${
+                          eventoHistorico?.id === evento.id
+                            ? 'bg-marca/15 ring-1 ring-marca/40'
+                            : pausado &&
+                                estado?.linhaAtual === evento.linha &&
+                                evento.evento === 'before'
+                              ? 'bg-alerta/10 hover:bg-alerta/15'
+                              : 'bg-painel/40 hover:bg-painel2'
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
