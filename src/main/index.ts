@@ -27,7 +27,7 @@ aoPerderConexao((conexaoId, erro) => {
   }
 })
 
-const SPLASH_MINIMO = 1000
+const SPLASH_MINIMO = 300
 
 function criarSplash(): void {
   splash = new BrowserWindow({

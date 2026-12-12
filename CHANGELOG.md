@@ -49,6 +49,21 @@
   `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
   têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
 
+### Arranque
+
+- **Splash mais curto e diálogos sob demanda** (2026-12-12): o tempo mínimo
+  da splash caiu de 1000 ms para 300 ms (a janela continua esperando o
+  `ready-to-show` e a restauração do workspace), e Designer de tabelas, Copiar
+  banco, Dump, Importar SQL, Ajuda e Editor de tema passaram a `React.lazy`:
+  o chunk inicial caiu de ~1,69 MB para ~1,56 MB e os ~155 kB restantes
+  carregam só na primeira abertura de cada diálogo. `main/index.ts`, `App.tsx`.
+- **Compressão avaliada e mantida desligada** (2026-12-12): benchmark local
+  do `compress: true` do mysql2 contra MariaDB — resultado repetitivo de
+  1 MB levou 5,57 ms com compressão vs 3,03 ms sem, e metadados pequenos
+  0,64 vs 0,50 ms por consulta. A compressão custa CPU local e do servidor e
+  só ganha quando a rede é o gargalo (link lento direto, não LAN nem túnel
+  SSH); sem essa medição no servidor alvo, fica desligada.
+
 ### Formatação SQL
 
 - **CREATE TABLE formata de verdade** (2026-12-12): a regra de não quebrar

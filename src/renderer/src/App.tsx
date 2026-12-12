@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX
+} from 'react'
 import type {
   EsquemaCompletacao,
   Favorito,
@@ -77,16 +86,10 @@ import TelaConexoes from './componentes/TelaConexoes'
 import TelaFavoritos from './componentes/TelaFavoritos'
 import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
-import DialogoCopiarBanco from './componentes/DialogoCopiarBanco'
 import DialogoCriarBanco from './componentes/DialogoCriarBanco'
-import DialogoDesignerTabela from './componentes/DialogoDesignerTabela'
-import DialogoDumpBanco from './componentes/DialogoDumpBanco'
-import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
 import DialogoBackup from './componentes/DialogoBackup'
-import DialogoAjuda from './componentes/DialogoAjuda'
 import type { TelaAjudaId } from './ajuda-telas'
-import DialogoEditorTema from './componentes/DialogoEditorTema'
 import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
@@ -94,6 +97,15 @@ import DialogoFecharAbas from './componentes/DialogoFecharAbas'
 import DialogoExcluirObjeto from './componentes/DialogoExcluirObjeto'
 import DialogoConfirmarDebug from './componentes/DialogoConfirmarDebug'
 import ModalPerfil from './componentes/ModalPerfil'
+
+// Diálogos grandes e pouco abertos no arranque: fora do bundle inicial
+// (chunk só carrega no primeiro uso; parse não pesa na abertura do app).
+const DialogoDesignerTabela = lazy(() => import('./componentes/DialogoDesignerTabela'))
+const DialogoCopiarBanco = lazy(() => import('./componentes/DialogoCopiarBanco'))
+const DialogoDumpBanco = lazy(() => import('./componentes/DialogoDumpBanco'))
+const DialogoImportarSql = lazy(() => import('./componentes/DialogoImportarSql'))
+const DialogoAjuda = lazy(() => import('./componentes/DialogoAjuda'))
+const DialogoEditorTema = lazy(() => import('./componentes/DialogoEditorTema'))
 
 let sequencia = 0
 let sequenciaConexao = 0
@@ -3750,6 +3762,7 @@ export default function App(): JSX.Element {
       )}
 
       {editorTemaAberto && editorTemaBase && (
+        <Suspense fallback={null}>
         <DialogoEditorTema
           temaInicial={editorTemaBase}
           temas={[...TEMAS_NATIVOS, ...temasImportados]}
@@ -3764,16 +3777,20 @@ export default function App(): JSX.Element {
             }))
           }
         />
+        </Suspense>
       )}
 
       {telaAjuda && (
+        <Suspense fallback={null}>
         <DialogoAjuda
           telaInicial={telaAjuda}
           aoFechar={() => setTelaAjuda(null)}
         />
+        </Suspense>
       )}
 
       {designerTabela && (
+        <Suspense fallback={null}>
         <DialogoDesignerTabela
           perfilId={designerTabela.perfilId}
           banco={designerTabela.banco}
@@ -3785,6 +3802,7 @@ export default function App(): JSX.Element {
           }
           aoFechar={() => setDesignerTabela(null)}
         />
+        </Suspense>
       )}
 
       {criarBancoDialog && (
@@ -3797,6 +3815,7 @@ export default function App(): JSX.Element {
       )}
 
       {importarSql && (
+        <Suspense fallback={null}>
         <DialogoImportarSql
           conexoes={conexoes
             .filter((conexao) => conexao.sessao)
@@ -3808,9 +3827,11 @@ export default function App(): JSX.Element {
           aoConcluir={(perfilId, banco) => void importacaoConcluida(perfilId, banco)}
           aoFechar={() => setImportarSql(false)}
         />
+        </Suspense>
       )}
 
       {copiarBanco && (
+        <Suspense fallback={null}>
         <DialogoCopiarBanco
           perfilOrigem={copiarBanco.perfilId}
           bancoOrigem={copiarBanco.banco}
@@ -3825,14 +3846,17 @@ export default function App(): JSX.Element {
             }))}
           aoFechar={() => setCopiarBanco(null)}
         />
+        </Suspense>
       )}
 
       {dumpBanco && (
+        <Suspense fallback={null}>
         <DialogoDumpBanco
           perfilId={dumpBanco.perfilId}
           banco={dumpBanco.banco}
           aoFechar={() => setDumpBanco(null)}
         />
+        </Suspense>
       )}
 
       {exclusao && (
