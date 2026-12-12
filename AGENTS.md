@@ -164,10 +164,12 @@ src/renderer/    React + Tailwind
   `registrar=false` na recarga automática após edição) e por `aplicarEdicao`
   (que envia `ResultadoEdicao.comandos`, o SQL real já interpolado pela
   `conexao.format`, e `avisos`). A lista usa linhas compactas de console, sem
-  cartões. **Localizar**: `Ctrl+F` com a aba de histórico ativa abre um campo
-  no cabeçalho que afunila por SQL/comandos, banco, verbo, erro e avisos
-  (contador `visíveis/total`; `Esc` limpa e fecha, X só limpa) — sem campo
-  permanente quando fechado. **Clear history**
+  cartões. **Localizar**: `Ctrl+F` com a aba de histórico ativa abre o painel
+  flutuante de localização (estilo find do editor, sem substituição): campo +
+  contador `atual/total` + anterior/próxima (`Enter`/`Shift+Enter`), com os
+  trechos correspondentes destacados (`mark`; o atual em `bg-marca`) em
+  SQL/comandos, erro e avisos, e rolagem até a operação da ocorrência. Não
+  filtra a lista. **Clear history**
   (`limparHistorico`) zera a lista imediatamente, sem confirmação. O histórico é
   de sessão:
   `montarWorkspace` filtra abas `historico` e `fecharConexao`/`limparWorkspace`
