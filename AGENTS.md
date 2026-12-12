@@ -518,7 +518,10 @@ src/renderer/    React + Tailwind
   cache de 60 s, deduplicação de requisições em voo e prefetch
   (`schema:prefetch`) das bases ativa/abas. Rotinas/eventos/triggers vêm de
   `listarComplementos` e os contadores de linhas de `contagensTabelas`
-  (`information_schema.TABLES.TABLE_ROWS`, aproximado), ambos com cache próprio.
+  (`information_schema.TABLES.TABLE_ROWS` + `ENGINE`, ambos com cache próprio;
+  InnoDB é estimativa e vem marcado `exata: false` — a árvore mostra `≈` e
+  clicar no número roda `COUNT(*)` exato sob demanda via `consulta.executar`,
+  marcando `linhasExatas` no `ObjetoBanco`).
   Em `listarComplementos`, falha de `ROUTINES`/`EVENTS`/`SHOW TRIGGERS` é
   isolada por consulta: uma tabela de sistema quebrada ou falta de permissão não
   pode esconder os outros grupos. A árvore mescla complementos por

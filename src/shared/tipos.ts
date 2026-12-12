@@ -141,9 +141,17 @@ export interface ObjetoBanco {
   tipo: TipoObjeto
   motor?: string
   linhasAproximadas?: number
+  /** `false` quando o número veio da estimativa do InnoDB (`TABLE_ROWS`). */
+  linhasExatas?: boolean
   comentario?: string
   /** Status do evento (`ENABLED`, `DISABLED`, `SLAVESIDE_DISABLED`…). */
   status?: string
+}
+
+/** Contagem de linhas de uma tabela: exata (MyISAM/MEMORY) ou estimativa (InnoDB). */
+export interface ContagemTabela {
+  linhas: number
+  exata: boolean
 }
 
 export interface ColunaTabela {
@@ -845,7 +853,7 @@ export interface ApiOhMySql {
       perfilId: string,
       banco: string,
       forcar?: boolean
-    ) => Promise<Resposta<Record<string, number>>>
+    ) => Promise<Resposta<Record<string, ContagemTabela>>>
     colunas: (perfilId: string, banco: string, tabela: string) => Promise<Resposta<ColunaTabela[]>>
     completacao: (perfilId: string, banco: string) => Promise<Resposta<EsquemaCompletacao>>
     detalhes: (

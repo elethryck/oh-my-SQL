@@ -2,6 +2,7 @@ import { obter, obterMeta } from './sessoes'
 import type {
   ColunaArvore,
   ColunaTabela,
+  ContagemTabela,
   DetalhesTabela,
   EsquemaCompletacao,
   IndiceArvore,
@@ -166,11 +167,11 @@ const cacheObjetos = new Map<string, CacheObjetos>()
 const cacheComplementos = new Map<string, CacheObjetos>()
 const cacheContagens = new Map<
   string,
-  { valor: Record<string, number>; expira: number }
+  { valor: Record<string, ContagemTabela>; expira: number }
 >()
 const objetosEmVoo = new Map<string, Promise<ObjetoBanco[]>>()
 const complementosEmVoo = new Map<string, Promise<ObjetoBanco[]>>()
-const contagensEmVoo = new Map<string, Promise<Record<string, number>>>()
+const contagensEmVoo = new Map<string, Promise<Record<string, ContagemTabela>>>()
 const geracaoObjetos = new Map<string, number>()
 const geracaoComplementos = new Map<string, number>()
 const geracaoContagens = new Map<string, number>()
@@ -280,7 +281,7 @@ export async function contagensTabelas(
   perfilId: string,
   banco: string,
   forcar = false
-): Promise<Record<string, number>> {
+): Promise<Record<string, ContagemTabela>> {
   const chave = `${perfilId}:${banco}`
 
   if (!forcar) {
@@ -297,23 +298,33 @@ export async function contagensTabelas(
   if (forcar) geracaoContagens.set(chave, geracao)
 
   const conexao = obterMeta(perfilId)
-  let promessa: Promise<Record<string, number>>
+  let promessa: Promise<Record<string, ContagemTabela>>
 
   promessa = conexao
     .query({
-      sql: `SELECT TABLE_NAME AS nome, TABLE_ROWS AS linhas
+      sql: `SELECT TABLE_NAME AS nome, TABLE_ROWS AS linhas, ENGINE AS motor
               FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'`,
       values: [banco]
     })
     .then(([linhas]) => {
-      const mapa: Record<string, number> = {}
+      const mapa: Record<string, ContagemTabela> = {}
 
-      for (const linha of linhas as Array<{ nome?: string; linhas?: number | null }>) {
+      for (const linha of linhas as Array<{
+        nome?: string
+        linhas?: number | null
+        motor?: string | null
+      }>) {
         const nome = String(linha.nome ?? '')
         const valor = linha.linhas
         if (!nome || valor === null || valor === undefined) continue
-        mapa[nome] = Number(valor)
+        // TABLE_ROWS do InnoDB é estimativa das estatísticas do índice (pode
+        // diferir do COUNT(*) por centenas); MyISAM/MEMORY mantêm o valor
+        // exato no cabeçalho. A interface marca e permite contar exato.
+        mapa[nome] = {
+          linhas: Number(valor),
+          exata: String(linha.motor ?? '').toUpperCase() !== 'INNODB'
+        }
       }
 
       if ((geracaoContagens.get(chave) ?? 0) === geracao) {

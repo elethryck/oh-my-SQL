@@ -231,6 +231,8 @@ export default function ArvoreObjetos({
     new Set()
   )
   const [carregandoContagens, setCarregandoContagens] = useState<Set<string>>(new Set())
+  /** Tabelas com COUNT(*) exato em andamento (clique no contador estimado). */
+  const [contandoExato, setContandoExato] = useState<Set<string>>(new Set())
   const [recarregandoMetadados, setRecarregandoMetadados] = useState(false)
   const [filtro, setFiltro] = useState('')
   const filtroRef = useRef<HTMLInputElement>(null)
@@ -316,11 +318,16 @@ export default function ArvoreObjetos({
         if (lista) {
           objetosRef.current = {
             ...objetosRef.current,
-            [banco]: lista.map((objeto) =>
-              objeto.tipo === 'tabela' && contagens[objeto.nome] !== undefined
-                ? { ...objeto, linhasAproximadas: contagens[objeto.nome] }
+            [banco]: lista.map((objeto) => {
+              const contagem = objeto.tipo === 'tabela' ? contagens[objeto.nome] : undefined
+              return contagem
+                ? {
+                    ...objeto,
+                    linhasAproximadas: contagem.linhas,
+                    linhasExatas: contagem.exata
+                  }
                 : objeto
-            )
+            })
           }
           setObjetos(objetosRef.current)
         }
@@ -335,6 +342,50 @@ export default function ArvoreObjetos({
       }
     },
     [perfilId]
+  )
+
+  /** COUNT(*) exato sob demanda, ao clicar no contador estimado (InnoDB). */
+  const contarLinhasExatas = useCallback(
+    async (banco: string, objeto: ObjetoBanco): Promise<void> => {
+      const chave = `${banco}:${objeto.nome}`
+      if (contandoExato.has(chave)) return
+      setContandoExato((atual) => new Set(atual).add(chave))
+
+      try {
+        const alvo = `\`${banco.replace(/`/g, '``')}\`.\`${objeto.nome.replace(/`/g, '``')}\``
+        const resultado = await desembrulhar(
+          window.ohMySql.consulta.executar({
+            perfilId,
+            sql: `SELECT COUNT(*) AS total FROM ${alvo}`,
+            banco
+          })
+        )
+        const total = Number(resultado.linhas[0]?.[0] ?? NaN)
+        if (!Number.isFinite(total)) return
+
+        const lista = objetosRef.current[banco]
+        if (lista) {
+          objetosRef.current = {
+            ...objetosRef.current,
+            [banco]: lista.map((item) =>
+              item.nome === objeto.nome && item.tipo === 'tabela'
+                ? { ...item, linhasAproximadas: total, linhasExatas: true }
+                : item
+            )
+          }
+          setObjetos(objetosRef.current)
+        }
+      } catch (falha) {
+        setErro(mensagemDe(falha))
+      } finally {
+        setContandoExato((atual) => {
+          const proximo = new Set(atual)
+          proximo.delete(chave)
+          return proximo
+        })
+      }
+    },
+    [contandoExato, perfilId]
   )
 
   const carregar = useCallback(
@@ -1768,8 +1819,32 @@ export default function ArvoreObjetos({
                                         />
                                       )}
                                       {objeto.linhasAproximadas !== undefined && (
-                                        <span className="ml-auto shrink-0 text-[10px] text-suave/50">
-                                          {objeto.linhasAproximadas.toLocaleString()}
+                                        <span
+                                          className={`ml-auto shrink-0 text-[10px] tabular-nums ${
+                                            objeto.linhasExatas === false
+                                              ? 'cursor-pointer text-suave/70 hover:text-texto'
+                                              : 'text-suave/50'
+                                          }`}
+                                          data-tip={
+                                            objeto.linhasExatas === false
+                                              ? t('tree.rowsEstimateClick')
+                                              : undefined
+                                          }
+                                          onClick={(evento) => {
+                                            evento.stopPropagation()
+                                            if (objeto.linhasExatas === false) {
+                                              void contarLinhasExatas(banco, objeto)
+                                            }
+                                          }}
+                                          onDoubleClick={(evento) =>
+                                            evento.stopPropagation()
+                                          }
+                                        >
+                                          {contandoExato.has(`${banco}:${objeto.nome}`) ? (
+                                            <Loader2 size={10} className="animate-spin" />
+                                          ) : (
+                                            `${objeto.linhasExatas === false ? '≈ ' : ''}${objeto.linhasAproximadas.toLocaleString()}`
+                                          )}
                                         </span>
                                       )}
                                     </button>

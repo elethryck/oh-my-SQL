@@ -154,6 +154,13 @@
 
 ### Árvore de objetos
 
+- **Contador de linhas honesto** (2026-12-12): o número ao lado das tabelas
+  vinha de `TABLE_ROWS`, que no InnoDB é estimativa das estatísticas do índice
+  (diferenças de centenas para o `COUNT(*)` são possíveis). Agora a consulta
+  traz o motor: MyISAM/MEMORY (exatos) ficam como estão; InnoDB ganha o
+  prefixo `≈`, tooltip explicando e clique no número roda o `COUNT(*)` exato
+  daquela tabela (com spinner), trocando para o valor exato. `db/metadados.ts`,
+  `ArvoreObjetos.tsx`, `shared/tipos.ts` e i18n.
 - **Digitar na árvore não filtra mais** (2026-12-12): removido o comportamento
   herdado do SQLyog em que digitar com o foco na árvore jogava o texto para o
   filtro de bancos. Com um campo de filtro por grupo e `Ctrl+F` focando a
