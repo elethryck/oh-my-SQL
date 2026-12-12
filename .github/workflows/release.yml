@@ -57,6 +57,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Gate de release: tag não publica com teste unitário falhando (o
+      # engine de integração roda em build.yml, com servidor descartável).
+      - name: Testes
+        run: npm test
+
       - name: Build
         run: npm run build
 

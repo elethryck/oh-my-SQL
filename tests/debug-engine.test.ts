@@ -863,6 +863,72 @@ END`
 )
 
 test(
+  'executa procedure com BEGIN aninhado sem erro de aridade do trace',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_bloco(IN x INT)
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  BEGIN
+    DECLARE w INT DEFAULT 1;
+    SET v = w + 1;
+  END;
+  IF v > 0 THEN
+    BEGIN
+      DECLARE z INT DEFAULT 2;
+      SET v = v + z;
+    END;
+  END IF;
+  SET @ohmy_dbg_bloco_result = v + x;
+END`
+      const instrumentada = instrumentarProcedure(SCHEMA, 'probe_bloco', ddl)
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'continue', {
+        rotina: 'probe_bloco',
+        chamada: `CALL ${SCHEMA}.probe_bloco(1)`
+      })
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      const [eventos] = await conexao.query(
+        `SELECT event FROM ${SCHEMA}.events WHERE session_id = ? ORDER BY id`,
+        [sessao.id]
+      )
+      const entradas = (eventos as Array<{ event: string }>).filter(
+        (evento) => evento.event === 'enter'
+      )
+      assert.ok(
+        entradas.length >= 3,
+        'esperava enter da raiz e dos dois blocos aninhados'
+      )
+
+      const [resultado] = await sessao.executor.query(
+        'SELECT @ohmy_dbg_bloco_result AS resultado'
+      )
+      assert.equal(
+        Number((resultado as Array<{ resultado?: unknown }>)[0]?.resultado),
+        5
+      )
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
   'executa o corpo de um event como procedure (pausa e continua)',
   { skip: pular, timeout: 60_000 },
   async () => {

@@ -9,6 +9,7 @@ import {
   reescreverExpressao,
   renomearProcedure
 } from '../src/shared/instrumentador-procedure.ts'
+import { CRIAR_CHECKPOINT, CRIAR_TRACE } from '../src/main/db/debug-sql.ts'
 
 const PROCEDURE = `CREATE PROCEDURE db.p(IN x INT, OUT y INT, INOUT z INT)
 BEGIN
@@ -408,9 +409,60 @@ END`
   assert.doesNotMatch(trace.ddl, /@ohmy_dbg_edit_aplicar/)
 })
 
-test('toda chamada a ohmy_dbg.trace tem 9 argumentos, inclusive em bloco aninhado', () => {
-  // Regressão: o `enter` de BEGIN aninhado emitia 7 argumentos e o servidor
-  // respondia 1318 (Incorrect number of arguments for PROCEDURE trace).
+test('chamadas ao engine têm a aridade das definições, inclusive em bloco aninhado', () => {
+  // Regressão: o `enter` de BEGIN aninhado emitia 7 argumentos para o trace
+  // de 9 parâmetros e o servidor respondia 1318 (Incorrect number of
+  // arguments for PROCEDURE ohmy_dbg.trace). A contagem esperada é derivada
+  // das definições reais em debug-sql.ts — mudar a assinatura do engine
+  // passa a exigir atualizar todos os pontos de emissão.
+  const contarAteFechar = (texto: string, inicioParenteses: number): number => {
+    let i = inicioParenteses + 1
+    let profundidade = 1
+    let argumentos = 1
+    let literal: string | null = null
+    while (i < texto.length && profundidade > 0) {
+      const caractere = texto[i]
+      if (literal) {
+        if (caractere === literal) {
+          if (texto[i + 1] === literal) {
+            i += 2
+            continue
+          }
+          literal = null
+        }
+      } else if (caractere === "'") {
+        literal = caractere
+      } else if (caractere === '(') {
+        profundidade++
+      } else if (caractere === ')') {
+        profundidade--
+      } else if (caractere === ',' && profundidade === 1) {
+        argumentos++
+      }
+      i++
+    }
+    return argumentos
+  }
+
+  const parametrosDe = (definicao: string, nome: string): number => {
+    const abertura = definicao.indexOf(`${nome}(`)
+    assert.ok(abertura > -1, `${nome} não encontrado na definição do engine`)
+    return contarAteFechar(definicao, definicao.indexOf('(', abertura))
+  }
+
+  const contagensDeChamadas = (gerado: string, procedimento: string): number[] => {
+    const marca = `CALL ohmy_dbg.${procedimento}(`
+    const contagens: number[] = []
+    let posicao = 0
+    for (;;) {
+      const inicio = gerado.indexOf(marca, posicao)
+      if (inicio < 0) break
+      contagens.push(contarAteFechar(gerado, inicio + marca.length - 1))
+      posicao = inicio + marca.length
+    }
+    return contagens
+  }
+
   const ddl = `CREATE PROCEDURE db.p(IN x INT)
 BEGIN
   DECLARE v INT DEFAULT 0;
@@ -427,42 +479,15 @@ BEGIN
   SET x = v;
 END`
 
-  const contagens: number[] = []
-  const marca = 'CALL ohmy_dbg.trace('
-  const { ddl: gerado } = instrumentarProcedure('db', 'p', ddl)
-  let posicao = 0
-  for (;;) {
-    const inicio = gerado.indexOf(marca, posicao)
-    if (inicio < 0) break
-    let i = inicio + marca.length
-    let profundidade = 1
-    let argumentos = 1
-    let texto: string | null = null
-    while (i < gerado.length && profundidade > 0) {
-      const caractere = gerado[i]
-      if (texto) {
-        if (caractere === texto) {
-          if (gerado[i + 1] === texto) {
-            i += 2
-            continue
-          }
-          texto = null
-        }
-      } else if (caractere === "'") {
-        texto = caractere
-      } else if (caractere === '(') {
-        profundidade++
-      } else if (caractere === ')') {
-        profundidade--
-      } else if (caractere === ',' && profundidade === 1) {
-        argumentos++
-      }
-      i++
-    }
-    contagens.push(argumentos)
-    posicao = i
-  }
+  const gerado = instrumentarProcedure('db', 'p', ddl).ddl
+  const traces = contagensDeChamadas(gerado, 'trace')
+  assert.ok(traces.length >= 4, 'esperava vários traces (raiz, aninhados, saída)')
+  assert.deepEqual(new Set(traces), new Set([parametrosDe(CRIAR_TRACE, 'trace')]))
 
-  assert.ok(contagens.length >= 4, 'esperava vários traces (raiz, aninhados, saída)')
-  assert.deepEqual(new Set(contagens), new Set([9]))
+  const checkpoints = contagensDeChamadas(gerado, 'checkpoint')
+  assert.ok(checkpoints.length >= 1, 'esperava checkpoints')
+  assert.deepEqual(
+    new Set(checkpoints),
+    new Set([parametrosDe(CRIAR_CHECKPOINT, 'checkpoint')])
+  )
 })

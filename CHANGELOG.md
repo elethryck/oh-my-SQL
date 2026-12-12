@@ -88,6 +88,15 @@
   checkpoint, exceção) já emitiam 9. Teste de regressão confere a contagem
   em toda chamada gerada. `shared/instrumentador-procedure.ts` e
   `tests/instrumentador.test.ts`.
+- **Contrato de aridade e gate de release** (2026-12-12): o bug acima chegou
+  às releases v0.77.0/v0.78.0 porque nenhum teste exercitava `BEGIN` aninhado
+  instrumentado (o unitário tinha só o bloco de handler, não instrumentado;
+  o engine de integração só usava o `BEGIN` raiz) e o workflow de release
+  rodava apenas typecheck/build. Agora o teste unitário deriva a aridade
+  esperada das definições reais (`CRIAR_TRACE`/`CRIAR_CHECKPOINT`), a suíte
+  de integração ganhou probe com blocos aninhados executado no servidor, e o
+  `release.yml` roda `npm test` antes de empacotar. `tests/instrumentador.test.ts`,
+  `tests/debug-engine.test.ts`, `.github/workflows/release.yml`.
 - **Binlog fora da sessão de debug** (2026-12-12): as conexões usadas pelo
   debug/engine (prefixo `debug-`) e o pool de metadados tentam
   `SET SESSION sql_log_bin=0`, mantendo `ohmy_dbg`, a cópia temporária e o
