@@ -8,6 +8,7 @@ import {
   useState,
   type JSX
 } from 'react'
+import { FileDown } from 'lucide-react'
 import type {
   EsquemaCompletacao,
   Favorito,
@@ -428,6 +429,7 @@ export default function App(): JSX.Element {
   } | null>(null)
   const [salvandoFechamento, setSalvandoFechamento] = useState(false)
   const [pronto, setPronto] = useState(false)
+  const [arrastandoArquivo, setArrastandoArquivo] = useState(false)
   const [contexto, setContexto] = useState<ContextoEditor>({
     selecao: '',
     declaracao: '',
@@ -1242,6 +1244,148 @@ export default function App(): JSX.Element {
     [fecharAbaAgora]
   )
 
+  /**
+   * Destino de um texto novo (favorito, arquivo aberto ou arrastado): a aba
+   * ativa de consulta **vazia** é reutilizada; ocupada ou de histórico, abre
+   * nova aba — o script em andamento nunca é sobrescrito.
+   */
+  const abrirTextoEmAba = useCallback(
+    (
+      conexaoId: string,
+      dados: {
+        titulo: string
+        sql: string
+        arquivo?: string
+        favoritoId?: string
+        banco?: string
+      },
+      permitirReuso = true
+    ): void => {
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      if (!conexao) return
+
+      const aba = conexao.abas.find((item) => item.id === conexao.abaAtiva)
+      if (permitirReuso && aba?.tipo === 'consulta' && !aba.sql.trim()) {
+        atualizarAba(conexaoId, aba.id, {
+          titulo: dados.titulo,
+          sql: dados.sql,
+          sqlSalvo: dados.sql,
+          arquivo: dados.arquivo,
+          favoritoId: dados.favoritoId
+        })
+        return
+      }
+
+      const nova: AbaConsulta = {
+        id: novoId(),
+        tipo: 'consulta',
+        titulo: dados.titulo,
+        sql: dados.sql,
+        sqlSalvo: dados.sql,
+        banco: dados.banco,
+        arquivo: dados.arquivo,
+        favoritoId: dados.favoritoId,
+        executando: false
+      }
+      setConexoes((lista) =>
+        lista.map((item) =>
+          item.id === conexaoId
+            ? { ...item, abas: [...item.abas, nova], abaAtiva: nova.id }
+            : item
+        )
+      )
+    },
+    [atualizarAba]
+  )
+
+  /** Arquivos .sql soltos na janela: cada um vira aba (a 1ª pode reusar a vazia). */
+  const abrirArquivosSoltos = useCallback(
+    async (lista: FileList | null): Promise<void> => {
+      if (!lista || lista.length === 0) return
+      const conexao = conexoesRef.current.find(
+        (item) => item.id === conexaoAtivaRef.current
+      )
+      if (!conexao?.sessao) {
+        avisar('erro', t('file.needConnection'))
+        return
+      }
+
+      const arquivos = [...lista].filter((arquivo) => /\.sql$/i.test(arquivo.name))
+      if (arquivos.length === 0) {
+        avisar('erro', t('file.dropOnlySql'))
+        return
+      }
+
+      let reutilizou = false
+      for (const arquivo of arquivos) {
+        try {
+          const conteudo = (await arquivo.text()).replace(/^\uFEFF/, '')
+          abrirTextoEmAba(
+            conexao.id,
+            {
+              titulo: arquivo.name,
+              sql: conteudo,
+              arquivo: (arquivo as File & { path?: string }).path,
+              banco: conexao.bancoSelecionado ?? undefined
+            },
+            !reutilizou
+          )
+          reutilizou = true
+        } catch (falha) {
+          avisar('erro', mensagemDe(falha))
+        }
+      }
+    },
+    [abrirTextoEmAba, avisar, t]
+  )
+
+  // Arrastar arquivo para dentro da janela abre aba(s) .sql. O drop é
+  // capturado na janela (vence o drop de texto do editor); arrastar texto
+  // comum segue para o editor normalmente.
+  useEffect(() => {
+    let profundidade = 0
+    const temArquivos = (evento: DragEvent): boolean =>
+      Array.from(evento.dataTransfer?.types ?? []).includes('Files')
+
+    function aoEntrar(evento: DragEvent): void {
+      if (!temArquivos(evento)) return
+      profundidade++
+      setArrastandoArquivo(true)
+    }
+
+    function aoSobre(evento: DragEvent): void {
+      if (!temArquivos(evento)) return
+      evento.preventDefault()
+      if (evento.dataTransfer) evento.dataTransfer.dropEffect = 'copy'
+    }
+
+    function aoSair(evento: DragEvent): void {
+      if (!temArquivos(evento)) return
+      profundidade = Math.max(0, profundidade - 1)
+      if (profundidade === 0) setArrastandoArquivo(false)
+    }
+
+    function aoLargar(evento: DragEvent): void {
+      if (!temArquivos(evento)) return
+      evento.preventDefault()
+      evento.stopPropagation()
+      profundidade = 0
+      setArrastandoArquivo(false)
+      void abrirArquivosSoltos(evento.dataTransfer?.files ?? null)
+    }
+
+    window.addEventListener('dragenter', aoEntrar)
+    window.addEventListener('dragover', aoSobre)
+    window.addEventListener('dragleave', aoSair)
+    window.addEventListener('drop', aoLargar, true)
+    return () => {
+      window.removeEventListener('dragenter', aoEntrar)
+      window.removeEventListener('dragover', aoSobre)
+      window.removeEventListener('dragleave', aoSair)
+      window.removeEventListener('drop', aoLargar, true)
+    }
+  }, [abrirArquivosSoltos])
+
   const abrirArquivoSql = useCallback(async (): Promise<void> => {
     const conexao = conexoesRef.current.find(
       (item) => item.id === conexaoAtivaRef.current
@@ -1255,28 +1399,16 @@ export default function App(): JSX.Element {
       const arquivo = await desembrulhar(window.ohMySql.arquivo.abrir())
       if (!arquivo) return
 
-      const aba: AbaConsulta = {
-        id: novoId(),
-        tipo: 'consulta',
+      abrirTextoEmAba(conexao.id, {
         titulo: arquivo.nome,
         sql: arquivo.conteudo,
-        sqlSalvo: arquivo.conteudo,
-        banco: conexao.bancoSelecionado ?? undefined,
         arquivo: arquivo.caminho,
-        executando: false
-      }
-
-      setConexoes((lista) =>
-        lista.map((item) =>
-          item.id === conexao.id
-            ? { ...item, abas: [...item.abas, aba], abaAtiva: aba.id }
-            : item
-        )
-      )
+        banco: conexao.bancoSelecionado ?? undefined
+      })
     } catch (falha) {
       avisar('erro', mensagemDe(falha))
     }
-  }, [avisar, t])
+  }, [abrirTextoEmAba, avisar, t])
 
   const salvarArquivoAba = useCallback(
     async (conexaoId: string, abaId: string): Promise<boolean> => {
@@ -2665,42 +2797,14 @@ export default function App(): JSX.Element {
         return
       }
 
-      const aba = conexao.abas.find((item) => item.id === conexao.abaAtiva)
-
-      // Reutiliza só a aba de consulta vazia (limpa); ocupada ou de histórico,
-      // abre nova aba — o script em andamento nunca é sobrescrito.
-      if (aba?.tipo === 'consulta' && !aba.sql.trim()) {
-        atualizarAba(conexao.id, aba.id, {
-          sql: favorito.sql,
-          sqlSalvo: favorito.sql,
-          titulo: favorito.titulo,
-          favoritoId: favorito.id,
-          arquivo: undefined
-        })
-        setTelaFavoritos(false)
-        return
-      }
-
-      const nova: AbaConsulta = {
-        id: novoId(),
-        tipo: 'consulta',
+      abrirTextoEmAba(conexao.id, {
         titulo: favorito.titulo,
         sql: favorito.sql,
-        sqlSalvo: favorito.sql,
-        favoritoId: favorito.id,
-        executando: false
-      }
-
-      setConexoes((lista) =>
-        lista.map((item) =>
-          item.id === conexao.id
-            ? { ...item, abas: [...item.abas, nova], abaAtiva: nova.id }
-            : item
-        )
-      )
+        favoritoId: favorito.id
+      })
       setTelaFavoritos(false)
     },
-    [atualizarAba, avisar, t]
+    [abrirTextoEmAba, avisar, t]
   )
 
   /* --------------------------------- edição ---------------------------------- */
@@ -3893,6 +3997,15 @@ export default function App(): JSX.Element {
           aoConectar={conectarDoFormulario}
           aoFechar={() => setModal({ aberto: false })}
         />
+      )}
+
+      {arrastandoArquivo && (
+        <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center border-2 border-dashed border-marca bg-fundo/70">
+          <span className="flex items-center gap-2 rounded-lg border border-borda bg-painel px-4 py-2.5 text-sm font-medium text-texto shadow-xl">
+            <FileDown size={16} className="text-marca" />
+            {t('window.dropSql')}
+          </span>
+        </div>
       )}
 
       <Dica />

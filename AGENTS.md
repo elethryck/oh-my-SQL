@@ -87,7 +87,12 @@ src/renderer/    React + Tailwind
   podem gerar falso negativo.
 - **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via `dialog` (IPC
   `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do
-  arquivo e `arquivo` = caminho; a aba truncada usa o `truncate`/`max-w` do
+  arquivo e `arquivo` = caminho — ou reutiliza a aba ativa se ela for de
+  consulta e estiver vazia (`abrirTextoEmAba`, mesma regra do favorito);
+  arrastar arquivos `.sql` para dentro da janela também abre aba(s) (drop
+  capturado na janela com overlay, conteúdo lido via `File.text()`, caminho
+  via `File.path` do Electron quando disponível; vários arquivos: só o
+  primeiro pode reusar a aba vazia). A aba truncada usa o `truncate`/`max-w` do
   título. Salvar reusa o caminho da aba (ou abre o save dialog na primeira vez),
   grava o conteúdo e **passa a usar o nome do arquivo como título** (inclusive
   quando a aba ainda se chamava `Query N`); `AbaConsulta.arquivo` e

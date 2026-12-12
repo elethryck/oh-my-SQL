@@ -22,6 +22,12 @@
 
 ### Interface
 
+- **Abrir arquivo segue a regra do favorito + arrastar para a janela**
+  (2026-12-12): abrir `.sql` pelo diálogo reutiliza a aba de consulta vazia ou
+  abre nova aba ocupada/histórico, sem perguntar — destino unificado em
+  `abrirTextoEmAba`. E arquivos `.sql` arrastados para dentro da janela agora
+  abrem como aba(s) (overlay durante o arraste, vários de uma vez, caminho
+  preservado para salvar); não-`.sql` mostra aviso. `App.tsx` e i18n.
 - **Carregar favorito sem escolha de destino** (2026-12-12): removidos os
   botões Load/New tab da tela de favoritos — resta um só (e duplo clique na
   linha). Se a aba ativa de consulta estiver vazia, carrega nela; ocupada ou
