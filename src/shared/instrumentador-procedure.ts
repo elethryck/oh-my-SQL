@@ -706,7 +706,7 @@ class Instrumentador {
     this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${this.linha(
         this.tokens[indiceBegin].inicio
-      )}, NULL, ${this.serializarVariaveis(escopo)}, NULL);`,
+      )}, NULL, ${this.serializarVariaveis(escopo)}, NULL, NULL, NULL);`,
       nivel + 1
     )
 

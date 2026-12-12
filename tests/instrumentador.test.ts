@@ -407,3 +407,62 @@ END`
   })
   assert.doesNotMatch(trace.ddl, /@ohmy_dbg_edit_aplicar/)
 })
+
+test('toda chamada a ohmy_dbg.trace tem 9 argumentos, inclusive em bloco aninhado', () => {
+  // Regressão: o `enter` de BEGIN aninhado emitia 7 argumentos e o servidor
+  // respondia 1318 (Incorrect number of arguments for PROCEDURE trace).
+  const ddl = `CREATE PROCEDURE db.p(IN x INT)
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  BEGIN
+    DECLARE w INT DEFAULT 1;
+    SET v = w + 1;
+  END;
+  IF v > 0 THEN
+    BEGIN
+      DECLARE z INT DEFAULT 2;
+      SET v = v + z;
+    END;
+  END IF;
+  SET x = v;
+END`
+
+  const contagens: number[] = []
+  const marca = 'CALL ohmy_dbg.trace('
+  const { ddl: gerado } = instrumentarProcedure('db', 'p', ddl)
+  let posicao = 0
+  for (;;) {
+    const inicio = gerado.indexOf(marca, posicao)
+    if (inicio < 0) break
+    let i = inicio + marca.length
+    let profundidade = 1
+    let argumentos = 1
+    let texto: string | null = null
+    while (i < gerado.length && profundidade > 0) {
+      const caractere = gerado[i]
+      if (texto) {
+        if (caractere === texto) {
+          if (gerado[i + 1] === texto) {
+            i += 2
+            continue
+          }
+          texto = null
+        }
+      } else if (caractere === "'") {
+        texto = caractere
+      } else if (caractere === '(') {
+        profundidade++
+      } else if (caractere === ')') {
+        profundidade--
+      } else if (caractere === ',' && profundidade === 1) {
+        argumentos++
+      }
+      i++
+    }
+    contagens.push(argumentos)
+    posicao = i
+  }
+
+  assert.ok(contagens.length >= 4, 'esperava vários traces (raiz, aninhados, saída)')
+  assert.deepEqual(new Set(contagens), new Set([9]))
+})

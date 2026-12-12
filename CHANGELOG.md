@@ -80,6 +80,14 @@
 
 ### Debug
 
+- **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
+  emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
+  argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318
+  "Incorrect number of arguments for PROCEDURE ohmy_dbg.trace; expected 9,
+  got 7" em procedimentos com bloco interno. Os demais pontos (raiz,
+  checkpoint, exceção) já emitiam 9. Teste de regressão confere a contagem
+  em toda chamada gerada. `shared/instrumentador-procedure.ts` e
+  `tests/instrumentador.test.ts`.
 - **Binlog fora da sessão de debug** (2026-12-12): as conexões usadas pelo
   debug/engine (prefixo `debug-`) e o pool de metadados tentam
   `SET SESSION sql_log_bin=0`, mantendo `ohmy_dbg`, a cópia temporária e o
