@@ -120,6 +120,16 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   ao lado de cada variável adiciona/remove o watch fixo sem digitar o nome; o
   campo digitável continua disponível para expressões ou nomes digitados.
 
+## Valores inline
+
+- Na linha pausada, o painel mostra chips `variável = valor` para as variáveis
+  que aparecem naquela linha; no mock de trigger, usa o rótulo `NEW.col`/
+  `OLD.col`.
+- O botão **Inline** no cabeçalho do código alterna a exibição; a preferência
+  fica em `localStorage` (`oh-my-sql:debug-inline-values`).
+- O instrumentador preserva as linhas, então o painel exibe a fonte original.
+  O mapa é por linha; não há source map separado para o fluxo atual.
+
 ## Cobertura
 
 - A aba **Cobertura** agrega os eventos do trace por instrução instrumentada:

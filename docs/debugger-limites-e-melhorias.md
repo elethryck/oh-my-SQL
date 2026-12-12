@@ -312,8 +312,9 @@ Pendências priorizadas e guardrails do editor inline:
   já usa o túnel do perfil.
 - [ ] Debug Console completo, avaliação de múltiplas instruções somente leitura,
   inspeção de JSON/BLOB.
-- [ ] Source maps do código instrumentado para o original e valores inline no
-  gutter.
+- [x] Source map/valores inline: o instrumentador preserva as linhas (o painel
+  mostra a fonte original) e a linha pausada exibe os valores das variáveis
+  inline, com alternância.
 - [x] Result sets em grids: cópia TSV, exportação CSV/JSON e comparação entre
   dois resultados (chave ou ordem, com diferenças destacadas).
 - [ ] Otimização de snapshots: espelhar variáveis em user variables só quando

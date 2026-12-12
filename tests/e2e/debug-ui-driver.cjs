@@ -653,6 +653,35 @@ async function executar() {
     falhar('proc_edit não pausou no primeiro checkpoint')
   }
 
+  // Valores inline na linha pausada (v aparece no SET) e alternância.
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-inline-var="v"]'))`
+    ))
+  ) {
+    falhar('valores inline não apareceram na linha pausada')
+  }
+  await jsDebug(
+    `document.querySelector('[data-inline-toggle="true"]')?.click()`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-inline-var="v"]')`
+    ))
+  ) {
+    falhar('valores inline não foram ocultados')
+  }
+  await jsDebug(
+    `document.querySelector('[data-inline-toggle="true"]')?.click()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-inline-var="v"]'))`
+    ))
+  ) {
+    falhar('valores inline não voltaram')
+  }
+
   // Watch de expressão persistente: avalia `1 + 1` no frame pausado.
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='Watches'); b?.click(); return Boolean(b) })()`

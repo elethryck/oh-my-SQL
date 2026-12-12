@@ -142,7 +142,8 @@ quando mexermos no editor inline. O estado da UI está em
   linhas executadas/não executadas na aba **Cobertura**.
 - Edit and continue (recompilar/reiniciar de um checkpoint; sem estado nativo).
 - Debug Console completo, inspeção de JSON/BLOB.
-- Source map do código instrumentado para o original e valores inline no gutter.
+- [x] Source map/valores inline: as linhas são preservadas e a linha pausada
+  mostra os valores das variáveis inline, com alternância.
 - [x] Result sets em grids: cópia TSV, exportação CSV/JSON e comparação entre
   dois resultados (chave ou ordem, com diferenças destacadas).
 - “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH já usa

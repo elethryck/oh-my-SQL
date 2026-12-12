@@ -28,6 +28,14 @@
   funciona** e traz um **Caso de uso**; a busca filtra atalhos e telas. O botão
   `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
   têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
+
+### Debug
+
+- **Valores inline (P2)** (2026-12-12): a linha pausada mostra chips
+  `variável = valor` das variáveis usadas nela; no mock de trigger, usa
+  `NEW.col`/`OLD.col`. O botão **Inline** alterna e a preferência fica no
+  `localStorage`. O instrumentador preserva as linhas, então o painel continua
+  exibindo a fonte original. `DialogoDebug.tsx` e i18n; E2E cobre.
 - **Comparação de result sets (P2)** (2026-12-11): na aba **Saída**, dois
   result sets podem ser comparados com alinhamento por coluna-chave (ou ordem
   das linhas), destaque de alteradas/adicionadas/removidas e opção de ocultar

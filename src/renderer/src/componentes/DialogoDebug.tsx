@@ -15,6 +15,7 @@ import {
   CornerDownRight,
   Download,
   Eye,
+  EyeOff,
   Layers,
   List,
   Loader2,
@@ -32,6 +33,7 @@ import {
   X
 } from 'lucide-react'
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -610,6 +612,13 @@ export default function DialogoDebug({
     texto: string
   } | null>(null)
   const [modoAtalhos, setModoAtalhos] = useState<ModoAtalhosDebug>('classico')
+  const [mostrarInline, setMostrarInline] = useState(() => {
+    try {
+      return localStorage.getItem('oh-my-sql:debug-inline-values') !== '0'
+    } catch {
+      return true
+    }
+  })
   const [testeSql, setTesteSql] = useState('')
   const [linhaCursor, setLinhaCursor] = useState<{
     modulo: string
@@ -1123,67 +1132,6 @@ export default function DialogoDebug({
   const variaveisVisiveis = frameNoAtual
     ? estado?.variaveis ?? null
     : variaveisFrameSelecionado
-
-  useEffect(() => {
-    const linha = estado?.linhaAtual
-    if (
-      estado?.status !== 'paused' ||
-      estado.moduloAtual !== moduloRaiz ||
-      linha === null ||
-      linha === undefined
-    ) {
-      return
-    }
-
-    const chave = chaveBreakpoint(moduloRaiz, linha)
-    const ponto = breakpointsRef.current.get(chave)
-    if (!ponto?.temporario) return
-
-    const proximo = new Map(breakpointsRef.current)
-    proximo.delete(chave)
-    setBreakpoints(proximo)
-    publicarBreakpoints(proximo)
-  }, [estado?.linhaAtual, estado?.moduloAtual, estado?.status])
-
-  useEffect(() => {
-    const atual = variaveisVisiveis
-    if (!atual) {
-      variaveisAnteriores.current = null
-      setMudados(new Set())
-      return
-    }
-
-    const novos = new Set<string>()
-    if (variaveisAnteriores.current) {
-      for (const chave of Object.keys(atual)) {
-        if (variaveisAnteriores.current[chave] !== atual[chave]) novos.add(chave)
-      }
-    }
-    variaveisAnteriores.current = atual
-    setMudados(novos)
-  }, [variaveisVisiveis])
-
-  useEffect(() => {
-    setDadosAtivos((atuais) => {
-      const novos = new Set(
-        (estado?.dados ?? [])
-          .filter((dado) => dado.habilitado)
-          .map((dado) => `${dado.modulo}:${dado.variavel}`)
-      )
-      if (
-        novos.size === atuais.size &&
-        [...novos].every((chave) => atuais.has(chave))
-      ) {
-        return atuais
-      }
-      return novos
-    })
-  }, [estado?.dados])
-
-  useEffect(() => {
-    const caixa = eventosRef.current
-    if (caixa) caixa.scrollTop = caixa.scrollHeight
-  }, [eventos.length])
 
   useEffect(() => {
     const caixa = codigoRef.current
@@ -1751,6 +1699,21 @@ export default function DialogoDebug({
     salvarHistorico(moduloRaiz, [])
   }
 
+  function alternarInline(): void {
+    setMostrarInline((atual) => {
+      const proximo = !atual
+      try {
+        localStorage.setItem(
+          'oh-my-sql:debug-inline-values',
+          proximo ? '1' : '0'
+        )
+      } catch {
+        // localStorage indisponível: vale só nesta execução.
+      }
+      return proximo
+    })
+  }
+
   async function preencherComDml(): Promise<void> {
     if (!triggerConvertida) return
 
@@ -2145,6 +2108,105 @@ export default function DialogoDebug({
   const dentroDeOutraRotina =
     Boolean(estado?.moduloAtual) && estado?.moduloAtual !== moduloRaiz
 
+  const valoresInline = useMemo(() => {
+    if (
+      !mostrarInline ||
+      !pausado ||
+      !estado ||
+      estado.moduloAtual !== moduloVisivel ||
+      !estado.linhaAtual ||
+      !variaveisVisiveis
+    ) {
+      return []
+    }
+    const texto = linhasCodigo[estado.linhaAtual - 1] ?? ''
+    if (!texto.trim()) return []
+
+    const itens: Array<{ nome: string; rotulo: string; valor: string | null }> =
+      []
+    for (const [nome, valor] of Object.entries(variaveisVisiveis)) {
+      if (nome === PARAMETRO_RETORNO_FUNCAO) continue
+      const rotulo = rotulosParametros[nome] ?? nome
+      const nomes = rotulo !== nome ? [nome, rotulo] : [nome]
+      const encontrado = nomes.some((candidato) => {
+        const escapado = candidato.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        return new RegExp(`\\b${escapado}\\b`, 'i').test(texto)
+      })
+      if (!encontrado) continue
+      itens.push({ nome, rotulo, valor })
+    }
+    return itens
+  }, [
+    mostrarInline,
+    pausado,
+    estado,
+    moduloVisivel,
+    linhasCodigo,
+    variaveisVisiveis,
+    rotulosParametros
+  ])
+
+  useEffect(() => {
+    const linha = estado?.linhaAtual
+    if (
+      estado?.status !== 'paused' ||
+      estado.moduloAtual !== moduloRaiz ||
+      linha === null ||
+      linha === undefined
+    ) {
+      return
+    }
+
+    const chave = chaveBreakpoint(moduloRaiz, linha)
+    const ponto = breakpointsRef.current.get(chave)
+    if (!ponto?.temporario) return
+
+    const proximo = new Map(breakpointsRef.current)
+    proximo.delete(chave)
+    setBreakpoints(proximo)
+    publicarBreakpoints(proximo)
+  }, [estado?.linhaAtual, estado?.moduloAtual, estado?.status])
+
+  useEffect(() => {
+    const atual = variaveisVisiveis
+    if (!atual) {
+      variaveisAnteriores.current = null
+      setMudados(new Set())
+      return
+    }
+
+    const novos = new Set<string>()
+    if (variaveisAnteriores.current) {
+      for (const chave of Object.keys(atual)) {
+        if (variaveisAnteriores.current[chave] !== atual[chave]) novos.add(chave)
+      }
+    }
+    variaveisAnteriores.current = atual
+    setMudados(novos)
+  }, [variaveisVisiveis])
+
+  useEffect(() => {
+    setDadosAtivos((atuais) => {
+      const novos = new Set(
+        (estado?.dados ?? [])
+          .filter((dado) => dado.habilitado)
+          .map((dado) => `${dado.modulo}:${dado.variavel}`)
+      )
+      if (
+        novos.size === atuais.size &&
+        [...novos].every((chave) => atuais.has(chave))
+      ) {
+        return atuais
+      }
+      return novos
+    })
+  }, [estado?.dados])
+
+  useEffect(() => {
+    const caixa = eventosRef.current
+    if (caixa) caixa.scrollTop = caixa.scrollHeight
+  }, [eventos.length])
+
   const secaoCodigo = (
 <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-borda bg-fundo/40">
             <div className="flex items-center gap-2 border-b border-borda/70 px-3 py-1.5 text-[10px] text-suave">
@@ -2173,8 +2235,25 @@ export default function DialogoDebug({
                   })}
                 </span>
               )}
+              <button
+                type="button"
+                onClick={alternarInline}
+                data-inline-toggle="true"
+                aria-pressed={mostrarInline}
+                title={
+                  mostrarInline ? t('debug.inlineHide') : t('debug.inlineShow')
+                }
+                className={`ml-auto flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
+                  mostrarInline
+                    ? 'border-marca/40 bg-marca/10 text-marca'
+                    : 'border-borda bg-painel/60 text-suave hover:text-texto'
+                }`}
+              >
+                {mostrarInline ? <Eye size={11} /> : <EyeOff size={11} />}
+                {t('debug.inline')}
+              </button>
               {temSaida && (
-                <div className="ml-auto flex items-center gap-0.5 rounded border border-borda bg-painel/60 p-0.5">
+                <div className="ml-0.5 flex items-center gap-0.5 rounded border border-borda bg-painel/60 p-0.5">
                   <button
                     type="button"
                     onClick={() => setPainelPrincipal('codigo')}
@@ -2242,8 +2321,8 @@ export default function DialogoDebug({
                     pontoCursor.linha === numero
 
                   return (
+                    <Fragment key={numero}>
                     <div
-                      key={numero}
                       data-linha={numero}
                       className={`group flex min-w-max items-start ${
                         atual
@@ -2305,6 +2384,37 @@ export default function DialogoDebug({
                         )}
                       </pre>
                     </div>
+                    {atual && mostrarInline && valoresInline.length > 0 && (
+                      <div
+                        data-inline-values="true"
+                        className="sticky left-0 flex w-full flex-wrap items-center gap-1 border-y border-marca/20 bg-marca/5 px-10 py-0.5 font-mono text-[9px] text-marca"
+                      >
+                        {valoresInline.slice(0, 6).map((item) => (
+                          <span
+                            key={item.nome}
+                            data-inline-var={item.nome}
+                            className="flex min-w-0 max-w-[18rem] items-center gap-1 rounded bg-marca/10 px-1 py-px"
+                            title={`${item.rotulo} = ${item.valor ?? 'NULL'}`}
+                          >
+                            <span className="shrink-0 font-semibold">
+                              {item.rotulo}
+                            </span>
+                            <span className="text-suave">=</span>
+                            <span className="truncate">
+                              {item.valor === null
+                                ? 'NULL'
+                                : formatarValor(item.valor)}
+                            </span>
+                          </span>
+                        ))}
+                        {valoresInline.length > 6 && (
+                          <span className="text-suave/60">
+                            +{valoresInline.length - 6}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    </Fragment>
                   )
                 })
               )}
