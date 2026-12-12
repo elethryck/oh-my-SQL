@@ -802,6 +802,12 @@ selecionada (`CREATE TABLE`, `CREATE VIEW`, `CREATE PROCEDURE`, `CREATE FUNCTION
 
 **Trace routine** abre o debugger da rotina. Procedures e events pausam.
 Logpoints gravam a mensagem na timeline sem pausar e aceitam `{variavel}`.
+O debug suprime o binlog **só na sessão** das conexões do debug/engine: o
+metadata (`ohmy_dbg`), a cópia temporária e o restore não são replicados; as
+conexões normais do cliente continuam logando. O badge **Session binlog off**
+confirma; sem `SUPER`/`SYSTEM_VARIABLES_ADMIN`, a janela avisa que o metadata
+pode replicar. No modo **Não fazer ROLLBACK**, as alterações mantidas também
+ficam fora do binlog (a janela avisa).
 A pilha copia o stack trace ou exporta JSON. Em **Breakpoints → Black box**, uma
 rotina por linha (`banco.rotina`, `banco.*` ou `rotina`) faz o F7 executar a
 chamada inteira, sem abrir o frame do callee. Na timeline, clicar em um evento

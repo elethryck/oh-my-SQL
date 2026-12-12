@@ -342,6 +342,12 @@ export interface PedidoInicioDebug {
   blackbox?: string[]
 }
 
+export interface EstadoBinlog {
+  ligado: boolean
+  suprimido: boolean
+  erro?: string
+}
+
 export interface ResultadoInicioDebug {
   sessaoId: string
   /** Pontos de todos os módulos instrumentados (raiz + CALLs). */
@@ -352,6 +358,8 @@ export interface ResultadoInicioDebug {
   parametros: ParametroDebug[]
   frameRaiz: string
   modulos: string[]
+  /** Estado do binlog na conexão de debug (supressão por sessão). */
+  binlog?: EstadoBinlog
 }
 
 export interface ResultadoRestauracaoDebug {

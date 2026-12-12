@@ -45,7 +45,9 @@ primeiro erro. Os erros mostram `errno`/`SQLSTATE` com a pilha. Logpoints aceita
 stack trace ou exporta JSON com frames, linha e erro. A lista **Black box**
 (`banco.rotina`, `banco.*` ou `rotina`) faz o F7 pular chamadas como caixa-preta.
 A timeline também tem **time travel de inspeção**: clicar num evento mostra o
-snapshot daquele instante, com navegação e volta ao atual. A linha pausada
+snapshot daquele instante, com navegação e volta ao atual. O binlog é suprimido
+por sessão nas conexões do debug/engine, sem tocar no binlog global do cliente.
+A linha pausada
 também fica destacada no editor principal quando a aba da rotina está ativa. O painel **Locals**
 permite **breakpoint de dados** (pausa quando o valor da variável muda) e o
 ícone de **olho** fixa/remove a variável dos watches; o painel **Watches**

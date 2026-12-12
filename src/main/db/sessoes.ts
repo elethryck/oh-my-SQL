@@ -3,6 +3,7 @@ import type { Perfil, ResultadoCancelamento, SessaoInfo } from '../../shared/tip
 import { traduzir } from '../../shared/i18n'
 import { authOldPassword } from './auth-old-password'
 import { basesDoPerfil } from '../../shared/bancos'
+import { suprimirBinlogSessao } from './binlog'
 import { opcoesTunel } from '../../shared/tunel'
 import { idiomaAtual } from '../config'
 import { abrirTunelSsh, type TunelSsh } from './ssh'
@@ -180,6 +181,12 @@ export async function conexaoDaAba(
     // O erro da conexão da aba também pode chegar como evento (sem consulta
     // pendente); sem ouvinte, o EventEmitter derrubaria o processo.
     conexao.on('error', () => undefined)
+    // Debug: mantém o metadata/DDL temporário fora do binlog só nesta conexão.
+    // O primeiro argumento é a sessão/perfil; o id da aba de debug (setup, step,
+    // restore) chega no segundo.
+    if (abaId.startsWith('debug-')) {
+      await suprimirBinlogSessao(conexao)
+    }
     if (sessao.leituraNaoConfirmada) {
       await conexao
         .query('SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED')
@@ -451,6 +458,16 @@ export async function abrir(
     // Quatro conexões para a árvore e o designer de tabelas não ficarem em fila.
     connectionLimit: 4,
     waitForConnections: true
+  })
+  // O pool de metadados também escreve control/events do debug. Suprimir o
+  // binlog aqui não afeta as consultas/edições do usuário (conexão principal).
+  meta.on('connection', (conexaoMeta) => {
+    // O evento entrega a conexão no formato callback; o helper usa a API
+    // promise. `.promise()` evita o aviso de query não-promise do mysql2.
+    const conexaoPromise = (
+      conexaoMeta as unknown as { promise: () => Connection }
+    ).promise()
+    void suprimirBinlogSessao(conexaoPromise).catch(() => undefined)
   })
 
   sessoes.set(conexaoId, {

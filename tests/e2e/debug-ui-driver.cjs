@@ -1,6 +1,7 @@
 // Driver de E2E carregado pelo main somente quando OH_MY_SQL_E2E_DRIVER aponta
 // para este arquivo. Ele não entra no bundle de produção.
 const { app, BrowserWindow, clipboard } = require('electron')
+const mysql = require('mysql2/promise')
 
 const userData = process.env.OH_MY_SQL_E2E_USERDATA
 if (userData) app.setPath('userData', userData)
@@ -13,6 +14,30 @@ function mainWindow() {
     const url = w.webContents.getURL()
     return !url.includes('/debug.html') && !url.includes('splash.html')
   })
+}
+
+async function binlogLigado() {
+  const porta = Number(process.env.OHMY_DEBUG_TEST_PORT ?? '')
+  if (!Number.isFinite(porta) || porta <= 0) return false
+  const conexao = await mysql.createConnection({
+    host: process.env.OHMY_DEBUG_TEST_HOST ?? '127.0.0.1',
+    port: porta,
+    user: process.env.OHMY_DEBUG_TEST_USER ?? 'root',
+    password: process.env.OHMY_DEBUG_TEST_PASSWORD ?? ''
+  })
+  try {
+    const [linhas] = await conexao.query(
+      'SELECT @@global.log_bin AS ligado'
+    )
+    const valor = linhas?.[0]?.ligado
+    return (
+      valor === 1 ||
+      valor === '1' ||
+      String(valor ?? '').toUpperCase() === 'ON'
+    )
+  } finally {
+    await conexao.end().catch(() => undefined)
+  }
 }
 
 function debugWindow() {
@@ -663,6 +688,17 @@ async function executar() {
   // A linha pausada também aparece destacada no editor principal.
   if (!(await esperarPor(`document.querySelector('.cm-linha-debug')`))) {
     falhar('editor principal não destacou a linha pausada')
+  }
+
+  // Em servidor com binlog ligado, o debug deve suprimir só a sessão.
+  if (await binlogLigado()) {
+    if (
+      !(await esperarDebug(
+        `Boolean(document.querySelector('[data-binlog="off"]'))`
+      ))
+    ) {
+      falhar('badge de binlog da sessão off não apareceu')
+    }
   }
 
   // Time travel de inspeção: clicar num evento mostra o snapshot histórico.

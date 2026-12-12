@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { createConnection, type Connection, type Pool } from 'mysql2/promise'
 import { combinaCaixaPreta } from '../../shared/blackbox'
+import { suprimirBinlogSessao } from './binlog'
 import { interpolarLogpoint } from '../../shared/logpoint'
 import { coletarResultados } from './resultados'
 import {
@@ -1568,6 +1569,7 @@ export async function iniciarTraceInterativo(
     await ajustePacote.restaurar()
     throw falha
   }
+  const binlog = await suprimirBinlogSessao(conexao)
   let planos: PlanoRotina[] = []
   let lockNome: string | undefined
 
@@ -1780,7 +1782,8 @@ export async function iniciarTraceInterativo(
       variaveis: raiz.instrumentada.variaveis,
       parametros,
       frameRaiz: frameId,
-      modulos: planos.map((plano) => plano.modulo)
+      modulos: planos.map((plano) => plano.modulo),
+      binlog
     }
   } catch (falha) {
     await ajustePacote.restaurar()

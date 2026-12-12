@@ -120,6 +120,24 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   ao lado de cada variável adiciona/remove o watch fixo sem digitar o nome; o
   campo digitável continua disponível para expressões ou nomes digitados.
 
+## Binlog e replicação
+
+- O debug suprime o binlog **somente na sessão** (`SET SESSION sql_log_bin = 0`)
+  das conexões usadas pelo debug/engine. As conexões normais do cliente
+  continuam gravando o binlog; nada é desligado no servidor inteiro.
+- Com isso, o schema `ohmy_dbg`, a cópia temporária da rotina e o restore da
+  rotina original não são replicados. O badge **Session binlog off** indica
+  que a supressão funcionou.
+- A operação exige `SUPER` (MySQL 5.7/MariaDB) ou `SYSTEM_VARIABLES_ADMIN`
+  (MySQL 8). Sem privilégio, o debug continua e a janela mostra
+  **Binlog on — metadata may replicate** com o erro no tooltip.
+- O DML da rotina roda na conexão de debug. Com o **ROLLBACK padrão**, ele não
+  persiste. Com **Não fazer ROLLBACK no final**, as alterações mantidas ficam
+  fora do binlog; a janela avisa que elas não serão replicadas nem recuperáveis
+  via binlog.
+- Nunca é usado `SET GLOBAL sql_log_bin`: o binlog do cliente para as conexões
+  normais e a recuperação point-in-time continuam intactos.
+
 ## Time travel de inspeção
 
 - Clicar em um evento da timeline abre o **snapshot daquele instante**: o código

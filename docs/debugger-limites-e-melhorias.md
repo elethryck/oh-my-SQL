@@ -98,6 +98,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   diferenças de `SQL SECURITY` podem mudar o comportamento.
 - `COMMIT`/`ROLLBACK`/DDL dentro da rotina podem encerrar a transação; o
   rollback padrão não desfaz esses efeitos.
+- O binlog é suprimido **por sessão** nas conexões do debug/engine
+  (`sql_log_bin=0`), não globalmente. Exige `SUPER`/`SYSTEM_VARIABLES_ADMIN`;
+  sem privilégio, a janela avisa que o metadata pode replicar. No modo sem
+  rollback, o DML mantido também não é binlogado.
 
 ### 2.2 Breakpoints e passo a passo
 

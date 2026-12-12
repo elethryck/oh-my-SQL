@@ -39,6 +39,14 @@
 
 ### Debug
 
+- **Binlog fora da sessão de debug** (2026-12-12): as conexões usadas pelo
+  debug/engine (prefixo `debug-`) e o pool de metadados tentam
+  `SET SESSION sql_log_bin=0`, mantendo `ohmy_dbg`, a cópia temporária e o
+  restore fora do binlog sem alterar o binlog global. A janela mostra
+  **Session binlog off** ou avisa quando falta `SUPER`/
+  `SYSTEM_VARIABLES_ADMIN`; no modo sem rollback, avisa que o DML mantido não
+  será binlogado/replicado. `db/binlog.ts`, `db/sessoes.ts`, `db/debug.ts`,
+  i18n e testes unitários.
 - **Menos escritas no control** (2026-12-12): o incremento de `event_count`
   passou a ir junto da atualização de linha do checkpoint; eventos continuam um
   insert por checkpoint. `ENGINE_VERSION` 15 em `debug-sql.ts`; testes de engine.

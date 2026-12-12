@@ -743,6 +743,14 @@ const en = {
   'debug.blackboxPlaceholder': 'schema.routine, schema.* or routine',
   'debug.blackboxHint':
     'Step into runs matching calls without opening their frames.',
+  'debug.binlogOff': 'Session binlog off',
+  'debug.binlogOn': 'Session binlog on — metadata may replicate',
+  'debug.binlogOffHint':
+    'Debug metadata and the temporary routine copy stay out of the binlog for this debug session.',
+  'debug.binlogOnHint':
+    'Could not disable the session binlog; debug metadata may replicate.',
+  'debug.binlogKeptWarning':
+    'Kept changes ran with the binlog disabled; they will not be replicated or recoverable via binlog.',
   'debug.historical': 'Historical',
   'debug.historicalLine': 'Historical line: {n}',
   'debug.historicalHint':
@@ -2085,6 +2093,14 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.blackboxPlaceholder': 'banco.rotina, banco.* ou rotina',
   'debug.blackboxHint':
     'O step into executa chamadas que casam sem abrir os frames.',
+  'debug.binlogOff': 'Binlog da sessão off',
+  'debug.binlogOn': 'Binlog da sessão ligado — metadata pode replicar',
+  'debug.binlogOffHint':
+    'O metadata do debug e a cópia temporária ficam fora do binlog nesta sessão.',
+  'debug.binlogOnHint':
+    'Não foi possível desligar o binlog da sessão; o metadata do debug pode replicar.',
+  'debug.binlogKeptWarning':
+    'As alterações mantidas rodaram com o binlog desligado; não serão replicadas nem recuperáveis via binlog.',
   'debug.historical': 'Histórico',
   'debug.historicalLine': 'Linha histórica: {n}',
   'debug.historicalHint':

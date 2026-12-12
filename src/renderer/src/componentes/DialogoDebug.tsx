@@ -47,6 +47,7 @@ import {
 import type {
   AcaoDebug,
   BreakpointDebug,
+  EstadoBinlog,
   EstadoDebug,
   EventoTrace,
   ResultadoDebug
@@ -599,6 +600,7 @@ export default function DialogoDebug({
   const [iniciando, setIniciando] = useState(false)
   const [sessaoId, setSessaoId] = useState<string | null>(null)
   const [estado, setEstado] = useState<EstadoDebug | null>(null)
+  const [binlog, setBinlog] = useState<EstadoBinlog | null>(null)
   const [frameSelecionado, setFrameSelecionado] = useState<string | null>(null)
   const [eventos, setEventos] = useState<EventoTrace[]>([])
   const [eventoHistorico, setEventoHistorico] = useState<EventoTrace | null>(
@@ -1476,6 +1478,7 @@ export default function DialogoDebug({
     setConsoleDebug([])
     proximaEntradaConsole.current = 0
     setEventoHistorico(null)
+    setBinlog(null)
     variaveisAnteriores.current = null
     ultimoEventoRef.current = 0
     setConflitoAberto(false)
@@ -1515,6 +1518,7 @@ export default function DialogoDebug({
         [moduloRaiz]: fonteExibicao ?? definicao
       })
       setModuloVisivel(moduloRaiz)
+      setBinlog(dados.binlog ?? null)
       setSessaoId(dados.sessaoId)
       window.ohMySql.debug.janelaSessao(dados.sessaoId)
       const primeiro = dados.pontos.find(
@@ -2788,6 +2792,11 @@ export default function DialogoDebug({
                 />
                 <span>{t('debug.noRollback')}</span>
               </label>
+              {manterAlteracoes && binlog?.ligado && binlog.suprimido && (
+                <p className="text-[9px] text-alerta">
+                  {t('debug.binlogKeptWarning')}
+                </p>
+              )}
 
               <label
                 className="flex items-start gap-1.5 text-[9px] text-marca"
@@ -3953,6 +3962,26 @@ export default function DialogoDebug({
               )}
             </div>
           </div>
+
+          {binlog?.ligado && (
+            <span
+              data-binlog={binlog.suprimido ? 'off' : 'on'}
+              className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                binlog.suprimido
+                  ? 'bg-ok/10 text-ok'
+                  : 'bg-alerta/15 text-alerta'
+              }`}
+              title={
+                binlog.suprimido
+                  ? t('debug.binlogOffHint')
+                  : `${t('debug.binlogOnHint')}${
+                      binlog.erro ? ` ${binlog.erro}` : ''
+                    }`
+              }
+            >
+              {binlog.suprimido ? t('debug.binlogOff') : t('debug.binlogOn')}
+            </span>
+          )}
 
           {estado && (
             <span

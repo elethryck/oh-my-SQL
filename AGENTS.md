@@ -333,7 +333,9 @@ src/renderer/    React + Tailwind
   janela principal via `storage`; a posição/tamanho da janela é persistida.
   Logpoints aceitam `{variavel}` e o main interpola o snapshot ao ler os eventos
   (`shared/logpoint.ts`); a lista **Black box** (`shared/blackbox.ts`) faz o F7
-  em `CALL` virar step over sem instrumentar o callee; a timeline tem playback
+  em `CALL` virar step over sem instrumentar o callee; as conexões `debug-*` e o
+  pool de metadados tentam `SET SESSION sql_log_bin=0` (`db/binlog.ts`), com
+  badge/aviso na janela e sem tocar no binlog global; a timeline tem playback
   de inspeção (clique no evento → snapshot em `Locals`, `Historical`, setas e
   voltar ao atual), sem rewind; a pilha copia o stack trace e exporta JSON; a linha
   pausada é destacada no editor principal (`cm-linha-debug`) quando a aba da
