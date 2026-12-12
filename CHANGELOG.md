@@ -260,7 +260,9 @@
   janela não re-renderiza mais ~6,6×/s. `LinhaCodigo` virou `memo` (props só
   dados). Primeira fatia da decomposição do componente monolítico antes das
   frentes de batching/edit-and-continue/replay. `DialogoDebug.tsx`; E2E de UI
-  cobre o fluxo completo.
+  cobre o fluxo completo. Segunda fatia: o loop de poll saiu para o hook
+  `usePollDebug` (com a guarda de igualdade), `FragmentoVariavel` virou
+  `memo` com handlers estáveis por ref no pai e `SaidaDebug` ganhou `memo`.
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318
