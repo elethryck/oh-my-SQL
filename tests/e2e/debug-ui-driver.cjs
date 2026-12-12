@@ -653,6 +653,11 @@ async function executar() {
     falhar('proc_edit não pausou no primeiro checkpoint')
   }
 
+  // A linha pausada também aparece destacada no editor principal.
+  if (!(await esperarPor(`document.querySelector('.cm-linha-debug')`))) {
+    falhar('editor principal não destacou a linha pausada')
+  }
+
   // Valores inline na linha pausada (v aparece no SET) e alternância.
   if (
     !(await esperarDebug(
@@ -886,6 +891,9 @@ async function executar() {
     ))
   ) {
     falhar('proc_edit não concluiu depois da edição')
+  }
+  if (!(await esperarPor(`!document.querySelector('.cm-linha-debug')`))) {
+    falhar('destaque do editor não sumiu ao concluir')
   }
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim().startsWith('Output')); b?.click(); return true })()`

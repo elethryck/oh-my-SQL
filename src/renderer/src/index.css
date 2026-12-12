@@ -149,6 +149,12 @@
   height: 8px;
 }
 
+/* Linha pausada no debugger (janela separada). */
+.cm-editor .cm-linha-debug {
+  background: color-mix(in srgb, var(--alerta) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--alerta);
+}
+
 
 /* Autocomplete com as cores do tema atual, em vez do padrão do CodeMirror. */
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete {

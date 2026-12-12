@@ -286,6 +286,8 @@ export interface StatusJanelaDebug {
   banco?: string
   rotina?: string
   modulo?: string | null
+  /** Linha atual (1-based) na rotina, para o editor principal destacar. */
+  linhaAtual?: number | null
 }
 
 export interface PedidoJanelaDebug {

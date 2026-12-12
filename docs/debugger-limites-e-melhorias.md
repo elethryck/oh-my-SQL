@@ -109,8 +109,8 @@ POC continua em `docs/poc-trace-rotinas.md`.
 - Break on exception: pausa antes de `SIGNAL`/`RESIGNAL` e em erros de runtime
   (duplicate key, deadlock etc.) no MySQL 5.6+, reemitindo o erro ao continuar.
 - **Breakpoint de dados** disponível: o Locals observa uma variável e pausa
-  quando o valor muda. O gutter do editor ainda não destaca a linha atual
-  durante a sessão (o painel continua sendo a superfície de debug).
+  quando o valor muda. O editor principal destaca a linha pausada da rotina
+  aberta na aba ativa; a janela de debug continua sendo a superfície principal.
 - **Pause** pausa no próximo checkpoint (não no meio de uma instrução); Stop
   cancela e restaura.
 - O passo a passo só acontece **entre instruções** (checkpoints). Não dá para

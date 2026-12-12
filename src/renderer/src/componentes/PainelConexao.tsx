@@ -82,6 +82,7 @@ interface Props {
   linhasBreakpoint?: number[]
   aoAlternarBreakpoint?: (linha: number) => void
   mostrarBreakpoints?: boolean
+  linhaDebug?: number | null
 }
 
 const ALTURA_INICIAL = 300
@@ -129,7 +130,8 @@ export default function PainelConexao({
   aoAplicarEdicao,
   linhasBreakpoint,
   aoAlternarBreakpoint,
-  mostrarBreakpoints
+  mostrarBreakpoints,
+  linhaDebug
 }: Props): JSX.Element {
   const { t } = useI18n()
   const editorRef = useRef<EditorSQLHandle>(null)
@@ -414,6 +416,7 @@ export default function PainelConexao({
               linhasBreakpoint={linhasBreakpoint}
               aoAlternarBreakpoint={aoAlternarBreakpoint}
               mostrarBreakpoints={mostrarBreakpoints}
+              linhaDebug={linhaDebug}
             />
           </div>
 

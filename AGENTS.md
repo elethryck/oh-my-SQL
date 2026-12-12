@@ -326,11 +326,13 @@ src/renderer/    React + Tailwind
   **Manter minha versão**/**Restaurar original**. Tema e idioma acompanham a
   janela principal via `storage`; a posição/tamanho da janela é persistida.
   Logpoints aceitam `{variavel}` e o main interpola o snapshot ao ler os eventos
-  (`shared/logpoint.ts`); a pilha copia o stack trace e exporta JSON. A
+  (`shared/logpoint.ts`); a pilha copia o stack trace e exporta JSON; a linha
+  pausada é destacada no editor principal (`cm-linha-debug`) quando a aba da
+  rotina está ativa. A
   integração com o
-  editor é só o gutter de breakpoints: os pontos vão no payload e mudanças
-  feitas na janela de debug voltam para a janela principal via IPC (e para o
-  `localStorage` compartilhado). O gutter do editor
+  editor é o gutter de breakpoints e o destaque da linha pausada: os pontos vão
+  no payload e mudanças feitas na janela de debug voltam para a janela principal
+  via IPC (e para o `localStorage` compartilhado). O gutter do editor
   principal também alterna breakpoints, persistidos em localStorage por
   `perfil:banco:rotina`; o painel permite condição, hit count, logpoint,
   ativar/desativar e breakpoint temporário. O `control` tem `sleep_ms` (20 ms),

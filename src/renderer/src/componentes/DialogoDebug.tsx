@@ -841,10 +841,12 @@ export default function DialogoDebug({
       conexaoId: perfilId,
       banco,
       rotina: rotuloOriginal ?? rotina,
-      modulo: estado?.moduloAtual ?? moduloVisivel
+      modulo: estado?.moduloAtual ?? moduloVisivel,
+      linhaAtual: estado?.linhaAtual ?? null
     })
   }, [
     banco,
+    estado?.linhaAtual,
     estado?.moduloAtual,
     estado?.status,
     moduloVisivel,

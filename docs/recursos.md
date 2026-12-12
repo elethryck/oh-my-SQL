@@ -41,7 +41,8 @@ cadeia de chamadas não é preparada na abertura. Variáveis locais podem ser
 expressão, o resultado e o erro de cada avaliação, além do histórico para
 reutilizar; os erros mostram `errno`/`SQLSTATE` com a pilha. Logpoints aceitam
 `{variavel}` e gravam o valor atual na timeline sem pausar. A pilha copia o
-stack trace ou exporta JSON com frames, linha e erro. O painel **Locals**
+stack trace ou exporta JSON com frames, linha e erro. A linha pausada também
+fica destacada no editor principal quando a aba da rotina está ativa. O painel **Locals**
 permite **breakpoint de dados** (pausa quando o valor da variável muda) e o
 ícone de **olho** fixa/remove a variável dos watches; o painel **Watches**
 continua aceitando variáveis ou expressões digitadas, reavaliadas a cada pausa.

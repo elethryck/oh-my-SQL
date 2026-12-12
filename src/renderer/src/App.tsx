@@ -3102,6 +3102,16 @@ export default function App(): JSX.Element {
       )
     : []
 
+  const linhaDebugAba = useMemo(() => {
+    if (!rotinaAba || !debugJanelaStatus) return null
+    if (debugJanelaStatus.status !== 'paused') return null
+    if (debugJanelaStatus.conexaoId !== conexaoAtivaId) return null
+    if (debugJanelaStatus.banco !== rotinaAba.banco) return null
+    if (debugJanelaStatus.rotina !== rotinaAba.nome) return null
+    if (!debugJanelaStatus.linhaAtual) return null
+    return debugJanelaStatus.linhaAtual + rotinaAba.inicioLinha - 1
+  }, [conexaoAtivaId, debugJanelaStatus, rotinaAba])
+
   const alternarBreakpointAba = useCallback(
     (linhaEditor: number) => {
       if (!rotinaAba || !chaveRotinaAba) return
@@ -3379,6 +3389,7 @@ export default function App(): JSX.Element {
               linhasBreakpoint={breakpointsEditor}
               aoAlternarBreakpoint={alternarBreakpointAba}
               mostrarBreakpoints={Boolean(rotinaAba)}
+              linhaDebug={linhaDebugAba}
             />
           ) : (
             <TelaInicial

@@ -31,6 +31,11 @@
 
 ### Debug
 
+- **Linha pausada destacada no editor** (2026-12-12): a janela de debug envia a
+  linha atual no status e o editor principal destaca `cm-linha-debug` quando a
+  aba da mesma conexão/banco/rotina está ativa; o destaque some ao continuar ou
+  encerrar. `StatusJanelaDebug`, `EditorSQL.tsx`, `PainelConexao.tsx`, `App.tsx`
+  e `index.css`; E2E cobre.
 - **Cópia/exportação da pilha** (2026-12-12): o cabeçalho da pilha copia o stack
   trace em texto e exporta JSON com rotina, status, linha atual, frames e dados
   do erro. `DialogoDebug.tsx` e i18n; E2E cobre a cópia.
