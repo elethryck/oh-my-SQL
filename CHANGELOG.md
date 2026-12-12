@@ -278,6 +278,17 @@
   breakpoints no meio da execução (antes apagava e reinseria zerando a
   contagem) e valida tudo antes de tocar no banco.
   `tests/debug-engine.test.ts` e `main/db/debug.ts`.
+- **Batching de eventos do debugger** (2026-12-12, engine v16): os eventos
+  do checkpoint/trace são acumulados em variáveis de sessão da conexão do
+  executor e gravados com um INSERT em lote (`buffer_evento` +
+  `flush_events`), em vez dos ~5 statements por instrução de antes. O lote
+  é despejado na pausa (a janela lê o snapshot da tabela), no logpoint, ao
+  passar de ~60 KB de buffer, na saída do frame raiz e no encerramento da
+  sessão na camada Node. Textos livres vão como `X'hex'` no SQL montado,
+  sem depender de escaping/sql_mode; `checkpoint_fn` (functions/triggers)
+  mantém o insert imediato, sem SQL dinâmico. `main/db/debug-sql.ts`,
+  `main/db/debug.ts` e `tests/debug-engine.test.ts` (3 testes novos do
+  modo bufferizado, 18 no total).
 - **Trace de bloco aninhado com 9 argumentos** (2026-12-12): o `enter`
   emitido para `BEGIN...END` aninhado chamava `ohmy_dbg.trace` com 7
   argumentos (faltavam `p_err_no`/`p_sql_state`), falhando com o erro 1318

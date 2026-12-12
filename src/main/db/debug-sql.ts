@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '15'
+export const ENGINE_VERSION = '16'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -205,6 +205,135 @@ BEGIN
 END
 `
 
+/**
+ * Grava um lote de eventos com um INSERT só. Os eventos são acumulados como
+ * texto em variáveis de sessão da conexão do executor (`@ohmy_dbg_buffer_sql`)
+ * e despejados por `flush_events`. O flush acontece no checkpoint ao pausar,
+ * no logpoint, na saída do frame raiz, ao passar de ~60 KB de buffer e no
+ * encerramento da sessão (camada Node). Com `@ohmy_dbg_buffer_on` desligado
+ * (functions/triggers em modo trace), o comportamento é o insert imediato de
+ * sempre — `checkpoint_fn` não pode executar SQL dinâmico.
+ *
+ * Textos livres (módulo e mensagem) vão como X'hex' para sobreviver ao
+ * PREPARE sem depender de escaping nem de sql_mode.
+ */
+export const CRIAR_FLUSH_EVENTS = `
+CREATE PROCEDURE ${SCHEMA}.flush_events()
+SQL SECURITY DEFINER
+BEGIN
+  IF @ohmy_dbg_session IS NOT NULL
+     AND IFNULL(@ohmy_dbg_buffer_n, 0) > 0
+     AND @ohmy_dbg_buffer_sql IS NOT NULL THEN
+    BEGIN
+      DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN END;
+      PREPARE ohmy_dbg_flush_stmt FROM @ohmy_dbg_buffer_sql;
+      EXECUTE ohmy_dbg_flush_stmt;
+      SET @ohmy_dbg_flush_last =
+        LAST_INSERT_ID() + ROW_COUNT() - 1;
+      DEALLOCATE PREPARE ohmy_dbg_flush_stmt;
+    END;
+    UPDATE ${SCHEMA}.control
+       SET event_count = event_count + @ohmy_dbg_buffer_n
+     WHERE session_id = @ohmy_dbg_session;
+    SET @ohmy_dbg_buffer_sql = NULL;
+    SET @ohmy_dbg_buffer_n = 0;
+  END IF;
+END
+`
+
+export const CRIAR_BUFFER_EVENTO = `
+CREATE PROCEDURE ${SCHEMA}.buffer_evento(
+  IN p_event       VARCHAR(16),
+  IN p_module      VARCHAR(128),
+  IN p_stmt        INT,
+  IN p_line        INT,
+  IN p_row_count   BIGINT,
+  IN p_vars        LONGTEXT,
+  IN p_message     TEXT,
+  IN p_err_no      INT,
+  IN p_sql_state   VARCHAR(5)
+)
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_linha       LONGTEXT DEFAULT NULL;
+  DECLARE v_event_count INT      DEFAULT 0;
+  DECLARE v_max_events  INT      DEFAULT 100000;
+
+  DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+
+  SET @ohmy_dbg_evento_ok = 0;
+  SET @ohmy_dbg_evento_id = NULL;
+
+  IF @ohmy_dbg_session IS NULL THEN
+    -- Sem sessão (rotina instrumentada fora do debugger): não registra.
+    DO 0;
+  ELSEIF IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
+    IF IFNULL(@ohmy_dbg_event_count, 0)
+       < IFNULL(@ohmy_dbg_max_events, 100000) THEN
+      SET v_linha = CONCAT(
+        '(', CHAR(39), @ohmy_dbg_session, CHAR(39), ',',
+        IF(@ohmy_dbg_frame IS NULL, 'NULL',
+           CONCAT(CHAR(39), @ohmy_dbg_frame, CHAR(39))), ',',
+        CHAR(39), p_event, CHAR(39), ',',
+        'X', CHAR(39), HEX(p_module), CHAR(39), ',',
+        IFNULL(p_stmt, 'NULL'), ',',
+        IFNULL(p_line, 'NULL'), ',',
+        IFNULL(p_row_count, 'NULL'), ',',
+        IF(p_vars IS NULL, 'NULL',
+           CONCAT('X', CHAR(39), HEX(p_vars), CHAR(39))), ',',
+        IF(p_message IS NULL, 'NULL',
+           CONCAT('X', CHAR(39), HEX(p_message), CHAR(39))), ',',
+        IFNULL(p_err_no, 'NULL'), ',',
+        IF(p_sql_state IS NULL, 'NULL',
+           CONCAT(CHAR(39), p_sql_state, CHAR(39))), ',',
+        CHAR(39), DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), CHAR(39),
+        ')'
+      );
+
+      IF IFNULL(@ohmy_dbg_buffer_n, 0) = 0 THEN
+        SET @ohmy_dbg_buffer_sql = CONCAT(
+          'INSERT INTO ${SCHEMA}.events',
+          ' (session_id, frame_id, event, module_name, stmt_id, line_no,',
+          ' row_count, variables_json, message, err_no, sql_state,',
+          ' occurred_at) VALUES ',
+          v_linha
+        );
+      ELSE
+        SET @ohmy_dbg_buffer_sql =
+          CONCAT(@ohmy_dbg_buffer_sql, ',', v_linha);
+      END IF;
+      SET @ohmy_dbg_buffer_n = IFNULL(@ohmy_dbg_buffer_n, 0) + 1;
+      SET @ohmy_dbg_event_count = IFNULL(@ohmy_dbg_event_count, 0) + 1;
+      SET @ohmy_dbg_evento_ok = 1;
+
+      IF LENGTH(@ohmy_dbg_buffer_sql) > 60000 THEN
+        CALL ${SCHEMA}.flush_events();
+      END IF;
+    END IF;
+  ELSE
+    SELECT event_count, max_events
+      INTO v_event_count, v_max_events
+      FROM ${SCHEMA}.control
+     WHERE session_id = @ohmy_dbg_session;
+
+    IF v_event_count < v_max_events THEN
+      INSERT INTO ${SCHEMA}.events
+        (session_id, frame_id, event, module_name, stmt_id, line_no,
+         row_count, variables_json, message, err_no, sql_state, occurred_at)
+      VALUES
+        (@ohmy_dbg_session, @ohmy_dbg_frame, p_event, p_module, p_stmt,
+         p_line, p_row_count, p_vars, p_message, p_err_no, p_sql_state,
+         NOW());
+      SET @ohmy_dbg_evento_ok = 1;
+      SET @ohmy_dbg_evento_id = LAST_INSERT_ID();
+      UPDATE ${SCHEMA}.control
+         SET event_count = event_count + 1
+       WHERE session_id = @ohmy_dbg_session;
+    END IF;
+  END IF;
+END
+`
+
 export const CRIAR_TRACE = `
 CREATE PROCEDURE ${SCHEMA}.trace(
   IN p_event       VARCHAR(16),
@@ -219,33 +348,25 @@ CREATE PROCEDURE ${SCHEMA}.trace(
 )
 SQL SECURITY DEFINER
 BEGIN
-  DECLARE v_session     CHAR(36) DEFAULT NULL;
-  DECLARE v_event_count INT DEFAULT 0;
-  DECLARE v_max_events  INT DEFAULT 100000;
+  DECLARE v_depth INT DEFAULT 0;
 
   -- SELECT ... INTO sem linha gera NOT FOUND; não pode vazar para o handler
   -- do usuário (cursor) que estiver no bloco instrumentado.
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
 
-  SET v_session = @ohmy_dbg_session;
+  CALL ${SCHEMA}.buffer_evento(
+    p_event, p_module, p_stmt, p_line, p_row_count, p_vars,
+    p_message, p_err_no, p_sql_state
+  );
 
-  IF v_session IS NOT NULL THEN
-    SELECT event_count, max_events
-      INTO v_event_count, v_max_events
-      FROM ${SCHEMA}.control
-     WHERE session_id = v_session;
-
-    IF v_event_count < v_max_events THEN
-      INSERT INTO ${SCHEMA}.events
-        (session_id, frame_id, event, module_name, stmt_id, line_no,
-         row_count, variables_json, message, err_no, sql_state, occurred_at)
-      VALUES
-        (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-         p_row_count, p_vars, p_message, p_err_no, p_sql_state, NOW());
-
-      UPDATE ${SCHEMA}.control
-         SET event_count = event_count + 1
-       WHERE session_id = v_session;
+  -- Na saída do frame raiz o lote é despejado: sem isso os últimos eventos
+  -- da execução só apareceriam no encerramento da sessão.
+  IF p_event = 'exit' AND IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
+    SELECT depth INTO v_depth
+      FROM ${SCHEMA}.frames
+     WHERE id = @ohmy_dbg_frame;
+    IF IFNULL(v_depth, 0) = 0 THEN
+      CALL ${SCHEMA}.flush_events();
     END IF;
   END IF;
 END
@@ -286,6 +407,7 @@ BEGIN
   DECLARE v_edit_status   VARCHAR(16)  DEFAULT NULL;
   DECLARE v_sql           TEXT         DEFAULT NULL;
   DECLARE v_msg           TEXT         DEFAULT NULL;
+  DECLARE v_msg_pendente  TEXT         DEFAULT NULL;
   DECLARE v_bp_cond       TEXT         DEFAULT NULL;
   DECLARE v_bp_ignore     INT          DEFAULT NULL;
   DECLARE v_bp_log        TEXT         DEFAULT NULL;
@@ -310,32 +432,49 @@ BEGIN
   SET v_session = @ohmy_dbg_session;
 
   IF v_session IS NOT NULL THEN
-    SELECT event_count, max_events
-      INTO v_event_count, v_max_events
-      FROM ${SCHEMA}.control
-     WHERE session_id = v_session;
+    -- __INICIO_BUFFER__
+    IF IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
+      IF IFNULL(@ohmy_dbg_event_count, 0)
+         < IFNULL(@ohmy_dbg_max_events, 100000) THEN
+        CALL ${SCHEMA}.buffer_evento(
+          p_event, p_module, p_stmt, p_line, NULL, p_vars,
+          NULL, NULL, NULL
+        );
+        SET v_evento_inserido = 1;
+      END IF;
+    ELSE
+      SELECT event_count, max_events
+        INTO v_event_count, v_max_events
+        FROM ${SCHEMA}.control
+       WHERE session_id = v_session;
 
-    IF v_event_count < v_max_events THEN
-      INSERT INTO ${SCHEMA}.events
-        (session_id, frame_id, event, module_name, stmt_id, line_no,
-         row_count, variables_json, message, occurred_at)
-      VALUES
-        (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-         NULL, p_vars, NULL, NOW());
+      IF v_event_count < v_max_events THEN
+        INSERT INTO ${SCHEMA}.events
+          (session_id, frame_id, event, module_name, stmt_id, line_no,
+           row_count, variables_json, message, occurred_at)
+        VALUES
+          (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
+           NULL, p_vars, NULL, NOW());
 
-      SET v_evento_inserido = 1;
+        SET v_evento_inserido = 1;
+      END IF;
     END IF;
 
     -- Em 'before' o incremento vai junto da atualização de linha abaixo.
-    IF p_event <> 'before' AND v_evento_inserido = 1 THEN
+    -- No modo bufferizado quem conta é o flush (event_count += lote).
+    IF p_event <> 'before' AND v_evento_inserido = 1
+       AND IFNULL(@ohmy_dbg_buffer_on, 0) <> 1 THEN
       UPDATE ${SCHEMA}.control
          SET event_count = event_count + 1
        WHERE session_id = v_session;
     END IF;
+    -- __FIM_BUFFER__
 
     IF p_event = 'before' THEN
       UPDATE ${SCHEMA}.control
-         SET event_count = event_count + IF(v_evento_inserido = 1, 1, 0),
+         SET event_count = event_count + IF(
+           IFNULL(@ohmy_dbg_buffer_on, 0) = 1, 0,
+           IF(v_evento_inserido = 1, 1, 0)),
              current_stmt = p_stmt, current_line = p_line,
              current_module = p_module, current_frame = @ohmy_dbg_frame,
              updated_at = NOW()
@@ -385,7 +524,11 @@ BEGIN
              AND line_no = p_line;
 
           IF v_bp_log IS NOT NULL AND v_bp_log <> '' THEN
-            IF v_evento_inserido = 1 THEN
+            IF IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
+              -- A mensagem entra no lote: o flush abaixo (ou o da pausa)
+              -- grava a linha e o id dela volta em @ohmy_dbg_flush_last.
+              SET v_msg_pendente = v_bp_log;
+            ELSEIF v_evento_inserido = 1 THEN
               UPDATE ${SCHEMA}.events
                  SET message = v_bp_log
                WHERE id = LAST_INSERT_ID();
@@ -397,6 +540,19 @@ BEGIN
                  AND module_name = p_module
                  AND line_no = p_line;
             END IF;
+
+            -- __INICIO_LOGFLUSH__
+            IF v_msg_pendente IS NOT NULL
+               AND IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
+              CALL ${SCHEMA}.flush_events();
+              IF @ohmy_dbg_flush_last IS NOT NULL THEN
+                UPDATE ${SCHEMA}.events
+                   SET message = v_msg_pendente
+                 WHERE id = @ohmy_dbg_flush_last;
+              END IF;
+              SET v_msg_pendente = NULL;
+            END IF;
+            -- __FIM_LOGFLUSH__
 
             SET v_pausar = 0;
           ELSEIF v_bp_ignore IS NOT NULL AND v_bp_hits < v_bp_ignore THEN
@@ -480,11 +636,8 @@ BEGIN
                  AND var_name = v_data_nome;
 
               SET v_pausar = 1;
-              IF v_evento_inserido = 1 THEN
-                UPDATE ${SCHEMA}.events
-                   SET message = CONCAT('data breakpoint: ', v_data_nome)
-                 WHERE id = LAST_INSERT_ID();
-              END IF;
+              SET v_msg_pendente =
+                CONCAT('data breakpoint: ', v_data_nome);
             END IF;
           END IF;
         END LOOP;
@@ -500,6 +653,26 @@ BEGIN
 
       -- __INICIO_PAUSA__
       IF v_pausar = 1 THEN
+        -- O lote de eventos precisa estar na tabela antes da pausa: é dela
+        -- que a janela lê a timeline e o snapshot das variáveis.
+        IF IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
+          CALL ${SCHEMA}.flush_events();
+        END IF;
+        IF v_msg_pendente IS NOT NULL THEN
+          IF IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
+            IF @ohmy_dbg_flush_last IS NOT NULL THEN
+              UPDATE ${SCHEMA}.events
+                 SET message = v_msg_pendente
+               WHERE id = @ohmy_dbg_flush_last;
+            END IF;
+          ELSEIF v_evento_inserido = 1 THEN
+            UPDATE ${SCHEMA}.events
+               SET message = v_msg_pendente
+             WHERE id = LAST_INSERT_ID();
+          END IF;
+          SET v_msg_pendente = NULL;
+        END IF;
+
         -- O espelho é feito uma vez por pausa, a partir do snapshot.
         IF v_mirror_feito = 0 THEN
           CALL ${SCHEMA}.mirror_vars(p_vars);
@@ -677,12 +850,10 @@ BEGIN
 
     SET @ohmy_dbg_frame = v_novo;
 
-    INSERT INTO ${SCHEMA}.events
-      (session_id, frame_id, event, module_name, stmt_id, line_no,
-       row_count, variables_json, message, occurred_at)
-    VALUES
-      (v_session, v_novo, 'call', p_module, 0, p_line,
-       NULL, p_vars, NULL, NOW());
+    -- @ohmy_dbg_frame já é o frame novo neste ponto.
+    CALL ${SCHEMA}.buffer_evento(
+      'call', p_module, 0, p_line, NULL, p_vars, NULL, NULL, NULL
+    );
   END IF;
 END
 `
@@ -795,6 +966,33 @@ export function criarCheckpoint(detalhado: boolean, simples = false): string {
       '      -- Modo trace: functions e triggers nao pausam (SQL dinamico e' +
         ' COMMIT sao proibidos no statement externo).'
     )
+    // Functions/triggers nunca bufferizam: insert direto, como antes.
+    sql = recortar(
+      sql,
+      '-- __INICIO_BUFFER__',
+      '-- __FIM_BUFFER__',
+      `    SELECT event_count, max_events
+        INTO v_event_count, v_max_events
+        FROM ${SCHEMA}.control
+       WHERE session_id = v_session;
+
+      IF v_event_count < v_max_events THEN
+        INSERT INTO ${SCHEMA}.events
+          (session_id, frame_id, event, module_name, stmt_id, line_no,
+           row_count, variables_json, message, occurred_at)
+        VALUES
+          (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
+           NULL, p_vars, NULL, NOW());
+        SET v_evento_inserido = 1;
+      END IF;
+
+      IF p_event <> 'before' AND v_evento_inserido = 1 THEN
+        UPDATE ${SCHEMA}.control
+           SET event_count = event_count + 1
+         WHERE session_id = v_session;
+      END IF;`
+    )
+    sql = recortar(sql, '-- __INICIO_LOGFLUSH__', '-- __FIM_LOGFLUSH__', '')
 
     // Protege contra a remoção acidental dos marcadores: SQL dinâmico dentro
     // de function/trigger falha em runtime (erro 1336).

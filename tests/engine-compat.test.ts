@@ -52,6 +52,15 @@ test('escolhe GET DIAGNOSTICS apenas em versões que o suportam', () => {
   assert.equal(suportaGetDiagnostics('10.11.8-MariaDB'), true)
 })
 
+test('checkpoint_fn fica sem buffer/flush e sem SQL dinâmico', () => {
+  const fn = criarCheckpoint(true, true)
+  assert.doesNotMatch(fn, /buffer_evento|flush_events/)
+  assert.doesNotMatch(fn, /\bPREPARE\b|\bEXECUTE\b|\bDEALLOCATE\b/)
+  const detalhado = criarCheckpoint(true)
+  assert.match(detalhado, /CALL ohmy_dbg\.buffer_evento\(/)
+  assert.match(detalhado, /CALL ohmy_dbg\.flush_events\(/)
+})
+
 test('checkpoint usa mensagem genérica quando não há GET DIAGNOSTICS', () => {
   const simples = criarCheckpoint(false)
   const detalhado = criarCheckpoint(true)

@@ -13,6 +13,9 @@ import {
   CRIAR_ROTINAS,
   CRIAR_META,
   CRIAR_TRACE,
+  CRIAR_BUFFER_EVENTO,
+  CRIAR_FLUSH_EVENTS,
+  lerVariaveis,
   CRIAR_MIRROR,
   CRIAR_ENTER_FRAME,
   CRIAR_LEAVE_FRAME,
@@ -96,6 +99,8 @@ async function prepararEngine(conexao: Connection): Promise<void> {
   const versao = String((linhas as Array<{ versao?: string }>)[0]?.versao ?? '')
 
   for (const ddl of [
+    CRIAR_FLUSH_EVENTS,
+    CRIAR_BUFFER_EVENTO,
     CRIAR_TRACE,
     CRIAR_MIRROR,
     criarCheckpoint(suportaGetDiagnostics(versao)),
@@ -119,6 +124,7 @@ async function criarSessao(
     rotina?: string
     chamada?: string
     pararEmExcecao?: boolean
+    buffer?: boolean
     routineType?: string
     breakpoints?: Array<{ modulo: string; linha: number; log?: string }>
   } = {}
@@ -172,6 +178,11 @@ async function criarSessao(
   await executor.query('SET @ohmy_dbg_parar_excecao = ?', [
     opcoes.pararEmExcecao ? 1 : 0
   ])
+  if (opcoes.buffer) {
+    await executor.query(
+      'SET @ohmy_dbg_buffer_on = 1, @ohmy_dbg_buffer_sql = NULL, @ohmy_dbg_buffer_n = 0, @ohmy_dbg_event_count = 0, @ohmy_dbg_max_events = 100000'
+    )
+  }
 
   let finalizar: (motivo: string) => void = () => undefined
   const promessa = new Promise<string>((resolver) => {
@@ -1848,6 +1859,308 @@ END`
         `SELECT COUNT(*) AS n FROM ${SCHEMA}.cursor_exc_copia WHERE id = 3`
       )
       assert.equal(Number((naoCopiado as Array<{ n: number }>)[0]?.n), 0)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'batch: pausa, teto de buffer e saída despejam os eventos',
+  { skip: pular, timeout: 120_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_batch()
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  DECLARE s VARCHAR(600) DEFAULT REPEAT('x', 500);
+  WHILE v < 2000 DO
+    SET v = v + 1;
+  END WHILE;
+  SET @ohmy_dbg_batch_v = v;
+END`
+      const instrumentada = instrumentarProcedure(SCHEMA, 'probe_batch', ddl)
+      await conexao.query(instrumentada.ddl)
+      const corpo = instrumentada.pontos.find((ponto) =>
+        ponto.texto.startsWith('SET v = v + 1')
+      )
+      assert.ok(corpo, 'ponto do corpo do loop não encontrado')
+
+      const contarEventos = async (sessao: Sessao): Promise<number> => {
+        const [linhas] = await conexao.query(
+          `SELECT COUNT(*) AS n FROM ${SCHEMA}.events WHERE session_id = ?`,
+          [sessao.id]
+        )
+        return Number((linhas as Array<{ n: number }>)[0]?.n)
+      }
+
+      // Sessão que pausa na entrada: o lote (enter + before) já está na
+      // tabela enquanto pausada — é de lá que a janela lê o snapshot.
+      const pausa = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_batch',
+        chamada: `CALL ${SCHEMA}.probe_batch()`,
+        buffer: true
+      })
+      await esperarPausa(conexao, pausa, instrumentada.pontos[0]?.linha)
+      assert.ok(
+        (await contarEventos(pausa)) >= 2,
+        'pausa sem despejar o lote na tabela de eventos'
+      )
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'stop' WHERE session_id = ?`,
+        [pausa.id]
+      )
+      await esperarConclusao(pausa).catch(() => undefined)
+
+      // Execução livre longa: o teto de ~60 KB despeja no meio (a tabela
+      // ganha linhas antes do fim) e a saída do frame raiz despeja o resto.
+      const livre = await criarSessao(conexao, sessoes, 'continue', {
+        rotina: 'probe_batch',
+        chamada: `CALL ${SCHEMA}.probe_batch()`,
+        buffer: true
+      })
+      let despejouNoMeio = false
+      const limite = Date.now() + ESPERA
+      while (!livre.concluida && Date.now() < limite) {
+        if ((await contarEventos(livre)) > 0) {
+          despejouNoMeio = true
+          break
+        }
+        await dormir(25)
+      }
+      assert.equal(await esperarConclusao(livre), 'ok')
+      assert.ok(despejouNoMeio, 'nada foi despejado antes do fim da execução')
+
+      const [controle] = await conexao.query(
+        `SELECT event_count FROM ${SCHEMA}.control WHERE session_id = ?`,
+        [livre.id]
+      )
+      const [ultimo] = await conexao.query(
+        `SELECT event, variables_json FROM ${SCHEMA}.events
+          WHERE session_id = ? ORDER BY id DESC LIMIT 1`,
+        [livre.id]
+      )
+      const total = await contarEventos(livre)
+      assert.ok(total > 4000, `esperava milhares de eventos, veio ${total}`)
+      assert.equal(
+        Number(
+          (controle as Array<{ event_count: number }>)[0]?.event_count
+        ),
+        total
+      )
+      assert.equal(
+        String((ultimo as Array<{ event: string }>)[0]?.event),
+        'exit'
+      )
+
+      const [ultimoCorpo] = await conexao.query(
+        `SELECT variables_json FROM ${SCHEMA}.events
+          WHERE session_id = ? AND event = 'before' AND line_no = ?
+          ORDER BY id DESC LIMIT 1`,
+        [livre.id, corpo.linha]
+      )
+      const vars = lerVariaveis(
+        String(
+          (ultimoCorpo as Array<{ variables_json: string }>)[0]
+            ?.variables_json
+        )
+      )
+      // O snapshot 'before' é anterior à instrução: na última passagem, 1999.
+      assert.equal(vars?.v, '1999')
+
+      const [valor] = await livre.executor.query(
+        'SELECT @ohmy_dbg_batch_v AS v'
+      )
+      assert.equal(
+        Number((valor as Array<{ v: number }>)[0]?.v),
+        2000
+      )
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'batch: logpoint e data breakpoint gravam a mensagem no lote',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_batch_msg()
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  WHILE v < 10 DO
+    SET v = v + 1;
+  END WHILE;
+  SET @ohmy_dbg_batch_msg = v;
+END`
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_batch_msg',
+        ddl
+      )
+      await conexao.query(instrumentada.ddl)
+      const corpo = instrumentada.pontos.find((ponto) =>
+        ponto.texto.startsWith('SET v = v + 1')
+      )
+      assert.ok(corpo)
+      const modulo = `${SCHEMA}.probe_batch_msg`
+
+      // Logpoint no modo bufferizado: despausa, mas despeja e carimba a
+      // mensagem no evento certo a cada passagem.
+      const logpoint = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_batch_msg',
+        chamada: `CALL ${SCHEMA}.probe_batch_msg()`,
+        buffer: true,
+        breakpoints: [{ modulo, linha: corpo.linha, log: 'batchloop' }]
+      })
+      await esperarPausa(conexao, logpoint, instrumentada.pontos[0]?.linha)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [logpoint.id]
+      )
+      assert.equal(await esperarConclusao(logpoint), 'ok')
+      const [logs] = await conexao.query(
+        `SELECT COUNT(*) AS n FROM ${SCHEMA}.events
+          WHERE session_id = ? AND message = 'batchloop'`,
+        [logpoint.id]
+      )
+      assert.equal(Number((logs as Array<{ n: number }>)[0]?.n), 10)
+
+      // Data breakpoint: pausa e a mensagem vai para o evento do lote
+      // despejado na pausa.
+      const dado = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_batch_msg',
+        chamada: `CALL ${SCHEMA}.probe_batch_msg()`,
+        buffer: true
+      })
+      await esperarPausa(conexao, dado, instrumentada.pontos[0]?.linha)
+      await conexao.query(
+        `INSERT INTO ${SCHEMA}.data_breakpoints
+           (session_id, module_name, var_name, enabled, ultimo_valor, hits, created_at)
+         VALUES (?, ?, 'v', 1, '~', 0, NOW())`,
+        [dado.id, modulo]
+      )
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [dado.id]
+      )
+      const pausaDado = await esperarPausa(
+        conexao,
+        dado,
+        instrumentada.pontos[1]?.linha
+      )
+      assert.equal(Number(pausaDado.current_line), instrumentada.pontos[1]?.linha)
+      const [mensagem] = await conexao.query(
+        `SELECT message FROM ${SCHEMA}.events
+          WHERE session_id = ? AND event = 'before'
+            AND message LIKE 'data breakpoint:%'
+          ORDER BY id DESC LIMIT 1`,
+        [dado.id]
+      )
+      assert.equal((mensagem as unknown[]).length, 1)
+      await conexao.query(
+        `UPDATE ${SCHEMA}.data_breakpoints SET enabled = 0 WHERE session_id = ?`,
+        [dado.id]
+      )
+      await conexao.query(
+        `UPDATE ${SCHEMA}.control SET action = 'continue' WHERE session_id = ?`,
+        [dado.id]
+      )
+      assert.equal(await esperarConclusao(dado), 'ok')
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'batch: erro sem exit só grava após flush_events',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+      await conexao.query(
+        `CREATE TABLE ${SCHEMA}.batch_itens (id INT PRIMARY KEY)`
+      )
+      await conexao.query(`INSERT INTO ${SCHEMA}.batch_itens VALUES (1)`)
+
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_batch_erro()
+BEGIN
+  SET @ohmy_dbg_batch_antes = 1;
+  INSERT INTO ${SCHEMA}.batch_itens VALUES (1);
+  SET @ohmy_dbg_batch_depois = 1;
+END`
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_batch_erro',
+        ddl
+      )
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'continue', {
+        rotina: 'probe_batch_erro',
+        chamada: `CALL ${SCHEMA}.probe_batch_erro()`,
+        buffer: true
+      })
+      assert.match(await esperarConclusao(sessao), /^erro:/)
+
+      // Sem pausa, sem exit e bem abaixo do teto de 60 KB: nada na tabela
+      // até alguém despejar o lote (é o que a camada Node faz no finally).
+      const [antes] = await conexao.query(
+        `SELECT COUNT(*) AS n FROM ${SCHEMA}.events WHERE session_id = ?`,
+        [sessao.id]
+      )
+      assert.equal(Number((antes as Array<{ n: number }>)[0]?.n), 0)
+
+      await sessao.executor.query(
+        `CALL ${SCHEMA}.flush_events()`
+      )
+      const [eventos] = await conexao.query(
+        `SELECT event FROM ${SCHEMA}.events
+          WHERE session_id = ? ORDER BY id`,
+        [sessao.id]
+      )
+      const tipos = (eventos as Array<{ event: string }>).map(
+        (evento) => evento.event
+      )
+      assert.ok(tipos.length >= 3, `lote incompleto: ${tipos.join(',')}`)
+      assert.ok(!tipos.includes('exit'))
+      assert.equal(tipos[tipos.length - 1], 'before')
     } finally {
       try {
         await pararTudo(conexao, sessoes)

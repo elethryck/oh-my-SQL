@@ -44,6 +44,8 @@ import {
   CRIAR_ROTINAS,
   CRIAR_META,
   CRIAR_TRACE,
+  CRIAR_BUFFER_EVENTO,
+  CRIAR_FLUSH_EVENTS,
   CRIAR_MIRROR,
   CRIAR_ENTER_FRAME,
   CRIAR_LEAVE_FRAME,
@@ -452,6 +454,8 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   )
 
   const procedimentos: Array<[string, string]> = [
+    ['flush_events', CRIAR_FLUSH_EVENTS],
+    ['buffer_evento', CRIAR_BUFFER_EVENTO],
     ['trace', CRIAR_TRACE],
     ['mirror_vars', CRIAR_MIRROR],
     ['checkpoint', criarCheckpoint(suportaGetDiagnostics(versaoServidor))],
@@ -1158,6 +1162,13 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
       'SET @ohmy_dbg_session = ?, @ohmy_dbg_frame = ?, @ohmy_dbg_parar_excecao = ?',
       [sessao.sessaoId, sessao.frameId, pedido.pararEmExcecao ? 1 : 0]
     )
+    // Lote de eventos na conexão do executor (procedures); functions e
+    // triggers em modo trace seguem com insert imediato (sem SQL dinâmico).
+    // O teto de eventos é o default da coluna max_events do control.
+    await conexao.query(
+      'SET @ohmy_dbg_buffer_on = ?, @ohmy_dbg_buffer_sql = NULL, @ohmy_dbg_buffer_n = 0, @ohmy_dbg_event_count = 0, @ohmy_dbg_max_events = 100000',
+      [sessao.semPausa ? 0 : 1]
+    )
 
     for (let i = 0; i < sessao.argumentos.length; i++) {
       await conexao.query(`SET @ohmy_dbg_arg${i} = ?`, [sessao.valores[i] ?? null])
@@ -1245,6 +1256,11 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
         // final (error/cancelled) é publicado por finalizarSessao.
       }
     }
+    // Despeja o lote antes do evento de erro: senão o erro (insert direto)
+    // ganharia id menor que eventos anteriores ainda bufferizados.
+    await conexao
+      .query(`CALL ${SCHEMA}.flush_events()`)
+      .catch(() => undefined)
     if (!sessao.cancelada) {
       await inserirEventoErro(
         sessao,
@@ -1254,6 +1270,9 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
       )
     }
   } finally {
+    await conexao
+      .query(`CALL ${SCHEMA}.flush_events()`)
+      .catch(() => undefined)
     if (transacao) await conexao.query('ROLLBACK').catch(() => undefined)
     await finalizarSessao(sessao)
   }
@@ -1439,6 +1458,9 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
       'SET @ohmy_dbg_session = ?, @ohmy_dbg_frame = ?',
       [sessaoId, frameId]
     )
+    await conexao.query(
+      'SET @ohmy_dbg_buffer_on = 1, @ohmy_dbg_buffer_sql = NULL, @ohmy_dbg_buffer_n = 0, @ohmy_dbg_event_count = 0, @ohmy_dbg_max_events = 100000'
+    )
 
     if (pedido.rollback !== false) {
       await conexao.query('START TRANSACTION')
@@ -1451,6 +1473,9 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
       erro = mensagemDe(falha)
     }
 
+    await conexao
+      .query(`CALL ${SCHEMA}.flush_events()`)
+      .catch(() => undefined)
     eventos = await lerEventos(conexao, sessaoId, 0, 0)
   } catch (falha) {
     erro = mensagemDe(falha)
