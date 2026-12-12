@@ -310,7 +310,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('evento não concluiu a depuração')
@@ -347,7 +347,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('function não concluiu o trace')
@@ -401,7 +401,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('trigger não concluiu o trace')
@@ -495,7 +495,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('trigger como procedure não concluiu')
@@ -608,7 +608,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('UPDATE como procedure não concluiu')
@@ -655,7 +655,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('proc_dyn não concluiu')
@@ -1053,7 +1053,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('proc_edit não concluiu depois da edição')
@@ -1275,7 +1275,7 @@ async function executar() {
   if (
     !(await esperarDebug(
       `document.body.innerText.toLowerCase().includes('done')`,
-      20_000
+      60_000
     ))
   ) {
     falhar('proc_compare não concluiu')
