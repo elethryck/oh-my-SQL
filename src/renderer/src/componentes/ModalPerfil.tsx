@@ -71,6 +71,7 @@ export default function ModalPerfil({
   const [ssl, setSsl] = useState(perfil?.ssl ?? false)
   const [senhaAntiga, setSenhaAntiga] = useState(perfil?.senhaAntiga ?? false)
   const [salvarSenha, setSalvarSenha] = useState(perfil?.salvarSenha ?? true)
+  const [producao, setProducao] = useState(perfil?.producao ?? false)
   const [cor, setCor] = useState(perfil?.cor ?? marca.cores[0])
   const sshInicial = perfil?.ssh
   const [sshAtivo, setSshAtivo] = useState(Boolean(sshInicial))
@@ -158,6 +159,7 @@ export default function ModalPerfil({
       cor,
       pastaId: pastaId || undefined,
       salvarSenha,
+      producao,
       // senha vazia em perfil existente significa "manter a atual"
       senha: senha || (perfil?.temSenha ? undefined : ''),
       ssh: montarSsh(),
@@ -325,6 +327,7 @@ export default function ModalPerfil({
       atual.ssl !== perfil.ssl ||
       atual.senhaAntiga !== perfil.senhaAntiga ||
       atual.salvarSenha !== perfil.salvarSenha ||
+      Boolean(atual.producao) !== Boolean(perfil.producao) ||
       atual.cor !== perfil.cor ||
       atual.pastaId !== perfil.pastaId ||
       Boolean(atual.senha) ||
@@ -645,6 +648,27 @@ export default function ModalPerfil({
                       <span className="block text-texto">{t('form.savePassword')}</span>
                       <span className="block text-[10px] text-suave/70">
                         {t('form.savePasswordHint')}
+                      </span>
+                    </span>
+                  </label>
+                </div>
+
+                <div className="col-span-2 -mt-1">
+                  <label
+                    htmlFor="producao"
+                    className="flex cursor-pointer items-start gap-2 text-xs text-suave"
+                  >
+                    <input
+                      id="producao"
+                      type="checkbox"
+                      checked={producao}
+                      onChange={(evento) => setProducao(evento.target.checked)}
+                      className="mt-0.5 size-3.5 accent-[var(--erro)]"
+                    />
+                    <span>
+                      <span className="block text-texto">{t('form.production')}</span>
+                      <span className="block text-[10px] text-suave/70">
+                        {t('form.productionHint')}
                       </span>
                     </span>
                   </label>

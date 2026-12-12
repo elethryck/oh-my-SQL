@@ -684,6 +684,22 @@ export function contemDdl(texto: string): boolean {
 }
 
 /**
+ * Instrução que apaga/reescreve dados sem volta simples: TRUNCATE, DROP,
+ * DELETE, UPDATE sem WHERE e ALTER com DROP. Usada para pedir confirmação
+ * em conexões marcadas como produção. Referências em strings/comentários
+ * não contam (passa pelo `mascararSql`, como o `contemDdl`).
+ */
+export function instrucaoDestrutiva(texto: string): boolean {
+  return dividirDeclaracoes(texto).some(({ inicio, fim }) => {
+    const trecho = mascararSql(texto.slice(inicio, fim)).trim()
+    if (/^(truncate|drop|delete)\b/i.test(trecho)) return true
+    if (/^update\b/i.test(trecho) && !/\bwhere\b/i.test(trecho)) return true
+    if (/^alter\b/i.test(trecho) && /\bdrop\b/i.test(trecho)) return true
+    return false
+  })
+}
+
+/**
  * Verdadeiro quando o script altera o `event_scheduler` global. O `SET GLOBAL`
  * não é DDL, mas muda o comportamento dos eventos; a árvore usa isso para
  * atualizar o badge do grupo Events sem recarregar todos os metadados.

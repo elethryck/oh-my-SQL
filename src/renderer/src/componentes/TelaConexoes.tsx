@@ -541,6 +541,11 @@ export default function TelaConexoes({
                         <span className="truncate text-sm font-medium">
                           {perfil.nome}
                         </span>
+                        {perfil.producao && (
+                          <span className="shrink-0 rounded border border-erro/40 bg-erro/10 px-1.5 py-px text-[9px] font-bold tracking-wide text-erro">
+                            {t('conn.productionBadge')}
+                          </span>
+                        )}
                         {ativa && (
                           <span
                             className={`rounded px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide ${

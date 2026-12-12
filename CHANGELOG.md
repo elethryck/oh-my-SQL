@@ -61,6 +61,18 @@
   `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
   têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
 
+### Segurança
+
+- **Proteção para conexões de produção** (2026-12-12): perfil ganhou a marca
+  **Conexão de produção** (além da cor livre das abas). Nela, todas as abas de
+  script mostram uma faixa de alerta discreta no topo com o nome da conexão, a
+  lista de conexões ganha o selo `PROD`, e instruções destrutivas
+  (TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP — detecção em
+  `shared/sql.ts`, ignorando strings/comentários) só executam após confirmar
+  num diálogo com a prévia do SQL. A recarga automática após edição inline
+  não passa pelo gate. `tipos.ts`, `ModalPerfil`, `PainelConexao`, `App`,
+  `DialogoConfirmarPerigoso`, `TelaConexoes`, i18n e teste do detector.
+
 ### Arranque
 
 - **safeStorage assíncrono** (2026-12-12): migrado de `encryptString`/

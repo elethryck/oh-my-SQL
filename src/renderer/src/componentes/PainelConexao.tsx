@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import {
+  AlertTriangle,
   FileInput,
   FolderOpen,
   Loader2,
@@ -509,6 +510,15 @@ export default function PainelConexao({
 
       {aba && aba.tipo === 'historico' && (
         <HistoricoOperacoes historico={historico} aoLimpar={aoLimparHistorico} />
+      )}
+
+      {conexao.perfil.producao && aba?.tipo === 'consulta' && (
+        <div className="flex h-6 shrink-0 items-center gap-1.5 border-b border-erro/30 bg-erro/10 px-3 text-[10.5px] font-medium text-erro">
+          <AlertTriangle size={11} className="shrink-0" />
+          <span className="truncate">
+            <strong>{conexao.perfil.nome}</strong> — {t('conn.productionWarning')}
+          </span>
+        </div>
       )}
 
       {aba && aba.tipo !== 'historico' && (

@@ -51,6 +51,7 @@ import {
   alteraEventScheduler,
   bancoDoDdl,
   contemDdl,
+  instrucaoDestrutiva,
   dividirDeclaracoes,
   scriptSomenteLeitura,
   temCodigo,
@@ -97,6 +98,7 @@ import DialogoSenha from './componentes/DialogoSenha'
 import DialogoFecharAbas from './componentes/DialogoFecharAbas'
 import DialogoExcluirObjeto from './componentes/DialogoExcluirObjeto'
 import DialogoConfirmarDebug from './componentes/DialogoConfirmarDebug'
+import DialogoConfirmarPerigoso from './componentes/DialogoConfirmarPerigoso'
 import ModalPerfil from './componentes/ModalPerfil'
 
 // Diálogos grandes e pouco abertos no arranque: fora do bundle inicial
@@ -390,6 +392,15 @@ export default function App(): JSX.Element {
   const [senhaPendente, setSenhaPendente] = useState<{
     perfil: PerfilPublico
     conexaoIds?: string[]
+  } | null>(null)
+  /** Execução destrutiva aguardando confirmação em conexão de produção. */
+  const [confirmacaoPerigosa, setConfirmacaoPerigosa] = useState<{
+    perfilId: string
+    abaId: string
+    sql: string
+    origem?: OrigemExecucao
+    edicao: boolean
+    banco: string
   } | null>(null)
   const [dumpBanco, setDumpBanco] = useState<{ perfilId: string; banco: string } | null>(null)
   const [copiarBanco, setCopiarBanco] = useState<{ perfilId: string; banco: string } | null>(null)
@@ -1560,13 +1571,33 @@ export default function App(): JSX.Element {
       sqlInformado?: string,
       origem?: OrigemExecucao,
       edicao = false,
-      registrar = true
+      registrar = true,
+      confirmado = false
     ) => {
       const conexao = conexoesRef.current.find((item) => item.id === perfilId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
       const sql = (sqlInformado ?? aba?.sql ?? '').trim()
 
       if (!conexao?.sessao || !sql) return
+
+      // Produção: instrução destrutiva só roda depois de confirmar no diálogo
+      // (a recarga pós-edição da grade não passa por aqui — registrar=false).
+      if (
+        !confirmado &&
+        registrar &&
+        conexao.perfil.producao &&
+        instrucaoDestrutiva(sql)
+      ) {
+        setConfirmacaoPerigosa({
+          perfilId,
+          abaId,
+          sql,
+          origem,
+          edicao,
+          banco: aba?.banco ?? conexao.bancoSelecionado ?? ''
+        })
+        return
+      }
 
       // Guarda o intervalo do texto realmente executado (sem espaços nas
       // pontas) para conseguir localizá-lo no editor depois.
@@ -3780,6 +3811,31 @@ export default function App(): JSX.Element {
           remotos={debugConfirmacao.remotos}
           aoCancelar={() => setDebugConfirmacao(null)}
           aoConfirmar={confirmarDebugRemoto}
+        />
+      )}
+
+      {confirmacaoPerigosa && (
+        <DialogoConfirmarPerigoso
+          conexao={
+            conexoes.find((item) => item.id === confirmacaoPerigosa.perfilId)?.perfil
+              .nome ?? ''
+          }
+          banco={confirmacaoPerigosa.banco}
+          sql={confirmacaoPerigosa.sql}
+          aoCancelar={() => setConfirmacaoPerigosa(null)}
+          aoConfirmar={() => {
+            const pendente = confirmacaoPerigosa
+            setConfirmacaoPerigosa(null)
+            void executarAba(
+              pendente.perfilId,
+              pendente.abaId,
+              pendente.sql,
+              pendente.origem,
+              pendente.edicao,
+              true,
+              true
+            )
+          }}
         />
       )}
 

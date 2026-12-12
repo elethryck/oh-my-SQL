@@ -66,6 +66,12 @@ export interface Perfil {
   senha?: string
   /** Falso quando o usuário opta por não gravar a senha no disco. */
   salvarSenha?: boolean
+  /**
+   * Ambiente de produção/cliente: faixa de alerta nas abas de script e
+   * confirmação antes de instruções destrutivas (TRUNCATE/DROP/DELETE/
+   * UPDATE sem WHERE).
+   */
+  producao?: boolean
   /** Túnel SSH com jump host opcional. Segredos só no processo principal. */
   ssh?: SshConfig
   /** Transitório: o formulário envia false quando o SSH foi desligado. */

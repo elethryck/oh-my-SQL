@@ -224,6 +224,12 @@ const en = {
   'conn.connecting': 'Connecting…',
   'conn.closed': 'Connection closed',
   'conn.lost': 'Connection lost: {name}. Reconnect to continue.',
+  'conn.productionWarning': 'Production environment — changes here affect the client.',
+  'conn.productionBadge': 'PROD',
+  'prod.confirmTitle': 'Destructive statement on a production connection',
+  'prod.confirmText':
+    'This will run on {conexao} ({banco}). Make sure you are on the right tab and database.',
+  'prod.confirmButton': 'Run anyway',
   'conn.cancelForceClosed':
     'Cancellation failed (connection lost); the session was closed. Reconnect to continue.',
   'conn.reconnectToRun': 'Connection closed. Reconnect to run queries.',
@@ -270,6 +276,9 @@ const en = {
   'form.savePasswordHint':
     'If unchecked, the password is kept only until the app closes.',
   'form.ssl': 'SSL/TLS',
+  'form.production': 'Production connection',
+  'form.productionHint':
+    'Shows a warning strip on script tabs and asks for confirmation before destructive statements (TRUNCATE, DROP, DELETE, UPDATE without WHERE).',
   'form.useSsh': 'Use SSH tunnel',
   'form.sshHint': 'The database host/port above are the MySQL destination as seen from the last SSH server (usually 127.0.0.1:3306); they are not the local tunnel/cable port. The private key and passphrase are stored in the system vault.',
   'form.exposeTunnel': 'Start exposed tunnel on connect',
@@ -1577,6 +1586,12 @@ const ptBR: Record<ChaveI18n, string> = {
   'conn.connecting': 'Conectando…',
   'conn.closed': 'Conexão fechada',
   'conn.lost': 'Conexão perdida: {name}. Reconecte para continuar.',
+  'conn.productionWarning': 'Ambiente de produção — alterações aqui afetam o cliente.',
+  'conn.productionBadge': 'PROD',
+  'prod.confirmTitle': 'Instrução destrutiva em conexão de produção',
+  'prod.confirmText':
+    'Isto vai rodar em {conexao} ({banco}). Confira se você está na aba e no banco certos.',
+  'prod.confirmButton': 'Executar mesmo assim',
   'conn.cancelForceClosed':
     'Não foi possível cancelar (conexão perdida); a sessão foi encerrada. Reconecte para continuar.',
   'conn.reconnectToRun': 'Conexão fechada. Reconecte para executar consultas.',
@@ -1623,6 +1638,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.savePasswordHint':
     'Se desmarcado, a senha fica apenas até o app ser fechado.',
   'form.ssl': 'SSL/TLS',
+  'form.production': 'Conexão de produção',
+  'form.productionHint':
+    'Mostra um alerta no topo das abas de script e pede confirmação antes de instruções destrutivas (TRUNCATE, DROP, DELETE, UPDATE sem WHERE).',
   'form.useSsh': 'Usar túnel SSH',
   'form.sshHint': 'O host/porta do banco acima são o MySQL visto a partir do último servidor SSH (normalmente 127.0.0.1:3306); não é a porta local do cabo/túnel. A chave privada e a passphrase ficam no cofre do sistema.',
   'form.exposeTunnel': 'Iniciar túnel exposto ao conectar',

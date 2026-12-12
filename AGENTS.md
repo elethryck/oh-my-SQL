@@ -526,6 +526,14 @@ src/renderer/    React + Tailwind
   reabrir, `precisaSenha` dispara o `DialogoSenha`; o diálogo pode salvar a
   senha. A restauração de workspace marca a conexão como fechada até o usuário
   reconectar.
+- **Produção (proteção)**: `Perfil.producao` (checkbox no formulário) marca
+  conexões de cliente/produção: `PainelConexao` mostra faixa de alerta
+  (`bg-erro/10`, nome da conexão) no topo das abas de consulta e selo `PROD`
+  na `TelaConexoes`; `executarAba` intercepta `instrucaoDestrutiva`
+  (`shared/sql.ts`: TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP,
+  strings/comentários mascarados) e abre `DialogoConfirmarPerigoso` antes de
+  executar (reexecução pós-edição da grade, `registrar=false`, não passa pelo
+  gate). Cor da bolinha continua livre e independente do selo.
 - **Metadados**: `sessoes.obterMeta` mantém um pool separado (4 conexões) para
   `information_schema`; `metadados.listarObjetos` usa `SHOW FULL TABLES`,
   cache de 60 s, deduplicação de requisições em voo e prefetch
