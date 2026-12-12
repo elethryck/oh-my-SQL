@@ -1292,6 +1292,29 @@ export default function ArvoreObjetos({
     [bancos, termo]
   )
 
+  // Listas por grupo memoizadas: antes, os 6 `filter` por banco + o filtro
+  // por nome rodavam dentro do render a cada tecla de filtro/confirmação de
+  // foco — e a cada render vindo do App.
+  const gruposPorBanco = useMemo(() => {
+    const mapa = new Map<
+      string,
+      { doTipo: ObjetoBanco[]; itensVisiveis: ObjetoBanco[] }
+    >()
+    for (const banco of bancosVisiveis) {
+      if (!bancosAbertos.has(banco)) continue
+      const lista = objetos[banco] ?? []
+      for (const { tipo } of GRUPOS) {
+        const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
+        const termoGrupo = (filtrosGrupos[`${banco}:${tipo}`] ?? '').trim().toLowerCase()
+        const itensVisiveis = !termoGrupo
+          ? doTipo
+          : doTipo.filter((objeto) => objeto.nome.toLowerCase().includes(termoGrupo))
+        mapa.set(`${banco}:${tipo}`, { doTipo, itensVisiveis })
+      }
+    }
+    return mapa
+  }, [bancosVisiveis, bancosAbertos, objetos, filtrosGrupos])
+
   const placeholderFiltro = t('tree.filterDatabases')
 
   return (
@@ -1445,18 +1468,20 @@ export default function ArvoreObjetos({
                   )}
 
                   {GRUPOS.map(({ tipo, chave, icone: Icone }) => {
-                    const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
-                    const itens = doTipo
-
                     const chaveGrupo = `${banco}:${tipo}`
+                    const grupoMemo = gruposPorBanco.get(chaveGrupo)
+                    const doTipo = grupoMemo?.doTipo ?? lista.filter((objeto) => objeto.tipo === tipo)
+                    const itens = doTipo
                     const grupoAberto = gruposAbertos.has(chaveGrupo)
                     const filtroGrupo = filtrosGrupos[chaveGrupo] ?? ''
                     const termoGrupo = filtroGrupo.trim().toLowerCase()
-                    const itensVisiveis = !termoGrupo
-                      ? itens
-                      : itens.filter((objeto) =>
-                          objeto.nome.toLowerCase().includes(termoGrupo)
-                        )
+                    const itensVisiveis =
+                      grupoMemo?.itensVisiveis ??
+                      (!termoGrupo
+                        ? itens
+                        : itens.filter((objeto) =>
+                            objeto.nome.toLowerCase().includes(termoGrupo)
+                          ))
                     const vazio = doTipo.length === 0
                     const selecionadoGrupo =
                       grupoSelecionado?.banco === banco &&
@@ -1666,14 +1691,17 @@ export default function ArvoreObjetos({
                                   : ''
                               const filtroColuna = filtrosColunas[chaveTabela] ?? ''
                               const termoColuna = filtroColuna.trim().toLowerCase()
-                              const colunasVisiveis = detalhe
-                                ? detalhe.colunas.filter(
-                                    (coluna) =>
-                                      !termoColuna ||
-                                      coluna.nome.toLowerCase().includes(termoColuna) ||
-                                      coluna.tipo.toLowerCase().includes(termoColuna)
-                                  )
-                                : []
+                              // Só filtra para tabela aberta: o resultado só é
+                              // exibido (e a seção, montada) nesse estado.
+                              const colunasVisiveis =
+                                detalhe && tabelaAberta
+                                  ? detalhe.colunas.filter(
+                                      (coluna) =>
+                                        !termoColuna ||
+                                        coluna.nome.toLowerCase().includes(termoColuna) ||
+                                        coluna.tipo.toLowerCase().includes(termoColuna)
+                                    )
+                                  : []
 
                               return (
                                 <div key={`${tipo}:${objeto.nome}`}>

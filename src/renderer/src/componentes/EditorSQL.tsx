@@ -413,6 +413,55 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       })
     }
 
+    // Contexto (instrução sob o cursor) é usado para o rótulo do botão e o
+    // F9 global; varrer o documento a cada tecla custa O(n) por tecla — em
+    // script de MBs, domina a digitação. A varredura de cursor agora é
+    // trailing (100 ms após parar) com flush no blur; seleção é imediata
+    // (sem varredura) e o F9 dentro do editor lê o documento na hora.
+    let timerContexto: ReturnType<typeof setTimeout> | null = null
+
+    function emitirContexto(estadoAtual: EditorState, from: number, to: number): void {
+      const selecao = from === to ? '' : estadoAtual.sliceDoc(from, to)
+      const { intervalo, declaracao } =
+        from === to
+          ? declaracaoComIntervalo(estadoAtual.doc.toString(), from)
+          : { intervalo: null, declaracao: '' }
+      const inicio = from === to ? (intervalo?.inicio ?? 0) : from
+      const fim = from === to ? (intervalo?.fim ?? estadoAtual.doc.length) : to
+
+      if (
+        selecao !== ultimoContexto.current.selecao ||
+        declaracao !== ultimoContexto.current.declaracao ||
+        inicio !== ultimoContexto.current.inicio ||
+        fim !== ultimoContexto.current.fim
+      ) {
+        ultimoContexto.current = { selecao, declaracao, inicio, fim }
+        contextoRef.current?.({ selecao, declaracao, inicio, fim })
+      }
+    }
+
+    function recalcularContexto(): void {
+      const vm = visao.current
+      if (!vm) return
+      const { from, to } = vm.state.selection.main
+      emitirContexto(vm.state, from, to)
+    }
+
+    function agendarContexto(): void {
+      if (timerContexto) clearTimeout(timerContexto)
+      timerContexto = setTimeout(() => {
+        timerContexto = null
+        recalcularContexto()
+      }, 100)
+    }
+
+    function limparContextoPendente(): void {
+      if (timerContexto) {
+        clearTimeout(timerContexto)
+        timerContexto = null
+      }
+    }
+
     const estado = EditorState.create({
       doc: valor,
       extensions: [
@@ -528,6 +577,16 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
          * consulta rodaria duas vezes.
          */
         EditorView.domEventHandlers({
+          // Ao sair do editor (ex.: clicar em Executar), o contexto pendente
+          // é calculado na hora para a ação seguinte não usar texto velho.
+          focusout: (_evento, vm) => {
+            if (timerContexto) {
+              limparContextoPendente()
+              const { from, to } = vm.state.selection.main
+              emitirContexto(vm.state, from, to)
+            }
+            return false
+          },
           mousemove: (evento, vm) => {
             if (!rotinaRef.current || (!evento.ctrlKey && !evento.metaKey)) {
               vm.contentDOM.style.cursor = ''
@@ -598,33 +657,28 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         EditorView.updateListener.of((atualizacao) => {
           if (!atualizacao.docChanged && !atualizacao.selectionSet) return
 
-          // Uma cópia do documento e uma varredura por tecla/seleção; o
-          // texto é reutilizado pela sincronização de `valor` abaixo.
+          // Uma cópia do documento por tecla (reutilizada pela sincronização
+          // de `valor`); a varredura para o contexto é adiada — ver acima.
           const doc = atualizacao.state.doc.toString()
           if (atualizacao.docChanged) {
             ultimoValorRef.current = doc
             mudarRef.current(doc)
           }
 
-          if (atualizacao.selectionSet || atualizacao.docChanged) {
-            const { from, to } = atualizacao.state.selection.main
-            const selecao = from === to ? '' : atualizacao.state.sliceDoc(from, to)
-            const { intervalo, declaracao } =
-              from === to
-                ? declaracaoComIntervalo(doc, from)
-                : { intervalo: null, declaracao: '' }
-            const inicio = from === to ? (intervalo?.inicio ?? 0) : from
-            const fim = from === to ? (intervalo?.fim ?? doc.length) : to
-
+          const { from, to } = atualizacao.state.selection.main
+          if (from !== to) {
+            limparContextoPendente()
+            const selecao = atualizacao.state.sliceDoc(from, to)
             if (
               selecao !== ultimoContexto.current.selecao ||
-              declaracao !== ultimoContexto.current.declaracao ||
-              inicio !== ultimoContexto.current.inicio ||
-              fim !== ultimoContexto.current.fim
+              ultimoContexto.current.inicio !== from ||
+              ultimoContexto.current.fim !== to
             ) {
-              ultimoContexto.current = { selecao, declaracao, inicio, fim }
-              contextoRef.current?.({ selecao, declaracao, inicio, fim })
+              ultimoContexto.current = { selecao, declaracao: '', inicio: from, fim: to }
+              contextoRef.current?.({ selecao, declaracao: '', inicio: from, fim: to })
             }
+          } else {
+            agendarContexto()
           }
         })
       ]
@@ -634,6 +688,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     visao.current.focus()
 
     return () => {
+      limparContextoPendente()
       visao.current?.destroy()
       visao.current = null
     }

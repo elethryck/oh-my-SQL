@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import {
   FileInput,
   FolderOpen,
@@ -98,6 +98,10 @@ const botaoRodape =
 
 /** Compara o SQL do editor com o do favorito sem depender do fim de linha. */
 function mesmoSql(a: string, b: string): boolean {
+  // Caminho quente (a cada tecla, para todas as abas): sem `\r`, a igualdade
+  // normal já decide — nada de copiar os dois textos com `replace`.
+  if (a === b) return true
+  if (!a.includes('\r') && !b.includes('\r')) return false
   return a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n')
 }
 
@@ -194,6 +198,10 @@ export default function PainelConexao({
 
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
+  // Leitura atual para callbacks estáveis da grade (não podem depender de
+  // `aba.sql`, que muda a cada tecla e invalidaria o memo da grade).
+  const abaAtualRef = useRef(aba)
+  abaAtualRef.current = aba
   const [resultadoAtivo, setResultadoAtivo] = useState(0)
   const abaResultadoAnterior = useRef<string | null>(null)
 
@@ -216,12 +224,19 @@ export default function PainelConexao({
     aba?.resultadosOrigem?.length === resultados.length
       ? aba.resultadosOrigem[indiceResultado]
       : undefined
-  const origemExecucao: ExecucaoResultado = origemVisivel ?? {
-    sql: aba?.sqlResultado ?? '',
-    linha: aba?.sqlLinha,
-    inicio: aba?.sqlInicio,
-    fim: aba?.sqlFim
-  }
+  // Memoizado: o literal a cada render era uma prop nova para a grade,
+  // impedindo o `memo` dela de bloquear re-renders por tecla no editor.
+  const origemExecucao: ExecucaoResultado = useMemo(
+    () =>
+      origemVisivel ?? {
+        sql: aba?.sqlResultado ?? '',
+        linha: aba?.sqlLinha,
+        inicio: aba?.sqlInicio,
+        fim: aba?.sqlFim
+      },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [origemVisivel, aba?.id, aba?.sqlResultado, aba?.sqlLinha, aba?.sqlInicio, aba?.sqlFim]
+  )
   const podeLocalizar =
     origemExecucao.inicio !== undefined && origemExecucao.fim !== undefined
 
@@ -262,22 +277,47 @@ export default function PainelConexao({
     })
   }, [aba?.resultado, aba?.sqlResultado, aba?.banco, aba?.bancoResultado, bancoPadrao])
 
-  function localizarSql(): void {
+  const localizarSql = useCallback((): void => {
+    const abaAtual = abaAtualRef.current
     if (
-      !aba ||
+      !abaAtual ||
       origemExecucao.inicio === undefined ||
       origemExecucao.fim === undefined
     ) {
       return
     }
 
-    const trecho = aba.sql.slice(origemExecucao.inicio, origemExecucao.fim)
+    const trecho = abaAtual.sql.slice(origemExecucao.inicio, origemExecucao.fim)
 
     // Só localiza se o intervalo ainda corresponde à instrução executada.
     if (trecho.trim() !== origemExecucao.sql.trim()) return
 
     editorRef.current?.selecionar(origemExecucao.inicio, origemExecucao.fim)
-  }
+  }, [origemExecucao])
+
+  // Wrappers estáveis para a grade: só mudam quando a aba/título muda, não a
+  // cada tecla — pré-requisito para o `memo` da GradeResultado.
+  const abaIdAtual = aba?.id
+  const abaTituloAtual = aba?.titulo
+  const aoReexecutarGrade = useCallback((): void => {
+    if (abaIdAtual) aoReexecutarResultado(abaIdAtual)
+  }, [abaIdAtual, aoReexecutarResultado])
+  const aoExportarGrade = useCallback(
+    (formato: FormatoExportacao, colunas: string[], linhas: ValorCelula[][]): void => {
+      if (abaIdAtual && abaTituloAtual) aoExportar(formato, colunas, linhas, abaTituloAtual)
+    },
+    [abaIdAtual, abaTituloAtual, aoExportar]
+  )
+  const aoAplicarEdicaoGrade = useCallback(
+    (pedido: Omit<PedidoEdicao, 'perfilId'>) => {
+      if (!abaIdAtual) throw new Error('aba ausente')
+      return aoAplicarEdicao(abaIdAtual, pedido)
+    },
+    [abaIdAtual, aoAplicarEdicao]
+  )
+  const aoCancelarGrade = useCallback((): void => {
+    if (abaIdAtual) aoCancelar(abaIdAtual)
+  }, [abaIdAtual, aoCancelar])
 
   function confirmarRenomeio(): void {
     if (!renomeando) return
@@ -628,15 +668,13 @@ export default function PainelConexao({
                 edicaoAutomatica={multiplos ? false : aba.edicaoAutomatica}
                 execucao={origemExecucao}
                 aoLocalizarSql={podeLocalizar ? localizarSql : undefined}
-                aoReexecutar={() => aoReexecutarResultado(aba.id)}
-                aoExportar={(formato, colunas, linhas) =>
-                  aoExportar(formato, colunas, linhas, aba.titulo)
-                }
-                aoAplicarEdicao={(pedido) => aoAplicarEdicao(aba.id, pedido)}
+                aoReexecutar={aoReexecutarGrade}
+                aoExportar={aoExportarGrade}
+                aoAplicarEdicao={aoAplicarEdicaoGrade}
                 limite={limiteResultados}
                 aoMudarLimite={aoMudarLimite}
                 executando={Boolean(aba.executando)}
-                aoCancelar={() => aoCancelar(aba.id)}
+                aoCancelar={aoCancelarGrade}
                 motivoSomenteLeitura={
                   multiplos ? t('edition.multiReadOnly') : undefined
                 }

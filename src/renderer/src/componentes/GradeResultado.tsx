@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -107,7 +108,7 @@ const largurasPorColuna = new Map<string, number>()
 
 let sequenciaNova = 0
 
-export default function GradeResultado({
+function GradeResultado({
   resultado,
   perfilId,
   tabelasConsulta,
@@ -2015,3 +2016,8 @@ export default function GradeResultado({
     </div>
   )
 }
+
+// Memoizado: com o SQL ainda no estado do App, cada tecla re-renderiza o
+// Painel; sem isto, a grade inteira re-renderizava junto. Todas as props vêm
+// estáveis do Painel (callbacks e `origemExecucao` memoizados).
+export default memo(GradeResultado)

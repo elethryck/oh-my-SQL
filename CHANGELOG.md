@@ -58,6 +58,25 @@
   `App.tsx`, `EditorSQL.tsx`, `GradeResultado.tsx`, `BarraLateral.tsx`,
   `PainelConexao.tsx`, `shared/sql.ts`, `main/workspace.ts`, `main/config.ts`,
   `main/temas/repositorio.ts`, `main/index.ts`.
+- **Casca memoizada e contexto preguiçoso no editor** (2026-12-12): segunda
+  fase da otimização. Os callbacks do `App` para `PainelConexao` e
+  `BarraLateral` viraram wrappers estáveis (dependem só do id da conexão e
+  leem a sessão via refs); a `BarraLateral` ganhou `memo` com comparador por
+  fatias da conexão (id/estado/sessão/bancos/banco selecionado), então a
+  árvore de objetos não re-renderiza mais a cada tecla no editor; a grade
+  ganhou `memo` com props estáveis vindas do `PainelConexao`
+  (`origemExecucao` memoizada, wrappers de reexecutar/exportar/aplicar edição/
+  cancelar/localizar estáveis, `mesmoSql` sem copiar os textos). No editor, o
+  cálculo da instrução sob o cursor (rótulo do botão/F9 global) deixou de
+  varrer o documento a cada tecla: seleção é imediata, cursor é trailing de
+  100 ms com flush ao sair do editor — scripts grandes não pagam O(n) por
+  tecla (o F9 dentro do editor já lia o documento na hora). Na árvore, as
+  listas por grupo (`doTipo`/`itensVisiveis`) são memoizadas por banco e as
+  colunas só são filtradas para tabela aberta. Arquivos: `App.tsx`,
+  `PainelConexao.tsx`, `GradeResultado.tsx`, `BarraLateral.tsx`,
+  `ArvoreObjetos.tsx`, `EditorSQL.tsx`. Pendentes para medir com servidor
+  lento/script de MBs: virtualização da árvore, edição de célula isolada e
+  texto do editor fora do estado do React.
 
 ### Debug
 

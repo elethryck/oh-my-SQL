@@ -3297,6 +3297,168 @@ export default function App(): JSX.Element {
     t
   ])
 
+  /* -------- callbacks estáveis para Painel/BarraLateral serem memoizáveis -------- */
+  // Os wrappers abaixo dependem só do id primitivo da conexão ativa (e leem o
+  // estado mais recente via refs onde precisam da sessão), então a identidade
+  // deles sobrevive às teclas digitadas — ao contrário dos lambdas inline que
+  // capturavam o objeto `conexaoAtiva`, novo a cada tecla.
+  const idAtivo = conexaoAtivaId
+  const abrirConexoes = useCallback((): void => setTelaConexoes(true), [])
+  const selecionarAbaEstavel = useCallback(
+    (abaId: string): void => {
+      if (!idAtivo) return
+      atualizarConexao(idAtivo, (conexao) =>
+        conexao.abaAtiva === abaId ? conexao : { ...conexao, abaAtiva: abaId }
+      )
+    },
+    [atualizarConexao, idAtivo]
+  )
+  const moverAbaEstavel = useCallback(
+    (origemId: string, destinoId: string): void => {
+      if (idAtivo) reordenarAba(idAtivo, origemId, destinoId)
+    },
+    [idAtivo, reordenarAba]
+  )
+  const fecharAbaEstavel = useCallback(
+    (abaId: string): void => {
+      if (idAtivo) void fecharAba(idAtivo, abaId)
+    },
+    [fecharAba, idAtivo]
+  )
+  const novaConsultaEstavel = useCallback((): void => {
+    if (idAtivo) novaConsulta(idAtivo)
+  }, [idAtivo, novaConsulta])
+  const abrirArquivoEstavel = useCallback((): void => {
+    void abrirArquivoSql()
+  }, [abrirArquivoSql])
+  const salvarArquivoEstavel = useCallback(
+    (abaId: string): void => {
+      if (idAtivo) void salvarAba(idAtivo, abaId)
+    },
+    [idAtivo, salvarAba]
+  )
+  const mudarSqlEstavel = useCallback(
+    (abaId: string, texto: string): void => {
+      if (idAtivo) atualizarAba(idAtivo, abaId, { sql: texto })
+    },
+    [atualizarAba, idAtivo]
+  )
+  const mudarBancoEstavel = useCallback(
+    (abaId: string, banco: string): void => {
+      if (idAtivo) atualizarAba(idAtivo, abaId, { banco })
+    },
+    [atualizarAba, idAtivo]
+  )
+  const executarEstavel = useCallback(
+    (abaId: string, sql: string, intervalo: OrigemExecucao, edicao?: boolean): void => {
+      if (idAtivo) void executarAba(idAtivo, abaId, sql, intervalo, edicao)
+    },
+    [executarAba, idAtivo]
+  )
+  const cancelarEstavel = useCallback(
+    (abaId: string): void => {
+      if (idAtivo) void cancelarAba(idAtivo, abaId)
+    },
+    [cancelarAba, idAtivo]
+  )
+  const reexecutarEstavel = useCallback(
+    (abaId: string): void => {
+      if (idAtivo) void reexecutarResultado(idAtivo, abaId)
+    },
+    [idAtivo, reexecutarResultado]
+  )
+  const editarRotinaEstavel = useCallback(
+    (banco: string, nome: string): void => {
+      if (idAtivo) void abrirRotina(idAtivo, banco, nome)
+    },
+    [abrirRotina, idAtivo]
+  )
+  const limparHistoricoEstavel = useCallback((): void => {
+    if (idAtivo) limparHistorico(idAtivo)
+  }, [idAtivo, limparHistorico])
+  const reconectarAtivoEstavel = useCallback((): void => {
+    if (idAtivo) void reconectar(idAtivo)
+  }, [idAtivo, reconectar])
+  const renomearAbaEstavel = useCallback(
+    (abaId: string, titulo: string): void => {
+      if (idAtivo) atualizarAba(idAtivo, abaId, { titulo })
+    },
+    [atualizarAba, idAtivo]
+  )
+  const aplicarEdicaoEstavel = useCallback(
+    (abaId: string, pedido: Omit<PedidoEdicao, 'perfilId'>) => {
+      if (!idAtivo) throw new Error('conexão ausente')
+      return aplicarEdicao(idAtivo, abaId, pedido)
+    },
+    [aplicarEdicao, idAtivo]
+  )
+  const historicoAtivo = useMemo(
+    () => (idAtivo ? historicos[idAtivo] : undefined) ?? [],
+    [historicos, idAtivo]
+  )
+  const editarObjetoEstavel = useCallback(
+    (banco: string, objeto: ObjetoBanco): void => {
+      void abrirEdicao(banco, objeto)
+    },
+    [abrirEdicao]
+  )
+  const depurarObjetoEstavel = useCallback(
+    (banco: string, objeto: ObjetoBanco): void => {
+      if (!idAtivo) return
+      const ativa = conexoesRef.current.find((item) => item.id === idAtivo)
+      if (!ativa?.sessao) return
+      if (!['procedimento', 'funcao', 'trigger', 'evento'].includes(objeto.tipo)) return
+      const tipo = objeto.tipo as TipoRotina
+      const chave = `${ativa.perfil.id}:${banco}:${objeto.nome}`
+      abrirJanelaDebug({
+        perfilId: ativa.id,
+        banco,
+        rotina: objeto.nome,
+        tipo,
+        capturarExcecoes: suportaSignal(ativa.sessao.versao),
+        chaveBreakpoints: chave,
+        breakpoints: breakpointsPorRotina[chave] ?? []
+      })
+    },
+    [abrirJanelaDebug, breakpointsPorRotina, idAtivo]
+  )
+  const recarregarBancosEstavel = useCallback((): void => {
+    void recarregarBancos()
+  }, [recarregarBancos])
+  const dumpBancoEstavel = useCallback(
+    (banco: string): void => {
+      if (idAtivo) setDumpBanco({ perfilId: idAtivo, banco })
+    },
+    [idAtivo]
+  )
+  const copiarBancoEstavel = useCallback(
+    (banco: string): void => {
+      if (idAtivo) setCopiarBanco({ perfilId: idAtivo, banco })
+    },
+    [idAtivo]
+  )
+  const criarTabelaEstavel = useCallback(
+    (banco: string): void => {
+      if (!idAtivo) return
+      const ativa = conexoesRef.current.find((item) => item.id === idAtivo)
+      if (!ativa?.sessao) return
+      setDesignerTabela({
+        perfilId: idAtivo,
+        banco,
+        charsetPadrao: ativa.sessao.caracteres === 'utf8' ? 'utf8' : 'utf8mb4'
+      })
+    },
+    [idAtivo]
+  )
+  const editarTabelaEstavel = useCallback(
+    (banco: string, tabela: string, opcoes?: OpcoesDesignerTabela): void => {
+      if (!idAtivo) return
+      if (!conexoesRef.current.find((item) => item.id === idAtivo)?.sessao) return
+      setDesignerTabela({ perfilId: idAtivo, banco, tabela, opcoes })
+    },
+    [idAtivo]
+  )
+
   /* --------------------------------- render ---------------------------------- */
 
   return (
@@ -3363,64 +3525,22 @@ export default function App(): JSX.Element {
           aoAbrirTabela={abrirTabela}
           aoSelecionarBanco={selecionarBanco}
           aoAbrirDefinicao={abrirDefinicao}
-          aoEditarObjeto={(banco, objeto) => void abrirEdicao(banco, objeto)}
-          aoDepurarObjeto={(banco, objeto) => {
-            if (!conexaoAtiva?.sessao) return
-            if (
-              !['procedimento', 'funcao', 'trigger', 'evento'].includes(
-                objeto.tipo
-              )
-            ) {
-              return
-            }
-            const tipo = objeto.tipo as TipoRotina
-            const chave = `${conexaoAtiva.perfil.id}:${banco}:${objeto.nome}`
-            abrirJanelaDebug({
-              perfilId: conexaoAtiva.id,
-              banco,
-              rotina: objeto.nome,
-              tipo,
-              capturarExcecoes: suportaSignal(conexaoAtiva.sessao.versao),
-              chaveBreakpoints: chave,
-              breakpoints: breakpointsPorRotina[chave] ?? []
-            })
-          }}
-          aoRecarregarBancos={() => void recarregarBancos()}
+          aoEditarObjeto={editarObjetoEstavel}
+          aoDepurarObjeto={depurarObjetoEstavel}
+          aoRecarregarBancos={recarregarBancosEstavel}
           revisaoMetadados={revisaoMetadados}
           revisaoEventScheduler={revisaoEventScheduler}
           aoLimparEsquema={limparEsquema}
           aoAjustarZoom={ajustarZoomInterface}
-          aoAbrirConexoes={() => setTelaConexoes(true)}
+          aoAbrirConexoes={abrirConexoes}
           aoCriar={criarObjeto}
           aoNovaConsultaEm={novaConsultaEm}
-          aoDumpBanco={(banco) =>
-            conexaoAtiva &&
-            setDumpBanco({ perfilId: conexaoAtiva.id, banco })
-          }
-          aoCopiarBanco={(banco) =>
-            conexaoAtiva &&
-            setCopiarBanco({ perfilId: conexaoAtiva.id, banco })
-          }
-          aoCriarTabela={(banco) =>
-            conexaoAtiva?.sessao &&
-            setDesignerTabela({
-              perfilId: conexaoAtiva.id,
-              banco,
-              charsetPadrao:
-                conexaoAtiva.sessao.caracteres === 'utf8' ? 'utf8' : 'utf8mb4'
-            })
-          }
-          aoEditarTabela={(banco, tabela, opcoes) =>
-            conexaoAtiva?.sessao &&
-            setDesignerTabela({
-              perfilId: conexaoAtiva.id,
-              banco,
-              tabela,
-              opcoes
-            })
-          }
+          aoDumpBanco={dumpBancoEstavel}
+          aoCopiarBanco={copiarBancoEstavel}
+          aoCriarTabela={criarTabelaEstavel}
+          aoEditarTabela={editarTabelaEstavel}
           aoSolicitarExclusao={setExclusao}
-          aoReconectar={() => conexaoAtiva && void reconectar(conexaoAtiva.id)}
+          aoReconectar={reconectarAtivoEstavel}
           revisaoArvore={revisaoArvore}
         />
 
@@ -3452,54 +3572,31 @@ export default function App(): JSX.Element {
               esquema={esquema}
               bancoPadrao={bancoPadrao}
               favoritos={favoritos}
-              aoSelecionarAba={(abaId) =>
-                atualizarConexao(conexaoAtiva.id, (conexao) => ({
-                  ...conexao,
-                  abaAtiva: abaId
-                }))
-              }
-              aoMoverAba={(origemId, destinoId) =>
-                reordenarAba(conexaoAtiva.id, origemId, destinoId)
-              }
-              aoFecharAba={(abaId) => fecharAba(conexaoAtiva.id, abaId)}
-              aoNovaConsulta={() => novaConsulta(conexaoAtiva.id)}
-              aoAbrirArquivo={() => void abrirArquivoSql()}
-              aoSalvarArquivo={(abaId) =>
-                void salvarAba(conexaoAtiva.id, abaId)
-              }
+              aoSelecionarAba={selecionarAbaEstavel}
+              aoMoverAba={moverAbaEstavel}
+              aoFecharAba={fecharAbaEstavel}
+              aoNovaConsulta={novaConsultaEstavel}
+              aoAbrirArquivo={abrirArquivoEstavel}
+              aoSalvarArquivo={salvarArquivoEstavel}
               aoAvisar={avisar}
-              aoMudarSql={(abaId, texto) =>
-                atualizarAba(conexaoAtiva.id, abaId, { sql: texto })
-              }
-              aoMudarBanco={(abaId, banco) =>
-                atualizarAba(conexaoAtiva.id, abaId, { banco })
-              }
-              aoExecutar={(abaId, sql, intervalo, edicao) =>
-                void executarAba(conexaoAtiva.id, abaId, sql, intervalo, edicao)
-              }
-              aoCancelar={(abaId) => void cancelarAba(conexaoAtiva.id, abaId)}
-              aoReexecutarResultado={(abaId) =>
-                void reexecutarResultado(conexaoAtiva.id, abaId)
-              }
-              aoEditarRotina={(banco, nome) =>
-                void abrirRotina(conexaoAtiva.id, banco, nome)
-              }
-              historico={historicos[conexaoAtiva.id] ?? []}
-              aoLimparHistorico={() => limparHistorico(conexaoAtiva.id)}
+              aoMudarSql={mudarSqlEstavel}
+              aoMudarBanco={mudarBancoEstavel}
+              aoExecutar={executarEstavel}
+              aoCancelar={cancelarEstavel}
+              aoReexecutarResultado={reexecutarEstavel}
+              aoEditarRotina={editarRotinaEstavel}
+              historico={historicoAtivo}
+              aoLimparHistorico={limparHistoricoEstavel}
               limiteResultados={preferencias.limiteResultados}
               aoMudarLimite={mudarLimiteResultados}
               contexto={contexto}
               aoMudarContexto={setContexto}
               aoAjustarZoom={ajustarZoomEditor}
-              aoReconectar={() => void reconectar(conexaoAtiva.id)}
+              aoReconectar={reconectarAtivoEstavel}
               aoFavoritar={abrirDialogoFavorito}
-              aoRenomearAba={(abaId, titulo) =>
-                atualizarAba(conexaoAtiva.id, abaId, { titulo })
-              }
+              aoRenomearAba={renomearAbaEstavel}
               aoExportar={exportarGrade}
-              aoAplicarEdicao={(abaId, pedido) =>
-                aplicarEdicao(conexaoAtiva.id, abaId, pedido)
-              }
+              aoAplicarEdicao={aplicarEdicaoEstavel}
               linhasBreakpoint={breakpointsEditor}
               aoAlternarBreakpoint={alternarBreakpointAba}
               mostrarBreakpoints={Boolean(rotinaAba)}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX } from 'react'
+import { memo, useEffect, useRef, useState, type JSX } from 'react'
 import { ArrowRight, Database, Loader2, RefreshCw, Unlink } from 'lucide-react'
 import type { ObjetoBanco } from '@shared/tipos'
 import type { ConexaoAberta, OpcoesDesignerTabela, RevisaoArvore } from '../tipos-ui'
@@ -47,7 +47,7 @@ interface Props {
   debugAtivo?: boolean
 }
 
-export default function BarraLateral({
+function BarraLateral({
   conexao,
   aoAbrirTabela,
   aoSelecionarBanco,
@@ -232,3 +232,63 @@ export default function BarraLateral({
     </aside>
   )
 }
+
+/**
+ * O objeto `conexao` é novo a cada tecla digitada no editor (o SQL mora nas
+ * abas dela), mas a lateral só usa id/perfil/estado/sessão/bancos/banco
+ * selecionado. Comparar só essas fatias faz a árvore inteira ser ignorada
+ * na digitação; qualquer mudança real nelas (ou nos callbacks estáveis)
+ * re-renderiza normalmente.
+ */
+function mesmaConexao(
+  anterior: ConexaoAberta | null,
+  proxima: ConexaoAberta | null
+): boolean {
+  if (anterior === proxima) return true
+  if (!anterior || !proxima) return false
+  return (
+    anterior.id === proxima.id &&
+    anterior.estado === proxima.estado &&
+    anterior.erro === proxima.erro &&
+    anterior.bancoSelecionado === proxima.bancoSelecionado &&
+    anterior.sessao === proxima.sessao &&
+    anterior.bancos === proxima.bancos &&
+    anterior.perfil.nome === proxima.perfil.nome &&
+    anterior.perfil.host === proxima.perfil.host
+  )
+}
+
+function compararPropsBarraLateral(anterior: Props, proxima: Props): boolean {
+  const id = proxima.conexao?.id
+  return (
+    mesmaConexao(anterior.conexao, proxima.conexao) &&
+    anterior.bloqueioBanco === proxima.bloqueioBanco &&
+    anterior.debugAtivo === proxima.debugAtivo &&
+    anterior.revisaoArvore === proxima.revisaoArvore &&
+    (id
+      ? anterior.revisaoMetadados[id] === proxima.revisaoMetadados[id]
+      : anterior.revisaoMetadados === proxima.revisaoMetadados) &&
+    (id
+      ? anterior.revisaoEventScheduler[id] === proxima.revisaoEventScheduler[id]
+      : anterior.revisaoEventScheduler === proxima.revisaoEventScheduler) &&
+    anterior.aoAbrirTabela === proxima.aoAbrirTabela &&
+    anterior.aoSelecionarBanco === proxima.aoSelecionarBanco &&
+    anterior.aoAbrirDefinicao === proxima.aoAbrirDefinicao &&
+    anterior.aoEditarObjeto === proxima.aoEditarObjeto &&
+    anterior.aoDepurarObjeto === proxima.aoDepurarObjeto &&
+    anterior.aoRecarregarBancos === proxima.aoRecarregarBancos &&
+    anterior.aoAbrirConexoes === proxima.aoAbrirConexoes &&
+    anterior.aoCriar === proxima.aoCriar &&
+    anterior.aoNovaConsultaEm === proxima.aoNovaConsultaEm &&
+    anterior.aoDumpBanco === proxima.aoDumpBanco &&
+    anterior.aoCopiarBanco === proxima.aoCopiarBanco &&
+    anterior.aoCriarTabela === proxima.aoCriarTabela &&
+    anterior.aoEditarTabela === proxima.aoEditarTabela &&
+    anterior.aoSolicitarExclusao === proxima.aoSolicitarExclusao &&
+    anterior.aoReconectar === proxima.aoReconectar &&
+    anterior.aoLimparEsquema === proxima.aoLimparEsquema &&
+    anterior.aoAjustarZoom === proxima.aoAjustarZoom
+  )
+}
+
+export default memo(BarraLateral, compararPropsBarraLateral)
