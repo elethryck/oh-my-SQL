@@ -447,16 +447,30 @@ continua na memória da conexão durante a sessão. **Clear history** limpa os
 registros imediatamente. O histórico é de sessão: não é gravado no workspace
 nem restaurado ao reabrir o app.
 
+## Múltiplos resultados
+
+Quando a seleção (ou o script) tem mais de uma instrução que devolve linhas, a
+área de resultados abre uma **aba por conjunto** — `Result 1`, `Result 2`, … —
+com a contagem de linhas e o tempo total da execução. Cada aba tem sua própria
+grade, ordenação, seleção e exportação. O padrão é abrir o primeiro resultado.
+
+Grades de múltiplos resultados ficam **somente leitura** (a edição inline
+depende de uma única tabela/chave primária). O campo **Rows** e o reload
+reexecutam o script inteiro e mantêm a aba ativa quando a quantidade de
+resultados continua a mesma. Um `CALL` que devolve vários result sets também
+ganha uma aba por conjunto.
+
 ## SQL que gerou o resultado
 
 A barra da grade mostra **`L<n>`** — a linha do editor onde o SQL começa — e
 uma prévia da instrução que originou aquele resultado, com quebras de linha
-trocadas por espaço. O texto é cortado quando não cabe, mas o tooltip traz o
-SQL completo e a linha. **Duplo clique** na prévia seleciona a instrução
-correspondente no editor (quando ela ainda está no mesmo lugar; o intervalo é
-guardado no momento da execução). Mover o cursor depois de executar não muda a
-indicação. Ao lado de **`L<n>`**, o botão de **reload** reexecuta a instrução que
-gerou a grade, mantendo a linha/origem e o modo de edição.
+trocadas por espaço. Com vários resultados, cada aba usa a **sua própria
+instrução** como origem, não o começo da seleção. O texto é cortado quando não
+cabe, mas o tooltip traz o SQL completo e a linha. **Duplo clique** na prévia
+seleciona a instrução correspondente no editor (quando ela ainda está no mesmo
+lugar; o intervalo é guardado no momento da execução). Mover o cursor depois de
+executar não muda a indicação. Ao lado de **`L<n>`**, o botão de **reload**
+reexecuta o SQL executado, mantendo a linha/origem e o modo de edição.
 
 ## Árvore de objetos
 

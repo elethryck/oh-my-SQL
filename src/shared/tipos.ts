@@ -115,6 +115,14 @@ export interface ResultadoConsulta {
   tempoMs: number
   comandos: number
   truncado: boolean
+  /** Índice da instrução que gerou o conjunto no script executado. */
+  indiceComando?: number
+  /**
+   * Todos os conjuntos com linhas, na ordem do script, quando a execução
+   * retornou mais de um (vários SELECTs ou um CALL com vários result sets).
+   * O topo continua sendo o último conjunto, por compatibilidade.
+   */
+  resultados?: ResultadoConsulta[]
 }
 
 export type TipoObjeto = 'tabela' | 'view' | 'procedimento' | 'funcao' | 'trigger' | 'evento'

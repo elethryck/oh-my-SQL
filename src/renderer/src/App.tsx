@@ -33,13 +33,17 @@ import type {
   OpcoesDesignerTabela,
   OrigemExecucao,
   RevisaoArvore,
-  EstadoConexao
+  EstadoConexao,
+  ExecucaoResultado
 } from './tipos-ui'
 import {
   adicionarLimite,
   alteraEventScheduler,
   bancoDoDdl,
   contemDdl,
+  dividirDeclaracoes,
+  scriptSomenteLeitura,
+  temCodigo,
   tipoDoDdl
 } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
@@ -118,6 +122,33 @@ function linhaDaPosicao(texto: string, posicao: number): number {
   }
 
   return linha
+}
+
+/**
+ * Origens de cada instrução do texto executado, na ordem do script. Mantém
+ * entradas nulas para trechos sem código para o índice do mysql2 continuar
+ * alinhado; o consumidor cai na origem da seleção quando não houver.
+ */
+function origensDasInstrucoes(
+  sql: string,
+  deslocamento: number,
+  documento: string
+): Array<ExecucaoResultado | null> {
+  return dividirDeclaracoes(sql).map(({ inicio, fim }) => {
+    const trecho = sql.slice(inicio, fim)
+    const inicioRel = inicio + (trecho.length - trecho.trimStart().length)
+    const fimRel = fim - (trecho.length - trecho.trimEnd().length)
+    const texto = sql.slice(inicioRel, fimRel)
+    if (!temCodigo(texto)) return null
+
+    const inicioAbs = deslocamento + inicioRel
+    return {
+      sql: texto,
+      inicio: inicioAbs,
+      fim: deslocamento + fimRel,
+      linha: linhaDaPosicao(documento, inicioAbs)
+    }
+  })
 }
 
 /** Executa tarefas em paralelo com limite de concorrência. */
@@ -1384,6 +1415,18 @@ export default function App(): JSX.Element {
         sqlLinha = linhaDaPosicao(aba.sql, sqlInicio)
       }
 
+      const origensComando = origensDasInstrucoes(
+        sql,
+        sqlInicio ?? 0,
+        aba?.sql ?? sql
+      )
+      const origemPadrao: ExecucaoResultado = {
+        sql,
+        inicio: sqlInicio,
+        fim: sqlFim,
+        linha: sqlLinha
+      }
+
       protegerWorkspace()
       const token = iniciarExecucao(perfilId, abaId)
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
@@ -1420,9 +1463,24 @@ export default function App(): JSX.Element {
             )
         if (!execucaoAtual(perfilId, abaId, token)) return
 
+        const resultadosDoComando = resultado.resultados?.length
+          ? resultado.resultados
+          : [resultado]
+        const origensResultado = resultadosDoComando.map((item, indice) => {
+          const origemComando = origensComando[item.indiceComando ?? indice]
+          return origemComando ?? origensComando[0] ?? origemPadrao
+        })
+        const totalLinhas = resultado.resultados?.length
+          ? resultado.resultados.reduce(
+              (soma, item) => soma + item.linhas.length,
+              0
+            )
+          : resultado.linhas.length
+
         atualizarAba(perfilId, abaId, {
           executando: false,
           resultado,
+          resultadosOrigem: origensResultado,
           sqlResultado: sql,
           sqlInicio,
           sqlFim,
@@ -1447,7 +1505,7 @@ export default function App(): JSX.Element {
             tempoMs:
               resultado.tempoMs ||
               Math.max(1, Math.round(performance.now() - inicioExecucao)),
-            linhas: resultado.linhasAfetadas ?? resultado.linhas.length,
+            linhas: resultado.linhasAfetadas ?? totalLinhas,
             aviso: resultado.aviso
           })
         }
@@ -1557,7 +1615,12 @@ export default function App(): JSX.Element {
       const aba = conexao?.abas.find((item) => item.id === abaId)
 
       if (!conexao?.sessao || !aba?.sqlResultado) return
-      if (!adicionarLimite(aba.sqlResultado, 1)) return
+      if (
+        !adicionarLimite(aba.sqlResultado, 1) &&
+        !scriptSomenteLeitura(aba.sqlResultado)
+      ) {
+        return
+      }
 
       const token = iniciarExecucao(perfilId, abaId)
       atualizarAba(perfilId, abaId, { executando: true, erro: undefined })

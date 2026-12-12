@@ -22,6 +22,14 @@
 
 ### Interface
 
+- **Múltiplos result sets em abas** (2026-12-12): ao executar uma seleção/script
+  com várias instruções que devolvem linhas, a área de resultados abre uma aba
+  por conjunto (`Result 1`, `Result 2`, …) com contagem de linhas e tempo total.
+  Cada grade usa a origem da sua própria instrução no `L<n>`/prévia e fica
+  somente leitura; `CALL` com vários result sets também ganha abas. O reload e o
+  limite reexecutam o script mantendo a aba ativa. `main/db/consulta.ts`,
+  `PainelConexao.tsx`, `GradeResultado.tsx`, `App.tsx`, `shared/tipos.ts` e
+  i18n; E2E `test:resultados` cobre as três instruções.
 - **Ajuda por tela** (2026-12-12): a ajuda ganhou a seção **Telas** com guias de
   início, conexões, favoritos, configurações, árvore, editor, grade, designer,
   importação, backup, debugger, tema e histórico. Cada guia explica **Como

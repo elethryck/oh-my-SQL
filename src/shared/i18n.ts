@@ -175,7 +175,7 @@ const en = {
     'Open a table, inspect columns and indexes and press F6 to change its structure.',
   'help.screen.editor.title': 'SQL editor',
   'help.screen.editor.desc':
-    'Tabs, execution by selection/statement/script, formatting, favorites, files, breakpoint gutter and routine editing.',
+    'Tabs, execution by selection/statement/script, multiple result tabs, formatting, favorites, files, breakpoint gutter and routine editing.',
   'help.screen.editor.use':
     'Run a SELECT, refine the WHERE and press F9; then save the final query as a favorite.',
   'help.screen.grade.title': 'Results grid',
@@ -953,6 +953,9 @@ const en = {
   'favorites.folderDuplicate': 'A folder with this name already exists.',
   'favorites.emptyFolder': 'No favorites in this folder.',
   'query.commandsNoRows': '{n} statements executed, no rows returned.',
+  'query.resultSet': 'Result {n}',
+  'query.resultSets': '{n} result sets',
+  'query.resultSetHint': 'Show result {n}',
   'query.truncated': 'Result limited to {n} rows.',
   'tab.closeConnection': 'Close connection',
 
@@ -1039,6 +1042,7 @@ const en = {
   'edition.noPk': 'No primary key — read only',
   'edition.pkMissing': 'Primary key not in the result',
   'edition.noQueryTables': 'No table in the query — read only',
+  'edition.multiReadOnly': 'Multiple result sets — read only',
   'edition.notEditable': 'Column outside the selected table — read only',
   'edition.previewTitle': 'Confirm changes',
   'edition.previewRowsOne': '1 row',
@@ -1495,7 +1499,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Abra uma tabela, confira colunas e índices e use F6 para alterar a estrutura.',
   'help.screen.editor.title': 'Editor SQL',
   'help.screen.editor.desc':
-    'Abas, execução por seleção/instrução/script, formatação, favoritos, arquivos, gutter de breakpoints e edição de rotinas.',
+    'Abas, execução por seleção/instrução/script, abas de múltiplos resultados, formatação, favoritos, arquivos, gutter de breakpoints e edição de rotinas.',
   'help.screen.editor.use':
     'Rode um SELECT, ajuste o WHERE e use F9; depois salve a consulta final como favorito.',
   'help.screen.grade.title': 'Grade de resultados',
@@ -2274,6 +2278,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'favorites.folderDuplicate': 'Já existe uma pasta com esse nome.',
   'favorites.emptyFolder': 'Nenhum favorito nesta pasta.',
   'query.commandsNoRows': '{n} instruções executadas, sem linhas de retorno.',
+  'query.resultSet': 'Resultado {n}',
+  'query.resultSets': '{n} resultados',
+  'query.resultSetHint': 'Mostrar o resultado {n}',
   'query.truncated': 'Resultado limitado a {n} linhas.',
   'tab.closeConnection': 'Fechar conexão',
 
@@ -2360,6 +2367,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'edition.noPk': 'Sem chave primária — somente leitura',
   'edition.pkMissing': 'Chave primária fora do resultado',
   'edition.noQueryTables': 'Nenhuma tabela na consulta — somente leitura',
+  'edition.multiReadOnly': 'Vários resultados — somente leitura',
   'edition.notEditable': 'Coluna fora da tabela selecionada — somente leitura',
   'edition.previewTitle': 'Confirmar alterações',
   'edition.previewRowsOne': '1 linha',

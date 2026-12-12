@@ -251,6 +251,9 @@ está em `## Não lançado`:
   por seleção/instrução/script, formatação Oracle, palavras-chave em maiúsculas
   ao digitar e busca/substituição localizada (`Ctrl+F`/`Ctrl+H`), inclusive em
   tela cheia.
+- **Múltiplos result sets em abas**: cada instrução com linhas ganha sua própria
+  grade, com a origem correta no `L<n>`/prévia; resultados múltiplos ficam
+  somente leitura.
 - Conexão por **SSH com jump host**, chave/passphrase no cofre e porta local
   opcional para o ERP usar o mesmo túnel.
 - Grade virtualizada com cópia de célula, navegação por teclado, edição inline

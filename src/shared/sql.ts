@@ -547,6 +547,19 @@ const TIPO_DDL: Record<string, TipoObjeto> = {
   event: 'evento'
 }
 
+/** Verdadeiro quando todas as instruções são consultas somente leitura. */
+export function scriptSomenteLeitura(texto: string): boolean {
+  return dividirDeclaracoes(texto).every(({ inicio, fim }) => {
+    const trecho = mascararSql(texto.slice(inicio, fim)).trim()
+    if (trecho.length === 0) return true
+    if (!/^(select|show|describe|desc|explain|with|table)\b/i.test(trecho)) {
+      return false
+    }
+    // SELECT ... INTO grava arquivo/variável; não é uma consulta só de leitura.
+    return !/\binto\b/i.test(trecho)
+  })
+}
+
 /** Verdadeiro quando o script contém CREATE/DROP/ALTER/RENAME (DDL). */
 export function contemDdl(texto: string): boolean {
   return dividirDeclaracoes(texto).some(({ inicio, fim }) => {

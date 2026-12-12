@@ -107,6 +107,11 @@ src/renderer/    React + Tailwind
   descarte de workspace fecha direto, sem perguntar por aba. `sqlSalvo` é de
   sessão: ao restaurar o workspace, o SQL carregado vira a base (aba limpa).
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
+  Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
+  result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)
+  e somente leitura. O main monta `ResultadoConsulta.resultados` com
+  `indiceComando`; o `App` calcula `resultadosOrigem` com
+  `dividirDeclaracoes` e o `PainelConexao` alterna as abas.
   `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
   script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
   strings, comentários e blocos `BEGIN ... END`. `F9` no editor usa
@@ -388,8 +393,10 @@ src/renderer/    React + Tailwind
   pelos locks MyISAM e pela proibição de SQL dinâmico. O engine tem suíte de
   integração em
   `tests/debug-engine.test.ts`. O E2E da UI fica em
-  `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`) e o CI cobre MySQL
-  8/5.7/5.5, MariaDB e esse E2E (com xvfb).
+  `tests/e2e/debug-ui.mjs` (`npm run test:debug-ui`); o E2E de múltiplos
+  resultados fica em `tests/e2e/resultados-multiplos.mjs`
+  (`npm run test:resultados`). O CI cobre MySQL 8/5.7/5.5, MariaDB e os dois
+  E2E (com xvfb).
   Limites/roadmap em
   `docs/debugger-limites-e-melhorias.md`; especificação em
   `docs/poc-trace-rotinas.md`; plano da janela separada/editor em
@@ -920,6 +927,7 @@ npm run dev          # desenvolvimento
 npm run typecheck    # tsc nos dois projetos (node e web)
 npm test             # parser/instrumentador + compatibilidade estática
 npm run test:debug-engine  # integração real do engine (servidor descartável)
+npm run test:resultados    # E2E de múltiplos result sets (servidor descartável)
 npm run build        # bundle em out/
 npm run dist:linux   # AppImage + .deb em dist/
 npm run dist:rpm     # .rpm (Fedora/openSUSE) em dist/; precisa de rpmbuild

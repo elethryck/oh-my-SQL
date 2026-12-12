@@ -64,6 +64,8 @@ interface Props {
   aoMudarLimite: (limite: number) => Promise<void>
   executando: boolean
   aoCancelar: () => void
+  /** Motivo para manter a grade somente leitura (ex.: múltiplos resultados). */
+  motivoSomenteLeitura?: string
 }
 
 interface LinhaNova {
@@ -119,7 +121,8 @@ export default function GradeResultado({
   limite,
   aoMudarLimite,
   executando,
-  aoCancelar
+  aoCancelar,
+  motivoSomenteLeitura
 }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -309,6 +312,7 @@ export default function GradeResultado({
   )
 
   const bloqueio = useMemo(() => {
+    if (motivoSomenteLeitura) return motivoSomenteLeitura
     if (tabelasConsulta.length === 0) return t('edition.noQueryTables')
     if (carregandoEstrutura) return t('edition.loading')
     if (!tabelaEdicao || !estrutura) return null
@@ -316,7 +320,7 @@ export default function GradeResultado({
     if (estrutura.chavePrimaria.length === 0) return t('edition.noPk')
     if (!indicesChave) return t('edition.pkMissing')
     return null
-  }, [carregandoEstrutura, estrutura, indicesChave, resultado.colunas.length, t, tabelaEdicao, tabelasConsulta.length])
+  }, [carregandoEstrutura, estrutura, indicesChave, motivoSomenteLeitura, resultado.colunas.length, t, tabelaEdicao, tabelasConsulta.length])
 
   useEffect(() => {
     if (!menuExportar) return
@@ -1463,8 +1467,12 @@ export default function GradeResultado({
             {resultado.linhasAfetadas === 1
               ? t('grade.affectedOne')
               : t('grade.affectedMany', { n: resultado.linhasAfetadas.toLocaleString() })}
-            {' · '}
-            {formatarTempo(resultado.tempoMs)}
+            {resultado.tempoMs > 0 && (
+              <>
+                {' · '}
+                {formatarTempo(resultado.tempoMs)}
+              </>
+            )}
           </p>
         )}
         {resultado.aviso && <p className="text-xs text-alerta">{resultado.aviso}</p>}
@@ -1559,6 +1567,7 @@ export default function GradeResultado({
               >
                 <button
                   type="button"
+                  data-coluna={coluna.nome}
                   onClick={() => ordenarPorColuna(indice)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-2 py-1.5 text-left transition hover:text-texto"
                   title={t('grid.sortColumn', { coluna: coluna.nome })}
@@ -1768,8 +1777,12 @@ export default function GradeResultado({
             ? t('grade.colOne')
             : t('grade.colMany', { n: resultado.colunas.length })}
         </span>
-        <span>·</span>
-        <span>{formatarTempo(resultado.tempoMs)}</span>
+        {resultado.tempoMs > 0 && (
+          <>
+            <span>·</span>
+            <span>{formatarTempo(resultado.tempoMs)}</span>
+          </>
+        )}
 
         {podeEditar && (
           <span className="hidden text-[10px] text-suave/50 xl:inline">{t('edition.hint')}</span>

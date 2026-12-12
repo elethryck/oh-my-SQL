@@ -183,7 +183,7 @@ export async function executar(
     ? (resultado as unknown[])
     : [resultado]
 
-  const conjuntos: Conjunto[] = []
+  const conjuntos: Array<Conjunto & { indiceComando: number }> = []
   let linhasAfetadas: number | null = null
 
   partes.forEach((parte, indice) => {
@@ -192,16 +192,17 @@ export async function executar(
         ? (listaCampos?.[indice] as Campo[] | undefined)
         : (campos as unknown as Campo[] | undefined)
 
-      conjuntos.push({ linhas: parte, campos: camposDaParte ?? [] })
+      conjuntos.push({
+        linhas: parte,
+        campos: camposDaParte ?? [],
+        indiceComando: indice
+      })
     } else if (ehCabecalho(parte)) {
       linhasAfetadas = Number(parte.affectedRows)
     }
   })
 
-  // Várias instruções: exibe o último conjunto que devolveu linhas.
-  const conjunto = conjuntos.at(-1)
-
-  if (!conjunto) {
+  if (conjuntos.length === 0) {
     return {
       colunas: [],
       linhas: [],
@@ -216,25 +217,44 @@ export async function executar(
     }
   }
 
-  const nomes = colunasPorNome(conjunto.campos)
-  const truncado = !ilimitado && conjunto.linhas.length > limite
+  // Cada conjunto vira uma grade própria. O tempo é total do script; os
+  // conjuntos individuais ficam com 0 para a grade não repetir o total.
+  const resultados: ResultadoConsulta[] = conjuntos.map((conjunto) => {
+    const nomes = colunasPorNome(conjunto.campos)
+    const truncado = !ilimitado && conjunto.linhas.length > limite
 
-  const linhas = (ilimitado ? conjunto.linhas : conjunto.linhas.slice(0, limite)).map((linha) => {
-    if (Array.isArray(linha)) return linha.map(normalizar)
-    const registro = linha as Record<string, unknown>
-    return nomes.map((nome) => normalizar(registro[nome]))
+    const linhas = (ilimitado ? conjunto.linhas : conjunto.linhas.slice(0, limite)).map(
+      (linha) => {
+        if (Array.isArray(linha)) return linha.map(normalizar)
+        const registro = linha as Record<string, unknown>
+        return nomes.map((nome) => normalizar(registro[nome]))
+      }
+    )
+
+    return {
+      colunas: colunasDe(conjunto.campos),
+      linhas,
+      linhasAfetadas: null,
+      aviso: truncado
+        ? traduzir(idiomaAtual(), 'query.truncated', { n: limite.toLocaleString() })
+        : undefined,
+      tempoMs: 0,
+      comandos: 1,
+      truncado,
+      indiceComando: conjunto.indiceComando
+    }
   })
 
+  // O último conjunto herda as linhas afetadas por comandos (DML) do script.
+  resultados[resultados.length - 1].linhasAfetadas = linhasAfetadas
+
+  const ultimo = resultados[resultados.length - 1]
   return {
-    colunas: colunasDe(conjunto.campos),
-    linhas,
+    ...ultimo,
     linhasAfetadas,
-    aviso: truncado
-      ? traduzir(idiomaAtual(), 'query.truncated', { n: limite.toLocaleString() })
-      : undefined,
     tempoMs,
     comandos: partes.length,
-    truncado
+    ...(resultados.length > 1 ? { resultados } : {})
   }
 }
 

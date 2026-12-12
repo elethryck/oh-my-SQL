@@ -20,7 +20,11 @@ import type {
   ResultadoEdicao,
   ValorCelula
 } from '@shared/tipos'
-import type { ContextoEditor, OrigemExecucao } from '../tipos-ui'
+import type {
+  ContextoEditor,
+  ExecucaoResultado,
+  OrigemExecucao
+} from '../tipos-ui'
 import { detectarTabelasConsulta } from '@shared/sql'
 import type { Tema } from '@shared/temas'
 import type {
@@ -174,6 +178,47 @@ export default function PainelConexao({
 
   const aba: AbaConsulta | null =
     conexao.abas.find((item) => item.id === conexao.abaAtiva) ?? conexao.abas[0] ?? null
+  const [resultadoAtivo, setResultadoAtivo] = useState(0)
+  const abaResultadoAnterior = useRef<string | null>(null)
+
+  const resultados = useMemo(
+    () =>
+      aba?.resultado?.resultados?.length
+        ? aba.resultado.resultados
+        : aba?.resultado
+          ? [aba.resultado]
+          : [],
+    [aba?.resultado]
+  )
+  const multiplos = resultados.length > 1
+  const indiceResultado = Math.min(
+    resultadoAtivo,
+    Math.max(0, resultados.length - 1)
+  )
+  const resultadoVisivel = resultados[indiceResultado] ?? aba?.resultado
+  const origemVisivel: ExecucaoResultado | undefined =
+    aba?.resultadosOrigem?.length === resultados.length
+      ? aba.resultadosOrigem[indiceResultado]
+      : undefined
+  const origemExecucao: ExecucaoResultado = origemVisivel ?? {
+    sql: aba?.sqlResultado ?? '',
+    linha: aba?.sqlLinha,
+    inicio: aba?.sqlInicio,
+    fim: aba?.sqlFim
+  }
+  const podeLocalizar =
+    origemExecucao.inicio !== undefined && origemExecucao.fim !== undefined
+
+  useEffect(() => {
+    if (abaResultadoAnterior.current !== (aba?.id ?? null)) {
+      abaResultadoAnterior.current = aba?.id ?? null
+      setResultadoAtivo(0)
+      return
+    }
+    setResultadoAtivo((atual) =>
+      Math.min(atual, Math.max(0, resultados.length - 1))
+    )
+  }, [aba?.id, resultados.length])
 
   // Estado da estrela da aba ativa: ligada quando o script veio de um
   // favorito e âmbar quando o texto atual difere do SQL salvo no favorito.
@@ -202,15 +247,20 @@ export default function PainelConexao({
   }, [aba?.resultado, aba?.sqlResultado, aba?.banco, aba?.bancoResultado, bancoPadrao])
 
   function localizarSql(): void {
-    if (!aba || aba.sqlInicio === undefined || aba.sqlFim === undefined) return
+    if (
+      !aba ||
+      origemExecucao.inicio === undefined ||
+      origemExecucao.fim === undefined
+    ) {
+      return
+    }
 
-    const trecho = aba.sql.slice(aba.sqlInicio, aba.sqlFim)
-    const alvo = aba.sqlResultado ?? ''
+    const trecho = aba.sql.slice(origemExecucao.inicio, origemExecucao.fim)
 
-    // Só localiza se o intervalo ainda corresponde ao SQL executado.
-    if (trecho.trim() !== alvo.trim()) return
+    // Só localiza se o intervalo ainda corresponde à instrução executada.
+    if (trecho.trim() !== origemExecucao.sql.trim()) return
 
-    editorRef.current?.selecionar(aba.sqlInicio, aba.sqlFim)
+    editorRef.current?.selecionar(origemExecucao.inicio, origemExecucao.fim)
   }
 
   function confirmarRenomeio(): void {
@@ -499,6 +549,47 @@ export default function PainelConexao({
 
           {!editorExpandido && (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {multiplos && !aba.erro && (
+              <div
+                className="flex h-8 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2"
+                data-resultados={resultados.length}
+              >
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-suave/60">
+                  {t('query.resultSets', { n: resultados.length })}
+                </span>
+                <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+                  {resultados.map((item, indice) => {
+                    const ativo = indice === indiceResultado
+                    return (
+                      <button
+                        key={indice}
+                        type="button"
+                        data-resultado-aba={indice + 1}
+                        aria-pressed={ativo}
+                        onClick={() => setResultadoAtivo(indice)}
+                        title={t('query.resultSetHint', { n: indice + 1 })}
+                        className={`flex h-6 shrink-0 items-center gap-1 rounded border px-2 text-[11px] transition ${
+                          ativo
+                            ? 'border-marca/40 bg-marca/10 text-texto'
+                            : 'border-transparent text-suave hover:bg-painel2 hover:text-texto'
+                        }`}
+                      >
+                        {t('query.resultSet', { n: indice + 1 })}
+                        <span className="rounded bg-painel2 px-1 font-mono text-[9px] text-suave/70">
+                          {item.linhas.length}
+                          {item.truncado ? '+' : ''}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <span className="shrink-0 font-mono text-[10px] text-suave/60">
+                  {aba.resultado?.tempoMs
+                    ? `${aba.resultado.tempoMs} ms`
+                    : ''}
+                </span>
+              </div>
+            )}
             <div className="min-h-0 flex-1 overflow-hidden">
             {aba.erro && (
               <div className="h-full overflow-auto bg-erro/5 p-4">
@@ -511,22 +602,16 @@ export default function PainelConexao({
               </div>
             )}
 
-            {!aba.erro && aba.resultado && (
+            {!aba.erro && resultadoVisivel && (
               <GradeResultado
-                resultado={aba.resultado}
+                key={`${aba.id}:${indiceResultado}`}
+                resultado={resultadoVisivel}
                 perfilId={conexao.id}
-                tabelasConsulta={tabelasConsulta}
+                tabelasConsulta={multiplos ? [] : tabelasConsulta}
                 bancoPadrao={bancoPadrao}
-                edicaoAutomatica={aba.edicaoAutomatica}
-                execucao={{
-                  sql: aba.sqlResultado ?? '',
-                  linha: aba.sqlLinha,
-                  inicio: aba.sqlInicio,
-                  fim: aba.sqlFim
-                }}
-                aoLocalizarSql={
-                  aba.sqlInicio !== undefined && aba.sqlFim !== undefined ? localizarSql : undefined
-                }
+                edicaoAutomatica={multiplos ? false : aba.edicaoAutomatica}
+                execucao={origemExecucao}
+                aoLocalizarSql={podeLocalizar ? localizarSql : undefined}
                 aoReexecutar={() => aoReexecutarResultado(aba.id)}
                 aoExportar={(formato, colunas, linhas) =>
                   aoExportar(formato, colunas, linhas, aba.titulo)
@@ -536,6 +621,9 @@ export default function PainelConexao({
                 aoMudarLimite={aoMudarLimite}
                 executando={Boolean(aba.executando)}
                 aoCancelar={() => aoCancelar(aba.id)}
+                motivoSomenteLeitura={
+                  multiplos ? t('edition.multiReadOnly') : undefined
+                }
               />
             )}
 
