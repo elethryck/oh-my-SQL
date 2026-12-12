@@ -1467,8 +1467,18 @@ export default function App(): JSX.Element {
           ? resultado.resultados
           : [resultado]
         const origensResultado = resultadosDoComando.map((item, indice) => {
-          const origemComando = origensComando[item.indiceComando ?? indice]
-          return origemComando ?? origensComando[0] ?? origemPadrao
+          const indiceOrigem = item.indiceComando ?? indice
+          // Um CALL pode devolver vários conjuntos; o índice da parte pode
+          // passar do número de instruções. Cai na última origem conhecida
+          // antes de voltar para o começo da seleção.
+          const origemComando =
+            origensComando[indiceOrigem] ??
+            origensComando[
+              Math.min(indiceOrigem, origensComando.length - 1)
+            ] ??
+            origensComando[0] ??
+            origemPadrao
+          return origemComando
         })
         const totalLinhas = resultado.resultados?.length
           ? resultado.resultados.reduce(
