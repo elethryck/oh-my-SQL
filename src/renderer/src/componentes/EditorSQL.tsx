@@ -159,7 +159,7 @@ const campoLinhaDebug = StateField.define<DecorationSet>({
 // do nível do cursor fica mais forte. A largura do nível é detectada do
 // documento pelo delta mais comum entre linhas consecutivas (2 no SQL
 // colado, 4 no formatado pelo F12), e cada coluna é snapada em pixel
-// inteiro a partir da largura real do caractere — posição fracionária em
+// inteiro a partir da largura real do espaço medida no DOM — posição fracionária em
 // `ch` fazia o fio borrar em 2px em algumas colunas. Só as linhas visíveis
 // são decoradas, então o custo não cresce com o documento.
 function detectarUnidadeIndentacao(doc: Text): number {
@@ -201,56 +201,236 @@ function larguraIndentacao(texto: string): number {
   return largura
 }
 
-function construirGuias(view: EditorView, unidade: number): DecorationSet {
+interface MedicaoCaractere {
+  avanco: number
+  deslocamento: number
+}
+
+/** Avanço real do espaço e deslocamento do padding, medidos no DOM.
+ *  O `defaultCharacterWidth` do CodeMirror subestima o avanço nesta fonte
+ *  (7,0px contra 7,83px reais) e o gradiente nasce na borda do elemento,
+ *  não no início do texto — os dois erros jogavam as guias ~1 caractere
+ *  para a esquerda (posições 3, 7, 11 em vez de 4, 8, 12). */
+function medirCaractere(view: EditorView): MedicaoCaractere {
+  type NoTexto = ReturnType<typeof document.createTextNode>
   const doc = view.state.doc
-  const charW = view.defaultCharacterWidth || 8
-  const larguraEfetiva = (numero: number): number => {
-    const texto = doc.line(numero).text
-    if (texto.trim() !== '') return larguraIndentacao(texto)
-    // Linha em branco: a guia continua pelo menor recuo dos vizinhos.
-    let anterior = 0
-    for (let i = numero - 1; i >= 1; i--) {
-      const vizinha = doc.line(i).text
-      if (vizinha.trim() !== '') {
-        anterior = larguraIndentacao(vizinha)
-        break
+  for (const faixa of view.visibleRanges) {
+    let pos = faixa.from
+    while (pos <= faixa.to) {
+      const linha = doc.lineAt(pos)
+      let recuo = 0
+      while (recuo < linha.text.length && linha.text[recuo] === ' ') recuo++
+      if (recuo >= 2 && recuo < linha.text.length) {
+        const noInicial = view.domAtPos(linha.from).node
+        const elemento = (
+          noInicial.nodeType === 1
+            ? (noInicial as HTMLElement)
+            : (noInicial.parentElement as HTMLElement | null)
+        )?.closest('.cm-line') as HTMLElement | null
+        if (elemento) {
+          const walker = document.createTreeWalker(
+            elemento,
+            NodeFilter.SHOW_TEXT
+          )
+          let restante = recuo
+          let fimNo: NoTexto | null = null
+          let fimOff = 0
+          let no = walker.nextNode() as NoTexto | null
+          while (no) {
+            if (restante <= no.length) {
+              fimNo = no
+              fimOff = restante
+              break
+            }
+            restante -= no.length
+            no = walker.nextNode() as NoTexto | null
+          }
+          if (fimNo) {
+            const range = document.createRange()
+            range.setStart(elemento, 0)
+            range.setEnd(fimNo, fimOff)
+            const rect = range.getBoundingClientRect()
+            const rectEl = elemento.getBoundingClientRect()
+            if (rect.width > 0) {
+              return {
+                avanco: rect.width / recuo,
+                deslocamento: rect.x - rectEl.x
+              }
+            }
+          }
+        }
+      }
+      pos = linha.to + 1
+    }
+  }
+  return { avanco: view.defaultCharacterWidth || 8, deslocamento: 0 }
+}
+
+interface BlocoSql {
+  abertura: number
+  fechamento: number | null
+  coluna: number
+}
+
+/** Blocos do SQL (BEGIN, IF, WHILE, REPEAT, LOOP, CASE) com sua coluna-guia,
+ *  calculada do recuo da linha de abertura + uma unidade. Strings e
+ *  comentários são mascarados pela árvore de sintaxe. */
+function extrairBlocos(view: EditorView, unidade: number): BlocoSql[] {
+  const doc = view.state.doc
+  if (doc.length > 2_000_000) return []
+  const mascaras: Array<[number, number]> = []
+  syntaxTree(view.state).iterate({
+    enter(no) {
+      if (/string|comment/i.test(no.type.name)) {
+        mascaras.push([no.from, no.to])
       }
     }
-    let seguinte = 0
-    for (let i = numero + 1; i <= doc.lines; i++) {
-      const vizinha = doc.line(i).text
-      if (vizinha.trim() !== '') {
-        seguinte = larguraIndentacao(vizinha)
-        break
-      }
+  })
+
+  interface Palavra {
+    texto: string
+    pos: number
+    fim: number
+  }
+  const texto = doc.toString()
+  const palavras: Palavra[] = []
+  let indiceMascara = 0
+  for (const casamento of texto.matchAll(/[A-Za-z_][A-Za-z0-9_$]*/g)) {
+    const pos = casamento.index
+    while (
+      indiceMascara < mascaras.length &&
+      mascaras[indiceMascara][1] <= pos
+    ) {
+      indiceMascara++
     }
-    if (anterior === 0) return seguinte
-    if (seguinte === 0) return anterior
-    return Math.min(anterior, seguinte)
+    const mascara = mascaras[indiceMascara]
+    if (mascara && pos >= mascara[0] && pos < mascara[1]) continue
+    palavras.push({ texto: casamento[0].toUpperCase(), pos, fim: pos + casamento[0].length })
   }
 
-  const nivelAtivo = Math.floor(
-    larguraEfetiva(doc.lineAt(view.state.selection.main.head).number) /
-      unidade
-  )
+  const proximoNaoEspaco = (pos: number): string => {
+    let i = pos
+    while (i < texto.length && /\s/.test(texto[i])) i++
+    return texto[i] ?? ''
+  }
+
+  interface Aberto extends BlocoSql {
+    tipo: string
+    rotulo: string | null
+  }
+  const blocos: BlocoSql[] = []
+  const pilha: Aberto[] = []
+
+  const fechar = (tipo: string | null, rotulo: string | null, linha: number) => {
+    for (let i = pilha.length - 1; i >= 0; i--) {
+      const alvo = pilha[i]
+      if (
+        (tipo !== null && alvo.tipo === tipo) ||
+        (rotulo !== null && alvo.rotulo === rotulo) ||
+        (tipo === null && rotulo === null)
+      ) {
+        for (let j = pilha.length - 1; j >= i; j--) pilha.pop()!.fechamento = linha
+        return
+      }
+    }
+  }
+
+  const tipoPorPalavra: Record<string, string> = {
+    BEGIN: 'begin',
+    IF: 'if',
+    WHILE: 'while',
+    REPEAT: 'repeat',
+    LOOP: 'loop',
+    CASE: 'case'
+  }
+
+  for (let i = 0; i < palavras.length; i++) {
+    const palavra = palavras[i]
+    const linha = doc.lineAt(palavra.pos).number
+    const tipo = tipoPorPalavra[palavra.texto]
+
+    if (palavra.texto === 'END') {
+      const proxima = palavras[i + 1]
+      const tipoProxima = proxima ? tipoPorPalavra[proxima.texto] : undefined
+      if (proxima && tipoProxima) {
+        fechar(tipoProxima, null, linha)
+        i++
+      } else if (proxima && proximoNaoEspaco(proxima.fim) === ';') {
+        // END <rotulo>; — só é rótulo se o próximo sinal for o ponto-e-vírgula
+        // (senão é a instrução seguinte: END; SELECT ...).
+        fechar(null, proxima.texto.toLowerCase(), linha)
+        i++
+      } else {
+        fechar(null, null, linha)
+      }
+      continue
+    }
+    if (!tipo) continue
+    if (palavra.texto === 'BEGIN' && proximoNaoEspaco(palavra.fim) === ';') {
+      continue // BEGIN de transação, não abre bloco
+    }
+    if (palavra.texto === 'IF' && proximoNaoEspaco(palavra.fim) === '(') {
+      continue // função IF(...)
+    }
+    const anterior = palavras[i - 1]
+    const rotulo =
+      anterior && texto.slice(anterior.fim, palavra.pos).trim() === ':'
+        ? anterior.texto.toLowerCase()
+        : null
+    const bloco: Aberto = {
+      abertura: linha,
+      fechamento: null,
+      coluna: larguraIndentacao(doc.line(linha).text) + unidade,
+      tipo,
+      rotulo
+    }
+    blocos.push(bloco)
+    pilha.push(bloco)
+  }
+  return blocos
+}
+
+function construirGuias(
+  view: EditorView,
+  unidade: number,
+  medicao: MedicaoCaractere,
+  blocos: BlocoSql[]
+): DecorationSet {
+  const doc = view.state.doc
+  const cursor = doc.lineAt(view.state.selection.main.head).number
+  let blocoAtivo: BlocoSql | null = null
+  let menorSpan = Number.POSITIVE_INFINITY
+  for (const bloco of blocos) {
+    const fim = bloco.fechamento ?? doc.lines
+    if (bloco.abertura <= cursor && cursor <= fim && fim - bloco.abertura < menorSpan) {
+      menorSpan = fim - bloco.abertura
+      blocoAtivo = bloco
+    }
+  }
+
   const ranges: Array<Range<Decoration>> = []
   for (const faixa of view.visibleRanges) {
     let pos = faixa.from
     while (pos <= faixa.to) {
       const linha = doc.lineAt(pos)
-      const niveis = Math.floor(larguraEfetiva(linha.number) / unidade)
-      if (niveis > 0) {
-        const fundos: string[] = []
-        for (let nivel = 1; nivel <= niveis; nivel++) {
+      const fundos: string[] = []
+      for (const bloco of blocos) {
+        if (
+          bloco.abertura < linha.number &&
+          (bloco.fechamento === null || linha.number < bloco.fechamento)
+        ) {
           const cor =
-            nivel === nivelAtivo
+            bloco === blocoAtivo
               ? 'var(--guia-indentacao-ativa)'
               : 'var(--guia-indentacao)'
-          const ate = Math.round(nivel * unidade * charW)
+          const ate =
+            Math.round(medicao.deslocamento + bloco.coluna * medicao.avanco)
           fundos.push(
             `linear-gradient(to right, transparent ${ate - 1}px, ${cor} ${ate - 1}px, ${cor} ${ate}px, transparent ${ate}px)`
           )
         }
+      }
+      if (fundos.length > 0) {
         ranges.push(
           Decoration.line({
             attributes: {
@@ -268,22 +448,35 @@ function construirGuias(view: EditorView, unidade: number): DecorationSet {
 class GuiasIndentacao implements PluginValue {
   decorations: DecorationSet
   unidade: number
+  blocos: BlocoSql[]
 
   constructor(view: EditorView) {
     this.unidade = detectarUnidadeIndentacao(view.state.doc)
-    this.decorations = construirGuias(view, this.unidade)
+    this.blocos = extrairBlocos(view, this.unidade)
+    this.decorations = construirGuias(
+      view,
+      this.unidade,
+      medirCaractere(view),
+      this.blocos
+    )
   }
 
   update(atualizacao: ViewUpdate): void {
     if (atualizacao.docChanged) {
       this.unidade = detectarUnidadeIndentacao(atualizacao.state.doc)
+      this.blocos = extrairBlocos(atualizacao.view, this.unidade)
     }
     if (
       atualizacao.docChanged ||
       atualizacao.selectionSet ||
       atualizacao.viewportChanged
     ) {
-      this.decorations = construirGuias(atualizacao.view, this.unidade)
+      this.decorations = construirGuias(
+        atualizacao.view,
+        this.unidade,
+        medirCaractere(atualizacao.view),
+        this.blocos
+      )
     }
   }
 }
