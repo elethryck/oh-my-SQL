@@ -179,7 +179,13 @@ src/renderer/    React + Tailwind
   layout Oracle (`FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
   alinhadas, `AND`/`OR` no início da linha). `INSERT [IGNORE] INTO` tem a lista
   de colunas quebrada uma por linha por `quebrarColunasInsert` (parâmetros de
-  funções continuam intactos); linhas de `VALUES` ficam alinhadas. Rotinas usam
+  funções continuam intactos); linhas de `VALUES` ficam alinhadas. `CREATE
+  TABLE` (inclusive `TEMPORARY`/`IF NOT EXISTS`) quebra a lista de colunas,
+  chaves e constraints uma por linha via `quebrarColunasCreateTable`, com os
+  parâmetros de tipo colados e sem espaço (`INT(8)`, `DOUBLE(10,2)`) por
+  `normalizarDefinicaoColuna` (baseado em tokens, sem tocar strings); sem
+  lista entre parênteses (AS SELECT/LIKE) ou com uma só coluna, não mexe.
+  Rotinas usam
   4 espaços por bloco
   (`BEGIN`, `IF/ELSEIF/ELSE`, `LOOP`, `WHILE`, `REPEAT`) e scripts múltiplos
   ficam separados por uma linha em branco. `dividirDeclaracoes` reconhece

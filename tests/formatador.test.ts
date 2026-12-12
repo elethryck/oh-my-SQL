@@ -51,3 +51,67 @@ test('não deixa espaço entre funções desconhecidas e parênteses', () => {
 
   assert.match(formatarSql('SELECT DATABASE ();'), /DATABASE\(\)/)
 })
+
+test('CREATE TABLE quebra colunas uma por linha e cola parâmetros de tipo', () => {
+  const ddl =
+    "CREATE TABLE `cadmer`(`Codigo` INT (8) NOT NULL AUTO_INCREMENT, `DESCRICAO` VARCHAR (40) DEFAULT NULL, " +
+    "`CUSTO` DOUBLE (10, 2) DEFAULT 0.00, `ULTSAIDA` DATE DEFAULT NULL, " +
+    "`origem_mercadoria` INT (1) UNSIGNED DEFAULT 0 COMMENT '0-Nacional, 1-Estrangeira (importacao)', " +
+    'PRIMARY KEY (`Codigo`), KEY `DESCRICAO`(`DESCRICAO`)) ENGINE = InnoDB AUTO_INCREMENT = 41608 DEFAULT CHARSET = latin1 COLLATE = latin1_swedish_ci;'
+
+  const formatado = formatarSql(ddl)
+  const linhas = formatado.split('\n')
+
+  assert.equal(linhas[0], 'CREATE TABLE `cadmer` (')
+  assert.match(formatado, /^  `Codigo` INT\(8\) NOT NULL AUTO_INCREMENT,$/m)
+  assert.match(formatado, /^  `DESCRICAO` VARCHAR\(40\) DEFAULT NULL,$/m)
+  assert.match(formatado, /^  `CUSTO` DOUBLE\(10,2\) DEFAULT 0\.00,$/m)
+  assert.match(formatado, /^  `ULTSAIDA` DATE DEFAULT NULL,$/m)
+  // String de COMMENT fica intacta (vírgula/espaço/parêntese internos).
+  assert.match(
+    formatado,
+    /^  `origem_mercadoria` INT\(1\) UNSIGNED DEFAULT 0 COMMENT '0-Nacional, 1-Estrangeira \(importacao\)',$/m
+  )
+  assert.match(formatado, /^  PRIMARY KEY \(`Codigo`\),$/m)
+  assert.match(formatado, /^  KEY `DESCRICAO`\(`DESCRICAO`\)$/m)
+  assert.equal(
+    linhas[linhas.length - 1],
+    ') ENGINE = InnoDB AUTO_INCREMENT = 41608 DEFAULT CHARSET = latin1 COLLATE = latin1_swedish_ci;'
+  )
+})
+
+test('CREATE TABLE TEMPORARY/IF NOT EXISTS e chave estrangeira', () => {
+  const formatado = formatarSql(
+    'CREATE TEMPORARY TABLE IF NOT EXISTS t2 (a INT(11) PRIMARY KEY, b DECIMAL(12, 4) NOT NULL DEFAULT 0.0000, FOREIGN KEY (b) REFERENCES t1 (id) ON DELETE CASCADE);'
+  )
+
+  assert.match(formatado, /^CREATE TEMPORARY TABLE IF NOT EXISTS t2 \($/m)
+  assert.match(formatado, /^  a INT\(11\) PRIMARY KEY,$/m)
+  assert.match(formatado, /^  b DECIMAL\(12,4\) NOT NULL DEFAULT 0\.0000,$/m)
+  assert.match(formatado, /FOREIGN KEY \(b\) REFERENCES t1\(id\) ON DELETE CASCADE/)
+  assert.match(formatado, /^\)\;$/m)
+})
+
+test('CREATE TABLE IF NOT EXISTS quebra igual', () => {
+  const formatado = formatarSql(
+    'CREATE TABLE IF NOT EXISTS x (a INT (1) PRIMARY KEY, b VARCHAR (9) DEFAULT NULL);'
+  )
+
+  assert.match(formatado, /^CREATE TABLE IF NOT EXISTS x \($/m)
+  assert.match(formatado, /^  a INT\(1\) PRIMARY KEY,$/m)
+  assert.match(formatado, /^  b VARCHAR\(9\) DEFAULT NULL$/m)
+  assert.match(formatado, /^\)\;$/m)
+})
+
+test('CREATE TABLE sem lista de colunas não é quebrada à força', () => {
+  const comoSelect = formatarSql(
+    'CREATE TABLE t3 AS SELECT id, COUNT(*) AS q FROM t GROUP BY id;'
+  )
+  assert.match(comoSelect, /^CREATE TABLE t3 AS$/m)
+  assert.match(comoSelect, /^SELECT id,$/m)
+
+  assert.equal(
+    formatarSql('CREATE TABLE solo (id INT PRIMARY KEY);'),
+    'CREATE TABLE solo(id INT PRIMARY KEY);'
+  )
+})

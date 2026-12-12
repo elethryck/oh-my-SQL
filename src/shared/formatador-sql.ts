@@ -5,7 +5,8 @@
  * - uma cláusula por linha (SELECT, FROM, WHERE, GROUP BY…);
  * - campos e listas um por linha, com recuo de 2 espaços;
  * - nada de quebra dentro de parênteses: parâmetros de função e listas
- *   `IN (...)` continuam inteiros (a lista de colunas do `INSERT` é a exceção);
+ *   `IN (...)` continuam inteiros (as listas de colunas do `INSERT` e do
+ *   `CREATE TABLE` são as exceções, uma por linha);
  * - `AND` e `OR` sempre no início da linha, recuados;
  * - `AND` de `BETWEEN … AND …` não quebra;
  * - palavras-chave e funções conhecidas em maiúsculas.
@@ -357,6 +358,162 @@ function quebrarColunasInsert(texto: string): string {
     ...novas,
     ...linhas.slice(posicao + 1)
   ].join('\n')
+}
+
+/** Tipos cujo `(...)` de parâmetros cola no nome (`INT(8)`, `DOUBLE(10,2)`). */
+const TIPOS_COM_PARAMETROS = new Set([
+  'INT',
+  'INTEGER',
+  'BIGINT',
+  'SMALLINT',
+  'MEDIUMINT',
+  'TINYINT',
+  'DECIMAL',
+  'NUMERIC',
+  'FLOAT',
+  'DOUBLE',
+  'REAL',
+  'BIT',
+  'CHAR',
+  'VARCHAR',
+  'BINARY',
+  'VARBINARY',
+  'ENUM',
+  'SET',
+  'YEAR'
+])
+
+/**
+ * Normaliza um item da lista do CREATE TABLE remontando dos tokens: cola os
+ * parâmetros de tipo (`INT (8)` → `INT(8)`, `DOUBLE (10, 2)` →
+ * `DOUBLE(10,2)`) sem tocar em strings/comentários, ao contrário de regex.
+ */
+function normalizarDefinicaoColuna(texto: string): string {
+  const tokens = tokenizar(texto)
+  let saida = ''
+  let profundidade = 0
+  let semEspaco = false
+
+  function anexar(valor: string, colado = false): void {
+    if (!saida) {
+      saida = valor
+      semEspaco = false
+      return
+    }
+    if (semEspaco) {
+      saida += valor
+      semEspaco = false
+      return
+    }
+    if (/\s$/.test(saida)) {
+      saida += valor
+      return
+    }
+    const ultimo = saida[saida.length - 1]
+    const colar = colado || ultimo === '(' || ultimo === '.' || /^[,;.)]/.test(valor)
+    saida += colar ? valor : ` ${valor}`
+  }
+
+  tokens.forEach((token, indice) => {
+    if (token.tipo === 'simbolo' && token.valor === '(') {
+      const anterior = tokens[indice - 1]
+      const nome = anterior?.valor.toUpperCase() ?? ''
+      const colar =
+        anterior !== undefined &&
+        (anterior.tipo === 'identificador' ||
+          (anterior.tipo === 'palavra' &&
+            (TIPOS_COM_PARAMETROS.has(nome) ||
+              FUNCOES.has(nome) ||
+              !PALAVRAS.has(nome))))
+      profundidade++
+      anexar('(', colar)
+      return
+    }
+    if (token.tipo === 'simbolo' && token.valor === ')') {
+      profundidade = Math.max(0, profundidade - 1)
+      anexar(')', true)
+      return
+    }
+    if (token.tipo === 'simbolo' && token.valor === ',') {
+      anexar(',', true)
+      if (profundidade > 0) semEspaco = true
+      return
+    }
+    if (token.tipo === 'palavra') {
+      const maiuscula = token.valor.toUpperCase()
+      anexar(PALAVRAS.has(maiuscula) || FUNCOES.has(maiuscula) ? maiuscula : token.valor)
+      return
+    }
+    anexar(token.valor)
+  })
+
+  return saida
+}
+
+/**
+ * CREATE TABLE t (coluna, coluna, PRIMARY KEY (...), KEY ...): a lista de
+ * colunas é a exceção à regra de não quebrar dentro de parênteses — uma por
+ * linha, como no INSERT — com as opções de tabela na linha do `)` de fecha.
+ * Sem lista entre parênteses (AS SELECT/LIKE), não mexe.
+ */
+function quebrarColunasCreateTable(texto: string): string {
+  const linhas = texto.split('\n')
+  const saida: string[] = []
+
+  for (const linha of linhas) {
+    if (!/^CREATE\s+(?:TEMPORARY\s+)?TABLE\b/i.test(linha)) {
+      saida.push(linha)
+      continue
+    }
+
+    const tokens = tokenizar(linha)
+    const indiceAbre = tokens.findIndex(
+      (token) => token.tipo === 'simbolo' && token.valor === '('
+    )
+    if (indiceAbre < 0) {
+      saida.push(linha)
+      continue
+    }
+
+    let profundidade = 0
+    let fecha: (typeof tokens)[number] | undefined
+    for (let i = indiceAbre; i < tokens.length; i++) {
+      const token = tokens[i]
+      if (token.valor === '(') profundidade++
+      else if (token.valor === ')') {
+        profundidade--
+        if (profundidade === 0) {
+          fecha = token
+          break
+        }
+      }
+    }
+    const abre = tokens[indiceAbre]
+    if (!fecha) {
+      saida.push(linha)
+      continue
+    }
+
+    const itens = dividirItens(linha.slice(abre.fim, fecha.inicio))
+    if (itens.length < 2) {
+      saida.push(linha)
+      continue
+    }
+
+    const prefixo = linha.slice(0, abre.inicio).trimEnd()
+    const sufixo = linha.slice(fecha.fim).trim()
+    saida.push(`${prefixo} (`)
+    itens.forEach((item, indice) => {
+      saida.push(
+        `  ${normalizarDefinicaoColuna(item)}${indice < itens.length - 1 ? ',' : ''}`
+      )
+    })
+    saida.push(
+      sufixo ? (sufixo.startsWith(';') ? `)${sufixo}` : `) ${sufixo}`) : ')'
+    )
+  }
+
+  return saida.join('\n')
 }
 
 function formatarConsulta(texto: string): string {
@@ -977,7 +1134,7 @@ export function formatarSql(texto: string): string {
 
       return rotina
         ? formatarRotina(limpo)
-        : quebrarColunasInsert(formatarConsulta(limpo))
+        : quebrarColunasCreateTable(quebrarColunasInsert(formatarConsulta(limpo)))
     })
     .filter(Boolean)
     .join('\n\n')
