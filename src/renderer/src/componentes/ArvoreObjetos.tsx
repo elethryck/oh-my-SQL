@@ -36,6 +36,7 @@ import {
   Lock
 } from 'lucide-react'
 import type {
+  ContagemTabela,
   DetalhesTabela,
   IndiceArvore,
   ObjetoBanco,
@@ -319,7 +320,18 @@ export default function ArvoreObjetos({
           objetosRef.current = {
             ...objetosRef.current,
             [banco]: lista.map((objeto) => {
-              const contagem = objeto.tipo === 'tabela' ? contagens[objeto.nome] : undefined
+              // Tolerante ao formato antigo (número puro, estimativa) caso o
+              // processo principal esteja atrás do renderer numa sessão dev.
+              const bruta = contagens[objeto.nome] as unknown as
+                | number
+                | ContagemTabela
+                | undefined
+              const contagem =
+                objeto.tipo !== 'tabela' || bruta === undefined
+                  ? undefined
+                  : typeof bruta === 'number'
+                    ? { linhas: bruta, exata: false }
+                    : bruta
               return contagem
                 ? {
                     ...objeto,
