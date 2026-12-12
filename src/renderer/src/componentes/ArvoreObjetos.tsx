@@ -152,7 +152,7 @@ function SecaoArvore({
         <button
           onClick={aoAlternar}
           onFocus={aoFocar}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[9px] font-semibold uppercase tracking-wide text-suave/70 transition-colors duration-75 hover:bg-painel2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-marca/70"
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[9px] font-semibold uppercase tracking-wide text-suave/70 transition-colors hover:bg-painel2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-marca/70"
           aria-expanded={aberta}
           data-arvore={idArvore}
           data-arvore-pai={idPai}
@@ -1356,7 +1356,7 @@ export default function ArvoreObjetos({
                   ?.querySelector('input')
                   ?.focus()
               }}
-              className="absolute right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors duration-75 hover:bg-painel2 hover:text-texto"
+              className="absolute right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
               title={t('tree.clearFilter')}
               aria-label={t('tree.clearFilter')}
             >
@@ -1367,7 +1367,7 @@ export default function ArvoreObjetos({
         <button
           onClick={() => void recarregarMetadados()}
           disabled={recarregandoMetadados}
-          className="rounded-md border border-borda p-1.5 text-suave transition-colors duration-75 hover:border-marca hover:text-texto disabled:opacity-50"
+          className="rounded-md border border-borda p-1.5 text-suave transition-colors hover:border-marca hover:text-texto disabled:opacity-50"
           title={t('tree.reloadMetadata')}
         >
           {recarregandoMetadados ? (
@@ -1407,13 +1407,13 @@ export default function ArvoreObjetos({
           return (
             <div key={banco}>
               <div
-                className="group flex items-center transition-colors duration-75 hover:bg-painel2"
+                className="group flex items-center transition-colors hover:bg-painel2"
                 data-arvore-linha
                 onContextMenu={(evento) => abrirMenu(evento, { tipo: 'banco', banco })}
               >
                 <button
                   onClick={() => void alternarBanco(banco)}
-                  className="shrink-0 py-1 pl-1.5 pr-0.5 text-suave transition-colors duration-75 hover:text-texto"
+                  className="shrink-0 py-1 pl-1.5 pr-0.5 text-suave transition-colors hover:text-texto"
                   title={aberto ? t('tree.collapse') : t('tree.expand')}
                   aria-expanded={aberto}
                   data-arvore-toggle="true"
@@ -1522,7 +1522,7 @@ export default function ArvoreObjetos({
                           onContextMenu={(evento) =>
                             abrirMenu(evento, { tipo: 'grupo', banco, grupo: tipo })
                           }
-                          className={`flex w-full items-center gap-1.5 px-2 py-[3px] text-left text-[11px] transition-colors duration-75 hover:bg-painel2 ${
+                          className={`flex w-full items-center gap-1.5 px-2 py-[3px] text-left text-[11px] transition-colors hover:bg-painel2 ${
                             selecionadoGrupo
                               ? 'bg-selecao text-texto'
                               : vazio
@@ -1646,7 +1646,7 @@ export default function ArvoreObjetos({
                                           ?.querySelector('input')
                                           ?.focus()
                                       }}
-                                      className="absolute right-1 top-1/2 grid size-3.5 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors duration-75 hover:bg-painel2 hover:text-texto"
+                                      className="absolute right-1 top-1/2 grid size-3.5 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
                                       title={t('tree.clearFilter')}
                                       aria-label={t('tree.clearFilter')}
                                     >
@@ -1706,7 +1706,7 @@ export default function ArvoreObjetos({
                               return (
                                 <div key={`${tipo}:${objeto.nome}`}>
                                   <div
-                                    className={`flex items-center rounded transition-colors duration-75 ${
+                                    className={`flex items-center rounded transition-colors ${
                                       selecionado ? 'bg-selecao' : ''
                                     }`}
                                     data-arvore-linha
@@ -1714,7 +1714,7 @@ export default function ArvoreObjetos({
                                     {objeto.tipo === 'tabela' ? (
                                       <button
                                         onClick={() => alternarTabela(banco, objeto.nome)}
-                                        className="shrink-0 rounded p-0.5 text-suave/70 transition-colors duration-75 hover:bg-painel2 hover:text-texto"
+                                        className="shrink-0 rounded p-0.5 text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
                                         title={
                                           tabelaAberta ? t('tree.collapse') : t('tree.expand')
                                         }
@@ -1742,7 +1742,7 @@ export default function ArvoreObjetos({
                                       onContextMenu={(evento) =>
                                         abrirMenu(evento, { tipo: 'objeto', banco, objeto })
                                       }
-                                      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-[3px] text-left text-[11.5px] transition-colors duration-75 hover:bg-painel2 ${
+                                      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-[3px] text-left text-[11.5px] transition-colors hover:bg-painel2 ${
                                         corStatus ||
                                         (selecionado
                                           ? 'text-texto'
@@ -1897,7 +1897,7 @@ export default function ArvoreObjetos({
                                                       ?.querySelector('input')
                                                       ?.focus()
                                                   }}
-                                                  className="absolute right-2.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors duration-75 hover:bg-painel2 hover:text-texto"
+                                                  className="absolute right-2.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
                                                   title={t('tree.clearFilter')}
                                                   aria-label={t('tree.clearFilter')}
                                                 >
@@ -1936,7 +1936,7 @@ export default function ArvoreObjetos({
                                                   }
                                                   data-arvore={`coluna:${banco}:${objeto.nome}:${coluna.nome}`}
                                                   data-arvore-pai={`secao:${banco}:${objeto.nome}:colunas`}
-                                                  className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition-colors duration-75 ${
+                                                  className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition-colors ${
                                                     ativa
                                                       ? 'bg-selecao text-texto'
                                                       : 'text-suave hover:bg-painel2 hover:text-texto'
@@ -2023,7 +2023,7 @@ export default function ArvoreObjetos({
                                                     indice.primario ? 'true' : undefined
                                                   }
                                                   data-arvore-pai={`secao:${banco}:${objeto.nome}:indices`}
-                                                  className={`flex w-full cursor-context-menu items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition-colors duration-75 ${
+                                                  className={`flex w-full cursor-context-menu items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition-colors ${
                                                     ativa
                                                       ? 'bg-selecao text-texto'
                                                       : 'text-suave hover:bg-painel2 hover:text-texto'
@@ -2088,7 +2088,7 @@ export default function ArvoreObjetos({
                                                   evento.stopPropagation()
                                                   aoCriar(banco, 'trigger', objeto.nome)
                                                 }}
-                                                className="rounded p-0.5 text-suave/60 transition-colors duration-75 hover:bg-painel2 hover:text-texto"
+                                                className="rounded p-0.5 text-suave/60 transition-colors hover:bg-painel2 hover:text-texto"
                                                 title={t('ctx.createTrigger')}
                                                 aria-label={t('ctx.createTrigger')}
                                               >
@@ -2139,7 +2139,7 @@ export default function ArvoreObjetos({
                                                   }
                                                   data-arvore={`trigger:${banco}:${objeto.nome}:${trigger}`}
                                                   data-arvore-pai={`secao:${banco}:${objeto.nome}:triggers`}
-                                                  className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition-colors duration-75 ${
+                                                  className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition-colors ${
                                                     selecionadoTrigger
                                                       ? 'bg-selecao text-texto'
                                                       : 'text-suave hover:bg-painel2 hover:text-texto'

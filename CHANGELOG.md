@@ -56,7 +56,7 @@
   compacto), a varredura de temas do VSCodium ganha cache de processo e
   `config.json` grava com debounce (flush no encerramento).
 - **Hover mais responsivo** (2026-12-12): a duração padrão das transições
-  caiu de 150 ms para 75 ms (`--default-transition-duration`), as linhas da
+  caiu de 150 ms para 37 ms (`--default-transition-duration`), as linhas da
   árvore e as abas de conexão passaram a animar só cores
   (`transition-colors`) em vez de todas as propriedades, e o hover de
   Ctrl+clique no editor (`EditorSQL`) foi throttled por `requestAnimationFrame`

@@ -90,7 +90,7 @@ export default function BarraConexoes({
               setArrastando(null)
               setSobre(null)
             }}
-            className={`group flex min-w-0 shrink-0 items-center gap-2 border-r border-borda px-3 text-xs transition-colors duration-75 ${
+            className={`group flex min-w-0 shrink-0 items-center gap-2 border-r border-borda px-3 text-xs transition-colors ${
               selecionada
                 ? 'bg-fundo text-texto shadow-[inset_0_2px_0_0_var(--marca)]'
                 : 'text-suave hover:bg-painel2'
@@ -141,7 +141,7 @@ export default function BarraConexoes({
             {conexao.perfil.ssh && conexao.sessao && (
               <button
                 onClick={() => aoAbrirTunel(conexao.id)}
-                className="rounded p-0.5 text-suave/60 transition-colors duration-75 hover:bg-painel2 hover:text-marca"
+                className="rounded p-0.5 text-suave/60 transition-colors hover:bg-painel2 hover:text-marca"
                 title={
                   tuneis[conexao.id]
                     ? t('ssh.activeAt', {
@@ -180,7 +180,7 @@ export default function BarraConexoes({
 
       <button
         onClick={aoAbrirTela}
-        className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition-colors duration-75 hover:bg-painel2 hover:text-texto"
+        className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition-colors hover:bg-painel2 hover:text-texto"
         title={t('conn.newHint')}
       >
         <Plus size={13} />
