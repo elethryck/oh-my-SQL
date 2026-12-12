@@ -67,7 +67,7 @@ import {
 } from '@shared/exclusao-arvore'
 import { useI18n } from './i18n'
 import BarraConexoes from './componentes/BarraConexoes'
-import DicaInstantanea from './componentes/DicaInstantanea'
+import Dica from './componentes/Dica'
 import BarraLateral from './componentes/BarraLateral'
 import BarraSuperior from './componentes/BarraSuperior'
 import PainelConexao from './componentes/PainelConexao'
@@ -3874,7 +3874,7 @@ export default function App(): JSX.Element {
         />
       )}
 
-      <DicaInstantanea />
+      <Dica />
 
       {aviso && (
         <div

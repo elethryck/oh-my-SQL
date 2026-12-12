@@ -7,25 +7,35 @@ interface Dica {
   acima: boolean
 }
 
+/** Atraso proposital: varrer a barra com o mouse não deve piscar dicas. */
+const ATRASO_MS = 500
+
 /**
- * Tooltip global instantâneo para elementos com `data-tip`.
- *
- * O `title` nativo do Chromium só aparece depois de ~0,5–1 s — para botões
- * de ação conhecidos isso lê como atraso. Aqui a dica aparece no evento de
- * entrada (0 ms), fica num elemento `fixed` (nunca cortada por
- * `overflow` de barras/árvore/grade) e some ao sair, rolar ou clicar.
- * Elementos com dado dinâmico por linha/célula continuam com `title`
- * nativo de propósito: instantâneo ali viraria flash a cada hover.
+ * Tooltip global para elementos com `data-tip`, com atraso de exibição
+ * pensado para manter a interface limpa ao varrer o mouse (sair do alvo
+ * antes cancela). Fica num elemento `fixed` (nunca cortado por `overflow`
+ * de barras/árvore/grade) e some ao sair, rolar ou clicar. Elementos com
+ * dado dinâmico por linha/célula continuam com `title` nativo de propósito.
  */
-export default function DicaInstantanea(): JSX.Element | null {
+export default function Dica(): JSX.Element | null {
   const [dica, setDica] = useState<Dica | null>(null)
   const alvoRef = useRef<HTMLElement | null>(null)
+  const visivelRef = useRef(false)
 
   useEffect(() => {
+    let timer: number | null = null
+
+    function cancelarTimer(): void {
+      if (timer !== null) {
+        window.clearTimeout(timer)
+        timer = null
+      }
+    }
+
     function mostrar(alvo: HTMLElement): void {
       const texto = alvo.dataset.tip
       if (!texto) return
-      alvoRef.current = alvo
+      visivelRef.current = true
       const rect = alvo.getBoundingClientRect()
       const acima = rect.top > 44
       setDica({
@@ -36,8 +46,20 @@ export default function DicaInstantanea(): JSX.Element | null {
       })
     }
 
+    function agendar(alvo: HTMLElement): void {
+      if (alvoRef.current === alvo && (visivelRef.current || timer !== null)) return
+      alvoRef.current = alvo
+      cancelarTimer()
+      timer = window.setTimeout(() => {
+        timer = null
+        if (alvoRef.current === alvo) mostrar(alvo)
+      }, ATRASO_MS)
+    }
+
     function esconder(): void {
+      cancelarTimer()
       alvoRef.current = null
+      visivelRef.current = false
       setDica(null)
     }
 
@@ -48,17 +70,17 @@ export default function DicaInstantanea(): JSX.Element | null {
         if (alvoRef.current) esconder()
         return
       }
-      mostrar(alvo)
+      agendar(alvo)
     }
 
     // pointerover cobre alvos SVG/navegadores onde o mouseover pode vir
-    // apenas no pai; mousemove reexibe se um mouseout anterior escondeu
+    // apenas no pai; mousemove reagenda se um mouseout anterior cancelou
     // enquanto o cursor continua sobre o mesmo alvo.
     function aoMover(evento: MouseEvent): void {
       if (alvoRef.current) return
       const origin = evento.target as HTMLElement | null
       const alvo = origin?.closest<HTMLElement>('[data-tip]')
-      if (alvo) mostrar(alvo)
+      if (alvo) agendar(alvo)
     }
 
     function aoSair(evento: MouseEvent): void {
@@ -81,6 +103,7 @@ export default function DicaInstantanea(): JSX.Element | null {
     document.addEventListener('mousedown', aoRolar)
 
     return () => {
+      cancelarTimer()
       document.removeEventListener('mouseover', aoEntrar)
       document.removeEventListener('pointerover', aoEntrar)
       document.removeEventListener('mousemove', aoMover)
