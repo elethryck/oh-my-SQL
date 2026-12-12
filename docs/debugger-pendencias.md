@@ -137,7 +137,6 @@ quando mexermos no editor inline. O estado da UI está em
 
 ### P2 — avançado
 
-- Múltiplas sessões/dashboard, debug remoto via SSH, “Just My Code”.
 - Time travel/replay e step back aproximado.
 - [x] Coverage/profiling: hits, tempo aproximado por instrução (segundos) e
   linhas executadas/não executadas na aba **Cobertura**.
@@ -146,6 +145,11 @@ quando mexermos no editor inline. O estado da UI está em
 - Source map do código instrumentado para o original e valores inline no gutter.
 - [~] Result sets em grids: cópia TSV e exportação CSV/JSON prontas; falta a
   comparação entre result sets.
+- “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH já usa
+  a conexão/túnel do perfil.
+- **Último item (decisão de produto)**: múltiplas sessões/dashboard de debug.
+  O app foi desenhado para uma sessão por vez; não há motivo forte para
+  múltiplas sessões e isso fica para o fim do desenvolvimento.
 
 ## Varredura da base `retguarda` (125 - Dev)
 
@@ -174,10 +178,10 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
    entre instâncias, `sql_mode`/charset e depuração passo a passo de
    functions/triggers via conversão para procedure. O disparo real de triggers
    continua em trace, por limite do MySQL.
-2. **P2 avançado**: a cobertura (hits, linhas executadas/não executadas e tempo
-   aproximado) já está na aba **Cobertura**. Seguem múltiplas sessões/dashboard,
-   source map, result sets em grids com exportação/comparação e a otimização de
-   snapshots/batching.
+2. **P2 avançado**: a cobertura já está na aba **Cobertura** e os result sets
+   já copiam/exportam. Seguem a comparação de result sets, source map/valores
+   inline, JSON/BLOB, otimização de snapshots/batching e “Just My Code”.
+   Múltiplas sessões/dashboard ficam como último item, por decisão de produto.
 
 ## Guardrails para o editor inline
 

@@ -308,8 +308,8 @@ Pendências priorizadas e guardrails do editor inline:
   segundos) e linhas executadas/não executadas na aba **Cobertura**.
 - [ ] Edit and continue: no MySQL/MariaDB não existe nativamente; o máximo é
   recompilar e reiniciar de um checkpoint, perdendo o estado.
-- [ ] Múltiplas sessões em um dashboard, debug remoto via SSH, “Just My Code” e
-  lista de rotinas caixa-preta.
+- [ ] “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH
+  já usa o túnel do perfil.
 - [ ] Debug Console completo, avaliação de múltiplas instruções somente leitura,
   inspeção de JSON/BLOB.
 - [ ] Source maps do código instrumentado para o original e valores inline no
@@ -318,6 +318,9 @@ Pendências priorizadas e guardrails do editor inline:
   comparação entre result sets segue pendente.
 - [ ] Otimização de snapshots: espelhar variáveis em user variables só quando
   watch/eval estiverem habilitados; batching de eventos.
+- [ ] **Último item (decisão de produto)**: múltiplas sessões em um dashboard
+  de debug. O app é uma sessão por vez; não há motivo forte para múltiplas
+  sessões e isso fica para o fim.
 
 ## 4. Limites fundamentais
 
