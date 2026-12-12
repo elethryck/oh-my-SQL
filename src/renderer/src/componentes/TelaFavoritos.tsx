@@ -9,7 +9,6 @@ interface Props {
   pastas: PastaFavorito[]
   podeCarregar: boolean
   aoCarregar: (favorito: Favorito) => void
-  aoAbrirEmNovaAba: (favorito: Favorito) => void
   aoRemover: (favorito: Favorito) => void
   aoSalvarPasta: (nome: string, id?: string) => Promise<void>
   aoRemoverPasta: (id: string) => Promise<void>
@@ -26,7 +25,6 @@ export default function TelaFavoritos({
   pastas,
   podeCarregar,
   aoCarregar,
-  aoAbrirEmNovaAba,
   aoRemover,
   aoSalvarPasta,
   aoRemoverPasta,
@@ -444,13 +442,6 @@ export default function TelaFavoritos({
                       className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
                     >
                       {t('favorites.load')}
-                    </button>
-                    <button
-                      onClick={() => aoAbrirEmNovaAba(favorito)}
-                      disabled={!podeCarregar}
-                      className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
-                    >
-                      {t('favorites.loadNew')}
                     </button>
                     <button
                       onClick={() => aoRemover(favorito)}

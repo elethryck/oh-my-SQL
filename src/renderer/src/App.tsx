@@ -2655,7 +2655,7 @@ export default function App(): JSX.Element {
   )
 
   const carregarFavorito = useCallback(
-    (favorito: Favorito, emNovaAba: boolean) => {
+    (favorito: Favorito) => {
       const conexao = conexoesRef.current.find(
         (item) => item.id === conexaoAtivaRef.current
       )
@@ -2667,11 +2667,9 @@ export default function App(): JSX.Element {
 
       const aba = conexao.abas.find((item) => item.id === conexao.abaAtiva)
 
-      // Aba de histórico não é destino de SQL: gravar nela sumia com o
-      // favorito (o painel renderiza só a lista). Nesse caso, nova aba.
-      if (!emNovaAba && aba?.tipo === 'consulta') {
-        if (aba.sql.trim() && !window.confirm(t('favorites.confirmReplace'))) return
-
+      // Reutiliza só a aba de consulta vazia (limpa); ocupada ou de histórico,
+      // abre nova aba — o script em andamento nunca é sobrescrito.
+      if (aba?.tipo === 'consulta' && !aba.sql.trim()) {
         atualizarAba(conexao.id, aba.id, {
           sql: favorito.sql,
           sqlSalvo: favorito.sql,
@@ -3713,8 +3711,7 @@ export default function App(): JSX.Element {
           favoritos={favoritos}
           pastas={pastasFavoritos}
           podeCarregar={conexoes.some((conexao) => conexao.id === conexaoAtivaId)}
-          aoCarregar={(favorito) => carregarFavorito(favorito, false)}
-          aoAbrirEmNovaAba={(favorito) => carregarFavorito(favorito, true)}
+          aoCarregar={(favorito) => carregarFavorito(favorito)}
           aoRemover={(favorito) => void removerFavorito(favorito)}
           aoSalvarPasta={salvarPastaFavorito}
           aoRemoverPasta={removerPastaFavorito}

@@ -22,6 +22,12 @@
 
 ### Interface
 
+- **Carregar favorito sem escolha de destino** (2026-12-12): removidos os
+  botões Load/New tab da tela de favoritos — resta um só (e duplo clique na
+  linha). Se a aba ativa de consulta estiver vazia, carrega nela; ocupada ou
+  de histórico, abre nova aba diretamente, sem confirmação: o script em
+  andamento nunca é sobrescrito. Chaves `favorites.loadNew` e
+  `favorites.confirmReplace` removidas. `TelaFavoritos.tsx`, `App.tsx`, i18n.
 - **Favorito carregado da aba de histórico abre em nova aba** (2026-12-12):
   carregar um favorito com a aba de histórico ativa gravava o SQL nela e o
   favorito não aparecia (o painel renderiza só a lista). Agora só abas de
