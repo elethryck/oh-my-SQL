@@ -143,7 +143,8 @@ function BarraLateral({
           document.body.style.userSelect = 'none'
         }}
         className="absolute right-0 top-0 z-20 h-full w-1.5 cursor-col-resize bg-transparent transition hover:bg-marca/60"
-        title={t('sidebar.resize')}
+        data-tip={t('sidebar.resize')}
+        aria-label={t('sidebar.resize')}
         role="separator"
         aria-orientation="vertical"
         aria-valuemin={LARGURA_MINIMA}
@@ -156,7 +157,7 @@ function BarraLateral({
         </span>
 
         {conexao && (
-          <span className="min-w-0 truncate text-[10px] text-suave/70" title={conexao.perfil.host}>
+          <span className="min-w-0 truncate text-[10px] text-suave/70" data-tip={conexao.perfil.host}>
             {conexao.perfil.nome}
           </span>
         )}
@@ -164,7 +165,7 @@ function BarraLateral({
         <button
           onClick={aoRecarregarBancos}
           className="ml-auto shrink-0 rounded-md border border-borda p-1.5 text-suave transition hover:border-marca hover:text-texto"
-          title={t('tree.refresh')}
+          data-tip={t('tree.refresh')}
           aria-label={t('tree.refresh')}
         >
           <RefreshCw size={12} />

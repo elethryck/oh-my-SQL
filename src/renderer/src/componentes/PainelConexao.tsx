@@ -429,7 +429,7 @@ export default function PainelConexao({
                     setTituloEdicao(item.titulo)
                   }}
                   className="flex min-w-0 items-center gap-1.5"
-                  title={`${item.titulo}${modificada ? ` · ${t('tab.unsavedMark')}` : ''} — ${t('tab.rename')}`}
+                  data-tip={`${item.titulo}${modificada ? ` · ${t('tab.unsavedMark')}` : ''} — ${t('tab.rename')}`}
                 >
                   {item.executando && <Loader2 size={10} className="animate-spin text-marca" />}
                   <span className="max-w-[180px] truncate">{item.titulo}</span>
@@ -444,7 +444,8 @@ export default function PainelConexao({
               <button
                 onClick={() => aoFecharAba(item.id)}
                 className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel hover:text-texto group-hover:opacity-100"
-                title={t('query.closeTab')}
+                data-tip={t('query.closeTab')}
+                aria-label={t('query.closeTab')}
               >
                 <X size={10} />
               </button>
@@ -455,7 +456,8 @@ export default function PainelConexao({
         <button
           onClick={aoNovaConsulta}
           className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition hover:bg-painel2 hover:text-texto"
-          title={t('query.newTab')}
+          data-tip={t('query.newTab')}
+          aria-label={t('query.newTab')}
         >
           <Plus size={12} />
         </button>
@@ -551,7 +553,7 @@ export default function PainelConexao({
                     : 'text-marca'
                   : 'hover:text-marca'
               }`}
-              title={rotuloEstrela}
+              data-tip={rotuloEstrela}
               aria-label={rotuloEstrela}
               aria-pressed={Boolean(favorito)}
               data-estrela={
@@ -568,7 +570,7 @@ export default function PainelConexao({
               onClick={aoAbrirArquivo}
               disabled={!conexao.sessao}
               className={botaoRodape}
-              title={t('file.open')}
+              data-tip={t('file.open')}
               aria-label={t('file.open')}
             >
               <FolderOpen size={12} />
@@ -577,7 +579,7 @@ export default function PainelConexao({
             <button
               onClick={() => aoSalvarArquivo(aba.id)}
               className={botaoRodape}
-              title={t('file.save')}
+              data-tip={t('file.save')}
               aria-label={t('file.save')}
             >
               <Save size={12} />
@@ -586,7 +588,7 @@ export default function PainelConexao({
             <button
               onClick={() => void inserirArquivo()}
               className={botaoRodape}
-              title={t('file.insert')}
+              data-tip={t('file.insert')}
               aria-label={t('file.insert')}
             >
               <FileInput size={12} />
@@ -598,7 +600,7 @@ export default function PainelConexao({
                 window.requestAnimationFrame(() => editorRef.current?.focar())
               }}
               className={`${botaoRodape} ml-auto`}
-              title={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
+              data-tip={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
               aria-label={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
               aria-pressed={editorExpandido}
             >
@@ -613,7 +615,8 @@ export default function PainelConexao({
                 document.body.style.cursor = 'row-resize'
               }}
               className="h-1 shrink-0 cursor-row-resize bg-borda/60 transition hover:bg-marca"
-              title={t('query.resize')}
+              data-tip={t('query.resize')}
+              aria-label={t('query.resize')}
             />
           )}
 
@@ -637,7 +640,7 @@ export default function PainelConexao({
                         data-resultado-aba={indice + 1}
                         aria-pressed={ativo}
                         onClick={() => setResultadoAtivo(indice)}
-                        title={t('query.resultSetHint', { n: indice + 1 })}
+                        data-tip={t('query.resultSetHint', { n: indice + 1 })}
                         className={`flex h-6 shrink-0 items-center gap-1 rounded border px-2 text-[11px] transition ${
                           ativo
                             ? 'border-marca/40 bg-marca/10 text-texto'

@@ -1572,7 +1572,7 @@ function GradeResultado({
           <button
             onClick={aoCancelar}
             className="ml-auto flex items-center gap-1.5 rounded-md border border-erro/50 px-2.5 py-0.5 text-[11px] text-erro transition hover:bg-erro/10"
-            title={t('query.cancel')}
+            data-tip={t('query.cancel')}
           >
             <Square size={9} /> {t('query.cancel')}
           </button>
@@ -1597,7 +1597,7 @@ function GradeResultado({
                 checked={todasSelecionadas}
                 onChange={alternarTodas}
                 className="size-3 accent-[var(--marca)]"
-                title={t('grid.selectAll')}
+                data-tip={t('grid.selectAll')}
               />
             </div>
 
@@ -1613,7 +1613,7 @@ function GradeResultado({
                   data-coluna={coluna.nome}
                   onClick={() => ordenarPorColuna(indice)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-2 py-1.5 text-left transition hover:text-texto"
-                  title={t('grid.sortColumn', { coluna: coluna.nome })}
+                  data-tip={t('grid.sortColumn', { coluna: coluna.nome })}
                 >
                   <span className="whitespace-nowrap">{coluna.nome}</span>
                   {ordenacao?.coluna === indice &&
@@ -1633,7 +1633,7 @@ function GradeResultado({
                   }
                   onDoubleClick={() => restaurarLargura(coluna.nome)}
                   className="absolute right-0 top-0 z-10 h-full w-1.5 cursor-col-resize bg-transparent transition hover:bg-marca/60"
-                  title={t('grade.resizeColumn')}
+                  data-tip={t('grade.resizeColumn')}
                 />
               </div>
             ))}
@@ -1723,7 +1723,7 @@ function GradeResultado({
                       onMouseDown={(evento) => evento.stopPropagation()}
                       onClick={(evento) => evento.stopPropagation()}
                       className="size-3 accent-[var(--marca)]"
-                      title={t('grid.selectRow')}
+                      data-tip={t('grid.selectRow')}
                     />
                   </div>
 
@@ -1853,7 +1853,7 @@ function GradeResultado({
             <button
               onClick={copiarSelecionadas}
               className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto"
-              title={t('grid.copySelectedHint')}
+              data-tip={t('grid.copySelectedHint')}
             >
               <Copy size={10} /> {t('grid.copySelected')}
             </button>
@@ -1861,7 +1861,7 @@ function GradeResultado({
               onClick={compararSelecionadas}
               disabled={selecionadas.size < 2}
               className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
-              title={
+              data-tip={
                 selecionadas.size < 2
                   ? t('grid.compareNeedTwo')
                   : t('grid.compareSelectedHint')
@@ -1887,7 +1887,7 @@ function GradeResultado({
             className={`flex items-center gap-1.5 text-[10px] text-suave ${
               podeAjustarLimite ? '' : 'opacity-70'
             }`}
-            title={
+            data-tip={
               podeAjustarLimite ? t('grid.rowLimitHint') : t('grid.rowLimitFromQuery')
             }
           >
@@ -1940,7 +1940,7 @@ function GradeResultado({
                   }}
                   disabled={linhasExportaveis === 0}
                   className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
-                  title={
+                  data-tip={
                     selecionadas.size > 0
                       ? t('grid.exportSelected', {
                           n: selecionadas.size,
@@ -1965,7 +1965,7 @@ function GradeResultado({
                   setMenuExportar(false)
                 }}
                 disabled={!alvoInserts}
-                title={!alvoInserts ? t('inserts.needTable') : t('export.sql')}
+                data-tip={!alvoInserts ? t('inserts.needTable') : t('export.sql')}
                 className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto disabled:opacity-40"
               >
                 {t('export.sql')}

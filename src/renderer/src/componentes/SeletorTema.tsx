@@ -98,7 +98,8 @@ export default function SeletorTema({
               setAberto(false)
             }}
             className="rounded p-1 text-suave/60 opacity-0 transition hover:text-texto group-hover:opacity-100"
-            title={t('theme.edit')}
+            data-tip={t('theme.edit')}
+          aria-label={t('theme.edit')}
           >
             <Pencil size={11} />
           </button>
@@ -107,7 +108,8 @@ export default function SeletorTema({
         <button
           onClick={() => aoRemover(opcao.id)}
           className="rounded p-1 text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100"
-          title={opcao.personalizado ? t('theme.removeCustom') : t('theme.remove')}
+          data-tip={opcao.personalizado ? t('theme.removeCustom') : t('theme.remove')}
+          aria-label={opcao.personalizado ? t('theme.removeCustom') : t('theme.remove')}
         >
           <Trash2 size={11} />
         </button>
@@ -120,7 +122,7 @@ export default function SeletorTema({
       <button
         onClick={() => setAberto((valor) => !valor)}
         className="grid size-8 shrink-0 place-items-center rounded-md border border-transparent text-suave transition hover:bg-painel2 hover:text-texto"
-        title={t('theme.title', { name: tema.nome, origin: tema.origem })}
+        data-tip={t('theme.title', { name: tema.nome, origin: tema.origem })}
       >
         <Amostra tema={tema} />
       </button>

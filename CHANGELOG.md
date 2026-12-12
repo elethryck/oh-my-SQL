@@ -96,6 +96,15 @@
   `invalidarObjetos` (DDL/reconexão). Virtualizar a árvore foi descartado:
   com grupos/seções fechados não renderizando filhos e o memo da Fase 1, o
   custo real está nas idas ao servidor. `db/metadados.ts`, `db/edicao.ts`.
+- **Tooltip instantâneo nos botões de ação** (2026-12-12): novo
+  `DicaInstantanea` global — elementos com `data-tip` mostram a dica em 0 ms
+  num elemento fixo (sem o atraso de ~1 s do `title` nativo e sem corte por
+  `overflow`). Convertidos os `title` de ação da barra superior, abas de
+  conexão/sub-abas, rodapé do editor, barra de edição, grade, árvore (limpar
+  filtro, recarregar, expandir/recolher), histórico, seletor de tema e dock de
+  túneis (65 pontos); `title` de dado por linha/célula continua nativo de
+  propósito, para não virar flash ao rolar. Botões de ícone ganharam
+  `aria-label` onde faltava. `DicaInstantanea.tsx` e componentes das superfícies.
 - **Hitbox das abas** (2026-12-12): clique (e duplo clique) nas abas de conexão
   e nas sub-abas de consulta agora vale na área inteira que acende no hover,
   não só sobre o texto — botões de túnel/fechar e o input de renomear seguem

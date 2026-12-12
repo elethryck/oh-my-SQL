@@ -28,7 +28,8 @@ export default function DockTuneis({
       <button
         onClick={() => setAberto(true)}
         className="flex w-8 shrink-0 flex-col items-center gap-1 border-l border-borda bg-painel py-2 text-suave transition hover:bg-painel2 hover:text-ok"
-        title={t('ssh.showDock')}
+        data-tip={t('ssh.showDock')}
+        aria-label={t('ssh.showDock')}
       >
         <Cable size={13} />
         <span className="text-[9px]">{tuneis.length}</span>
@@ -49,7 +50,7 @@ export default function DockTuneis({
         <button
           onClick={() => setAberto(false)}
           className="rounded p-0.5 text-suave/70 transition hover:bg-painel2 hover:text-texto"
-          title={t('ssh.hideDock')}
+          data-tip={t('ssh.hideDock')}
           aria-label={t('ssh.hideDock')}
         >
           <X size={12} />
@@ -65,7 +66,7 @@ export default function DockTuneis({
               aoAbrir(tunel.conexaoId)
             }}
             className="mb-1 flex w-full items-center gap-2 rounded-md border border-borda/70 bg-fundo/60 px-2 py-1.5 text-left transition hover:border-marca hover:bg-painel2"
-            title={t('ssh.openTunnelName', { name: tunel.nome })}
+            data-tip={t('ssh.openTunnelName', { name: tunel.nome })}
           >
             <span className="font-mono text-[11px] font-semibold text-ok">
               {tunel.porta}

@@ -96,7 +96,7 @@ export default function BarraEdicao({
         value={banco}
         onChange={(evento) => aoMudarBanco(evento.target.value)}
         className={`${selecao} max-w-[170px]`}
-        title={t('edition.database')}
+        data-tip={t('edition.database')}
         aria-label={t('edition.database')}
       >
         <option value="">—</option>
@@ -113,7 +113,7 @@ export default function BarraEdicao({
         onChange={(evento) => aoMudarTabela(evento.target.value)}
         disabled={!banco}
         className={`${selecao} max-w-[210px]`}
-        title={t('edition.table')}
+        data-tip={t('edition.table')}
         aria-label={t('edition.table')}
       >
         <option value="">{t('edition.readOnly')}</option>
@@ -142,7 +142,7 @@ export default function BarraEdicao({
                 onClick={aoReexecutar}
                 disabled={reexecutando}
                 className={botao}
-                title={t('sqlIndicator.reload')}
+                data-tip={t('sqlIndicator.reload')}
                 aria-label={t('sqlIndicator.reload')}
               >
                 {reexecutando ? (
@@ -155,7 +155,7 @@ export default function BarraEdicao({
             <button
               type="button"
               onDoubleClick={aoLocalizarSql}
-              title={dica}
+              data-tip={dica}
               className="flex min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-left transition hover:bg-painel2"
             >
               <span className="truncate font-mono text-[10px] text-suave">{previa}</span>
@@ -168,7 +168,7 @@ export default function BarraEdicao({
         <button
           onClick={aoAbrirFiltro}
           className={`${botao} relative ${filtroAtivo ? 'text-marca' : ''}`}
-          title={
+          data-tip={
             filtroAtivo
               ? t('filter.buttonActive', { n: filtrosAtivos })
               : t('filter.button')
@@ -196,7 +196,8 @@ export default function BarraEdicao({
           onClick={aoInserir}
           disabled={!podeInserir}
           className={botao}
-          title={t('edition.insert')}
+          data-tip={t('edition.insert')}
+          aria-label={t('edition.insert')}
         >
           <Plus size={13} />
         </button>
@@ -205,7 +206,8 @@ export default function BarraEdicao({
           onClick={aoDuplicar}
           disabled={!podeDuplicar}
           className={botao}
-          title={t('edition.duplicate')}
+          data-tip={t('edition.duplicate')}
+          aria-label={t('edition.duplicate')}
         >
           <Copy size={12} />
         </button>
@@ -214,7 +216,8 @@ export default function BarraEdicao({
           onClick={aoExcluir}
           disabled={!podeExcluir}
           className={`${botao} hover:text-erro`}
-          title={t('edition.delete')}
+          data-tip={t('edition.delete')}
+          aria-label={t('edition.delete')}
         >
           <Trash2 size={12} />
         </button>
@@ -225,7 +228,8 @@ export default function BarraEdicao({
           onClick={aoSalvar}
           disabled={!podeSalvar || salvando}
           className={`${botao} hover:text-marca`}
-          title={t('edition.save')}
+          data-tip={t('edition.save')}
+          aria-label={t('edition.save')}
         >
           {salvando ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
         </button>
@@ -234,7 +238,8 @@ export default function BarraEdicao({
           onClick={aoCancelar}
           disabled={pendentes === 0 || salvando}
           className={`${botao} hover:text-alerta`}
-          title={t('edition.cancel')}
+          data-tip={t('edition.cancel')}
+          aria-label={t('edition.cancel')}
         >
           <Undo2 size={13} />
         </button>

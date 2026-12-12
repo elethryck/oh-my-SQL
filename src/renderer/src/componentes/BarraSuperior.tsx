@@ -91,11 +91,21 @@ export default function BarraSuperior({
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-3">
-      <button onClick={aoConexoes} className={botao} title={t('app.connections')}>
+      <button
+        onClick={aoConexoes}
+        className={botao}
+        data-tip={t('app.connections')}
+        aria-label={t('app.connections')}
+      >
         <Server size={14} />
       </button>
 
-      <button onClick={aoFavoritos} className={botao} title={t('favorites.title')}>
+      <button
+        onClick={aoFavoritos}
+        className={botao}
+        data-tip={t('favorites.title')}
+        aria-label={t('favorites.title')}
+      >
         <Star size={14} />
       </button>
 
@@ -103,7 +113,8 @@ export default function BarraSuperior({
         onClick={aoHistorico}
         disabled={!aoHistorico}
         className={botao}
-        title={t('history.title')}
+        data-tip={t('history.title')}
+        aria-label={t('history.title')}
       >
         <History size={14} />
       </button>
@@ -112,7 +123,8 @@ export default function BarraSuperior({
         onClick={aoExecutar}
         disabled={!podeExecutar || executando}
         className={`${base} hover:bg-marca hover:text-[var(--texto-marca)]`}
-        title={`${rotuloExecutar} (F9)`}
+        data-tip={`${rotuloExecutar} (F9)`}
+        aria-label={`${rotuloExecutar} (F9)`}
       >
         {executando ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
       </button>
@@ -121,7 +133,8 @@ export default function BarraSuperior({
         onClick={aoExecutarScript}
         disabled={!podeExecutar || executando}
         className={botao}
-        title={`${t('query.runAll')} (Ctrl+Shift+F9)`}
+        data-tip={`${t('query.runAll')} (Ctrl+Shift+F9)`}
+        aria-label={`${t('query.runAll')} (Ctrl+Shift+F9)`}
       >
         <List size={14} />
       </button>
@@ -130,13 +143,14 @@ export default function BarraSuperior({
         onClick={aoDepurar}
         disabled={!podeDepurar || executando || abrindoDebug}
         className={botao}
-        title={
+        data-tip={
           abrindoDebug
             ? t('debug.preparing')
             : debugAtivo
               ? t('debug.sessionActive')
               : t('debug.debugSql')
         }
+        aria-label={t('debug.debugSql')}
       >
         {abrindoDebug ? (
           <Loader2 size={14} className="animate-spin text-marca" />
@@ -149,7 +163,8 @@ export default function BarraSuperior({
         <button
           onClick={aoCancelar}
           className={`${botao} hover:text-erro`}
-          title={t('query.cancel')}
+          data-tip={t('query.cancel')}
+          aria-label={t('query.cancel')}
         >
           <Square size={12} />
         </button>
@@ -161,7 +176,8 @@ export default function BarraSuperior({
         onClick={aoCriarBanco}
         disabled={!podeGerenciar}
         className={botao}
-        title={t('app.createDatabase')}
+        data-tip={t('app.createDatabase')}
+        aria-label={t('app.createDatabase')}
       >
         <Database size={14} />
       </button>
@@ -170,7 +186,8 @@ export default function BarraSuperior({
         onClick={aoBackup}
         disabled={!podeGerenciar || !temBanco}
         className={botao}
-        title={t('app.backupDatabase')}
+        data-tip={t('app.backupDatabase')}
+        aria-label={t('app.backupDatabase')}
       >
         <Download size={14} />
       </button>
@@ -179,7 +196,8 @@ export default function BarraSuperior({
         onClick={aoImportar}
         disabled={!podeGerenciar}
         className={botao}
-        title={t('app.importSql')}
+        data-tip={t('app.importSql')}
+        aria-label={t('app.importSql')}
       >
         <Upload size={14} />
       </button>
@@ -188,7 +206,8 @@ export default function BarraSuperior({
         onClick={aoCopiarBanco}
         disabled={!podeGerenciar || !temBanco}
         className={botao}
-        title={t('app.copyDatabase')}
+        data-tip={t('app.copyDatabase')}
+        aria-label={t('app.copyDatabase')}
       >
         <Copy size={14} />
       </button>
@@ -205,11 +224,21 @@ export default function BarraSuperior({
           aoEditar={aoEditarTema}
         />
 
-        <button onClick={aoAjuda} className={botao} title={t('help.title')}>
+        <button
+          onClick={aoAjuda}
+          className={botao}
+          data-tip={t('help.title')}
+          aria-label={t('help.title')}
+        >
           <CircleHelp size={14} />
         </button>
 
-        <button onClick={aoConfiguracoes} className={botao} title={t('settings.title')}>
+        <button
+          onClick={aoConfiguracoes}
+          className={botao}
+          data-tip={t('settings.title')}
+          aria-label={t('settings.title')}
+        >
           <Settings size={14} />
         </button>
       </div>

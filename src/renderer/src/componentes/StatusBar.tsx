@@ -87,7 +87,7 @@ export default function StatusBar({
             type="button"
             onClick={aoFocarDebug}
             className={`flex min-w-0 items-center gap-1 rounded px-1 py-px transition hover:bg-painel2 ${corDebug}`}
-            title={
+            data-tip={
               travado
                 ? `${t('debug.focusDebug')} — ${t('debug.lockActive')}`
                 : t('debug.focusDebug')

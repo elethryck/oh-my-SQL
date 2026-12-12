@@ -115,7 +115,7 @@ export default function BarraConexoes({
               onClick={() => aoSelecionar(conexao.id)}
               onDoubleClick={() => aoEditar(conexao)}
               className="flex min-w-0 items-center gap-2"
-              title={
+              data-tip={
                 conexao.estado === 'conectando'
                   ? `${conexao.perfil.host}:${conexao.perfil.porta} — ${t('conn.connecting')}`
                   : conexao.sessao
@@ -153,7 +153,7 @@ export default function BarraConexoes({
               <button
                 onClick={() => aoAbrirTunel(conexao.id)}
                 className="rounded p-0.5 text-suave/60 transition-colors hover:bg-painel2 hover:text-marca"
-                title={
+                data-tip={
                   tuneis[conexao.id]
                     ? t('ssh.activeAt', {
                         host: tuneis[conexao.id].host,
@@ -181,7 +181,8 @@ export default function BarraConexoes({
             <button
               onClick={() => aoFechar(conexao.id)}
               className="rounded p-0.5 text-suave/60 opacity-0 transition hover:bg-painel2 hover:text-texto group-hover:opacity-100"
-              title={t('tab.closeConnection')}
+              data-tip={t('tab.closeConnection')}
+              aria-label={t('tab.closeConnection')}
             >
               <X size={11} />
             </button>
@@ -192,7 +193,8 @@ export default function BarraConexoes({
       <button
         onClick={aoAbrirTela}
         className="flex shrink-0 items-center gap-1 px-2.5 text-suave transition-colors hover:bg-painel2 hover:text-texto"
-        title={t('conn.newHint')}
+        data-tip={t('conn.newHint')}
+        aria-label={t('conn.newHint')}
       >
         <Plus size={13} />
       </button>

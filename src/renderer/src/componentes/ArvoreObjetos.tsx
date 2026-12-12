@@ -1346,7 +1346,7 @@ export default function ArvoreObjetos({
                   ?.focus()
               }}
               className="absolute right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
-              title={t('tree.clearFilter')}
+              data-tip={t('tree.clearFilter')}
               aria-label={t('tree.clearFilter')}
             >
               <X size={11} />
@@ -1357,7 +1357,7 @@ export default function ArvoreObjetos({
           onClick={() => void recarregarMetadados()}
           disabled={recarregandoMetadados}
           className="rounded-md border border-borda p-1.5 text-suave transition-colors hover:border-marca hover:text-texto disabled:opacity-50"
-          title={t('tree.reloadMetadata')}
+          data-tip={t('tree.reloadMetadata')}
         >
           {recarregandoMetadados ? (
             <Loader2 size={12} className="animate-spin" />
@@ -1403,7 +1403,7 @@ export default function ArvoreObjetos({
                 <button
                   onClick={() => void alternarBanco(banco)}
                   className="shrink-0 py-1 pl-1.5 pr-0.5 text-suave transition-colors hover:text-texto"
-                  title={aberto ? t('tree.collapse') : t('tree.expand')}
+                  data-tip={aberto ? t('tree.collapse') : t('tree.expand')}
                   aria-expanded={aberto}
                   data-arvore-toggle="true"
                 >
@@ -1636,7 +1636,7 @@ export default function ArvoreObjetos({
                                           ?.focus()
                                       }}
                                       className="absolute right-1 top-1/2 grid size-3.5 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
-                                      title={t('tree.clearFilter')}
+                                      data-tip={t('tree.clearFilter')}
                                       aria-label={t('tree.clearFilter')}
                                     >
                                       <X size={9} />
@@ -1887,7 +1887,7 @@ export default function ArvoreObjetos({
                                                       ?.focus()
                                                   }}
                                                   className="absolute right-2.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
-                                                  title={t('tree.clearFilter')}
+                                                  data-tip={t('tree.clearFilter')}
                                                   aria-label={t('tree.clearFilter')}
                                                 >
                                                   <X size={10} />

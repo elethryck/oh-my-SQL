@@ -263,7 +263,7 @@ export default function HistoricoOperacoes({
             disabled={total === 0}
             className="rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:cursor-default disabled:opacity-30"
             aria-label={t('history.prevMatch')}
-            title={t('history.prevMatch')}
+            data-tip={t('history.prevMatch')}
           >
             <ChevronUp size={13} />
           </button>
@@ -272,7 +272,7 @@ export default function HistoricoOperacoes({
             disabled={total === 0}
             className="rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto disabled:cursor-default disabled:opacity-30"
             aria-label={t('history.nextMatch')}
-            title={t('history.nextMatch')}
+            data-tip={t('history.nextMatch')}
           >
             <ChevronDown size={13} />
           </button>
@@ -280,7 +280,7 @@ export default function HistoricoOperacoes({
             onClick={fecharPainel}
             className="rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto"
             aria-label={t('history.closeFind')}
-            title={t('history.closeFind')}
+            data-tip={t('history.closeFind')}
           >
             <X size={13} />
           </button>
