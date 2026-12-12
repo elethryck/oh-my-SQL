@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  CircleHelp,
   Columns3,
   CircleSlash2,
   Copy,
@@ -74,6 +75,7 @@ import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
 import DialogoCompararResultados from './DialogoCompararResultados'
+import DialogoAjuda from './DialogoAjuda'
 
 interface Props {
   perfilId: string
@@ -623,6 +625,7 @@ export default function DialogoDebug({
   )
   const [conflitoAberto, setConflitoAberto] = useState(false)
   const [conflitoResolvido, setConflitoResolvido] = useState(false)
+  const [ajudaAberta, setAjudaAberta] = useState(false)
   const conflitoMostradoRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -3494,6 +3497,14 @@ export default function DialogoDebug({
             )}
           </button>
           <button
+            onClick={() => setAjudaAberta(true)}
+            className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            title={t('help.screenOpen')}
+            aria-label={t('help.screenOpen')}
+          >
+            <CircleHelp size={16} />
+          </button>
+          <button
             onClick={() => void fechar()}
             className="shrink-0 rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             aria-label={t('form.close')}
@@ -3823,6 +3834,13 @@ export default function DialogoDebug({
 
         </footer>
       </div>
+
+      {ajudaAberta && (
+        <DialogoAjuda
+          telaInicial="debug"
+          aoFechar={() => setAjudaAberta(false)}
+        />
+      )}
 
       {conflitoAberto && estado?.erroRestauracao && (
         <DialogoConflitoRestauracao

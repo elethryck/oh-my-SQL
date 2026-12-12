@@ -9,6 +9,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  CircleHelp,
   Folder,
   Keyboard,
   Loader2,
@@ -44,6 +45,7 @@ interface Props {
   coresPersonalizadas: string[]
   aoMudarCoresPersonalizadas: (cores: string[]) => void
   aoNova: (pastaId?: string) => void
+  aoAjudaTela: () => void
   aoFechar: () => void
 }
 
@@ -69,6 +71,7 @@ export default function TelaConexoes({
   coresPersonalizadas,
   aoMudarCoresPersonalizadas,
   aoNova,
+  aoAjudaTela,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -302,8 +305,16 @@ export default function TelaConexoes({
             <p className="text-[11px] text-suave">{t('conn.subtitle')}</p>
           </div>
           <button
-            onClick={aoFechar}
+            onClick={aoAjudaTela}
             className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            title={t('help.screenOpen')}
+            aria-label={t('help.screenOpen')}
+          >
+            <CircleHelp size={15} />
+          </button>
+          <button
+            onClick={aoFechar}
+            className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             aria-label={t('form.cancel')}
           >
             <X size={16} />

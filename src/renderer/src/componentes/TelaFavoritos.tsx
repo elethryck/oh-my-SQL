@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { Folder, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import { CircleHelp, Folder, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import type { Favorito, PastaFavorito } from '@shared/tipos'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
@@ -14,6 +14,7 @@ interface Props {
   aoSalvarPasta: (nome: string, id?: string) => Promise<void>
   aoRemoverPasta: (id: string) => Promise<void>
   aoMoverFavorito: (favoritoId: string, pastaId: string | null) => Promise<void>
+  aoAjudaTela: () => void
   aoFechar: () => void
 }
 
@@ -30,6 +31,7 @@ export default function TelaFavoritos({
   aoSalvarPasta,
   aoRemoverPasta,
   aoMoverFavorito,
+  aoAjudaTela,
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -214,8 +216,16 @@ export default function TelaFavoritos({
           <Star size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('favorites.title')}</h2>
           <button
-            onClick={aoFechar}
+            onClick={aoAjudaTela}
             className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            title={t('help.screenOpen')}
+            aria-label={t('help.screenOpen')}
+          >
+            <CircleHelp size={15} />
+          </button>
+          <button
+            onClick={aoFechar}
+            className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             aria-label={t('settings.close')}
           >
             <X size={16} />

@@ -20,8 +20,14 @@
   atual ou excluir. `SeletorCor.tsx`, `shared/cores.ts`, `ModalPerfil.tsx`,
   `TelaConexoes.tsx`, `DialogoEditorTema.tsx`, `main/config.ts` e `App.tsx`.
 
-### Debug
+### Interface
 
+- **Ajuda por tela** (2026-12-12): a ajuda ganhou a seção **Telas** com guias de
+  início, conexões, favoritos, configurações, árvore, editor, grade, designer,
+  importação, backup, debugger, tema e histórico. Cada guia explica **Como
+  funciona** e traz um **Caso de uso**; a busca filtra atalhos e telas. O botão
+  `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
+  têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
 - **Comparação de result sets (P2)** (2026-12-11): na aba **Saída**, dois
   result sets podem ser comparados com alinhamento por coluna-chave (ou ordem
   das linhas), destaque de alteradas/adicionadas/removidas e opção de ocultar

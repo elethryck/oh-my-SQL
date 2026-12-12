@@ -119,6 +119,25 @@ personalizadas, na pasta de dados do usuário; o workspace em si fica em
 `workspace.json` no mesmo lugar. O tema selecionado e a largura da barra lateral
 ficam no `localStorage`.
 
+## Ajuda
+
+O `?` da barra superior (ou `F1`) abre a ajuda já na tela atual. A sidebar tem
+duas seções:
+
+- **Atalhos** — Geral, Editor SQL, Árvore, Debug e Grade;
+- **Telas** — guia de cada tela, com **Como funciona** e **Caso de uso**.
+
+As telas de **Conexões**, **Favoritos** e **Configurações** têm um `?` próprio, e
+o debugger também. A busca procura por ação, tecla, nome da tela, descrição e
+caso de uso. Exemplos de casos de uso:
+
+- na tela de conexões, criar uma pasta por cliente e abrir a conexão do dia;
+- no editor, rodar um `SELECT`, ajustar o `WHERE` e salvar como favorito;
+- na grade, revisar edições pendentes e exportar só as linhas marcadas;
+- no debugger, depurar uma procedure e comparar os result sets antes/depois.
+
+`Esc` ou o fundo fecham a ajuda.
+
 ## Sessões salvas e workspace
 
 Ao fechar o app, o workspace é gravado em `workspace.json` na pasta de dados do

@@ -573,12 +573,14 @@ src/renderer/    React + Tailwind
   e cópia exigem sessão aberta (`podeGerenciar`) e banco selecionado
   (`temBanco`), então ficam desabilitados quando a conexão cai. O botão `?`
   (`CircleHelp`) abre a ajuda.
-- **Ajuda**: `DialogoAjuda` usa uma **sidebar** com os grupos Geral, Editor SQL,
-  Árvore, Debug e Grade e conteúdo à direita (mesmo padrão de Configurações).
-  A busca filtra por ação, teclas e grupo e mostra resultados com o nome do
-  grupo; clicar leva ao grupo. Abre pelo botão `?` da `BarraSuperior`, pelo
-  botão da `TelaInicial` e pelo `F1` global (alterna); `Esc`/fundo fecham. A
-  tela fica em `z-[75]` para abrir sobre Configurações/editor de tema.
+- **Ajuda**: `DialogoAjuda` usa uma **sidebar** com os grupos de atalhos
+  (Geral, Editor SQL, Árvore, Debug, Grade) e a seção **Telas** (início,
+  conexões, favoritos, configurações, árvore, editor, grade, designer,
+  importar, backup, debugger, tema e histórico). Cada tela tem **Como funciona**
+  e **Caso de uso**; a busca filtra atalhos e telas. Abre pelo botão `?` da
+  `BarraSuperior` já na tela atual, pelo botão `?` de Conexões/Favoritos/
+  Configurações, pelo `?` do debugger e pelo `F1` global (alterna); `Esc`/fundo
+  fecham. A tela fica em `z-[75]` para abrir sobre Configurações/editor de tema.
 - **Dump/backup**: `src/main/dump/banco.ts` gera `.sql` do banco com streaming
   (`conexao.connection.query().stream()`), escolha por objeto, modo
   estrutura/dados/ambos, DROP, INSERT linha/bulk, FK checks, `DEFINER`, BLOB

@@ -80,6 +80,7 @@ import DialogoImportarSql from './componentes/DialogoImportarSql'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
 import DialogoBackup from './componentes/DialogoBackup'
 import DialogoAjuda from './componentes/DialogoAjuda'
+import type { TelaAjudaId } from './ajuda-telas'
 import DialogoEditorTema from './componentes/DialogoEditorTema'
 import DialogoTunel from './componentes/DialogoTunel'
 import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
@@ -302,7 +303,7 @@ export default function App(): JSX.Element {
   const [revisaoArvore, setRevisaoArvore] = useState<RevisaoArvore | null>(null)
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
-  const [telaAjuda, setTelaAjuda] = useState(false)
+  const [telaAjuda, setTelaAjuda] = useState<TelaAjudaId | null>(null)
   const [editorTemaAberto, setEditorTemaAberto] = useState(false)
   const [editorTemaBase, setEditorTemaBase] = useState<Tema | null>(null)
   const [temaPrevia, setTemaPrevia] = useState<Tema | null>(null)
@@ -2836,11 +2837,32 @@ export default function App(): JSX.Element {
 
   /* -------------------------------- atalhos ---------------------------------- */
 
+  const ajudaContextual = useCallback((): TelaAjudaId => {
+    if (telaConfiguracoes) return 'configuracoes'
+    if (telaConexoes) return 'conexoes'
+    if (telaFavoritos) return 'favoritos'
+    if (editorTemaAberto) return 'tema'
+    if (designerTabela) return 'designer'
+    if (importarSql) return 'importar'
+    if (backupModo) return 'backup'
+    if (conexaoAtiva) return 'editor'
+    return 'inicio'
+  }, [
+    backupModo,
+    conexaoAtiva,
+    designerTabela,
+    editorTemaAberto,
+    importarSql,
+    telaConexoes,
+    telaConfiguracoes,
+    telaFavoritos
+  ])
+
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key === 'F1') {
         evento.preventDefault()
-        setTelaAjuda((valor) => !valor)
+        setTelaAjuda((valor) => (valor ? null : ajudaContextual()))
         return
       }
 
@@ -2882,7 +2904,7 @@ export default function App(): JSX.Element {
 
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [executarAtivo, fecharAba, novaConsulta])
+  }, [ajudaContextual, executarAtivo, fecharAba, novaConsulta])
 
   const temSelecao = contexto.selecao.trim().length > 0
   const temDeclaracao = contexto.declaracao.trim().length > 0
@@ -3167,7 +3189,7 @@ export default function App(): JSX.Element {
         aoFavoritos={abrirFavoritos}
         aoHistorico={conexaoAtiva ? abrirHistorico : undefined}
         aoConfiguracoes={() => setTelaConfiguracoes(true)}
-        aoAjuda={() => setTelaAjuda(true)}
+        aoAjuda={() => setTelaAjuda(ajudaContextual())}
         aoExecutar={() => executarAtivo('contexto')}
         aoExecutarScript={() => executarAtivo('script')}
         aoDepurar={depurarAbaAtiva}
@@ -3361,7 +3383,7 @@ export default function App(): JSX.Element {
           ) : (
             <TelaInicial
             aoAbrirConexoes={() => setTelaConexoes(true)}
-            aoAjuda={() => setTelaAjuda(true)}
+            aoAjuda={() => setTelaAjuda('inicio')}
           />
           )}
           </div>
@@ -3444,6 +3466,7 @@ export default function App(): JSX.Element {
             setTelaConexoes(false)
             setModal({ aberto: true, pastaInicial: pastaId })
           }}
+          aoAjudaTela={() => setTelaAjuda('conexoes')}
           aoFechar={() => setTelaConexoes(false)}
         />
       )}
@@ -3459,6 +3482,7 @@ export default function App(): JSX.Element {
           aoSalvarPasta={salvarPastaFavorito}
           aoRemoverPasta={removerPastaFavorito}
           aoMoverFavorito={moverFavorito}
+          aoAjudaTela={() => setTelaAjuda('favoritos')}
           aoFechar={() => setTelaFavoritos(false)}
         />
       )}
@@ -3488,6 +3512,7 @@ export default function App(): JSX.Element {
           aoExportarBackup={() => setBackupModo('exportar')}
           aoImportarBackup={() => setBackupModo('importar')}
           aoEditarTema={abrirEditorTema}
+          aoAjudaTela={() => setTelaAjuda('configuracoes')}
           aoFechar={() => setTelaConfiguracoes(false)}
         />
       )}
@@ -3516,7 +3541,12 @@ export default function App(): JSX.Element {
         />
       )}
 
-      {telaAjuda && <DialogoAjuda aoFechar={() => setTelaAjuda(false)} />}
+      {telaAjuda && (
+        <DialogoAjuda
+          telaInicial={telaAjuda}
+          aoFechar={() => setTelaAjuda(null)}
+        />
+      )}
 
       {designerTabela && (
         <DialogoDesignerTabela

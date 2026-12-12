@@ -3,6 +3,7 @@ import {
   Archive,
   Bug,
   Check,
+  CircleHelp,
   Download,
   Languages,
   LayoutGrid,
@@ -31,6 +32,7 @@ interface Props {
   aoExportarBackup: () => void
   aoImportarBackup: () => void
   aoEditarTema: () => void
+  aoAjudaTela: () => void
   aoFechar: () => void
 }
 
@@ -162,6 +164,7 @@ export default function TelaConfiguracoes({
   aoExportarBackup,
   aoImportarBackup,
   aoEditarTema,
+  aoAjudaTela,
   aoFechar
 }: Props): JSX.Element {
   const { idioma, definirIdioma, t } = useI18n()
@@ -559,6 +562,14 @@ export default function TelaConfiguracoes({
             <div className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
               <Settings size={16} className="text-marca" />
               <h2 className="text-sm font-semibold">{t('settings.title')}</h2>
+              <button
+                onClick={aoAjudaTela}
+                className="ml-auto rounded-md p-1 text-suave transition hover:bg-painel2 hover:text-texto"
+                title={t('help.screenOpen')}
+                aria-label={t('help.screenOpen')}
+              >
+                <CircleHelp size={14} />
+              </button>
             </div>
 
             <div className="border-b border-borda p-2">

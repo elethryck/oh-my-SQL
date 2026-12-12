@@ -2,9 +2,16 @@ import { useEffect, useMemo, useState, type JSX } from 'react'
 import { Bug, CircleHelp, Code2, Keyboard, ListTree, Search, Table2, X } from 'lucide-react'
 import type { ChaveI18n } from '@shared/i18n'
 import { useI18n } from '../i18n'
+import {
+  TELAS_AJUDA,
+  type TelaAjuda,
+  type TelaAjudaId
+} from '../ajuda-telas'
 
 interface Props {
   aoFechar: () => void
+  /** Abre a ajuda já na tela indicada. */
+  telaInicial?: TelaAjudaId
 }
 
 interface Item {
@@ -103,9 +110,26 @@ const GRUPOS: Grupo[] = [
   }
 ]
 
-export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
+interface ResultadoAtalho {
+  tipo: 'atalho'
+  grupo: Grupo
+  item: Item
+}
+
+interface ResultadoTela {
+  tipo: 'tela'
+  tela: TelaAjuda
+}
+
+type ResultadoBusca = ResultadoAtalho | ResultadoTela
+
+export default function DialogoAjuda({
+  aoFechar,
+  telaInicial
+}: Props): JSX.Element {
   const { t } = useI18n()
   const [grupo, setGrupo] = useState<GrupoId>('geral')
+  const [tela, setTela] = useState<TelaAjudaId | null>(telaInicial ?? null)
   const [busca, setBusca] = useState('')
 
   useEffect(() => {
@@ -123,13 +147,24 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
 
   const resultados = useMemo(() => {
     if (!termo) return []
-    const encontrados: Array<{ grupo: Grupo; item: Item }> = []
+    const encontrados: ResultadoBusca[] = []
     for (const atual of GRUPOS) {
       for (const item of atual.itens) {
         const partes = [t(item.acao), ...item.teclas, t(atual.titulo)]
         if (partes.join(' ').toLowerCase().includes(termo)) {
-          encontrados.push({ grupo: atual, item })
+          encontrados.push({ tipo: 'atalho', grupo: atual, item })
         }
+      }
+    }
+    for (const guia of TELAS_AJUDA) {
+      const partes = [
+        t(guia.titulo),
+        t(guia.descricao),
+        t(guia.casoUso),
+        t('help.screens')
+      ]
+      if (partes.join(' ').toLowerCase().includes(termo)) {
+        encontrados.push({ tipo: 'tela', tela: guia })
       }
     }
     return encontrados
@@ -139,15 +174,28 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
     const mapa = new Map<GrupoId, number>()
     if (!termo) return mapa
     for (const resultado of resultados) {
-      mapa.set(resultado.grupo.id, (mapa.get(resultado.grupo.id) ?? 0) + 1)
+      if (resultado.tipo !== 'atalho') continue
+      mapa.set(
+        resultado.grupo.id,
+        (mapa.get(resultado.grupo.id) ?? 0) + 1
+      )
     }
     return mapa
   }, [resultados, termo])
 
   const grupoAtual = GRUPOS.find((item) => item.id === grupo) ?? GRUPOS[0]
+  const telaAtual = tela
+    ? TELAS_AJUDA.find((item) => item.id === tela) ?? null
+    : null
 
   function abrirGrupo(id: GrupoId): void {
     setGrupo(id)
+    setTela(null)
+    setBusca('')
+  }
+
+  function abrirTela(id: TelaAjudaId): void {
+    setTela(id)
     setBusca('')
   }
 
@@ -188,31 +236,64 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
           {t('help.noMatch')}
         </p>
       ) : (
-        resultados.map((resultado) => (
-          <button
-            key={`${resultado.grupo.id}:${resultado.item.acao}`}
-            onClick={() => abrirGrupo(resultado.grupo.id)}
-            className="flex w-full items-start gap-3 rounded-lg border border-transparent px-3 py-2 text-left transition hover:border-borda hover:bg-painel2"
-          >
-            <span className="mt-0.5 text-suave/70">{resultado.grupo.icone}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium text-texto">
-                {t(resultado.item.acao)}
-              </span>
-              <span className="mt-1 flex flex-wrap items-center gap-1">
-                {resultado.item.teclas.map((valor, indice) => (
-                  <span key={`${valor}:${indice}`} className="flex items-center gap-1">
-                    {indice > 0 && <span className="text-[9px] text-suave/40">/</span>}
-                    <kbd className={tecla}>{valor}</kbd>
+        resultados.map((resultado) => {
+          if (resultado.tipo === 'tela') {
+            return (
+              <button
+                key={`tela:${resultado.tela.id}`}
+                onClick={() => abrirTela(resultado.tela.id)}
+                className="flex w-full items-start gap-3 rounded-lg border border-transparent px-3 py-2 text-left transition hover:border-borda hover:bg-painel2"
+              >
+                <span className="mt-0.5 text-suave/70">
+                  {resultado.tela.icone}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-medium text-texto">
+                    {t(resultado.tela.titulo)}
                   </span>
-                ))}
+                  <span className="mt-1 line-clamp-2 text-[10px] text-suave/70">
+                    {t(resultado.tela.descricao)}
+                  </span>
+                </span>
+                <span className="shrink-0 rounded bg-marca/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-marca">
+                  {t('help.screens')}
+                </span>
+              </button>
+            )
+          }
+          return (
+            <button
+              key={`${resultado.grupo.id}:${resultado.item.acao}`}
+              onClick={() => abrirGrupo(resultado.grupo.id)}
+              className="flex w-full items-start gap-3 rounded-lg border border-transparent px-3 py-2 text-left transition hover:border-borda hover:bg-painel2"
+            >
+              <span className="mt-0.5 text-suave/70">
+                {resultado.grupo.icone}
               </span>
-            </span>
-            <span className="shrink-0 rounded bg-painel2 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-suave/70">
-              {t(resultado.grupo.titulo)}
-            </span>
-          </button>
-        ))
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-medium text-texto">
+                  {t(resultado.item.acao)}
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-1">
+                  {resultado.item.teclas.map((valor, indice) => (
+                    <span
+                      key={`${valor}:${indice}`}
+                      className="flex items-center gap-1"
+                    >
+                      {indice > 0 && (
+                        <span className="text-[9px] text-suave/40">/</span>
+                      )}
+                      <kbd className={tecla}>{valor}</kbd>
+                    </span>
+                  ))}
+                </span>
+              </span>
+              <span className="shrink-0 rounded bg-painel2 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-suave/70">
+                {t(resultado.grupo.titulo)}
+              </span>
+            </button>
+          )
+        })
       )}
     </div>
   )
@@ -220,6 +301,7 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
   return (
     <div
       className="fixed inset-0 z-[75] flex items-center justify-center bg-black/60 p-4 lg:p-8"
+      data-ajuda="true"
       onMouseDown={(evento) => {
         if (evento.target === evento.currentTarget) aoFechar()
       }}
@@ -264,7 +346,7 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
               </p>
               <div className="space-y-0.5">
                 {GRUPOS.map((item) => {
-                  const ativa = item.id === grupo
+                  const ativa = !tela && item.id === grupo
                   const contagem = contagemPorGrupo.get(item.id) ?? 0
                   return (
                     <button
@@ -289,6 +371,31 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
                   )
                 })}
               </div>
+
+              <p className="px-2 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-wider text-suave/60">
+                {t('help.screens')}
+              </p>
+              <div className="space-y-0.5">
+                {TELAS_AJUDA.map((item) => {
+                  const ativa = tela === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => abrirTela(item.id)}
+                      className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition ${
+                        ativa
+                          ? 'bg-marca/10 font-medium text-texto'
+                          : 'text-suave hover:bg-painel2 hover:text-texto'
+                      }`}
+                    >
+                      <span className={ativa ? 'text-marca' : 'text-suave/70'}>
+                        {item.icone}
+                      </span>
+                      <span className="flex-1">{t(item.titulo)}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </nav>
 
             <div className="border-t border-borda px-4 py-3 text-[10px] leading-relaxed text-suave/70">
@@ -298,15 +405,28 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
 
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="flex items-start justify-between gap-4 border-b border-borda px-5 py-3">
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold">
-                  {termo
-                    ? t('help.searchResults', { n: resultados.length })
-                    : t(grupoAtual.titulo)}
-                </h3>
-                <p className="mt-0.5 text-[11px] text-suave">
-                  {termo ? t('help.searchHint') : t(grupoAtual.descricao)}
-                </p>
+              <div className="flex min-w-0 items-start gap-2">
+                {telaAtual && (
+                  <span className="mt-0.5 shrink-0 text-marca">
+                    {telaAtual.icone}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold">
+                    {termo
+                      ? t('help.searchResults', { n: resultados.length })
+                      : telaAtual
+                        ? t(telaAtual.titulo)
+                        : t(grupoAtual.titulo)}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-suave">
+                    {termo
+                      ? t('help.searchHint')
+                      : telaAtual
+                        ? t('help.screenBadge')
+                        : t(grupoAtual.descricao)}
+                  </p>
+                </div>
               </div>
               <button
                 onClick={aoFechar}
@@ -322,6 +442,25 @@ export default function DialogoAjuda({ aoFechar }: Props): JSX.Element {
               <div className="mx-auto w-full max-w-2xl">
                 {termo ? (
                   resultadosBusca
+                ) : telaAtual ? (
+                  <div className="space-y-4">
+                    <section>
+                      <h4 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+                        {t('help.screenHow')}
+                      </h4>
+                      <p className="text-xs leading-relaxed text-texto">
+                        {t(telaAtual.descricao)}
+                      </p>
+                    </section>
+                    <section className="rounded-lg border border-marca/30 bg-marca/5 p-3">
+                      <h4 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-marca">
+                        {t('help.screenUse')}
+                      </h4>
+                      <p className="text-xs leading-relaxed text-texto">
+                        {t(telaAtual.casoUso)}
+                      </p>
+                    </section>
+                  </div>
                 ) : (
                   <>
                     <div className="mb-2 flex items-baseline justify-between gap-3">

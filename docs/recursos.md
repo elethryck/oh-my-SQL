@@ -265,8 +265,9 @@ está em `## Não lançado`:
 - Metadados em segundo plano (pool separado, cache de 60 s, prefetch,
   `SHOW TRIGGERS`), árvore recarregada após DDL e cache de autocomplete
   invalidado.
-- Configurações e ajuda em sidebar com busca; a ajuda separa os atalhos em
-  Geral, Editor SQL, Árvore, Debug e Grade.
+- Configurações e ajuda em sidebar com busca; a ajuda reúne atalhos (Geral,
+  Editor SQL, Árvore, Debug e Grade) e guias por tela com **Como funciona** e
+  **Caso de uso**.
 - Temas nativos/importados, idioma PT/EN, favoritos, exportação CSV/XLSX/XML/TXT/
   SQL e atualizações via GitHub Releases.
 - **Temas próprios oh-my-SQL (Dark/Light)** e **editor de tema** com prévia ao

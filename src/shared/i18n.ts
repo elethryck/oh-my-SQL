@@ -85,9 +85,9 @@ const en = {
   'ssh.showDock': 'Show active tunnels',
 
   'initial.shortcutHint': 'to see saved connections',
-  'help.title': 'Keyboard shortcuts',
-  'help.open': 'Keyboard shortcuts',
-  'help.subtitle': 'Work faster with the keyboard. Press F1 anytime to open this screen.',
+  'help.title': 'Help',
+  'help.open': 'Help',
+  'help.subtitle': 'Shortcuts and guides for each screen. Press F1 anytime to open this help.',
   'help.general': 'General',
   'help.editor': 'SQL editor',
   'help.tree': 'Object tree',
@@ -137,12 +137,82 @@ const en = {
   'help.treeDesc': 'Browse and manage databases, tables and routines.',
   'help.debugDesc': 'Control routine debugging step by step.',
   'help.gridDesc': 'Navigate, edit and copy cells in the results.',
-  'help.groups': 'Groups',
+  'help.groups': 'Shortcuts',
   'help.shortcuts': 'Shortcuts',
-  'help.searchPlaceholder': 'Search shortcuts',
+  'help.screens': 'Screens',
+  'help.screenBadge': 'Screen guide',
+  'help.screenHow': 'How it works',
+  'help.screenUse': 'Use case',
+  'help.screenOpen': 'Open help for this screen',
+  'help.searchPlaceholder': 'Search help',
   'help.searchClear': 'Clear search',
-  'help.searchHint': 'Showing shortcuts that match the search.',
+  'help.searchHint': 'Showing shortcuts and screens that match the search.',
   'help.searchResults': '{n} result(s)',
+  'help.screen.inicio.title': 'Start screen',
+  'help.screen.inicio.desc':
+    'Empty state shown when no connection is open. It offers opening connections, keyboard shortcuts and this help.',
+  'help.screen.inicio.use':
+    'After launching the app, open your saved connections or go straight to a saved favorite.',
+  'help.screen.conexoes.title': 'Connections',
+  'help.screen.conexoes.desc':
+    'Lists saved profiles and folders with the status of each connection. Open, edit, group, recolor, duplicate or reconnect.',
+  'help.screen.conexoes.use':
+    'Create a folder per client and open the production connection with a double click at the start of the day.',
+  'help.screen.favoritos.title': 'Favorites',
+  'help.screen.favoritos.desc':
+    'Stores SQL scripts with title, notes and folder. Loads into the current tab or a new one.',
+  'help.screen.favoritos.use':
+    'Save the monthly closing query and reopen it next month without rewriting it.',
+  'help.screen.configuracoes.title': 'Settings',
+  'help.screen.configuracoes.desc':
+    'Language, interface and editor fonts, theme, debugger shortcuts, workspace, backup and updates.',
+  'help.screen.configuracoes.use':
+    'Switch the debugger to VS-like shortcuts and increase the editor font on a larger monitor.',
+  'help.screen.arvore.title': 'Object tree',
+  'help.screen.arvore.desc':
+    'Navigates databases, tables, views, routines, triggers and events, with filters per group, context menu and keyboard.',
+  'help.screen.arvore.use':
+    'Open a table, inspect columns and indexes and press F6 to change its structure.',
+  'help.screen.editor.title': 'SQL editor',
+  'help.screen.editor.desc':
+    'Tabs, execution by selection/statement/script, formatting, favorites, files, breakpoint gutter and routine editing.',
+  'help.screen.editor.use':
+    'Run a SELECT, refine the WHERE and press F9; then save the final query as a favorite.',
+  'help.screen.grade.title': 'Results grid',
+  'help.screen.grade.desc':
+    'Displays rows with inline editing (when there is a primary key), sorting, row limit, copy/paste, export and comparison.',
+  'help.screen.grade.use':
+    'Fix a few cells, review pending changes and export only the checked rows to CSV.',
+  'help.screen.designer.title': 'Table designer',
+  'help.screen.designer.desc':
+    'Creates and edits columns, indexes, foreign keys and table options, previewing the generated SQL.',
+  'help.screen.designer.use':
+    'Create a customers table with a primary key, a unique email index and a foreign key to cities.',
+  'help.screen.importar.title': 'Import SQL',
+  'help.screen.importar.desc':
+    'Runs a .sql file in streaming, respecting DELIMITER, with an initial database and stop-on-error option.',
+  'help.screen.importar.use':
+    'Restore a large dump into a test database without freezing the interface.',
+  'help.screen.backup.title': 'Backup',
+  'help.screen.backup.desc':
+    'Exports and imports an .ohmysql with profiles, passwords, folders, favorites, workspace, config and themes.',
+  'help.screen.backup.use':
+    'Move your connections and favorites to another computer with a passphrase.',
+  'help.screen.debug.title': 'Debugger',
+  'help.screen.debug.desc':
+    'Separate window with breakpoints, steps, locals, watches, immediate window, coverage, result sets and trigger mock.',
+  'help.screen.debug.use':
+    'Debug a pricing procedure, inspect the variables and compare the result sets before and after the calculation.',
+  'help.screen.tema.title': 'Theme editor',
+  'help.screen.tema.desc':
+    'Duplicates a theme and edits the 13 interface and 13 syntax tokens with live preview.',
+  'help.screen.tema.use':
+    'Create a light theme with the company brand color and keep it for the whole team.',
+  'help.screen.historico.title': 'History',
+  'help.screen.historico.desc':
+    'Shows the SQL executed in the session with time, duration, rows and errors.',
+  'help.screen.historico.use':
+    'Find which UPDATE ran before an error and rerun the exact statement.',
   'help.noMatch': 'No shortcuts found.',
 
   'conn.title': 'Connections',
@@ -1306,9 +1376,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'ssh.showDock': 'Mostrar túneis ativos',
 
   'initial.shortcutHint': 'para ver as conexões salvas',
-  'help.title': 'Atalhos de teclado',
-  'help.open': 'Atalhos de teclado',
-  'help.subtitle': 'Trabalhe mais rápido pelo teclado. Pressione F1 a qualquer momento para abrir esta tela.',
+  'help.title': 'Ajuda',
+  'help.open': 'Ajuda',
+  'help.subtitle': 'Atalhos e guias de cada tela. Pressione F1 a qualquer momento para abrir esta ajuda.',
   'help.general': 'Geral',
   'help.editor': 'Editor SQL',
   'help.tree': 'Árvore de objetos',
@@ -1358,12 +1428,82 @@ const ptBR: Record<ChaveI18n, string> = {
   'help.treeDesc': 'Navegar e gerenciar bancos, tabelas e rotinas.',
   'help.debugDesc': 'Controlar a depuração de rotinas passo a passo.',
   'help.gridDesc': 'Navegar, editar e copiar células dos resultados.',
-  'help.groups': 'Grupos',
+  'help.groups': 'Atalhos',
   'help.shortcuts': 'Atalhos',
-  'help.searchPlaceholder': 'Buscar atalhos',
+  'help.screens': 'Telas',
+  'help.screenBadge': 'Guia da tela',
+  'help.screenHow': 'Como funciona',
+  'help.screenUse': 'Caso de uso',
+  'help.screenOpen': 'Abrir ajuda desta tela',
+  'help.searchPlaceholder': 'Buscar ajuda',
   'help.searchClear': 'Limpar busca',
-  'help.searchHint': 'Mostrando atalhos que correspondem à busca.',
+  'help.searchHint': 'Mostrando atalhos e telas que correspondem à busca.',
   'help.searchResults': '{n} resultado(s)',
+  'help.screen.inicio.title': 'Tela inicial',
+  'help.screen.inicio.desc':
+    'Estado vazio quando nenhuma conexão está aberta. Oferece abrir conexões, atalhos de teclado e esta ajuda.',
+  'help.screen.inicio.use':
+    'Ao abrir o app, abra suas conexões salvas ou vá direto a um favorito.',
+  'help.screen.conexoes.title': 'Conexões',
+  'help.screen.conexoes.desc':
+    'Lista perfis salvos e pastas com o estado de cada conexão. Abra, edite, agrupe, recolora, duplique ou reconecte.',
+  'help.screen.conexoes.use':
+    'Crie uma pasta por cliente e abra a conexão de produção com duplo clique no início do dia.',
+  'help.screen.favoritos.title': 'Favoritos',
+  'help.screen.favoritos.desc':
+    'Guarda scripts SQL com título, observações e pasta. Carrega na aba atual ou em uma nova.',
+  'help.screen.favoritos.use':
+    'Salve a consulta de fechamento mensal e reabra no mês seguinte sem reescrever.',
+  'help.screen.configuracoes.title': 'Configurações',
+  'help.screen.configuracoes.desc':
+    'Idioma, fontes da interface e do editor, tema, atalhos do debugger, workspace, backup e atualizações.',
+  'help.screen.configuracoes.use':
+    'Troque o debugger para atalhos estilo VS e aumente a fonte do editor em um monitor grande.',
+  'help.screen.arvore.title': 'Árvore de objetos',
+  'help.screen.arvore.desc':
+    'Navega bancos, tabelas, views, rotinas, triggers e eventos, com filtros por grupo, menu de contexto e teclado.',
+  'help.screen.arvore.use':
+    'Abra uma tabela, confira colunas e índices e use F6 para alterar a estrutura.',
+  'help.screen.editor.title': 'Editor SQL',
+  'help.screen.editor.desc':
+    'Abas, execução por seleção/instrução/script, formatação, favoritos, arquivos, gutter de breakpoints e edição de rotinas.',
+  'help.screen.editor.use':
+    'Rode um SELECT, ajuste o WHERE e use F9; depois salve a consulta final como favorito.',
+  'help.screen.grade.title': 'Grade de resultados',
+  'help.screen.grade.desc':
+    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite, cópia/colagem, exportação e comparação.',
+  'help.screen.grade.use':
+    'Corrija algumas células, revise as alterações pendentes e exporte só as linhas marcadas para CSV.',
+  'help.screen.designer.title': 'Designer de tabelas',
+  'help.screen.designer.desc':
+    'Cria e edita colunas, índices, chaves estrangeiras e opções da tabela, com prévia do SQL gerado.',
+  'help.screen.designer.use':
+    'Crie a tabela de clientes com PK, índice único de e-mail e FK para cidades.',
+  'help.screen.importar.title': 'Importar SQL',
+  'help.screen.importar.desc':
+    'Executa um arquivo .sql em streaming, respeitando DELIMITER, com banco inicial e parada no primeiro erro.',
+  'help.screen.importar.use':
+    'Restaure um dump grande em um banco de teste sem travar a interface.',
+  'help.screen.backup.title': 'Backup',
+  'help.screen.backup.desc':
+    'Exporta e importa um .ohmysql com perfis, senhas, pastas, favoritos, workspace, config e temas.',
+  'help.screen.backup.use':
+    'Leve suas conexões e favoritos para outro computador com uma passphrase.',
+  'help.screen.debug.title': 'Debugger',
+  'help.screen.debug.desc':
+    'Janela separada com breakpoints, passos, locais, watches, immediate window, cobertura, result sets e mock de triggers.',
+  'help.screen.debug.use':
+    'Depure uma procedure de preços, inspecione as variáveis e compare os resultados antes e depois do cálculo.',
+  'help.screen.tema.title': 'Editor de tema',
+  'help.screen.tema.desc':
+    'Duplica um tema e edita os 13 tokens da interface e os 13 da sintaxe com prévia ao vivo.',
+  'help.screen.tema.use':
+    'Crie um tema claro com a cor da marca da empresa e mantenha-o para toda a equipe.',
+  'help.screen.historico.title': 'Histórico',
+  'help.screen.historico.desc':
+    'Mostra o SQL executado na sessão com horário, duração, linhas e erros.',
+  'help.screen.historico.use':
+    'Descubra qual UPDATE rodou antes de um erro e reexecute o comando exato.',
   'help.noMatch': 'Nenhum atalho encontrado.',
 
   'conn.title': 'Conexões',
