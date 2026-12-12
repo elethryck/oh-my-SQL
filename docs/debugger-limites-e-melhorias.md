@@ -312,8 +312,9 @@ Pendências priorizadas e guardrails do editor inline:
   segundos) e linhas executadas/não executadas na aba **Cobertura**.
 - [ ] Edit and continue: no MySQL/MariaDB não existe nativamente; o máximo é
   recompilar e reiniciar de um checkpoint, perdendo o estado.
-- [ ] “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH
-  já usa o túnel do perfil.
+- [x] “Just My Code” / caixa-preta: padrões `banco.rotina`, `banco.*` e
+  `rotina`; F7 num CALL que casa vira step over sem instrumentar o callee.
+  O debug remoto via SSH já usa o túnel do perfil.
 - [x] Debug Console: log de expressões com resultado/erro, reutilização,
   inspeção e limpeza. Aceita várias expressões por envio (linha/`;`), em ordem,
   parando no primeiro erro; statements SQL completos continuam no editor.

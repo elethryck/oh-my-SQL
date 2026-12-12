@@ -150,8 +150,9 @@ quando mexermos no editor inline. O estado da UI está em
   mostra os valores das variáveis inline, com alternância.
 - [x] Result sets em grids: cópia TSV, exportação CSV/JSON e comparação entre
   dois resultados (chave ou ordem, com diferenças destacadas).
-- “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH já usa
-  a conexão/túnel do perfil.
+- [x] “Just My Code” / caixa-preta: padrões `banco.rotina`, `banco.*` e
+  `rotina`; F7 num CALL que casa vira step over sem instrumentar o callee.
+  O debug remoto via SSH já usa a conexão/túnel do perfil.
 - [x] Espelho de variáveis em user variables somente ao pausar/avaliar
   condição (`mirror_vars`), sem `SET` por checkpoint; batching de eventos segue
   pendente.

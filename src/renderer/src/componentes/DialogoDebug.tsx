@@ -73,6 +73,7 @@ import {
   atalhosDebug,
   type ModoAtalhosDebug
 } from '@shared/atalhos-debug'
+import { padroesCaixaPreta } from '@shared/blackbox'
 import { dividirExpressoes } from '@shared/sql'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
@@ -188,6 +189,24 @@ function carregarWatches(modulo: string): string[] {
 
 const PREFIXO_HISTORICO = 'ohmy-sql:debug-history:'
 const LIMITE_HISTORICO_AVALIACAO = 20
+
+const CHAVE_BLACKBOX = 'oh-my-sql:debug-blackbox'
+
+function carregarBlackbox(): string {
+  try {
+    return localStorage.getItem(CHAVE_BLACKBOX) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function salvarBlackbox(texto: string): void {
+  try {
+    localStorage.setItem(CHAVE_BLACKBOX, texto)
+  } catch {
+    // Sem localStorage a lista vale só para esta execução.
+  }
+}
 
 function carregarHistorico(modulo: string): string[] {
   try {
@@ -706,6 +725,8 @@ export default function DialogoDebug({
     carregarWatches(moduloRaiz)
   )
   const [novoWatch, setNovoWatch] = useState('')
+  const [blackboxTexto, setBlackboxTexto] = useState(carregarBlackbox)
+  const blackboxTimer = useRef<number | null>(null)
   const [expressao, setExpressao] = useState('')
   const [avaliando, setAvaliando] = useState(false)
   const [consoleDebug, setConsoleDebug] = useState<EntradaConsoleDebug[]>([])
@@ -1467,7 +1488,8 @@ export default function DialogoDebug({
           capturarExcecoes: capturarExcecoes === true,
           tipo,
           comoProcedimento: converte,
-          testeSql: precisaTeste ? testeSql.trim() : undefined
+          testeSql: precisaTeste ? testeSql.trim() : undefined,
+          blackbox: padroesCaixaPreta(blackboxTexto)
         })
       )
       setPontos(dados.pontos)
@@ -1708,6 +1730,29 @@ export default function DialogoDebug({
       return novo
     })
     setIndiceHistorico(-1)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (blackboxTimer.current !== null) {
+        window.clearTimeout(blackboxTimer.current)
+      }
+    }
+  }, [])
+
+  function agendarBlackbox(texto: string): void {
+    if (blackboxTimer.current !== null) {
+      window.clearTimeout(blackboxTimer.current)
+    }
+    blackboxTimer.current = window.setTimeout(() => {
+      blackboxTimer.current = null
+      if (sessaoId) {
+        void window.ohMySql.debug.blackbox(
+          sessaoId,
+          padroesCaixaPreta(texto)
+        )
+      }
+    }, 300)
   }
 
   function alternarInline(): void {
@@ -2863,6 +2908,29 @@ export default function DialogoDebug({
                   </p>
                 </form>
               )}
+
+              <div className="mt-1.5 border-t border-borda/50 pt-1.5">
+                <div className="mb-1 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-suave/70">
+                  <CircleSlash2 size={10} className="text-suave/70" />
+                  {t('debug.blackbox')}
+                </div>
+                <textarea
+                  data-blackbox="true"
+                  rows={3}
+                  value={blackboxTexto}
+                  onChange={(evento) => {
+                    const texto = evento.target.value
+                    setBlackboxTexto(texto)
+                    salvarBlackbox(texto)
+                    agendarBlackbox(texto)
+                  }}
+                  placeholder={t('debug.blackboxPlaceholder')}
+                  className="w-full resize-none rounded border border-borda bg-painel px-1.5 py-1 font-mono text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+                />
+                <p className="mt-0.5 text-[9px] text-suave/60">
+                  {t('debug.blackboxHint')}
+                </p>
+              </div>
             </section>
   )
 

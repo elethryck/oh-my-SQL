@@ -338,6 +338,8 @@ export interface PedidoInicioDebug {
   testeSql?: string
   /** Converte a function em procedure temporária para permitir passo a passo. */
   comoProcedimento?: boolean
+  /** Padrões de rotinas que o F7 deve tratar como caixa-preta. */
+  blackbox?: string[]
 }
 
 export interface ResultadoInicioDebug {
@@ -885,6 +887,7 @@ export interface ApiOhMySql {
       sessaoId: string,
       breakpoints: BreakpointDebug[]
     ) => Promise<Resposta<null>>
+    blackbox: (sessaoId: string, padroes: string[]) => Promise<Resposta<null>>
     avaliar: (
       sessaoId: string,
       expressao: string

@@ -981,6 +981,91 @@ async function executar() {
     falhar('edição de variável não refletiu no resultado')
   }
 
+  // Just My Code: um CALL na lista de caixa-preta é executado inteiro no F7.
+  if (
+    !(await esperarPor(
+      `document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_caller"]')`
+    ))
+  ) {
+    falhar('procedure proc_caller não apareceu para o teste de caixa-preta')
+  }
+  await js(
+    `(() => { const n=document.querySelector('[data-arvore="objeto:e2e_debug:procedimento:proc_caller"]'); n?.focus(); n?.dispatchEvent(new KeyboardEvent('keydown',{key:'F6',bubbles:true,cancelable:true})); return true })()`
+  )
+  await ESPERA(1200)
+  await js(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-blackbox]'))`
+    ))
+  ) {
+    falhar('editor de caixa-preta não apareceu')
+  }
+  await jsDebug(
+    `(() => {
+      const ta = document.querySelector('[data-blackbox]');
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(ta, 'e2e_debug.proc_callee');
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`
+  )
+  await ESPERA(400)
+  if (
+    !(await esperarDebug(
+      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+    ))
+  ) {
+    falhar('Start do proc_caller (caixa-preta) não ficou disponível')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.toLowerCase().includes('paused')`
+    ))
+  ) {
+    falhar('proc_caller (caixa-preta) não pausou')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Step in')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarDebug(
+      `document.body.innerText.includes('Current line: 4')`,
+      15_000
+    ))
+  ) {
+    falhar('step over da caixa-preta não parou na linha seguinte do caller')
+  }
+  if (await jsDebug(`document.body.innerText.includes('@e2e_callee')`)) {
+    falhar('caixa-preta abriu o frame do callee')
+  }
+  await jsDebug(
+    `(() => {
+      const ta = document.querySelector('[data-blackbox]');
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(ta, '');
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`
+  )
+  await ESPERA(400)
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
+  )
+  if (
+    !(await esperarPor(
+      `!document.body.innerText.includes('Database locked while debugging')`,
+      20_000
+    ))
+  ) {
+    falhar('lock não foi liberado depois do teste de caixa-preta')
+  }
+
   // Step into sob demanda: o callee só é instrumentado quando o F7 é
   // pressionado sobre o CALL, com frame próprio.
   if (

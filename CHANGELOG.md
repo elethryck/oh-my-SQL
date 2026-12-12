@@ -39,6 +39,13 @@
 
 ### Debug
 
+- **Just My Code / caixa-preta (P2)** (2026-12-12): o painel Breakpoints ganhou
+  a lista **Black box** com padrões `banco.rotina`, `banco.*` e `rotina`. O F7
+  num `CALL` que casa executa a chamada inteira (step over), sem instrumentar o
+  callee nem abrir o frame; o próximo checkpoint do chamador pausa normalmente.
+  A lista fica no `localStorage` e é atualizada durante a pausa.
+  `shared/blackbox.ts`, `debug.ts`, `ipc.ts`, preload, `DialogoDebug.tsx` e i18n;
+  E2E cobre o step over.
 - **Espelho de variáveis sob demanda (P2)** (2026-12-12): o instrumentador não
   emite mais `SET @ohmy_dbg_v_<nome>` antes de cada checkpoint. O checkpoint
   chama `mirror_vars(p_vars)` somente ao pausar ou avaliar uma condição,

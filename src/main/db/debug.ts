@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { createConnection, type Connection, type Pool } from 'mysql2/promise'
+import { combinaCaixaPreta } from '../../shared/blackbox'
 import { interpolarLogpoint } from '../../shared/logpoint'
 import { coletarResultados } from './resultados'
 import {
@@ -599,6 +600,8 @@ interface SessaoInterativa {
   argumentos: string[]
   valores: Array<string | null>
   parametrosFinais: Record<string, string | null> | null
+  /** Rotinas que o step into deve executar como caixa-preta. */
+  blackbox: string[]
   resultados: ResultadoDebug[]
   avisos: string[]
   ultimoEvalId: number
@@ -1749,6 +1752,7 @@ export async function iniciarTraceInterativo(
       argumentos,
       valores,
       parametrosFinais: null,
+      blackbox: pedido.blackbox ?? [],
       resultados: [],
       avisos: [],
       ultimoEvalId: Date.now(),
@@ -2214,9 +2218,17 @@ export async function comandoTrace(
 
   // F7 sobre um CALL ainda não instrumentado: prepara o callee antes de
   // liberar a execução, para o primeiro checkpoint dele já abrir um frame.
+  // Rotinas da lista de caixa-preta são executadas inteiras (step over).
+  let pularCaixaPreta = false
   if (acao === 'step') {
     const pendente = await localizarChamadaAtual(sessao)
-    if (pendente) await instrumentarSobDemanda(sessao, pendente.chamada)
+    if (pendente) {
+      if (combinaCaixaPreta(sessao.blackbox ?? [], pendente.chamada.modulo)) {
+        pularCaixaPreta = true
+      } else {
+        await instrumentarSobDemanda(sessao, pendente.chamada)
+      }
+    }
   }
 
   let acaoBanco: string = acao
@@ -2224,7 +2236,7 @@ export async function comandoTrace(
   let cursorLine: number | null = null
   let cursorModule: string | null = null
 
-  if (acao === 'step') acaoBanco = 'step_in'
+  if (acao === 'step') acaoBanco = pularCaixaPreta ? 'step_over' : 'step_in'
   if (acao === 'run_cursor') {
     const moduloDestino =
       modulo ?? `${sessao.pedido.banco}.${sessao.pedido.rotina}`
@@ -2565,6 +2577,23 @@ export async function atualizarBreakpoints(
   if (sessao.ativa && !sessao.finalizando) {
     await gravarBreakpoints(sessao, breakpoints)
   }
+
+  return null
+}
+
+/** Atualiza a lista de caixas-pretas da sessão (padrões `banco.rotina` etc.). */
+export function atualizarBlackbox(
+  sessaoId: string,
+  padroes: string[]
+): null {
+  const sessao = sessoesInterativas.get(sessaoId)
+  if (!sessao) throw new Error('Sessão de debug não encontrada.')
+
+  sessao.blackbox = padroes
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 100)
 
   return null
 }

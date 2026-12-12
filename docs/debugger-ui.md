@@ -120,6 +120,19 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   ao lado de cada variável adiciona/remove o watch fixo sem digitar o nome; o
   campo digitável continua disponível para expressões ou nomes digitados.
 
+## Just My Code / caixa-preta
+
+- O painel **Breakpoints** tem o campo **Black box**, com um padrão por linha:
+  `banco.rotina` (exato), `banco.*` (todo o schema) ou `rotina` (qualquer
+  schema). A comparação ignora maiúsculas/minúsculas.
+- Quando o **F7** cai num `CALL` que casa com um padrão, a chamada é executada
+  inteira (step over), sem instrumentar o callee nem abrir o frame; o próximo
+  checkpoint do chamador pausa normalmente.
+- A lista fica em `localStorage` (`oh-my-sql:debug-blackbox`) e vai no início da
+  sessão; alterações durante a pausa são aplicadas no próximo F7.
+- A caixa-preta só vale para `CALL` de procedures; funções dentro de expressões
+  continuam sem instrumentação, como antes.
+
 ## Valores inline
 
 - Na linha pausada, o painel mostra chips `variável = valor` para as variáveis

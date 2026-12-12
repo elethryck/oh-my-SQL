@@ -273,6 +273,12 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle(
+    'debug:blackbox',
+    (_evento, sessaoId: string, padroes: string[]) =>
+      responder(() => debug.atualizarBlackbox(sessaoId, padroes))
+  )
+
+  ipcMain.handle(
     'debug:avaliar',
     (_evento, sessaoId: string, expressao: string) =>
       responder(() => debug.avaliarExpressao(sessaoId, expressao))

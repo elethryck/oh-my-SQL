@@ -200,7 +200,7 @@ const en = {
     'Move your connections and favorites to another computer with a passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Separate window with breakpoints, logpoints, steps, locals, inline values, watches, console, value inspector, coverage, result sets and trigger mock.',
+    'Separate window with breakpoints, logpoints, black-box routines, steps, locals, inline values, watches, console, value inspector, coverage, result sets and trigger mock.',
   'help.screen.debug.use':
     'Debug a pricing procedure, inspect the variables and compare the result sets before and after the calculation.',
   'help.screen.tema.title': 'Theme editor',
@@ -739,6 +739,10 @@ const en = {
   'debug.breakpointRemove': 'Remove',
   'debug.breakpointHint':
     'Condition uses the current frame; hit count skips the first N-1 hits. A logpoint only logs.',
+  'debug.blackbox': 'Black box',
+  'debug.blackboxPlaceholder': 'schema.routine, schema.* or routine',
+  'debug.blackboxHint':
+    'Step into runs matching calls without opening their frames.',
   'debug.watches': 'Watches',
   'debug.addWatch': 'Pin a variable or expression…',
   'debug.watchHint': 'Pin a variable or expression to follow it in the current frame.',
@@ -1526,7 +1530,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Leve suas conexões e favoritos para outro computador com uma passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Janela separada com breakpoints, logpoints, passos, locais, valores inline, watches, console, inspetor de valores, cobertura, result sets e mock de triggers.',
+    'Janela separada com breakpoints, logpoints, rotinas caixa-preta, passos, locais, valores inline, watches, console, inspetor de valores, cobertura, result sets e mock de triggers.',
   'help.screen.debug.use':
     'Depure uma procedure de preços, inspecione as variáveis e compare os resultados antes e depois do cálculo.',
   'help.screen.tema.title': 'Editor de tema',
@@ -2066,6 +2070,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.breakpointRemove': 'Remover',
   'debug.breakpointHint':
     'A condição usa o frame atual; o hit count ignora as N-1 primeiras execuções. Logpoint só registra.',
+  'debug.blackbox': 'Caixa-preta',
+  'debug.blackboxPlaceholder': 'banco.rotina, banco.* ou rotina',
+  'debug.blackboxHint':
+    'O step into executa chamadas que casam sem abrir os frames.',
   'debug.watches': 'Watches',
   'debug.addWatch': 'Fixar uma variável ou expressão…',
   'debug.watchHint': 'Fixe uma variável ou expressão para acompanhá-la no frame atual.',
