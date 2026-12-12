@@ -65,6 +65,11 @@ const ESQUEMAS_SISTEMA = new Set([
   'sys'
 ])
 
+/** Mesmo escape do designer: nome de tabela como padrão `LIKE` literal. */
+function padraoLike(nome: string): string {
+  return nome.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
+}
+
 export async function detalhesTabela(
   perfilId: string,
   banco: string,
@@ -72,22 +77,29 @@ export async function detalhesTabela(
 ): Promise<DetalhesTabela> {
   const conexao = obterMeta(perfilId)
 
-  const [colunas] = await conexao.query({
-    sql: `SELECT COLUMN_NAME AS nome, COLUMN_TYPE AS tipo, IS_NULLABLE AS nulo,
+  // As três consultas são independentes: em paralelo no pool, expandir a
+  // tabela custa ~1 RTT em vez de 3 sequenciais (decisivo em servidor lento).
+  const [[colunas], [indicesBrutos], [triggersBrutos]] = await Promise.all([
+    conexao.query({
+      sql: `SELECT COLUMN_NAME AS nome, COLUMN_TYPE AS tipo, IS_NULLABLE AS nulo,
                  COLUMN_KEY AS chave
             FROM information_schema.COLUMNS
            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
            ORDER BY ORDINAL_POSITION`,
-    values: [banco, tabela]
-  })
-
-  const [indicesBrutos] = await conexao.query({
-    sql: `SELECT INDEX_NAME AS nome, NON_UNIQUE AS naoUnico, COLUMN_NAME AS coluna
+      values: [banco, tabela]
+    }),
+    conexao.query({
+      sql: `SELECT INDEX_NAME AS nome, NON_UNIQUE AS naoUnico, COLUMN_NAME AS coluna
             FROM information_schema.STATISTICS
            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?
            ORDER BY INDEX_NAME, SEQ_IN_INDEX`,
-    values: [banco, tabela]
-  })
+      values: [banco, tabela]
+    }),
+    conexao.query({
+      sql: `SHOW TRIGGERS FROM ${identificador(banco)} LIKE ?`,
+      values: [padraoLike(tabela)]
+    })
+  ])
 
   const mapa = new Map<string, IndiceArvore>()
 
@@ -105,10 +117,6 @@ export async function detalhesTabela(
     atual.colunas.push(String(linha.coluna))
     mapa.set(nome, atual)
   }
-
-  const [triggersBrutos] = await conexao.query({
-    sql: `SHOW TRIGGERS FROM ${identificador(banco)}`
-  })
 
   const triggers = (triggersBrutos as Array<Record<string, unknown>>)
     .filter((linha) => String(linha.Table ?? linha.TABLE) === tabela)
@@ -166,6 +174,12 @@ const contagensEmVoo = new Map<string, Promise<Record<string, number>>>()
 const geracaoObjetos = new Map<string, number>()
 const geracaoComplementos = new Map<string, number>()
 const geracaoContagens = new Map<string, number>()
+const cacheEsquema = new Map<string, { valor: EsquemaCompletacao; expira: number }>()
+const esquemaEmVoo = new Map<string, Promise<EsquemaCompletacao>>()
+const geracaoEsquema = new Map<string, number>()
+const cacheColunas = new Map<string, { valor: ColunaTabela[]; expira: number }>()
+const colunasEmVoo = new Map<string, Promise<ColunaTabela[]>>()
+const geracaoColunas = new Map<string, number>()
 
 async function carregarObjetos(
   perfilId: string,
@@ -534,6 +548,18 @@ export function invalidarObjetos(perfilId: string): void {
     cacheContagens.delete(chave)
     geracaoContagens.set(chave, (geracaoContagens.get(chave) ?? 0) + 1)
   }
+
+  for (const chave of [...cacheEsquema.keys()]) {
+    if (!chave.startsWith(prefixo)) continue
+    cacheEsquema.delete(chave)
+    geracaoEsquema.set(chave, (geracaoEsquema.get(chave) ?? 0) + 1)
+  }
+
+  for (const chave of [...cacheColunas.keys()]) {
+    if (!chave.startsWith(prefixo)) continue
+    cacheColunas.delete(chave)
+    geracaoColunas.set(chave, (geracaoColunas.get(chave) ?? 0) + 1)
+  }
 }
 
 /** Pré-carrega metadados em segundo plano, uma base por vez. */
@@ -551,7 +577,7 @@ export async function prefetcharObjetos(
   }
 }
 
-export async function listarColunas(
+async function carregarColunas(
   perfilId: string,
   banco: string,
   tabela: string
@@ -584,10 +610,77 @@ export async function listarColunas(
 }
 
 /**
+ * Colunas da tabela (designer/edição) com o mesmo cache de 60 s + dedup das
+ * listas da árvore: abrir o designer ou editar a mesma tabela repetidamente
+ * não repete a consulta. `invalidarObjetos` (DDL/reconexão) limpa junto.
+ */
+export async function listarColunas(
+  perfilId: string,
+  banco: string,
+  tabela: string
+): Promise<ColunaTabela[]> {
+  const chave = `${perfilId}:${banco}:${tabela}`
+
+  const cache = cacheColunas.get(chave)
+  if (cache && cache.expira > Date.now()) return cache.valor
+
+  const emVoo = colunasEmVoo.get(chave)
+  if (emVoo) return emVoo
+
+  const geracao = geracaoColunas.get(chave) ?? 0
+  let promessa: Promise<ColunaTabela[]>
+  promessa = carregarColunas(perfilId, banco, tabela)
+    .then((valor) => {
+      if ((geracaoColunas.get(chave) ?? 0) === geracao) {
+        cacheColunas.set(chave, { valor, expira: Date.now() + CACHE_OBJETOS_MS })
+      }
+      return valor
+    })
+    .finally(() => {
+      if (colunasEmVoo.get(chave) === promessa) colunasEmVoo.delete(chave)
+    })
+
+  colunasEmVoo.set(chave, promessa)
+  return promessa
+}
+
+/**
  * Mapa completo de tabelas e colunas de uma base, para o autocomplete do
  * editor. Uma consulta só, porque cada base pode ter centenas de tabelas.
+ * Cache de 60 s + dedup no processo principal (o renderer também cacheia por
+ * sessão): reconectar, trocar de janela ou reabrir o autocomplete não repete
+ * a varredura completa de `information_schema.COLUMNS`.
  */
 export async function listarEsquemaCompleto(
+  perfilId: string,
+  banco: string
+): Promise<EsquemaCompletacao> {
+  const chave = `${perfilId}:${banco}`
+
+  const cache = cacheEsquema.get(chave)
+  if (cache && cache.expira > Date.now()) return cache.valor
+
+  const emVoo = esquemaEmVoo.get(chave)
+  if (emVoo) return emVoo
+
+  const geracao = geracaoEsquema.get(chave) ?? 0
+  let promessa: Promise<EsquemaCompletacao>
+  promessa = carregarEsquemaCompleto(perfilId, banco)
+    .then((valor) => {
+      if ((geracaoEsquema.get(chave) ?? 0) === geracao) {
+        cacheEsquema.set(chave, { valor, expira: Date.now() + CACHE_OBJETOS_MS })
+      }
+      return valor
+    })
+    .finally(() => {
+      if (esquemaEmVoo.get(chave) === promessa) esquemaEmVoo.delete(chave)
+    })
+
+  esquemaEmVoo.set(chave, promessa)
+  return promessa
+}
+
+async function carregarEsquemaCompleto(
   perfilId: string,
   banco: string
 ): Promise<EsquemaCompletacao> {

@@ -55,6 +55,16 @@
   fila do workspace coalesce snapshots (só o mais recente pendente, JSON
   compacto), a varredura de temas do VSCodium ganha cache de processo e
   `config.json` grava com debounce (flush no encerramento).
+- **Metadados mais rápidos ao expandir** (2026-12-12): `detalhesTabela` (3
+  consultas sequenciais ao expandir tabela na árvore) passou a rodar em
+  paralelo no pool, com `SHOW TRIGGERS ... LIKE` filtrando no servidor;
+  `edicao.estrutura` serializou colunas+índices únicos e agora os busca em
+  paralelo; `listarEsquemaCompleto` (autocomplete) e `listarColunas`
+  (designer/edição) ganharam cache de 60 s com dedup no processo principal —
+  os mesmos padrões de `listarObjetos`, invalidados juntos em
+  `invalidarObjetos` (DDL/reconexão). Virtualizar a árvore foi descartado:
+  com grupos/seções fechados não renderizando filhos e o memo da Fase 1, o
+  custo real está nas idas ao servidor. `db/metadados.ts`, `db/edicao.ts`.
 - **Hitbox das abas** (2026-12-12): clique (e duplo clique) nas abas de conexão
   e nas sub-abas de consulta agora vale na área inteira que acende no hover,
   não só sobre o texto — botões de túnel/fechar e o input de renomear seguem

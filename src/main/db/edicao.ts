@@ -32,20 +32,22 @@ export async function estrutura(
   banco: string,
   tabela: string
 ): Promise<EstruturaEdicao> {
-  const colunas = await listarColunas(perfilId, banco, tabela)
+  const { conexao } = obter(perfilId)
+  // Independentes (pool x sessão principal): em paralelo, não sequenciais.
+  const [colunas, [unicos]] = await Promise.all([
+    listarColunas(perfilId, banco, tabela),
+    conexao.query({
+      sql: `SELECT INDEX_NAME AS indice, COLUMN_NAME AS coluna
+             FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND NON_UNIQUE = 0
+            ORDER BY INDEX_NAME, SEQ_IN_INDEX`,
+      values: [banco, tabela]
+    })
+  ])
 
   if (colunas.length === 0) {
     throw erro('edition.errNoTable', { name: `${banco}.${tabela}` })
   }
-
-  const { conexao } = obter(perfilId)
-  const [unicos] = await conexao.query({
-    sql: `SELECT INDEX_NAME AS indice, COLUMN_NAME AS coluna
-            FROM information_schema.STATISTICS
-           WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND NON_UNIQUE = 0
-           ORDER BY INDEX_NAME, SEQ_IN_INDEX`,
-    values: [banco, tabela]
-  })
 
   const indices = new Map<string, string[]>()
 
