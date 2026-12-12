@@ -38,6 +38,7 @@ import {
 import {
   Fragment,
   memo,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -65,6 +66,7 @@ import {
   type TipoRotina,
   type TriggerConvertida
 } from '@shared/instrumentador-procedure'
+import { usePollDebug } from '../usePollDebug'
 import { lerDmlTrigger, valorDefaultColuna } from '@shared/trigger-insert'
 import {
   resultadoParaCsv,
@@ -573,60 +575,6 @@ function traduzirParametrosMock(
   return saida
 }
 
-/**
- * Igualdade do estado vindo do poll: pausado e parado, nada muda entre
- * ciclos — sem isto, cada poll de 150 ms re-renderizava a janela inteira.
- * Eventos novos e módulos novos sempre contam como mudança (tratados à
- * parte no loop); resultados/avisos são append-only no servidor, então
- * comparar comprimentos basta.
- */
-function estadoDebugIgual(anterior: EstadoDebug | null, novo: EstadoDebug): boolean {
-  if (!anterior || anterior.sessaoId !== novo.sessaoId) return false
-  if (
-    anterior.status !== novo.status ||
-    anterior.linhaAtual !== novo.linhaAtual ||
-    anterior.instrucaoAtual !== novo.instrucaoAtual ||
-    anterior.moduloAtual !== novo.moduloAtual ||
-    anterior.frameAtual !== novo.frameAtual ||
-    anterior.erro !== novo.erro ||
-    anterior.erroCodigo !== novo.erroCodigo ||
-    anterior.erroSqlState !== novo.erroSqlState ||
-    anterior.erroRestauracao !== novo.erroRestauracao ||
-    anterior.restaurada !== novo.restaurada
-  ) {
-    return false
-  }
-  if (
-    anterior.frames.length !== novo.frames.length ||
-    anterior.frames.some((frame, indice) => frame.id !== novo.frames[indice].id) ||
-    anterior.resultados.length !== novo.resultados.length ||
-    anterior.avisos.length !== novo.avisos.length ||
-    anterior.dados.length !== novo.dados.length ||
-    anterior.dados.some(
-      (dado, indice) =>
-        dado.hits !== novo.dados[indice].hits ||
-        dado.habilitado !== novo.dados[indice].habilitado
-    )
-  ) {
-    return false
-  }
-  const av = anterior.avaliacao
-  const bv = novo.avaliacao
-  if (
-    (av?.id ?? null) !== (bv?.id ?? null) ||
-    (av?.status ?? null) !== (bv?.status ?? null) ||
-    (av?.resultado ?? null) !== (bv?.resultado ?? null) ||
-    (av?.erro ?? null) !== (bv?.erro ?? null)
-  ) {
-    return false
-  }
-  return (
-    JSON.stringify(anterior.parametrosFinais) ===
-      JSON.stringify(novo.parametrosFinais) &&
-    JSON.stringify(anterior.variaveis) === JSON.stringify(novo.variaveis)
-  )
-}
-
 export default function DialogoDebug({
   perfilId,
   banco,
@@ -824,8 +772,6 @@ export default function DialogoDebug({
 
   const dialogoRef = useRef<HTMLDivElement | null>(null)
   const arrasteTimelineRef = useRef<{ x: number; largura: number } | null>(null)
-  const ultimoEventoRef = useRef(0)
-  const ultimoEstadoRef = useRef<EstadoDebug | null>(null)
   const ultimaAvaliacaoWatches = useRef('')
   const sessaoRef = useRef<string | null>(null)
   const enviarRef = useRef<(acao: AcaoDebug) => Promise<void>>(async () => undefined)
@@ -1048,103 +994,57 @@ export default function DialogoDebug({
     setLinhaCursor({ modulo, linha: estado?.linhaAtual ?? 1 })
   }, [estado?.linhaAtual, estado?.moduloAtual, fontes])
 
-  useEffect(() => {
-    if (!sessaoId) return
-
-    let ativo = true
-    let timer = 0
-
-    async function poll(): Promise<void> {
-      try {
-        const dados = await desembrulhar(
-          window.ohMySql.debug.estado(sessaoId!, ultimoEventoRef.current)
-        )
-        if (!ativo) return
-
-        if (dados.eventos.length > 0) {
-          const ultimo = dados.eventos[dados.eventos.length - 1]
-          ultimoEventoRef.current = ultimo.id
-          setEventos((lista) => [...lista, ...dados.eventos].slice(-600))
-          setCoberturaEventos((atual) => {
-            const proximo = new Map(atual)
-            for (const evento of dados.eventos) {
-              if (
-                evento.instrucao === null ||
-                evento.instrucao === undefined
-              ) {
-                continue
-              }
-              const chave = `${evento.modulo}:${evento.instrucao}`
-              const anterior = proximo.get(chave)
-              const item = anterior
-                ? { ...anterior }
-                : { hits: 0, tempoMs: 0, inicio: null }
-              if (evento.evento === 'before') {
-                item.hits += 1
-                item.inicio = Date.parse(evento.em)
-              } else if (
-                evento.evento === 'after' &&
-                item.inicio !== null
-              ) {
-                const fim = Date.parse(evento.em)
-                if (Number.isFinite(fim) && Number.isFinite(item.inicio)) {
-                  item.tempoMs += Math.max(0, fim - item.inicio)
-                }
-                item.inicio = null
-              }
-              proximo.set(chave, item)
+  const pollDebug = usePollDebug(sessaoId, {
+    aoEventos: (novos) => {
+      setEventos((lista) => [...lista, ...novos].slice(-600))
+      setCoberturaEventos((atual) => {
+        const proximo = new Map(atual)
+        for (const evento of novos) {
+          if (evento.instrucao === null || evento.instrucao === undefined) continue
+          const chave = `${evento.modulo}:${evento.instrucao}`
+          const anterior = proximo.get(chave)
+          const item = anterior
+            ? { ...anterior }
+            : { hits: 0, tempoMs: 0, inicio: null }
+          if (evento.evento === 'before') {
+            item.hits += 1
+            item.inicio = Date.parse(evento.em)
+          } else if (evento.evento === 'after' && item.inicio !== null) {
+            const fimMs = Date.parse(evento.em)
+            if (Number.isFinite(fimMs) && Number.isFinite(item.inicio)) {
+              item.tempoMs += Math.max(0, fimMs - item.inicio)
             }
-            return proximo
-          })
+            item.inicio = null
+          }
+          proximo.set(chave, item)
         }
-        if (dados.modulosNovos?.length) {
-          const novos = dados.modulosNovos
-          setPontos((lista) => {
-            const existentes = new Set(
-              lista.map((ponto) => `${ponto.modulo}:${ponto.id}`)
-            )
-            const adicionais = novos
-              .flatMap((modulo) => modulo.pontos)
-              .filter((ponto) => !existentes.has(`${ponto.modulo}:${ponto.id}`))
-            return adicionais.length > 0 ? [...lista, ...adicionais] : lista
-          })
-          setFontes((mapa) => {
-            const atualizado = { ...mapa }
-            for (const modulo of novos) atualizado[modulo.modulo] = modulo.fonte
-            return atualizado
-          })
-        }
-        // Pausado e parado, o estado se repete a cada poll: sem mudança,
-        // não re-renderiza a janela inteira. Eventos/módulos novos já
-        // alimentaram seus próprios estados acima.
-        if (
-          dados.eventos.length > 0 ||
-          (dados.modulosNovos?.length ?? 0) > 0 ||
-          !estadoDebugIgual(ultimoEstadoRef.current, dados)
-        ) {
-          ultimoEstadoRef.current = dados
-          setEstado(dados)
-        }
-        if (finalizado(dados.status)) {
-          // Libera a sessão no processo principal e volta ao botão Start; o
-          // estado final (watcher/OUT) continua visível até iniciar de novo.
-          window.ohMySql.debug.janelaSessao(null)
-          void window.ohMySql.debug.encerrar(sessaoId!).catch(() => undefined)
-          if (ativo) setSessaoId(null)
-          return
-        }
-      } catch (falha) {
-        if (ativo) setErro(mensagemDe(falha))
-      }
-      if (ativo) timer = window.setTimeout(() => void poll(), 150)
-    }
-
-    void poll()
-    return () => {
-      ativo = false
-      window.clearTimeout(timer)
-    }
-  }, [sessaoId])
+        return proximo
+      })
+    },
+    aoModulosNovos: (novos) => {
+      setPontos((lista) => {
+        const existentes = new Set(lista.map((ponto) => `${ponto.modulo}:${ponto.id}`))
+        const adicionais = novos
+          .flatMap((modulo) => modulo.pontos)
+          .filter((ponto) => !existentes.has(`${ponto.modulo}:${ponto.id}`))
+        return adicionais.length > 0 ? [...lista, ...adicionais] : lista
+      })
+      setFontes((mapa) => {
+        const atualizado = { ...mapa }
+        for (const modulo of novos) atualizado[modulo.modulo] = modulo.fonte
+        return atualizado
+      })
+    },
+    aoEstado: setEstado,
+    aoFinalizado: (id) => {
+      // Libera a sessão no processo principal e volta ao botão Start; o
+      // estado final (watcher/OUT) continua visível até iniciar de novo.
+      window.ohMySql.debug.janelaSessao(null)
+      void window.ohMySql.debug.encerrar(id).catch(() => undefined)
+      setSessaoId(null)
+    },
+    aoErro: setErro
+  })
 
   useEffect(() => {
     dialogoRef.current?.focus()
@@ -1546,8 +1446,7 @@ export default function DialogoDebug({
     setEventoHistorico(null)
     setBinlog(null)
     variaveisAnteriores.current = null
-    ultimoEventoRef.current = 0
-    ultimoEstadoRef.current = null
+    pollDebug.reiniciar()
     setConflitoAberto(false)
     setConflitoResolvido(false)
     conflitoMostradoRef.current = null
@@ -3064,6 +2963,42 @@ export default function DialogoDebug({
             </section>
   )
 
+  // Handlers estáveis para o FragmentoVariavel memoizado: a lógica atual
+  // fica nas refs (atualizadas a cada render), a identidade não muda.
+  const inspecionarVariavelRef = useRef<
+    (nome: string, rotulo: string, valor: string | null | undefined) => void
+  >(() => {})
+  inspecionarVariavelRef.current = (nome, rotulo, valor) =>
+    setValorInspecionado({
+      titulo: rotulo,
+      contexto: moduloVisivel,
+      valor: valor ?? 'NULL'
+    })
+  const inspecionarVariavel = useCallback(
+    (nome: string, rotulo: string, valor: string | null | undefined) => {
+      inspecionarVariavelRef.current(nome, rotulo, valor)
+    },
+    []
+  )
+  const editarVariavelRef = useRef<(nome: string) => void>(() => {})
+  editarVariavelRef.current = (nome) => abrirEdicaoVariavel(nome)
+  const editarVariavelEstavel = useCallback((nome: string) => {
+    editarVariavelRef.current(nome)
+  }, [])
+  const alternarDadoRef = useRef<(nome: string) => void>(() => {})
+  alternarDadoRef.current = (nome) => void alternarDado(nome)
+  const alternarDadoEstavel = useCallback((nome: string) => {
+    alternarDadoRef.current(nome)
+  }, [])
+  const alternarWatchRef = useRef<(nome: string, rotulo?: string) => void>(() => {})
+  alternarWatchRef.current = (nome, rotulo) => alternarWatchVariavel(nome, rotulo)
+  const alternarWatchEstavel = useCallback(
+    (nome: string, rotulo?: string) => {
+      alternarWatchRef.current(nome, rotulo)
+    },
+    []
+  )
+
   const secaoLocais = (
 <section className="rounded-lg border border-borda bg-fundo/40 p-2.5">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
@@ -3101,35 +3036,24 @@ export default function DialogoDebug({
                       key={nome}
                       nome={nome}
                       rotulo={rotulosParametros[nome] ?? nome}
+                      rotuloParametro={rotulosParametros[nome]}
                       valor={formatarValor(valor)}
-                      aoInspecionar={() =>
-                        setValorInspecionado({
-                          titulo: rotulosParametros[nome] ?? nome,
-                          contexto: moduloVisivel,
-                          valor: valor ?? 'NULL'
-                        })
-                      }
+                      valorBruto={valor}
                       mudou={!historicoAtivo && mudados.has(nome)}
                       watchAtivo={
                         watches.includes(rotulosParametros[nome] ?? nome) ||
                         watches.includes(nome)
                       }
-                      aoAlternarWatch={() =>
-                        alternarWatchVariavel(
-                          nome,
-                          rotulosParametros[nome]
-                        )
-                      }
-                      aoEditar={
+                      podeEditar={
                         !historicoAtivo && pausado && !semPausa && frameNoAtual
-                          ? () => abrirEdicaoVariavel(nome)
-                          : undefined
                       }
-                      aoAlternarDado={
+                      podeDado={
                         !historicoAtivo && pausado && !semPausa && frameNoAtual
-                          ? () => void alternarDado(nome)
-                          : undefined
                       }
+                      aoInspecionar={inspecionarVariavel}
+                      aoEditar={editarVariavelEstavel}
+                      aoAlternarDado={alternarDadoEstavel}
+                      aoAlternarWatch={alternarWatchEstavel}
                       dadoAtivo={dadosAtivos.has(`${moduloVisivel}:${nome}`)}
                     />
                     ))}
@@ -4475,7 +4399,11 @@ export default function DialogoDebug({
   )
 }
 
-function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
+const SaidaDebug = memo(function SaidaDebug({
+  estado
+}: {
+  estado: EstadoDebug
+}): JSX.Element {
   const { t } = useI18n()
   const [mensagem, setMensagem] = useState<{
     texto: string
@@ -4737,30 +4665,40 @@ function SaidaDebug({ estado }: { estado: EstadoDebug }): JSX.Element {
       )}
     </div>
   )
-}
+})
 
-function FragmentoVariavel({
+// Handlers estáveis (assinaturas por nome) para o memo funcionar: as
+// callbacks concretas são refs atualizadas a cada render no pai.
+const FragmentoVariavel = memo(function FragmentoVariavel({
   nome,
   rotulo,
+  rotuloParametro,
   valor,
-  aoInspecionar,
+  valorBruto,
   mudou,
+  dadoAtivo,
+  watchAtivo,
+  podeEditar = false,
+  podeDado = false,
+  aoInspecionar,
   aoEditar,
   aoAlternarDado,
-  dadoAtivo,
-  aoAlternarWatch,
-  watchAtivo
+  aoAlternarWatch
 }: {
   nome: string
   rotulo?: string
+  rotuloParametro?: string
   valor: string
-  aoInspecionar?: () => void
+  valorBruto?: string | null
   mudou: boolean
-  aoEditar?: () => void
-  aoAlternarDado?: () => void
   dadoAtivo?: boolean
-  aoAlternarWatch?: () => void
   watchAtivo?: boolean
+  podeEditar?: boolean
+  podeDado?: boolean
+  aoInspecionar: (nome: string, rotulo: string, valor: string | null | undefined) => void
+  aoEditar: (nome: string) => void
+  aoAlternarDado: (nome: string) => void
+  aoAlternarWatch: (nome: string, rotuloParametro?: string) => void
 }): JSX.Element {
   const { t } = useI18n()
   return (
@@ -4779,38 +4717,36 @@ function FragmentoVariavel({
         <button
           type="button"
           data-valor-variavel={nome}
-          onClick={aoEditar}
-          disabled={!aoEditar}
-          title={aoEditar ? valor : undefined}
+          onClick={podeEditar ? () => aoEditar(nome) : undefined}
+          disabled={!podeEditar}
+          title={podeEditar ? valor : undefined}
           className={`min-w-0 truncate text-left ${
-            aoEditar ? 'cursor-pointer hover:text-marca' : 'cursor-default'
+            podeEditar ? 'cursor-pointer hover:text-marca' : 'cursor-default'
           }`}
         >
           {valor}
         </button>
-        {aoEditar && (
+        {podeEditar && (
           <Pencil
             size={8}
             className="shrink-0 text-suave/40 transition group-hover:text-marca"
           />
         )}
-        {aoInspecionar && (
-          <button
-            type="button"
-            data-inspecionar-variavel={nome}
-            onClick={aoInspecionar}
-            title={t('debug.inspectValue')}
-            aria-label={`${t('debug.inspectValue')}: ${rotulo ?? nome}`}
-            className="shrink-0 rounded p-px text-suave/40 transition hover:text-marca"
-          >
-            <ScanSearch size={9} />
-          </button>
-        )}
-        {aoAlternarDado && (
+        <button
+          type="button"
+          data-inspecionar-variavel={nome}
+          onClick={() => aoInspecionar(nome, rotulo ?? nome, valorBruto)}
+          title={t('debug.inspectValue')}
+          aria-label={`${t('debug.inspectValue')}: ${rotulo ?? nome}`}
+          className="shrink-0 rounded p-px text-suave/40 transition hover:text-marca"
+        >
+          <ScanSearch size={9} />
+        </button>
+        {podeDado && (
           <button
             type="button"
             data-dado-variavel={nome}
-            onClick={aoAlternarDado}
+            onClick={() => aoAlternarDado(nome)}
             title={
               dadoAtivo
                 ? t('debug.dataBreakpointRemove')
@@ -4825,31 +4761,25 @@ function FragmentoVariavel({
             <Activity size={9} />
           </button>
         )}
-        {aoAlternarWatch && (
-          <button
-            type="button"
-            data-watch-variavel={nome}
-            onClick={aoAlternarWatch}
-            title={
-              watchAtivo ? t('debug.watchRemove') : t('debug.watchAdd')
-            }
-            aria-label={
-              watchAtivo ? t('debug.watchRemove') : t('debug.watchAdd')
-            }
-            className={`shrink-0 rounded p-px transition ${
-              watchAtivo
-                ? 'text-marca'
-                : 'text-suave/40 hover:text-marca'
-            }`}
-          >
-            <Eye size={9} />
-          </button>
-        )}
+        <button
+          type="button"
+          data-watch-variavel={nome}
+          onClick={() => aoAlternarWatch(nome, rotuloParametro)}
+          title={watchAtivo ? t('debug.watchRemove') : t('debug.watchAdd')}
+          aria-label={
+            watchAtivo ? t('debug.watchRemove') : t('debug.watchAdd')
+          }
+          className={`shrink-0 rounded p-px transition ${
+            watchAtivo ? 'text-marca' : 'text-suave/40 hover:text-marca'
+          }`}
+        >
+          <Eye size={9} />
+        </button>
         {mudou && <span className="ml-1 text-[8px]">●</span>}
       </span>
     </>
   )
-}
+})
 
 function IconeBarra({
   rotulo,
