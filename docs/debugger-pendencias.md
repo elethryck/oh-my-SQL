@@ -152,6 +152,9 @@ quando mexermos no editor inline. O estado da UI está em
   dois resultados (chave ou ordem, com diferenças destacadas).
 - “Just My Code” e lista de rotinas caixa-preta. O debug remoto via SSH já usa
   a conexão/túnel do perfil.
+- [x] Espelho de variáveis em user variables somente ao pausar/avaliar
+  condição (`mirror_vars`), sem `SET` por checkpoint; batching de eventos segue
+  pendente.
 - **Último item (decisão de produto)**: múltiplas sessões/dashboard de debug.
   O app foi desenhado para uma sessão por vez; não há motivo forte para
   múltiplas sessões e isso fica para o fim do desenvolvimento.

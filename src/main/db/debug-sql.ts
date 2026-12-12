@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '13'
+export const ENGINE_VERSION = '14'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -144,6 +144,67 @@ CREATE TABLE IF NOT EXISTS ${SCHEMA}.routines (
 ) ENGINE=MyISAM
 `
 
+/**
+ * Espelha o snapshot `nome=HEX;...` em user variables `@ohmy_dbg_v_<nome>`.
+ * Chamado pelo checkpoint apenas quando vai avaliar condição, expressão ou
+ * pausa; em free-run não há custo por variável.
+ */
+export const CRIAR_MIRROR = `
+CREATE PROCEDURE ${SCHEMA}.mirror_vars(IN p_vars LONGTEXT)
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_restante LONGTEXT DEFAULT NULL;
+  DECLARE v_parte    LONGTEXT DEFAULT NULL;
+  DECLARE v_nome     VARCHAR(64) DEFAULT NULL;
+  DECLARE v_hex      LONGTEXT DEFAULT NULL;
+
+  IF p_vars IS NOT NULL AND p_vars <> '' THEN
+    SET v_restante = p_vars;
+    SET @ohmy_dbg_mirror_sql = 'SET ';
+
+    WHILE v_restante IS NOT NULL AND v_restante <> '' DO
+      SET v_parte = SUBSTRING_INDEX(v_restante, ';', 1);
+      IF v_parte = v_restante THEN
+        SET v_restante = NULL;
+      ELSE
+        SET v_restante = SUBSTRING(v_restante, LENGTH(v_parte) + 2);
+      END IF;
+
+      IF LOCATE('=', v_parte) > 0 THEN
+        SET v_nome = SUBSTRING_INDEX(v_parte, '=', 1);
+        SET v_hex = SUBSTRING(v_parte, LENGTH(v_nome) + 2);
+
+        IF v_nome REGEXP '^[A-Za-z0-9_$]+$' THEN
+          IF v_hex = '~' THEN
+            SET @ohmy_dbg_mirror_sql = CONCAT(
+              @ohmy_dbg_mirror_sql, '@ohmy_dbg_v_', v_nome, ' = NULL, '
+            );
+          ELSE
+            SET @ohmy_dbg_mirror_sql = CONCAT(
+              @ohmy_dbg_mirror_sql, '@ohmy_dbg_v_', v_nome,
+              ' = CONVERT(UNHEX(', CHAR(39), v_hex,
+              CHAR(39), ') USING utf8), '
+            );
+          END IF;
+        END IF;
+      END IF;
+    END WHILE;
+
+    IF @ohmy_dbg_mirror_sql <> 'SET ' THEN
+      SET @ohmy_dbg_mirror_sql = LEFT(
+        @ohmy_dbg_mirror_sql, LENGTH(@ohmy_dbg_mirror_sql) - 2
+      );
+      BEGIN
+        DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN END;
+        PREPARE ohmy_dbg_mirror_stmt FROM @ohmy_dbg_mirror_sql;
+        EXECUTE ohmy_dbg_mirror_stmt;
+        DEALLOCATE PREPARE ohmy_dbg_mirror_stmt;
+      END;
+    END IF;
+  END IF;
+END
+`
+
 export const CRIAR_TRACE = `
 CREATE PROCEDURE ${SCHEMA}.trace(
   IN p_event       VARCHAR(16),
@@ -238,6 +299,7 @@ BEGIN
   DECLARE v_data_procura  VARCHAR(80)  DEFAULT NULL;
   DECLARE v_data_ini      INT          DEFAULT 0;
   DECLARE v_data_todos    LONGTEXT     DEFAULT NULL;
+  DECLARE v_mirror_feito  INT          DEFAULT 0;
   DECLARE cur_dados CURSOR FOR
     SELECT var_name, ultimo_valor
       FROM ${SCHEMA}.data_breakpoints
@@ -336,6 +398,10 @@ BEGIN
           ELSEIF v_bp_ignore IS NOT NULL AND v_bp_hits < v_bp_ignore THEN
             SET v_pausar = 0;
           ELSEIF v_bp_cond IS NOT NULL AND v_bp_cond <> '' THEN
+            IF v_mirror_feito = 0 THEN
+              CALL ${SCHEMA}.mirror_vars(p_vars);
+              SET v_mirror_feito = 1;
+            END IF;
             SET v_bp_ok = 0;
             -- __INICIO_CONDICAO__
 
@@ -430,6 +496,12 @@ BEGIN
 
       -- __INICIO_PAUSA__
       IF v_pausar = 1 THEN
+        -- O espelho é feito uma vez por pausa, a partir do snapshot.
+        IF v_mirror_feito = 0 THEN
+          CALL ${SCHEMA}.mirror_vars(p_vars);
+          SET v_mirror_feito = 1;
+        END IF;
+
         IF v_bp_temp = 1 THEN
           DELETE FROM ${SCHEMA}.breakpoints
            WHERE session_id = v_session

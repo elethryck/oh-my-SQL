@@ -299,8 +299,10 @@ CREATE TABLE ohmy_dbg.breakpoints (
   o frame pai. O instrumentador cerca cada `CALL` de uma procedure que também
   foi instrumentada: F7 entra nela; F8 (step over) executa a chamada inteira e
   para na próxima instrução do chamador.
-- O instrumentador emite `SET @ohmy_dbg_v_<nome> = <nome>` antes de cada
-  checkpoint. Enquanto pausado, o `checkpoint` lê `eval_id`/`eval_expr` de
+- O `checkpoint` chama `mirror_vars(p_vars)` somente quando vai pausar ou
+  avaliar uma condição; ela monta um `SET @ohmy_dbg_v_<nome> = ...` a partir do
+  snapshot. Em free-run não há espelho por variável. Enquanto pausado, o
+  `checkpoint` lê `eval_id`/`eval_expr` de
   `control`; se houver um pedido `pending`, executa
   `SELECT <expr> INTO @ohmy_dbg_eval_result` via `PREPARE`/`EXECUTE` e grava
   `eval_status`/`eval_result`/`eval_error`. Um `EXIT HANDLER` captura erros de

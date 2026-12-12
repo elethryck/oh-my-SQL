@@ -324,8 +324,9 @@ Pendências priorizadas e guardrails do editor inline:
   inline, com alternância.
 - [x] Result sets em grids: cópia TSV, exportação CSV/JSON e comparação entre
   dois resultados (chave ou ordem, com diferenças destacadas).
-- [ ] Otimização de snapshots: espelhar variáveis em user variables só quando
-  watch/eval estiverem habilitados; batching de eventos.
+- [x] Espelho de variáveis em user variables somente ao pausar/avaliar
+  condição (`mirror_vars`), sem `SET` por checkpoint.
+- [ ] Batching de eventos: reduzir inserts/updates por checkpoint.
 - [ ] **Último item (decisão de produto)**: múltiplas sessões em um dashboard
   de debug. O app é uma sessão por vez; não há motivo forte para múltiplas
   sessões e isso fica para o fim.

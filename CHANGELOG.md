@@ -39,6 +39,12 @@
 
 ### Debug
 
+- **Espelho de variáveis sob demanda (P2)** (2026-12-12): o instrumentador não
+  emite mais `SET @ohmy_dbg_v_<nome>` antes de cada checkpoint. O checkpoint
+  chama `mirror_vars(p_vars)` somente ao pausar ou avaliar uma condição,
+  montando o espelho a partir do snapshot; em free-run o custo por variável
+  desaparece. `debug-sql.ts` (`ENGINE_VERSION` 14), `debug.ts` e
+  `instrumentador-procedure.ts`; testes de engine e E2E do debugger.
 - **Múltiplas expressões no console** (2026-12-12): a janela imediata aceita
   várias expressões por envio, uma por linha ou separadas por `;`, avaliadas em
   ordem; a primeira com erro interrompe o lote. O campo virou textarea

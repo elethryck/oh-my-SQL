@@ -1040,19 +1040,8 @@ class Instrumentador {
     escopo: string[],
     nivel: number
   ): void {
-    // Espelha o escopo em user variables para o evaluator poder rodar uma
-    // expressão enquanto a rotina está pausada no checkpoint.
-    const atribuicoes = [...new Set(escopo)]
-      .map((nome) => {
-        const userVar = variavelDebug(nome)
-        return userVar ? `${userVar} = ${identificador(nome)}` : null
-      })
-      .filter((valor): valor is string => Boolean(valor))
-
-    if (atribuicoes.length > 0) {
-      this.emitir(`SET ${atribuicoes.join(', ')};`, nivel)
-    }
-
+    // O espelho em user variables é feito pelo checkpoint somente quando ele
+    // pausa, a partir do próprio snapshot (p_vars).
     this.emitirChamadaDebug(
       `CALL ohmy_dbg.${this.checkpoint}('before', '${escaparString(this.modulo)}', ${id}, ${linha}, ${this.serializarVariaveis(
         escopo

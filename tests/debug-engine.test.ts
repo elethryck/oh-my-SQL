@@ -13,6 +13,7 @@ import {
   CRIAR_ROTINAS,
   CRIAR_META,
   CRIAR_TRACE,
+  CRIAR_MIRROR,
   CRIAR_ENTER_FRAME,
   CRIAR_LEAVE_FRAME,
   CRIAR_ABORTAR,
@@ -95,6 +96,7 @@ async function prepararEngine(conexao: Connection): Promise<void> {
 
   for (const ddl of [
     CRIAR_TRACE,
+    CRIAR_MIRROR,
     criarCheckpoint(suportaGetDiagnostics(versao)),
     criarCheckpoint(suportaGetDiagnostics(versao), true),
     CRIAR_ENTER_FRAME,
@@ -238,6 +240,51 @@ async function esperarConclusao(sessao: Sessao): Promise<string> {
   }
 }
 
+async function avaliarNoFrame(
+  conexao: Connection,
+  sessao: Sessao,
+  expressao: string,
+  nomes: string[]
+): Promise<{ status: string; resultado: string | null; erro: string | null }> {
+  const id = Date.now()
+  await conexao.query(
+    `UPDATE ${SCHEMA}.control
+        SET eval_id = ?, eval_expr = ?, eval_status = 'pending',
+            eval_result = NULL, eval_error = NULL, updated_at = NOW()
+      WHERE session_id = ?`,
+    [id, reescreverExpressao(expressao, nomes), sessao.id]
+  )
+
+  const limite = Date.now() + ESPERA
+  while (Date.now() < limite) {
+    const [linhas] = await conexao.query(
+      `SELECT eval_id, eval_status, eval_result, eval_error
+         FROM ${SCHEMA}.control WHERE session_id = ?`,
+      [sessao.id]
+    )
+    const linha = (linhas as Array<Record<string, unknown>>)[0]
+    if (linha && Number(linha.eval_id) === id) {
+      const status = String(linha.eval_status ?? '')
+      if (status === 'done' || status === 'error') {
+        return {
+          status,
+          resultado:
+            linha.eval_result === null || linha.eval_result === undefined
+              ? null
+              : String(linha.eval_result),
+          erro:
+            linha.eval_error === null || linha.eval_error === undefined
+              ? null
+              : String(linha.eval_error)
+        }
+      }
+    }
+    await dormir(50)
+  }
+
+  throw new Error('Tempo esgotado esperando a avaliação.')
+}
+
 async function criarBreakpoint(
   conexao: Connection,
   sessao: Sessao,
@@ -351,6 +398,16 @@ END`
         String((evento as Array<{ variables_json?: string }>)[0]?.variables_json),
         /x=/
       )
+
+      // O espelho em user variables é montado no checkpoint ao pausar.
+      const avaliado = await avaliarNoFrame(
+        conexao,
+        primeira,
+        'x + v',
+        instrumentada.variaveis
+      )
+      assert.equal(avaliado.status, 'done')
+      assert.equal(avaliado.resultado, '10')
 
       await conexao.query(
         `UPDATE ${SCHEMA}.control SET action = 'step' WHERE session_id = ?`,

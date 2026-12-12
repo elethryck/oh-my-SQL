@@ -34,7 +34,7 @@ test('instrumenta parâmetros, controle de fluxo e CALL', () => {
 
   assert.match(resultado.ddl, /CALL ohmy_dbg\.trace\('enter'/)
   assert.match(resultado.ddl, /CALL ohmy_dbg\.checkpoint\('before'/)
-  assert.match(resultado.ddl, /SET @ohmy_dbg_v_x = `x`/)
+  assert.doesNotMatch(resultado.ddl, /SET @ohmy_dbg_v_x = `x`/)
   assert.match(resultado.ddl, /CONCAT\('x=', IFNULL\(HEX\(/)
   assert.doesNotMatch(resultado.ddl, /JSON_OBJECT/)
   assert.doesNotMatch(

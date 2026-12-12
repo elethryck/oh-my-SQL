@@ -41,6 +41,7 @@ import {
   CRIAR_ROTINAS,
   CRIAR_META,
   CRIAR_TRACE,
+  CRIAR_MIRROR,
   CRIAR_ENTER_FRAME,
   CRIAR_LEAVE_FRAME,
   CRIAR_ABORTAR,
@@ -402,6 +403,7 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
 
   const procedimentos: Array<[string, string]> = [
     ['trace', CRIAR_TRACE],
+    ['mirror_vars', CRIAR_MIRROR],
     ['checkpoint', criarCheckpoint(suportaGetDiagnostics(versaoServidor))],
     [
       'checkpoint_fn',

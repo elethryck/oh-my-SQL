@@ -354,8 +354,9 @@ src/renderer/    React + Tailwind
   são por
   `modulo:linha`. Antes de ler a definição e de iniciar, o app chama
   `debug:preparar` e o main relê o `SHOW CREATE` depois da limpeza de órfãs,
-  para nunca instrumentar uma rotina que ficou instrumentada. O instrumentador
-  espelha o escopo em `@ohmy_dbg_v_<nome>` antes de cada checkpoint; o
+  para nunca instrumentar uma rotina que ficou instrumentada. O checkpoint
+  chama `mirror_vars` para espelhar o snapshot em `@ohmy_dbg_v_<nome>` somente
+  ao pausar/avaliar condição, sem `SET` por variável em cada checkpoint; o
   break on exception (`pararEmExcecao`) cria breakpoints nos pontos
   `signal` (SIGNAL/RESIGNAL) e, em MySQL 5.6+, envolve cada statement em um
   `EXIT HANDLER FOR SQLEXCEPTION` que registra o erro, pausa se solicitado e
