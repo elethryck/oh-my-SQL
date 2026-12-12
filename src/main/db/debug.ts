@@ -236,18 +236,21 @@ async function limparSessoesOrfas(conexao: Connection): Promise<void> {
       const nome = String(rotina.routine_name)
       const original = String(rotina.original_ddl ?? '')
       // O tipo não é gravado na tabela; o DDL original identifica function,
-      // trigger ou procedure. O corpo de um event é depurado como procedure
-      // temporária, então nesse caso o objeto real é uma procedure.
+      // trigger ou procedure. Temporária (event, function ou trigger
+      // convertidos) é sempre uma PROCEDURE com nome __ohmy_dbg_* — dropar
+      // pelo tipo original erra o namespace e vaza o objeto no servidor.
+      const temporaria = Number(rotina.temporary) === 1
       const tipoOriginal = extrairProcedureDeSql(original)?.tipo
-      const tipo =
-        tipoOriginal === 'evento'
+      const tipo = temporaria
+        ? 'procedimento'
+        : tipoOriginal === 'evento'
           ? 'procedimento'
           : (tipoOriginal ?? 'procedimento')
       try {
         await conexao.query(
           `DROP ${VERBO_ROTINA[tipo]} IF EXISTS ${alvo(banco, nome)}`
         )
-        if (Number(rotina.temporary) !== 1) {
+        if (!temporaria) {
           await conexao.query(qualificarDdl(original, banco, tipo))
         }
       } catch {
@@ -299,6 +302,9 @@ async function esperarThreadEncerrar(
   }
 }
 
+/** Última retenção completa (caminho rápido roda no máximo de hora em hora). */
+let ultimaRetencaoMs = 0
+
 async function garantirAmbiente(conexao: Connection): Promise<void> {
   // Evita travar para sempre atrás de um metadata lock de uma sessão órfã.
   // MySQL 5.5+; no 5.1 (sem metadata locks) o comando simplesmente falha.
@@ -333,6 +339,47 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   )
 
   await limparSessoesOrfas(conexao)
+
+  // Caminho rápido (estado estacionário): engine já na versão atual com as
+  // procedures presentes — confere em 2 consultas em vez das ~45 do caminho
+  // completo (garantirColuna/retenção). Qualquer divergência cai no completo.
+  try {
+    const [metaLinhas] = await conexao.query(
+      `SELECT valor FROM ${SCHEMA}.meta WHERE chave = 'engine'`
+    )
+    const versaoAtual =
+      (metaLinhas as Array<{ valor?: string }>)[0]?.valor ?? ''
+    if (versaoAtual === ENGINE_VERSION) {
+      const [procs] = await conexao.query(
+        `SELECT ROUTINE_NAME FROM information_schema.ROUTINES
+          WHERE ROUTINE_SCHEMA = ?`,
+        [SCHEMA]
+      )
+      const presentes = new Set(
+        (procs as Array<{ ROUTINE_NAME?: string }>).map((proc) =>
+          String(proc.ROUTINE_NAME ?? '')
+        )
+      )
+      const esperadas = [
+        'trace',
+        'mirror_vars',
+        'checkpoint',
+        'checkpoint_fn',
+        'enter_frame',
+        'leave_frame',
+        'abortar'
+      ]
+      if (esperadas.every((nome) => presentes.has(nome))) {
+        if (Date.now() - ultimaRetencaoMs > 3_600_000) {
+          ultimaRetencaoMs = Date.now()
+          await executarRetencao(conexao)
+        }
+        return
+      }
+    }
+  } catch {
+    // meta ainda não existe ou servidor sem a tabela: caminho completo abaixo.
+  }
 
   await conexao.query(CRIAR_FRAMES)
   await conexao.query(CRIAR_EVENTS)
@@ -437,6 +484,10 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
     )
   }
 
+  await executarRetencao(conexao)
+}
+
+async function executarRetencao(conexao: Connection): Promise<void> {
   // Retenção simples: não deixa eventos/sessões de testes antigos crescendo.
   await conexao
     .query(
@@ -501,7 +552,8 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
 async function lerEventos(
   conexao: Connection | Pool,
   sessaoId: string,
-  depoisDe = 0
+  depoisDe = 0,
+  limite = 1000
 ): Promise<EventoTrace[]> {
   const [linhas] = await conexao.query(
     `SELECT id, session_id AS sessaoId, frame_id AS frameId,
@@ -512,8 +564,8 @@ async function lerEventos(
             occurred_at AS em
        FROM ${SCHEMA}.events
       WHERE session_id = ? AND id > ?
-      ORDER BY id`,
-    [sessaoId, depoisDe]
+      ORDER BY id${limite > 0 ? ' LIMIT ?' : ''}`,
+    limite > 0 ? [sessaoId, depoisDe, limite] : [sessaoId, depoisDe]
   )
 
   return (linhas as Array<Record<string, unknown>>).map((linha) => {
@@ -1354,10 +1406,10 @@ export async function executarTrace(pedido: PedidoTrace): Promise<ResultadoTrace
       erro = mensagemDe(falha)
     }
 
-    eventos = await lerEventos(conexao, sessaoId)
+    eventos = await lerEventos(conexao, sessaoId, 0, 0)
   } catch (falha) {
     erro = mensagemDe(falha)
-    eventos = await lerEventos(conexao, sessaoId).catch(() => [])
+    eventos = await lerEventos(conexao, sessaoId, 0, 0).catch(() => [])
   } finally {
     if (transacao) {
       await conexao.query('ROLLBACK').catch(() => undefined)
@@ -1869,24 +1921,51 @@ export async function estadoTrace(
   }
 
   const meta = obterMeta(sessao.pedido.perfilId)
-  const [controle] = await meta.query(
-    `SELECT status, action, current_stmt, current_line, current_module,
-            current_frame, cursor_stmt, cursor_line, cursor_module,
-            eval_id, eval_status, eval_result, eval_error
-       FROM ${SCHEMA}.control
-      WHERE session_id = ?`,
-    [sessaoId]
-  )
+  // Leituras independentes entre si (só a cadeia de frames e o snapshot do
+  // frame atual derivam do control): em paralelo no pool meta, o poll
+  // custa ~1 RTT em vez de 6 sequenciais.
+  const [[controle], eventos, [quadros], [porFrame], [dadosBrutos]] =
+    await Promise.all([
+      meta.query(
+        `SELECT status, action, current_stmt, current_line, current_module,
+                current_frame, cursor_stmt, cursor_line, cursor_module,
+                eval_id, eval_status, eval_result, eval_error
+           FROM ${SCHEMA}.control
+          WHERE session_id = ?`,
+        [sessaoId]
+      ),
+      lerEventos(meta, sessaoId, depoisDe),
+      meta.query(
+        `SELECT id, module_name, depth, parent_id
+           FROM ${SCHEMA}.frames
+          WHERE session_id = ?
+          ORDER BY depth, created_at`,
+        [sessaoId]
+      ),
+      meta.query(
+        `SELECT e.frame_id, e.variables_json
+           FROM ${SCHEMA}.events e
+           JOIN (
+             SELECT frame_id, MAX(id) AS id
+               FROM ${SCHEMA}.events
+              WHERE session_id = ?
+                AND frame_id IS NOT NULL
+                AND variables_json IS NOT NULL
+            GROUP BY frame_id
+           ) ultimo ON ultimo.id = e.id`,
+        [sessaoId]
+      ),
+      meta.query(
+        `SELECT module_name AS modulo, var_name AS variavel,
+                enabled AS habilitado, hits
+           FROM ${SCHEMA}.data_breakpoints
+          WHERE session_id = ?
+          ORDER BY module_name, var_name`,
+        [sessaoId]
+      )
+    ])
   const linha = (controle as Array<Record<string, unknown>>)[0]
-  const eventos = await lerEventos(meta, sessaoId, depoisDe)
 
-  const [quadros] = await meta.query(
-    `SELECT id, module_name, depth, parent_id
-       FROM ${SCHEMA}.frames
-      WHERE session_id = ?
-      ORDER BY depth, created_at`,
-    [sessaoId]
-  )
   const todosFrames: FrameDebug[] = (
     quadros as Array<Record<string, unknown>>
   ).map((quadro) => ({
@@ -1927,38 +2006,6 @@ export async function estadoTrace(
     cursorFrame = frame.paiId
   }
   frames.reverse()
-  let variaveis: Record<string, string | null> | null = null
-
-  if (frameAtual) {
-    const [ultimos] = await meta.query(
-      `SELECT variables_json
-         FROM ${SCHEMA}.events
-        WHERE session_id = ? AND frame_id = ? AND variables_json IS NOT NULL
-        ORDER BY id DESC
-        LIMIT 1`,
-      [sessaoId, frameAtual]
-    )
-    const ultimo = (ultimos as Array<Record<string, unknown>>)[0]
-    variaveis = lerVariaveis(
-      ultimo?.variables_json === undefined || ultimo?.variables_json === null
-        ? null
-        : String(ultimo.variables_json)
-    )
-  }
-
-  const [porFrame] = await meta.query(
-    `SELECT e.frame_id, e.variables_json
-       FROM ${SCHEMA}.events e
-       JOIN (
-         SELECT frame_id, MAX(id) AS id
-           FROM ${SCHEMA}.events
-          WHERE session_id = ?
-            AND frame_id IS NOT NULL
-            AND variables_json IS NOT NULL
-          GROUP BY frame_id
-       ) ultimo ON ultimo.id = e.id`,
-    [sessaoId]
-  )
   const framesAtivos = new Set(frames.map((frame) => frame.id))
   const variaveisPorFrame: Record<string, Record<string, string | null>> = {}
   for (const item of porFrame as Array<Record<string, unknown>>) {
@@ -1971,18 +2018,13 @@ export async function estadoTrace(
     )
     if (valores) variaveisPorFrame[id] = valores
   }
+  // O snapshot do frame atual é o mesmo do agrupado por frame (a consulta
+  // separada de "último evento do frame" era redundante).
+  const variaveis = variaveisPorFrame[frameAtual] ?? null
 
   const modulosNovos = sessao.modulosNovos.splice(
     0,
     sessao.modulosNovos.length
-  )
-  const [dadosBrutos] = await meta.query(
-    `SELECT module_name AS modulo, var_name AS variavel,
-            enabled AS habilitado, hits
-       FROM ${SCHEMA}.data_breakpoints
-      WHERE session_id = ?
-      ORDER BY module_name, var_name`,
-    [sessaoId]
   )
   const dados: DadoDebug[] = (
     dadosBrutos as Array<Record<string, unknown>>
@@ -2258,10 +2300,13 @@ export async function comandoTrace(
   }
 
   const meta = obterMeta(sessao.pedido.perfilId)
+  // Retomar cancela eval/edição pendentes: sem época no control, um pedido
+  // antigo executaria (edição aplicada!) na próxima pausa, em outro escopo.
   await meta.query(
     `UPDATE ${SCHEMA}.control
         SET action = ?, cursor_stmt = ?, cursor_line = ?, cursor_module = ?,
             status = CASE WHEN ? = 'stop' THEN status ELSE 'running' END,
+            eval_status = 'done', edit_status = 'done',
             updated_at = NOW()
       WHERE session_id = ?`,
     [acaoBanco, cursorStmt, cursorLine, cursorModule, acao, sessaoId]
@@ -2669,13 +2714,17 @@ export async function restaurarRotinaManual(
   try {
     await garantirAmbiente(conexao)
 
+    // Temporárias (event/function/trigger convertidos) são gravadas com o
+    // nome __ohmy_dbg_<rotina>_<sufixo>; o diálogo pede pelo nome original.
+    const padraoTemporaria = `__ohmy_dbg_${rotina.replace(/([\\%_])/g, '\\$1')}\\_%`
     const [linhas] = await conexao.query(
-      `SELECT original_ddl, temporary
+      `SELECT routine_name, original_ddl, instrumented_hash, temporary
          FROM ${SCHEMA}.routines
-        WHERE schema_name = ? AND routine_name = ?
+        WHERE schema_name = ?
+          AND (routine_name = ? OR (temporary = 1 AND routine_name LIKE ?))
         ORDER BY created_at DESC
         LIMIT 1`,
-      [banco, rotina]
+      [banco, rotina, padraoTemporaria]
     )
     const linha = (linhas as Array<Record<string, unknown>>)[0]
     if (!linha) {
@@ -2683,8 +2732,21 @@ export async function restaurarRotinaManual(
     }
 
     const temporaria = Number(linha.temporary) === 1
+    const nomeArmazenado = String(linha.routine_name ?? rotina)
+
+    if (!temporaria && linha.instrumented_hash) {
+      const atual = await lerDefinicaoRotina(conexao, banco, rotina, tipo)
+      if (atual && hash(atual) !== String(linha.instrumented_hash)) {
+        throw new Error(
+          `${rotina}: a rotina foi alterada; a definição original não foi aplicada.`
+        )
+      }
+    }
+
     await conexao.query(
-      `DROP ${VERBO_ROTINA[tipo]} IF EXISTS ${alvo(banco, rotina)}`
+      temporaria
+        ? `DROP PROCEDURE IF EXISTS ${alvo(banco, nomeArmazenado)}`
+        : `DROP ${VERBO_ROTINA[tipo]} IF EXISTS ${alvo(banco, rotina)}`
     )
     if (!temporaria) {
       await conexao.query(

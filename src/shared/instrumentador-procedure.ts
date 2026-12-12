@@ -322,12 +322,21 @@ class Instrumentador {
       ? this.linha(this.tokens[raiz.proximo].inicio)
       : this.linha(this.tokens[fimCorpo].inicio)
 
+    // Com frame próprio, o corpo roda num bloco cujo handler desempilha o
+    // frame se uma exceção atravessar o callee — sem isso, um handler do
+    // chamador que captura o erro deixaria @ohmy_dbg_frame no frame morto.
+    const nivelCorpo = this.frameProprio ? 2 : 1
     if (this.frameProprio) {
+      this.emitir('BEGIN', 1)
+      this.emitir(
+        'DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN CALL ohmy_dbg.leave_frame(); RESIGNAL; END;',
+        2
+      )
       this.emitirChamadaDebug(
         `CALL ohmy_dbg.enter_frame('${escaparString(this.modulo)}', ${linhaEntrada}, ${this.serializarVariaveis(
           escopoRaiz
         )});`,
-        1
+        2
       )
     }
 
@@ -335,21 +344,22 @@ class Instrumentador {
       `CALL ohmy_dbg.trace('enter', '${escaparString(this.modulo)}', 0, ${linhaEntrada}, NULL, ${this.serializarVariaveis(
         escopoRaiz
       )}, NULL, NULL, NULL);`,
-      1
+      nivelCorpo
     )
 
-    this.gerarInstrucoes(raiz.proximo, fimCorpo, escopoRaiz, 1)
+    this.gerarInstrucoes(raiz.proximo, fimCorpo, escopoRaiz, nivelCorpo)
     this.instrucoes = this.pontos.length
 
     this.emitirChamadaDebug(
       `CALL ohmy_dbg.trace('exit', '${escaparString(this.modulo)}', 0, ${this.linha(
         this.tokens[fimCorpo].inicio
       )}, NULL, ${this.serializarVariaveis(escopoRaiz)}, NULL, NULL, NULL);`,
-      1
+      nivelCorpo
     )
 
     if (this.frameProprio) {
-      this.emitirChamadaDebug('CALL ohmy_dbg.leave_frame();', 1)
+      this.emitirChamadaDebug('CALL ohmy_dbg.leave_frame();', 2)
+      this.emitir('END;', 1)
     }
 
     const cabecalho = this.texto.slice(0, this.tokens[inicioCorpo].inicio).trimEnd()
@@ -969,15 +979,23 @@ class Instrumentador {
     this.emitirCheckpoint(id, linha, escopo, nivel)
 
     if (chamadaInstrumentada) {
-      // O callee instrumentado tem o próprio handler de exceção; não duplica.
+      // O callee tem o próprio handler (que já desempilha o frame dele e
+      // reemite); este bloco desempilha o frame empurrado aqui se o erro
+      // atravessar — sem ele, quem captura no chamador segue no frame morto.
+      this.emitir('BEGIN', nivel)
+      this.emitir(
+        'DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN CALL ohmy_dbg.leave_frame(); RESIGNAL; END;',
+        nivel + 1
+      )
       this.emitirChamadaDebug(
         `CALL ohmy_dbg.enter_frame('${escaparString(chamada!.modulo)}', ${linha}, ${this.serializarVariaveis(
           escopo
         )});`,
-        nivel
+        nivel + 1
       )
-      this.emitir(`${texto};`, nivel)
-      this.emitirChamadaDebug('CALL ohmy_dbg.leave_frame();', nivel)
+      this.emitir(`${texto};`, nivel + 1)
+      this.emitirChamadaDebug('CALL ohmy_dbg.leave_frame();', nivel + 1)
+      this.emitir('END;', nivel)
     } else if (this.capturarExcecoes && !sinal) {
       this.emitirComExcecao(texto, id, linha, escopo, nivel)
     } else {

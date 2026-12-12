@@ -9,7 +9,12 @@ import {
   reescreverExpressao,
   renomearProcedure
 } from '../src/shared/instrumentador-procedure.ts'
-import { CRIAR_CHECKPOINT, CRIAR_TRACE } from '../src/main/db/debug-sql.ts'
+import {
+  CRIAR_CHECKPOINT,
+  CRIAR_ENTER_FRAME,
+  CRIAR_LEAVE_FRAME,
+  CRIAR_TRACE
+} from '../src/main/db/debug-sql.ts'
 
 const PROCEDURE = `CREATE PROCEDURE db.p(IN x INT, OUT y INT, INOUT z INT)
 BEGIN
@@ -387,10 +392,16 @@ END`
   const entrada = resultado.ddl.indexOf('ohmy_dbg.enter_frame')
   const traceEntrada = resultado.ddl.indexOf("trace('enter'")
   const traceSaida = resultado.ddl.indexOf("trace('exit'")
-  const saida = resultado.ddl.indexOf('ohmy_dbg.leave_frame')
+  const saida = resultado.ddl.lastIndexOf('ohmy_dbg.leave_frame')
   assert.ok(entrada > -1)
   assert.ok(entrada < traceEntrada)
   assert.ok(traceSaida < saida)
+  // Bloco com handler desempilha o frame se exceção atravessar o callee.
+  assert.match(
+    resultado.ddl,
+    /DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN CALL ohmy_dbg\.leave_frame\(\); RESIGNAL; END;/
+  )
+  assert.ok(resultado.ddl.indexOf('ohmy_dbg.leave_frame') < entrada)
 })
 
 test('gera o bloco que aplica a edição de variável no próximo checkpoint', () => {
@@ -488,6 +499,34 @@ END`
   assert.ok(checkpoints.length >= 1, 'esperava checkpoints')
   assert.deepEqual(
     new Set(checkpoints),
+    new Set([parametrosDe(CRIAR_CHECKPOINT, 'checkpoint')])
+  )
+
+  // Frame próprio (callee sob demanda) e exceção capturada emitem outras
+  // procedures do engine: a guarda precisa cobri-las também.
+  const comFrame = instrumentarProcedure('db', 'p', ddl, {
+    frameProprio: true,
+    capturarExcecoes: true
+  }).ddl
+  assert.deepEqual(
+    new Set(contagensDeChamadas(comFrame, 'enter_frame')),
+    new Set([parametrosDe(CRIAR_ENTER_FRAME, 'enter_frame')])
+  )
+  assert.deepEqual(
+    new Set(contagensDeChamadas(comFrame, 'leave_frame')),
+    new Set([parametrosDe(CRIAR_LEAVE_FRAME, 'leave_frame')])
+  )
+  assert.deepEqual(
+    new Set(contagensDeChamadas(comFrame, 'trace')),
+    new Set([parametrosDe(CRIAR_TRACE, 'trace')])
+  )
+
+  // checkpoint_fn (function/trigger) tem a mesma aridade da checkpoint.
+  const fn = instrumentarProcedure('db', 'p', ddl, {
+    checkpoint: 'checkpoint_fn'
+  }).ddl
+  assert.deepEqual(
+    new Set(contagensDeChamadas(fn, 'checkpoint_fn')),
     new Set([parametrosDe(CRIAR_CHECKPOINT, 'checkpoint')])
   )
 })
