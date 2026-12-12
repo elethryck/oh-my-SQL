@@ -467,6 +467,7 @@ export async function salvar(entrada: Perfil): Promise<PerfilPublico> {
     cor: entrada.cor,
     pastaId,
     salvarSenha: pretendeSalvar,
+    producao: Boolean(entrada.producao),
     ...cifra,
     sshArmazenado
   }
