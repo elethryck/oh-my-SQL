@@ -29,10 +29,10 @@
 }
 
 @theme inline {
-  /* Feedback de hover/foco mais responsivo: o padrão do Tailwind (150 ms)
-     fazia o fundo mudar "atrasado" sob o mouse, sobretudo na árvore.
-     25 ms é pouco mais que um frame — desliza sem parecer travado. */
-  --default-transition-duration: 25ms;
+  /* Hover/foco instantâneos: o padrão do Tailwind (150 ms) fazia o fundo
+     mudar "atrasado" sob o mouse. Feedback visual atrasado é sempre pior
+     que nenhum — resposta em 0 ms, testado na árvore e na grade. */
+  --default-transition-duration: 0ms;
   --color-fundo: var(--fundo);
   --color-painel: var(--painel);
   --color-painel2: var(--painel2);
