@@ -99,7 +99,7 @@ async function executar() {
   await ESPERA(1200)
 
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
 
   const debug = await esperarJanela(debugWindow, 'debug')
@@ -125,11 +125,11 @@ async function executar() {
     return false
   }
 
-  if (!(await esperarDebug(`[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`))) {
+  if (!(await esperarDebug(`[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`))) {
     falhar('botão Start não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (!(await esperarDebug(`document.body.innerText.toLowerCase().includes('paused')`))) {
     falhar('sessão não pausou no primeiro checkpoint')
@@ -138,7 +138,7 @@ async function executar() {
   // Continua uma vez: o SELECT 42 executa e a sessão pausa antes do SLEEP.
   // O result set precisa aparecer na aba Saída ainda durante a pausa.
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -222,7 +222,7 @@ async function executar() {
   }
 
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Close connection'); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '') === 'Close connection'); b?.click(); return true })()`
   )
   await ESPERA(500)
   if (
@@ -234,18 +234,18 @@ async function executar() {
   }
   if (
     !(await js(
-      `Boolean([...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Close connection'))`
+      `Boolean([...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '') === 'Close connection'))`
     ))
   ) {
     falhar('conexão foi fechada apesar do debug ativo')
   }
 
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Query 1')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Query 1')); b?.click(); return true })()`
   )
   await ESPERA(300)
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Switch to editor'); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '') === 'Switch to editor'); b?.click(); return true })()`
   )
   if (
     !(await esperarPor(
@@ -256,7 +256,7 @@ async function executar() {
   }
 
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
   )
   if (
     !(await esperarPor(
@@ -284,18 +284,18 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
 
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do evento não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -305,7 +305,7 @@ async function executar() {
     falhar('evento não pausou no primeiro checkpoint')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -332,17 +332,17 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start da function não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -369,7 +369,7 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -390,13 +390,13 @@ async function executar() {
   )
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do trigger não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -420,7 +420,7 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -471,13 +471,13 @@ async function executar() {
   }
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do trigger como procedure não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -487,7 +487,7 @@ async function executar() {
     falhar('trigger como procedure não pausou')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -511,7 +511,7 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -578,13 +578,13 @@ async function executar() {
   }
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do UPDATE como procedure não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -594,7 +594,7 @@ async function executar() {
     falhar('UPDATE como procedure não pausou')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -618,17 +618,17 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do proc_dyn não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -641,7 +641,7 @@ async function executar() {
     falhar('aviso de SQL dinâmico como caixa-preta não apareceu')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -665,17 +665,17 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do proc_edit não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -995,7 +995,7 @@ async function executar() {
     })()`
   )
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '') === 'Apply value'); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '') === 'Apply value'); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1011,7 +1011,7 @@ async function executar() {
   )
   await ESPERA(500)
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1022,7 +1022,7 @@ async function executar() {
     falhar('data breakpoint não pausou depois da mudança de v')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1060,7 +1060,7 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -1081,13 +1081,13 @@ async function executar() {
   await ESPERA(400)
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do proc_caller (caixa-preta) não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1097,7 +1097,7 @@ async function executar() {
     falhar('proc_caller (caixa-preta) não pausou')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Step in')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Step in')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1121,7 +1121,7 @@ async function executar() {
   )
   await ESPERA(400)
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
   )
   if (
     !(await esperarPor(
@@ -1146,17 +1146,17 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do proc_caller não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1169,7 +1169,7 @@ async function executar() {
     falhar('callee já estava instrumentado antes do step into')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Step in')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Step in')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1183,7 +1183,7 @@ async function executar() {
     falhar('step into sob demanda não criou o frame do callee')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Stop')); b?.click(); return true })()`
   )
   if (
     !(await esperarPor(
@@ -1207,17 +1207,17 @@ async function executar() {
   )
   await ESPERA(1200)
   await js(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /^Debug routine/.test(x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
-      `[...document.querySelectorAll('button')].some((x) => (x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
+      `[...document.querySelectorAll('button')].some((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start') && !x.disabled)`
     ))
   ) {
     falhar('Start do proc_compare não ficou disponível')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Start')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(
@@ -1227,7 +1227,7 @@ async function executar() {
     falhar('proc_compare não pausou')
   }
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '').startsWith('Continue')); b?.click(); return true })()`
   )
   if (
     !(await esperarDebug(

@@ -1657,8 +1657,18 @@ export async function iniciarTraceInterativo(
     }
     // Editor com texto não salvo de rotina existente: rodar a definição do
     // servidor em silêncio exibiria um código e executaria outro. Formatação
-    // (espaços/caixa fora de strings) não conta como divergência.
-    if (!pedido.temporaria && definicaoAtual && pedido.ddlOriginal) {
+    // (espaços/caixa fora de strings) não conta como divergência. Só
+    // procedure/function: o SHOW CREATE de event/trigger do servidor traz
+    // DEFINER e cláusulas padrão que o editor não tem, e a comparação
+    // divergiria sempre (nesses casos vale a definição do servidor, como antes).
+    if (
+      !pedido.temporaria &&
+      (pedido.tipo === 'procedimento' ||
+        pedido.tipo === 'funcao' ||
+        pedido.tipo === undefined) &&
+      definicaoAtual &&
+      pedido.ddlOriginal
+    ) {
       const canonico = (texto: string): string =>
         mascararSql(texto).replace(/\s+/g, ' ').trim().toUpperCase()
       if (canonico(definicaoAtual) !== canonico(pedido.ddlOriginal)) {

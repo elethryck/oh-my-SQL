@@ -224,6 +224,8 @@ jobs:
         run: |
           set -o pipefail
           xvfb-run -a npm run test:debug-ui 2>&1 | tee /tmp/e2e.log
+        env:
+          OHMY_DEBUG_TEST_PORT: 3306
 
       - name: Resultados múltiplos (E2E)
         run: |
