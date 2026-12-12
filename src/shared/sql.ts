@@ -340,7 +340,7 @@ const PALAVRAS_FIM = new Set([
  * Com `manterTextos`, só os comentários são apagados: usado para achar o fim
  * real de uma consulta sem perder um literal no final.
  */
-function mascararSql(texto: string, manterTextos = false): string {
+export function mascararSql(texto: string, manterTextos = false): string {
   const saida = texto.split('')
   let i = 0
 

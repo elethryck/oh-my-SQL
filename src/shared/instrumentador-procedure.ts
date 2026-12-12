@@ -136,7 +136,8 @@ const TIPOS_SQL = new Set([
   'MULTIPOINT',
   'MULTILINESTRING',
   'MULTIPOLYGON',
-  'GEOMETRYCOLLECTION'
+  'GEOMETRYCOLLECTION',
+  'SERIAL'
 ])
 
 function erro(mensagem: string): Error {
@@ -600,7 +601,9 @@ class Instrumentador {
         .replace(/[(),]/g, '')
         .toUpperCase()
       if (['NATIONAL', 'CHARACTER', 'LONG'].includes(base)) {
-        inicioTipo = i + 1
+        // O tipo começa no modificador (NATIONAL VARCHAR, CHARACTER
+        // VARYING, LONG VARCHAR): os nomes são as palavras anteriores a ele.
+        inicioTipo = i
         break
       }
       if (TIPOS_SQL.has(base)) {
@@ -1722,7 +1725,15 @@ export function funcaoComoProcedimento(
     {
       inicio: tokens[indiceCorpo].inicio,
       fim: tokens[indiceCorpo].fim,
-      texto: `${ROTULO_RETORNO}: BEGIN`
+      // Bloco externo na mesma linha: o LEAVE do RETURN cai DEPOIS do bloco
+      // rotulado, onde o instrumentador emite o trace de saída — sem o
+      // wrapper, o exit ficava dentro do bloco rotulado e era pulado.
+      texto: `BEGIN ${ROTULO_RETORNO}: BEGIN`
+    },
+    {
+      inicio: ddl.length,
+      fim: ddl.length,
+      texto: ' END'
     }
   ]
 

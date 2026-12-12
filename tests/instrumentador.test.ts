@@ -404,6 +404,27 @@ END`
   assert.ok(resultado.ddl.indexOf('ohmy_dbg.leave_frame') < entrada)
 })
 
+test('DECLARE com NATIONAL/CHARACTER VARYING/LONG VARCHAR e SERIAL gera variáveis certas', () => {
+  const ddl = `CREATE PROCEDURE db.p()
+BEGIN
+  DECLARE a, b NATIONAL VARCHAR(10);
+  DECLARE c CHARACTER VARYING(20);
+  DECLARE d LONG VARCHAR;
+  DECLARE s SERIAL;
+  SET a = 'x';
+END`
+  const resultado = instrumentarProcedure('db', 'p', ddl)
+
+  assert.ok(resultado.variaveis.includes('a'))
+  assert.ok(resultado.variaveis.includes('b'))
+  assert.ok(resultado.variaveis.includes('c'))
+  assert.ok(resultado.variaveis.includes('d'))
+  assert.ok(resultado.variaveis.includes('s'))
+  assert.doesNotMatch(resultado.ddl, /NATIONAL'/)
+  assert.doesNotMatch(resultado.ddl, /CHARACTER'/)
+  assert.doesNotMatch(resultado.ddl, /LONG'/)
+})
+
 test('gera o bloco que aplica a edição de variável no próximo checkpoint', () => {
   const ddl = `CREATE PROCEDURE db.p(INOUT v INT, IN x VARCHAR(20))
 BEGIN

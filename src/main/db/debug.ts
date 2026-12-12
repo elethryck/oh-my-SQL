@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
 import { createConnection, type Connection, type Pool } from 'mysql2/promise'
 import { combinaCaixaPreta } from '../../shared/blackbox'
+import { mascararSql } from '../../shared/sql'
 import { suprimirBinlogSessao } from './binlog'
 import { interpolarLogpoint } from '../../shared/logpoint'
 import { coletarResultados } from './resultados'
@@ -1536,6 +1537,12 @@ async function adquirirLockRotina(
  * de debug. Em MySQL 5.1 os metadados podem estar em mysql.proc; no 8+ ficam
  * em information_schema.ROUTINES.
  */
+/**
+ * Aplica sql_mode/charset registrados da rotina. Só existe metadado para
+ * procedures/functions (ROUTINES/mysql.proc): triggers, events e cópias de
+ * rotinas ainda não salvas no servidor rodam com os defaults da sessão de
+ * debug — limitação sem fonte de consulta possível.
+ */
 async function aplicarAmbienteRotina(
   conexao: Connection,
   pedido: PedidoInicioDebug
@@ -1647,6 +1654,18 @@ export async function iniciarTraceInterativo(
       throw new Error(
         `O nome temporário ${pedido.rotina} já existe; tente novamente.`
       )
+    }
+    // Editor com texto não salvo de rotina existente: rodar a definição do
+    // servidor em silêncio exibiria um código e executaria outro. Formatação
+    // (espaços/caixa fora de strings) não conta como divergência.
+    if (!pedido.temporaria && definicaoAtual && pedido.ddlOriginal) {
+      const canonico = (texto: string): string =>
+        mascararSql(texto).replace(/\s+/g, ' ').trim().toUpperCase()
+      if (canonico(definicaoAtual) !== canonico(pedido.ddlOriginal)) {
+        throw new Error(
+          'A definição no editor difere da salva no servidor. Salve a rotina antes de depurar.'
+        )
+      }
     }
     const ddlBase = definicaoAtual ?? pedido.ddlOriginal
     if (ddlPareceInstrumentada(ddlBase)) {
