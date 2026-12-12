@@ -1,4 +1,11 @@
-import { conexaoDaAba, ehFalhaDeConexao, marcarPerdida, obter } from './sessoes'
+import {
+  conexaoDaAba,
+  descartarConexaoAba,
+  ehFalhaDeConexao,
+  marcarPerdida,
+  obter
+} from './sessoes'
+import { ehConexaoFechada } from '../../shared/sql-versao'
 import { DivisorSql } from '../importar/divisor'
 import {
   adicionarLimite,
@@ -143,26 +150,37 @@ export async function executar(
     declarado === null && !ilimitado
       ? (adicionarLimite(sql, limite + 1) ?? sql)
       : sql
-  const conexao = opcoes.abaId
-    ? await conexaoDaAba(perfilId, opcoes.abaId, opcoes.banco)
-    : obter(perfilId).conexao
-
-  // Sem conexão própria da aba, o USE prepara a sessão principal.
-  if (!opcoes.abaId && opcoes.banco) {
-    const identificador = `\`${opcoes.banco.replace(/`/g, '``')}\``
-    await conexao.query(`USE ${identificador}`)
-  }
-
   const inicio = performance.now()
   let resultado: unknown
   let campos: unknown
 
-  try {
-    ;[resultado, campos] = await conexao.query({ sql: sqlEfetivo, rowsAsArray: true })
-  } catch (erro) {
-    // Túnel/rede caiu: a sessão inteira (não só a conexão da aba) morreu.
-    if (ehFalhaDeConexao(erro)) marcarPerdida(perfilId, erro)
-    throw erro
+  // Conexão de aba morta em cache (servidor encerrou a ociosa): o mysql2
+  // falha no enfileiramento, antes de enviar — repetir uma vez numa conexão
+  // nova é seguro até para DML. O caminho da sessão principal não repete:
+  // lá, conexão fechada cai no `marcarPerdida` como qualquer falha de rede.
+  for (let tentativa = 0; ; tentativa++) {
+    const conexao = opcoes.abaId
+      ? await conexaoDaAba(perfilId, opcoes.abaId, opcoes.banco)
+      : obter(perfilId).conexao
+
+    // Sem conexão própria da aba, o USE prepara a sessão principal.
+    if (!opcoes.abaId && opcoes.banco) {
+      const identificador = `\`${opcoes.banco.replace(/`/g, '``')}\``
+      await conexao.query(`USE ${identificador}`)
+    }
+
+    try {
+      ;[resultado, campos] = await conexao.query({ sql: sqlEfetivo, rowsAsArray: true })
+      break
+    } catch (erro) {
+      if (opcoes.abaId && tentativa === 0 && ehConexaoFechada(erro)) {
+        descartarConexaoAba(perfilId, opcoes.abaId)
+        continue
+      }
+      // Túnel/rede caiu: a sessão inteira (não só a conexão da aba) morreu.
+      if (ehFalhaDeConexao(erro)) marcarPerdida(perfilId, erro)
+      throw erro
+    }
   }
 
   const tempoMs = Math.round(performance.now() - inicio)

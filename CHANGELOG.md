@@ -55,6 +55,16 @@
   fila do workspace coalesce snapshots (só o mais recente pendente, JSON
   compacto), a varredura de temas do VSCodium ganha cache de processo e
   `config.json` grava com debounce (flush no encerramento).
+- **Conexão de aba encerrada pelo servidor se recupera sozinha** (2026-12-12):
+  a conexão dedicada da aba que o servidor encerrava por ociosidade
+  (`wait_timeout`, restart, rede) ficava morta no cache e toda execução
+  seguinte na aba falhava com "Can't add new command when connection is in
+  closed state". Agora os eventos `error`/`end` expulsam a conexão morta do
+  cache (e o erro passou a contar como falha de conexão), e esse erro
+  específico de enfileiramento — a consulta nunca saiu do cliente — faz a
+  execução descartar e repetir uma vez numa conexão nova; o `USE` de troca
+  de banco segue o mesmo caminho. `db/sessoes.ts`, `db/consulta.ts`,
+  `shared/sql-versao.ts` e teste unitário do classificador.
 - **Metadados mais rápidos ao expandir** (2026-12-12): `detalhesTabela` (3
   consultas sequenciais ao expandir tabela na árvore) passou a rodar em
   paralelo no pool, com `SHOW TRIGGERS ... LIKE` filtrando no servidor;

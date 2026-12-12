@@ -4,6 +4,7 @@ import { traduzir } from '../../shared/i18n'
 import { authOldPassword } from './auth-old-password'
 import { basesDoPerfil } from '../../shared/bancos'
 import { suprimirBinlogSessao } from './binlog'
+import { ehConexaoFechada } from '../../shared/sql-versao'
 import { opcoesTunel } from '../../shared/tunel'
 import { idiomaAtual } from '../config'
 import { abrirTunelSsh, type TunelSsh } from './ssh'
@@ -28,7 +29,7 @@ interface Sessao {
 const sessoes = new Map<string, Sessao>()
 
 const FALHA_DE_CONEXAO =
-  /PROTOCOL_CONNECTION_LOST|PROTOCOL_PACKETS_OUT_OF_ORDER|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|EHOSTUNREACH|ENETUNREACH/i
+  /PROTOCOL_CONNECTION_LOST|PROTOCOL_PACKETS_OUT_OF_ORDER|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|EHOSTUNREACH|ENETUNREACH|is in closed state/i
 
 /** Erros de rede/socket que significam que a sessão não pode mais ser usada. */
 export function ehFalhaDeConexao(erro: unknown): boolean {
@@ -165,10 +166,24 @@ export function obterMeta(perfilId: string): Pool {
  * Conexão dedicada da aba de script. É criada sob demanda e mantém o banco
  * selecionado; a sessão principal continua servindo árvore/edição.
  */
+/** Descarta a conexão da aba do cache e a destrói (fechada ou suspeita). */
+export function descartarConexaoAba(conexaoId: string, abaId: string): void {
+  const chave = chaveAba(conexaoId, abaId)
+  const execucao = conexoesAba.get(chave)
+  if (!execucao) return
+  conexoesAba.delete(chave)
+  try {
+    execucao.conexao.destroy()
+  } catch {
+    // A conexão da aba já pode estar morta.
+  }
+}
+
 export async function conexaoDaAba(
   conexaoId: string,
   abaId: string,
-  banco?: string
+  banco?: string,
+  retentado = false
 ): Promise<Connection> {
   const sessao = obter(conexaoId)
   const chave = chaveAba(conexaoId, abaId)
@@ -178,9 +193,16 @@ export async function conexaoDaAba(
     const conexao = await mysql.createConnection(
       opcoesDeConexao(sessao.perfil, sessao.destinoLocal, sessao.charset)
     )
-    // O erro da conexão da aba também pode chegar como evento (sem consulta
-    // pendente); sem ouvinte, o EventEmitter derrubaria o processo.
-    conexao.on('error', () => undefined)
+    // Erro/fim da conexão da aba também pode chegar como evento (sem
+    // consulta pendente); sem ouvinte o EventEmitter derrubaria o processo.
+    // Servidor encerrando conexão ociosa (wait_timeout, restart, rede) NÃO
+    // pode deixar a morta no cache: a próxima execução falharia com
+    // "Can't add new command when connection is in closed state" para sempre.
+    const descartarSeAtual = (): void => {
+      if (conexoesAba.get(chave)?.conexao === conexao) conexoesAba.delete(chave)
+    }
+    conexao.on('error', descartarSeAtual)
+    conexao.on('end', descartarSeAtual)
     // Debug: mantém o metadata/DDL temporário fora do binlog só nesta conexão.
     // O primeiro argumento é a sessão/perfil; o id da aba de debug (setup, step,
     // restore) chega no segundo.
@@ -202,7 +224,16 @@ export async function conexaoDaAba(
 
   if (banco && execucao.bancoAtual !== banco) {
     const identificador = `\`${banco.replace(/`/g, '``')}\``
-    await execucao.conexao.query(`USE ${identificador}`)
+    try {
+      await execucao.conexao.query(`USE ${identificador}`)
+    } catch (erro) {
+      // Conexão cacheada já fechada pelo servidor: descarta e recria uma vez.
+      if (!retentado && ehConexaoFechada(erro)) {
+        descartarConexaoAba(conexaoId, abaId)
+        return conexaoDaAba(conexaoId, abaId, banco, true)
+      }
+      throw erro
+    }
     execucao.bancoAtual = banco
   }
 

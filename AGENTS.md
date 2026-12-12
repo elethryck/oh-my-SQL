@@ -128,7 +128,13 @@ src/renderer/    React + Tailwind
   `consulta:cancelar(perfilId, abaId)` → `KILL QUERY` na thread da conexão
   daquela aba; as outras continuam. Se o KILL não puder ser enviado (rede caiu),
   só a conexão da aba é destruída e recriada na próxima execução — a sessão
-  principal e as demais abas ficam. `sessoes.cancelar` (KILL na sessão
+  principal e as demais abas ficam. Se o servidor encerra a conexão ociosa da
+  aba (`wait_timeout`, restart, rede), os eventos `error`/`end` a expulsam do
+  `conexoesAba` e a próxima execução a recria; se a corrida vencer o evento, o
+  erro de enfileiramento em conexão fechada (`ehConexaoFechada` em
+  `shared/sql-versao.ts`) faz `consulta.executar` descartar e repetir uma vez
+  — seguro porque o mysql2 falha antes de enviar. Scripts seguros/DDL não
+  repetem. `sessoes.cancelar` (KILL na sessão
   principal) segue para dump/importação. Fechar a aba chama
   `consulta:fecharAba` → `fecharConexaoAba` destrói a conexão dedicada. O
   loading é por aba: a barra **Running…/Cancel** só aparece na aba que está
