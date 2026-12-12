@@ -2167,7 +2167,7 @@ export default function App(): JSX.Element {
   /* -------------------------------- perfis ---------------------------------- */
 
   const salvarPerfil = useCallback(
-    async (perfil: Perfil) => {
+    async (perfil: Perfil, conectar = true) => {
       const salvo = await desembrulhar(window.ohMySql.perfis.salvar(perfil))
 
       await recarregarPerfis()
@@ -2177,6 +2177,15 @@ export default function App(): JSX.Element {
       const abertas = conexoesRef.current.filter(
         (conexao) => conexao.perfil.id === salvo.id
       )
+
+      // Só salvar (sem conectar): atualiza o retrato do perfil nas abas
+      // abertas e encerra — sessão, árvore e abas ficam como estão.
+      if (!conectar) {
+        for (const conexao of abertas) {
+          atualizarConexao(conexao.id, (atual) => ({ ...atual, perfil: salvo }))
+        }
+        return
+      }
 
       if (abertas.length === 0) {
         // Ao salvar uma conexão nova, já abre a aba dela.

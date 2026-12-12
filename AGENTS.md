@@ -761,8 +761,12 @@ src/renderer/    React + Tailwind
   **Connect**. Se `perfil` é novo ou `perfilMudou()`, abre a confirmação em
   `grid-cols-3` com `Cancelar`, `Conectar sem salvar` e `Salvar e conectar`
   (mesma largura/altura, uma linha); sem mudanças chama
-  `conectarDoFormulario`, que abre uma nova sessão sem gravar. `salvarPerfil`
-  continua salvando, abrindo ou reconectando.
+  `conectarDoFormulario`, que abre uma nova sessão sem gravar. Ao lado há
+  **Salvar** (`salvarSemConectar` → `salvarPerfil(perfil, false)`): só
+  persiste e fecha, atualizando o retrato do perfil nas abas abertas sem
+  reconectar nem abrir sessão — para editar cor/pasta/produção de quem já
+  está conectado. `salvarPerfil(perfil, true)` mantém o fluxo antigo
+  (salvando, abrindo ou reconectando).
 - **Conexões múltiplas**: `ConexaoAberta.id` é a identidade da aba/sessão e
   pode repetir o perfil; `conexaoAtivaId`, `sessoes` (`sessoes.abrir(perfil,
   conexaoId)`), `schema:*`, `consulta:*` e `edicao:*` usam esse id. O perfil

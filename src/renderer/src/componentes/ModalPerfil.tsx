@@ -23,7 +23,7 @@ interface Props {
   aoSalvarPasta: (nome: string, id?: string, cor?: string) => Promise<PastaConexao>
   coresPersonalizadas: string[]
   aoMudarCoresPersonalizadas: (cores: string[]) => void
-  aoSalvar: (perfil: Perfil) => Promise<void>
+  aoSalvar: (perfil: Perfil, conectar: boolean) => Promise<void>
   aoConectar: (perfil: Perfil) => Promise<void>
   aoFechar: () => void
 }
@@ -348,11 +348,30 @@ export default function ModalPerfil({
     setErro(null)
 
     try {
-      if (salvarAntes) await aoSalvar(montarPerfil())
+      if (salvarAntes) await aoSalvar(montarPerfil(), true)
       else await aoConectar(montarPerfil())
     } catch (falha) {
       setErro(mensagemDe(falha))
       setConfirmarSalvar(false)
+      setSalvando(false)
+    }
+  }
+
+  /** Salva sem conectar: editar cor/pasta/marca de produção de quem já está aberto. */
+  async function salvarSemConectar(): Promise<void> {
+    const problema = validar()
+    if (problema) {
+      setErro(problema.erro)
+      setSecao(problema.secao)
+      return
+    }
+
+    setSalvando(true)
+    setErro(null)
+    try {
+      await aoSalvar(montarPerfil(), false)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
       setSalvando(false)
     }
   }
@@ -840,6 +859,14 @@ export default function ModalPerfil({
             className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
           >
             {t('form.cancel')}
+          </button>
+
+          <button
+            onClick={() => void salvarSemConectar()}
+            disabled={salvando}
+            className="rounded-md border border-borda px-3.5 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-60"
+          >
+            {t('form.save')}
           </button>
 
           <button

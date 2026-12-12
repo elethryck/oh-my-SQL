@@ -61,6 +61,15 @@
   `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
   têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
 
+### Conexões
+
+- **Salvar sem conectar no cadastro de conexão** (2026-12-12): o formulário
+  ganhou o botão **Salvar** ao lado do Conectar — persiste e fecha, atualizando
+  cor/pasta/marca de produção nas abas já abertas sem reconectar nem abrir
+  sessão nova. O Conectar continua direto quando o perfil já está salvo sem
+  alterações e perguntando salvar/conectar-sem-salvar quando novo ou alterado.
+  `ModalPerfil.tsx`, `App.tsx` (`salvarPerfil(perfil, conectar)`).
+
 ### Segurança
 
 - **Proteção para conexões de produção** (2026-12-12): perfil ganhou a marca
