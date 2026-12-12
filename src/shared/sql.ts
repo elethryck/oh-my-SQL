@@ -91,6 +91,33 @@ export function temCodigo(texto: string): boolean {
   return false
 }
 
+/** `IF` de bloco (com THEN) versus função `IF(cond, a, b)`: olha o que vem
+ *  depois do grupo parentético da condição, se houver. */
+function ifEhDeBloco(texto: string, fim: number): boolean {
+  let i = fim
+  while (i < texto.length && /\s/.test(texto[i])) i++
+  if (texto[i] !== '(') return true
+  let profundidadeParen = 0
+  while (i < texto.length) {
+    const atual = texto[i]
+    if (atual === "'" || atual === '"' || atual === '`') {
+      i = fimDeTexto(texto, i, atual)
+      continue
+    }
+    if (atual === '(') profundidadeParen++
+    else if (atual === ')') {
+      profundidadeParen--
+      if (profundidadeParen === 0) {
+        i++
+        break
+      }
+    }
+    i++
+  }
+  while (i < texto.length && /\s/.test(texto[i])) i++
+  return texto.slice(i, i + 4).toUpperCase() === 'THEN'
+}
+
 export function dividirDeclaracoes(texto: string): Declaracao[] {
   const declaracoes: Declaracao[] = []
   let inicio = 0
@@ -171,11 +198,18 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
       } else if (
         ABRE_BLOCO.has(palavra) &&
         profundidade >= 0 &&
-        (inicioInstrucao || abreRotulo)
+        (inicioInstrucao || abreRotulo) &&
+        // IF( é função, não bloco: só é bloco se o grupo parentético da
+        // condição for seguido de THEN (IF (cond) THEN...).
+        (palavra !== 'IF' || ifEhDeBloco(texto, fim))
       ) {
         profundidade++
-        inicioInstrucao = false
-      } else if (['ELSE', 'ELSEIF', 'THEN', 'DO'].includes(palavra)) {
+        // O corpo começa já como início de instrução: um IF/LOOP/etc. logo
+        // no início do bloco também conta como abertura (senão o END IF
+        // dele decrementa a profundidade de um bloco errado e o corte
+        // sai no meio da rotina).
+        inicioInstrucao = true
+      } else if (['ELSE', 'ELSEIF', 'THEN', 'DO', 'WHEN'].includes(palavra)) {
         inicioInstrucao = true
       } else {
         inicioInstrucao = false

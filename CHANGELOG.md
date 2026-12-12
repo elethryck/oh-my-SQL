@@ -20,6 +20,17 @@
   atual ou excluir. `SeletorCor.tsx`, `shared/cores.ts`, `ModalPerfil.tsx`,
   `TelaConexoes.tsx`, `DialogoEditorTema.tsx`, `main/config.ts` e `App.tsx`.
 
+### Correções
+
+- **Fatiador de scripts cortava rotina no meio** (2026-12-12): um `IF` como
+  primeira instrução do corpo de `REPEAT`/`LOOP`/`WHILE` não era contado
+  como abertura de bloco, mas o `END IF` dele decrementava a profundidade —
+  o `CREATE PROCEDURE` era enviado truncado ao servidor ("syntax error near
+  '' at line N" no fim) e a execução segura restaurava a definição
+  original. Agora o corpo de um bloco começa como início de instrução e
+  `IF(...)` só é bloco quando o grupo da condição é seguido de `THEN`.
+  `shared/sql.ts` e `tests/dividir-declaracoes.test.ts`.
+
 ### Interface
 
 - **Abrir arquivo segue a regra do favorito + arrastar para a janela**
