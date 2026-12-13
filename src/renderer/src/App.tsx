@@ -1539,6 +1539,9 @@ export default function App(): JSX.Element {
     ]
   )
 
+  /** A sessão já teve alguma conexão aberta? (ver guarda de workspace vazio) */
+  const jaTeveConexao = useRef(false)
+
   const montarWorkspaceAtual = useCallback((): WorkspaceSalvo => {
     const indiceAtivo = conexoes.findIndex((conexao) => conexao.id === conexaoAtivaId)
 
@@ -1576,6 +1579,20 @@ export default function App(): JSX.Element {
 
   // Grava o snapshot atual a cada execução, independentemente das preferências
   // de workspace: é a proteção contra queda de energia/travamento.
+  useEffect(() => {
+    if (conexoes.length > 0) jaTeveConexao.current = true
+  }, [conexoes])
+
+  /**
+   * Salvar um workspace sem conexões só faz sentido se esta sessão teve
+   * conexões e o usuário as fechou. Antes disso (restauração em andamento,
+   * reload, crash) gravar vazio apagaria o arquivo do usuário.
+   */
+  const podeSalvarVazio = useCallback(
+    () => conexoes.length > 0 || jaTeveConexao.current,
+    [conexoes]
+  )
+
   const protegerWorkspace = useCallback(() => {
     window.ohMySql.workspace.salvar(montarWorkspace())
   }, [montarWorkspace])
@@ -2581,22 +2598,25 @@ export default function App(): JSX.Element {
     if (!pronto || !preferencias.salvarWorkspace) return
 
     const timer = window.setTimeout(() => {
+      if (!podeSalvarVazio()) return
       window.ohMySql.workspace.salvar(montarWorkspace())
     }, 700)
 
     return () => window.clearTimeout(timer)
-  }, [conexoes, conexaoAtivaId, montarWorkspace, preferencias.salvarWorkspace, pronto])
+  }, [conexoes, conexaoAtivaId, montarWorkspace, podeSalvarVazio, preferencias.salvarWorkspace, pronto])
 
   // Última gravação ao fechar a janela, caso o atraso acima não tenha rodado.
   useEffect(() => {
     if (!pronto || !preferencias.salvarWorkspace) return
 
-    const salvarAgora = (): void =>
+    const salvarAgora = (): void => {
+      if (!podeSalvarVazio()) return
       window.ohMySql.workspace.salvarAgora(montarWorkspace())
+    }
     window.addEventListener('beforeunload', salvarAgora)
 
     return () => window.removeEventListener('beforeunload', salvarAgora)
-  }, [montarWorkspace, preferencias.salvarWorkspace, pronto])
+  }, [montarWorkspace, podeSalvarVazio, preferencias.salvarWorkspace, pronto])
 
   const limparWorkspaceSalvo = useCallback(async () => {
     if (!window.confirm(t('settings.clearWorkspaceConfirm'))) return

@@ -2,8 +2,10 @@ import { app } from 'electron'
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync
 } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
@@ -63,8 +65,26 @@ function agendarGravacao(): void {
     })
 }
 
+/**
+ * Um snapshot vazio pode ser legítimo (usuário fechou tudo) ou acidente
+ * (reload/crash antes de restaurar). Neste segundo caso o arquivo em disco
+ * tem conexões e precisa ser preservado — senão o workspace é perdido.
+ */
+function vazioSobrescreveriaConteudo(estado: WorkspaceSalvo): boolean {
+  if ((estado?.conexoes?.length ?? 0) > 0) return false
+  try {
+    const atual = JSON.parse(readFileSync(arquivo(), 'utf8')) as
+      | WorkspaceSalvo
+      | null
+    return (atual?.conexoes?.length ?? 0) > 0
+  } catch {
+    return false
+  }
+}
+
 export function salvarWorkspace(estado: WorkspaceSalvo): void {
   try {
+    if (vazioSobrescreveriaConteudo(estado)) return
     // Compacto: é o arquivo inteiro (todas as abas) a cada gravação.
     ultimoConteudo = JSON.stringify(estado)
     pendente = ultimoConteudo
@@ -151,7 +171,28 @@ function ler(): WorkspaceSalvo | null {
   }
 }
 
+/** Remove `.tmp` de gravações interrompidas (crash/queda de energia). */
+function limparTemporarios(): void {
+  try {
+    const pasta = dirname(arquivo())
+    const limite = Date.now() - 60 * 60 * 1000
+    for (const nome of readdirSync(pasta)) {
+      if (!/^workspace\.json\.\d+\.tmp$/.test(nome)) continue
+      const caminho = join(pasta, nome)
+      try {
+        if (statSync(caminho).mtimeMs > limite) continue
+        rmSync(caminho, { force: true })
+      } catch {
+        // Arquivo sumiu ou está em uso: ignora.
+      }
+    }
+  } catch {
+    // Pasta indisponível: a limpeza é apenas cosmética.
+  }
+}
+
 export function carregarWorkspace(): WorkspaceCarregado {
+  limparTemporarios()
   return { workspace: ler(), fechamentoAbrupto }
 }
 

@@ -79,6 +79,13 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Workspace não é mais apagado por gravação vazia** (2026-12-13): um
+  snapshot sem conexões (restauração em andamento, reload do Vite ou queda)
+  podia sobrescrever o `workspace.json` e perder as abas. Agora o renderer só
+  grava vazio se a sessão já teve conexões (usuário fechou tudo de fato) e o
+  main **recusa** substituir um workspace com conexões por um vazio. O
+  `carregarWorkspace` também limpa `.tmp` órfãos de gravações interrompidas.
+  `App.tsx` e `main/workspace.ts`.
 - **Renomear variável com F2** (2026-12-13): no editor, `F2` sobre uma
   variável ou parâmetro **declarado na aba** abre um campo inline e renomeia
   todas as ocorrências de código numa transação (um `Ctrl+Z` desfaz).
