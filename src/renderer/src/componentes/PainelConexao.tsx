@@ -26,7 +26,7 @@ import type {
   ExecucaoResultado,
   OrigemExecucao
 } from '../tipos-ui'
-import { detectarTabelasConsulta } from '@shared/sql'
+import { detectarTabelasConsulta, paginavel } from '@shared/sql'
 import type { Tema } from '@shared/temas'
 import type {
   AbaConsulta,
@@ -71,6 +71,9 @@ interface Props {
   aoMudarLimite: (limite: number) => Promise<void>
   /** Alterna a exibição do resultado entre grade e texto. */
   aoMudarModoResultado: (abaId: string, modo: 'grade' | 'texto') => void
+  /** Liga/desliga a paginação e navega entre páginas. */
+  aoMudarPaginacao: (abaId: string, ativa: boolean) => void
+  aoMudarPagina: (abaId: string, pagina: number) => void
   contexto: ContextoEditor
   aoMudarContexto: (contexto: ContextoEditor) => void
   aoAjustarZoom: (delta: number) => void
@@ -133,6 +136,8 @@ export default function PainelConexao({
   limiteResultados,
   aoMudarLimite,
   aoMudarModoResultado,
+  aoMudarPaginacao,
+  aoMudarPagina,
   contexto,
   aoMudarContexto,
   aoAjustarZoom,
@@ -736,6 +741,14 @@ export default function PainelConexao({
                 }
                 modo={modoResultado}
                 aoMudarModo={(modo) => aoMudarModoResultado(aba.id, modo)}
+                paginacao={aba.paginacao}
+                paginavel={
+                  !multiplos &&
+                  Boolean(aba.sqlResultado) &&
+                  paginavel(aba.sqlResultado ?? '')
+                }
+                aoMudarPaginacao={(ativa) => aoMudarPaginacao(aba.id, ativa)}
+                aoMudarPagina={(pagina) => aoMudarPagina(aba.id, pagina)}
               />
             )}
 

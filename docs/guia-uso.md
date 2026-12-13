@@ -115,6 +115,14 @@ correspondente.
 O limite de linhas da grade fica no rodapé do resultado, não nas configurações:
 ele é salvo em `config.json` e vale para as próximas execuções.
 
+Para tabelas grandes, marque **Páginas** no rodapé: a consulta passa a usar
+`LIMIT/OFFSET` e o rodapé mostra **‹ Página N ›**, com o campo **Linhas/página**.
+A próxima página é detectada buscando uma linha a mais (sem `COUNT(*)`), então o
+botão desabilita na última. A paginação só aparece para **SELECT único sem
+LIMIT próprio** — scripts, `SHOW`, `CALL` e consultas com `LIMIT` continuam como
+antes. **Sem `ORDER BY` a ordem entre páginas não é garantida**; para paginar de
+forma estável, ordene por uma coluna (normalmente a chave primária).
+
 No início do rodapé do resultado, o alternador **Grade/Texto** mostra o mesmo
 conjunto de duas formas: a grade (edição, ordenação, cópia) ou texto (TSV com
 cabeçalho), com **Copiar texto** na ponta direita.

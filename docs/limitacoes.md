@@ -2,8 +2,6 @@
 
 ## Limitações conhecidas
 
-- Sem paginação de resultados (o limite configurável e o `0` = tudo cobrem o
-  caso; páginas com `LIMIT/OFFSET` estão no backlog).
 - A árvore carrega os detalhes da tabela ao expandir; Columns tem busca, mas
   tabelas com milhares de colunas ainda podem pedir virtualização interna.
 - Sem assinatura de código no Windows; o instalador e as atualizações podem

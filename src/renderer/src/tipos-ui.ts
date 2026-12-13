@@ -50,6 +50,15 @@ export interface AbaConsulta {
   bancoResultado?: string
   /** Exibição do resultado: grade (padrão) ou texto (definições caem aqui). */
   modoResultado?: 'grade' | 'texto'
+  /** Paginação do resultado (LIMIT/OFFSET); ausente = sem paginação. */
+  paginacao?: {
+    /** Página atual (1-based). */
+    pagina: number
+    /** Linhas por página. */
+    tamanho: number
+    /** A última página trouxe mais uma linha (habilita "próxima"). */
+    temProxima?: boolean
+  }
   erro?: string
   executando: boolean
 }

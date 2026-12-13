@@ -9,7 +9,17 @@ import {
   type MouseEvent as EventoMouse
 } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ArrowDown, ArrowUp, ChevronDown, Copy, GitCompare, Loader2, Square } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  GitCompare,
+  Loader2,
+  Square
+} from 'lucide-react'
 import type {
   ColunaResultado,
   EstruturaEdicao,
@@ -71,6 +81,12 @@ interface Props {
   /** Exibição atual do resultado (o alternador fica no rodapé). */
   modo: 'grade' | 'texto'
   aoMudarModo: (modo: 'grade' | 'texto') => void
+  /** Paginação (LIMIT/OFFSET): ausente = página única (modo antigo). */
+  paginacao?: { pagina: number; tamanho: number; temProxima?: boolean }
+  /** A instrução aceita paginação (SELECT simples sem LIMIT próprio). */
+  paginavel: boolean
+  aoMudarPaginacao: (ativa: boolean) => void
+  aoMudarPagina: (pagina: number) => void
 }
 
 interface LinhaNova {
@@ -129,7 +145,11 @@ function GradeResultado({
   aoCancelar,
   motivoSomenteLeitura,
   modo,
-  aoMudarModo
+  aoMudarModo,
+  paginacao,
+  paginavel,
+  aoMudarPaginacao,
+  aoMudarPagina
 }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -1833,12 +1853,12 @@ function GradeResultado({
           desabilitado={pendentes > 0}
           dicaDesabilitado={t('result.pendingEdits')}
         />
-        <span>
+        <span className="whitespace-nowrap">
           {linhasTexto(totalLinhas)}
           {resultado.truncado ? '+' : ''}
         </span>
         <span>·</span>
-        <span>
+        <span className="whitespace-nowrap">
           {resultado.colunas.length === 1
             ? t('grade.colOne')
             : t('grade.colMany', { n: resultado.colunas.length })}
@@ -1850,7 +1870,7 @@ function GradeResultado({
           </>
         )}
 
-        {podeEditar && (
+        {podeEditar && !paginacao && (
           <span className="hidden text-[10px] text-suave/50 xl:inline">{t('edition.hint')}</span>
         )}
 
@@ -1894,16 +1914,70 @@ function GradeResultado({
           <span className="text-[10px] text-marca">{mensagemSelecao}</span>
         )}
 
+        <label
+          className={`flex items-center gap-1.5 text-[10px] ${
+            paginavel ? 'cursor-pointer text-suave' : 'text-suave/50'
+          }`}
+          data-tip={
+            paginavel ? t('grid.paginateHint') : t('grid.paginateDisabled')
+          }
+        >
+          <input
+            type="checkbox"
+            checked={Boolean(paginacao)}
+            disabled={!paginavel}
+            onChange={(evento) => aoMudarPaginacao(evento.target.checked)}
+            className="size-3 accent-[var(--marca)]"
+            data-paginar="true"
+          />
+          {t('grid.paginate')}
+        </label>
+
+        {paginacao && (
+          <span className="flex items-center gap-1 text-[10px] text-suave">
+            <button
+              type="button"
+              disabled={paginacao.pagina <= 1}
+              onClick={() => aoMudarPagina(paginacao.pagina - 1)}
+              className="grid size-5 place-items-center rounded border border-borda text-suave transition hover:border-marca hover:text-texto disabled:cursor-default disabled:opacity-30"
+              data-tip={t('grid.prevPage')}
+              aria-label={t('grid.prevPage')}
+            >
+              <ChevronLeft size={11} />
+            </button>
+            <span
+              className="min-w-[4.5rem] text-center font-mono"
+              data-pagina={paginacao.pagina}
+            >
+              {t('grid.pageN', { n: paginacao.pagina })}
+            </span>
+            <button
+              type="button"
+              disabled={!paginacao.temProxima}
+              onClick={() => aoMudarPagina(paginacao.pagina + 1)}
+              className="grid size-5 place-items-center rounded border border-borda text-suave transition hover:border-marca hover:text-texto disabled:cursor-default disabled:opacity-30"
+              data-tip={t('grid.nextPage')}
+              aria-label={t('grid.nextPage')}
+            >
+              <ChevronRight size={11} />
+            </button>
+          </span>
+        )}
+
         {mostraLimite && (
           <label
             className={`flex items-center gap-1.5 text-[10px] text-suave ${
               podeAjustarLimite ? '' : 'opacity-70'
             }`}
             data-tip={
-              podeAjustarLimite ? t('grid.rowLimitHint') : t('grid.rowLimitFromQuery')
+              paginacao
+                ? t('grid.rowsPerPageHint')
+                : podeAjustarLimite
+                  ? t('grid.rowLimitHint')
+                  : t('grid.rowLimitFromQuery')
             }
           >
-            <span>{t('grid.rowLimit')}</span>
+            <span>{paginacao ? t('grid.rowsPerPage') : t('grid.rowLimit')}</span>
             <input
               type="number"
               min={0}

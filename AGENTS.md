@@ -800,6 +800,16 @@ src/renderer/    React + Tailwind
   definições e mantém a escolha da aba nas demais execuções. A grade fica
   desmontada no modo texto, então o botão **Texto** desabilita com edições
   pendentes (o próprio `GradeResultado` desabilita o botão).
+- **Paginação do resultado**: `AbaConsulta.paginacao` (`pagina`, `tamanho`,
+  `temProxima`) liga o checkbox **Páginas** no rodapé. `executarAba` reescreve o
+  SQL com `adicionarPaginacao` (LIMIT `tamanho + 1` OFFSET da página, mesmos
+  critérios de segurança de `adicionarLimite` — SELECT único, sem `INTO`,
+  `FOR UPDATE`, `PROCEDURE` ou `LIMIT` próprio) e corta a linha extra no
+  renderer, marcando `temProxima`; `sqlResultado` continua sendo o SQL original,
+  então recarga/troca de página reaplicam o `LIMIT`. `reexecutarComPaginacao`
+  atende recarga, setas, tamanho de página e ligar/desligar; `F9` novo volta à
+  página 1. O rodapé mostra `‹ Página N ›` (`data-pagina`) e o campo de linhas
+  vira **Linhas/página**; sem `ORDER BY` a ordem entre páginas pode variar.
 - **SQL do resultado**: `AbaConsulta.sqlResultado` guarda o SQL executado; o
   editor envia também `inicio`/`fim` da seleção ou da instrução do cursor. A
   linha do editor (`sqlLinha`) é calculada na execução. A `BarraEdicao` mostra

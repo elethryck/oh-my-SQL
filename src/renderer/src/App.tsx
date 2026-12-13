@@ -48,6 +48,7 @@ import type {
 } from './tipos-ui'
 import {
   adicionarLimite,
+  adicionarPaginacao,
   alteraEventScheduler,
   bancoDoDdl,
   bancoDoUse,
@@ -1793,6 +1794,21 @@ export default function App(): JSX.Element {
 
       const bancosDaConexao = conexao.bancoSelecionado
       const banco = aba?.banco ?? bancosDaConexao ?? undefined
+      // Paginação: a página 1 é o estado de uma execução nova; a recarga e as
+      // setas usam `reexecutarComPaginacao` (preserva a página).
+      const paginacaoBase = aba?.paginacao
+        ? { ...aba.paginacao, pagina: 1 }
+        : undefined
+      const sqlPaginado = paginacaoBase
+        ? adicionarPaginacao(
+            sql,
+            paginacaoBase.tamanho + 1,
+            0
+          )
+        : null
+      const sqlParaExecutar = sqlPaginado ?? sql
+      const limitePedido = sqlPaginado ? 0 : preferencias.limiteResultados
+
       const ddl = contemDdl(sql)
       const mexeScheduler = alteraEventScheduler(sql)
       // Scripts colados também passam pelo executor seguro quando há DDL.
@@ -1807,8 +1823,8 @@ export default function App(): JSX.Element {
               window.ohMySql.consulta.executarScriptSeguro({
                 perfilId,
                 abaId,
-                sql,
-                limite: preferencias.limiteResultados,
+                sql: sqlParaExecutar,
+                limite: limitePedido,
                 banco
               })
             )
@@ -1816,16 +1832,33 @@ export default function App(): JSX.Element {
               window.ohMySql.consulta.executar({
                 perfilId,
                 abaId,
-                sql,
-                limite: preferencias.limiteResultados,
+                sql: sqlParaExecutar,
+                limite: limitePedido,
                 banco
               })
             )
         if (!execucaoAtual(perfilId, abaId, token)) return
 
-        const resultadosDoComando = resultado.resultados?.length
-          ? resultado.resultados
-          : [resultado]
+        let resultadoFinal = resultado
+        let paginacaoFinal = paginacaoBase
+        if (paginacaoBase) {
+          if (sqlPaginado && !resultado.resultados?.length) {
+            const temProxima = resultado.linhas.length > paginacaoBase.tamanho
+            resultadoFinal = {
+              ...resultado,
+              linhas: resultado.linhas.slice(0, paginacaoBase.tamanho),
+              truncado: temProxima
+            }
+            paginacaoFinal = { ...paginacaoBase, temProxima }
+          } else {
+            // A instrução deixou de ser paginável: volta ao modo normal.
+            paginacaoFinal = undefined
+          }
+        }
+
+        const resultadosDoComando = resultadoFinal.resultados?.length
+          ? resultadoFinal.resultados
+          : [resultadoFinal]
         const origensResultado = resultadosDoComando.map((item, indice) => {
           const indiceOrigem = item.indiceComando ?? indice
           // Um CALL pode devolver vários conjuntos; o índice da parte pode
@@ -1840,16 +1873,16 @@ export default function App(): JSX.Element {
             origemPadrao
           return origemComando
         })
-        const totalLinhas = resultado.resultados?.length
-          ? resultado.resultados.reduce(
+        const totalLinhas = resultadoFinal.resultados?.length
+          ? resultadoFinal.resultados.reduce(
               (soma, item) => soma + item.linhas.length,
               0
             )
-          : resultado.linhas.length
+          : resultadoFinal.linhas.length
 
         atualizarAba(perfilId, abaId, {
           executando: false,
-          resultado,
+          resultado: resultadoFinal,
           resultadosOrigem: origensResultado,
           sqlResultado: sql,
           sqlInicio,
@@ -1859,7 +1892,8 @@ export default function App(): JSX.Element {
           bancoResultado: banco,
           // SHOW CREATE: a definição é texto (uma linha na grade era ilegível).
           // Nas demais execuções mantém a escolha da aba (grade por padrão).
-          modoResultado: ehDefinicao(sql) ? 'texto' : aba?.modoResultado
+          modoResultado: ehDefinicao(sql) ? 'texto' : aba?.modoResultado,
+          paginacao: paginacaoFinal
         })
 
         // `USE banco` muda o contexto da conexão: a árvore e a aba acompanham
@@ -1895,10 +1929,10 @@ export default function App(): JSX.Element {
             sql,
             sucesso: true,
             tempoMs:
-              resultado.tempoMs ||
+              resultadoFinal.tempoMs ||
               Math.max(1, Math.round(performance.now() - inicioExecucao)),
-            linhas: resultado.linhasAfetadas ?? totalLinhas,
-            aviso: resultado.aviso
+            linhas: resultadoFinal.linhasAfetadas ?? totalLinhas,
+            aviso: resultadoFinal.aviso
           })
         }
       } catch (falha) {
@@ -1973,30 +2007,68 @@ export default function App(): JSX.Element {
     [atualizarAba]
   )
 
-  const reexecutarResultado = useCallback(
-    async (perfilId: string, abaId: string): Promise<void> => {
+  /**
+   * Reexecuta o SQL do resultado (recarga, troca de página/limite ou ligar a
+   * paginação), preservando a página e cortando a linha extra que detecta a
+   * próxima.
+   */
+  const reexecutarComPaginacao = useCallback(
+    async (
+      perfilId: string,
+      abaId: string,
+      mudanca: Partial<AbaConsulta> = {}
+    ): Promise<void> => {
       const conexao = conexoesRef.current.find((item) => item.id === perfilId)
       const aba = conexao?.abas.find((item) => item.id === abaId)
-
       if (!conexao?.sessao || !aba?.sqlResultado) return
 
+      const proxima = { ...aba, ...mudanca }
+      const paginacao = proxima.paginacao
+      const sqlPaginado = paginacao
+        ? adicionarPaginacao(
+            aba.sqlResultado,
+            paginacao.tamanho + 1,
+            (Math.max(1, paginacao.pagina) - 1) * paginacao.tamanho
+          )
+        : null
+      const ajuste: Partial<AbaConsulta> = { ...mudanca }
+      if (paginacao && !sqlPaginado) ajuste.paginacao = undefined
+
       const token = iniciarExecucao(perfilId, abaId)
-      atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
+      atualizarAba(perfilId, abaId, {
+        ...ajuste,
+        executando: true,
+        erro: undefined
+      })
 
       try {
         const resultado = await desembrulhar(
           window.ohMySql.consulta.executar({
             perfilId,
             abaId,
-            sql: aba.sqlResultado,
-            limite: preferencias.limiteResultados,
+            sql: sqlPaginado ?? aba.sqlResultado,
+            limite: sqlPaginado ? 0 : preferencias.limiteResultados,
             banco:
               aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined
           })
         )
 
         if (!execucaoAtual(perfilId, abaId, token)) return
-        atualizarAba(perfilId, abaId, { executando: false, resultado })
+
+        if (sqlPaginado && paginacao) {
+          const temProxima = resultado.linhas.length > paginacao.tamanho
+          atualizarAba(perfilId, abaId, {
+            executando: false,
+            resultado: {
+              ...resultado,
+              linhas: resultado.linhas.slice(0, paginacao.tamanho),
+              truncado: temProxima
+            },
+            paginacao: { ...paginacao, pagina: Math.max(1, paginacao.pagina), temProxima }
+          })
+        } else {
+          atualizarAba(perfilId, abaId, { executando: false, resultado })
+        }
       } catch (falha) {
         if (execucaoAtual(perfilId, abaId, token)) {
           atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
@@ -2004,6 +2076,42 @@ export default function App(): JSX.Element {
       }
     },
     [atualizarAba, preferencias.limiteResultados]
+  )
+
+  const reexecutarResultado = useCallback(
+    async (perfilId: string, abaId: string): Promise<void> => {
+      await reexecutarComPaginacao(perfilId, abaId)
+    },
+    [reexecutarComPaginacao]
+  )
+
+  /** Liga/desliga a paginação do resultado e reexecuta a partir da página 1. */
+  const alternarPaginacao = useCallback(
+    async (abaId: string, ativa: boolean): Promise<void> => {
+      const perfilId = conexaoAtivaRef.current
+      if (!perfilId) return
+      const tamanho =
+        preferencias.limiteResultados > 0 ? preferencias.limiteResultados : 500
+      await reexecutarComPaginacao(perfilId, abaId, {
+        paginacao: ativa ? { pagina: 1, tamanho } : undefined
+      })
+    },
+    [preferencias.limiteResultados, reexecutarComPaginacao]
+  )
+
+  const mudarPagina = useCallback(
+    async (abaId: string, pagina: number): Promise<void> => {
+      const perfilId = conexaoAtivaRef.current
+      if (!perfilId) return
+      const aba = conexoesRef.current
+        .find((item) => item.id === perfilId)
+        ?.abas.find((item) => item.id === abaId)
+      if (!aba?.paginacao || pagina < 1) return
+      await reexecutarComPaginacao(perfilId, abaId, {
+        paginacao: { ...aba.paginacao, pagina }
+      })
+    },
+    [reexecutarComPaginacao]
   )
 
   /**
@@ -2016,6 +2124,19 @@ export default function App(): JSX.Element {
       const aba = conexao?.abas.find((item) => item.id === abaId)
 
       if (!conexao?.sessao || !aba?.sqlResultado) return
+
+      // Com paginação, o campo "Linhas" vira o tamanho da página.
+      if (aba.paginacao) {
+        await reexecutarComPaginacao(perfilId, abaId, {
+          paginacao: {
+            ...aba.paginacao,
+            tamanho: limite > 0 ? limite : aba.paginacao.tamanho,
+            pagina: 1
+          }
+        })
+        return
+      }
+
       if (
         !adicionarLimite(aba.sqlResultado, 1) &&
         !scriptSomenteLeitura(aba.sqlResultado)
@@ -2045,7 +2166,7 @@ export default function App(): JSX.Element {
         }
       }
     },
-    [atualizarAba]
+    [atualizarAba, reexecutarComPaginacao]
   )
 
   const mudarLimiteResultados = useCallback(
@@ -4005,6 +4126,10 @@ export default function App(): JSX.Element {
               limiteResultados={preferencias.limiteResultados}
               aoMudarLimite={mudarLimiteResultados}
               aoMudarModoResultado={mudarModoResultado}
+              aoMudarPaginacao={(abaId, ativa) =>
+                void alternarPaginacao(abaId, ativa)
+              }
+              aoMudarPagina={(abaId, pagina) => void mudarPagina(abaId, pagina)}
               contexto={contexto}
               aoMudarContexto={setContexto}
               aoAjustarZoom={ajustarZoomEditor}

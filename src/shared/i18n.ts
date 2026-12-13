@@ -180,7 +180,7 @@ const en = {
     'Run a SELECT, refine the WHERE and press F9; then save the final query as a favorite.',
   'help.screen.grade.title': 'Results grid',
   'help.screen.grade.desc':
-    'Displays rows with inline editing (when there is a primary key), sorting, row limit, copy/paste, export and comparison. The Grid/Text switch on the result bar shows the same result as text (TSV); object definitions (SHOW CREATE) open in text by default.',
+    'Displays rows with inline editing (when there is a primary key), sorting, row limit or pages (LIMIT/OFFSET), copy/paste, export and comparison. The Grid/Text switch on the result bar shows the same result as text (TSV); object definitions (SHOW CREATE) open in text by default.',
   'help.screen.grade.use':
     'Fix a few cells, review pending changes and export only the checked rows to CSV.',
   'help.screen.designer.title': 'Table designer',
@@ -1073,6 +1073,17 @@ const en = {
   'grade.noRows': 'Statement executed without returning rows.',
   'grade.rowOne': '1 row',
   'grade.rowMany': '{n} rows',
+  'grid.paginate': 'Pages',
+  'grid.paginateHint':
+    'Loads the result page by page (LIMIT/OFFSET). Works with a single SELECT without its own LIMIT.',
+  'grid.paginateDisabled':
+    'Pagination needs a single SELECT without its own LIMIT (scripts and other commands stay as they are).',
+  'grid.rowsPerPage': 'Rows/page',
+  'grid.rowsPerPageHint':
+    'Rows per page. Without ORDER BY the order between pages is not guaranteed.',
+  'grid.pageN': 'Page {n}',
+  'grid.prevPage': 'Previous page',
+  'grid.nextPage': 'Next page',
   'grid.rowLimit': 'Rows',
   'grid.rowLimitHint': 'Press Enter to reload with this limit. 0 shows all rows and may slow down the app.',
   'grid.rowLimitFromQuery': 'Defined by the LIMIT in the query.',
@@ -1710,7 +1721,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Rode um SELECT, ajuste o WHERE e use F9; depois salve a consulta final como favorito.',
   'help.screen.grade.title': 'Grade de resultados',
   'help.screen.grade.desc':
-    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite, cópia/colagem, exportação e comparação. O alternador Grade/Texto na barra do resultado mostra o mesmo resultado como texto (TSV); definições de objeto (SHOW CREATE) abrem em texto por padrão.',
+    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite ou páginas (LIMIT/OFFSET), cópia/colagem, exportação e comparação. O alternador Grade/Texto na barra do resultado mostra o mesmo resultado como texto (TSV); definições de objeto (SHOW CREATE) abrem em texto por padrão.',
   'help.screen.grade.use':
     'Corrija algumas células, revise as alterações pendentes e exporte só as linhas marcadas para CSV.',
   'help.screen.designer.title': 'Designer de tabelas',
@@ -2602,6 +2613,17 @@ const ptBR: Record<ChaveI18n, string> = {
   'grade.noRows': 'Instrução executada sem retorno de linhas.',
   'grade.rowOne': '1 linha',
   'grade.rowMany': '{n} linhas',
+  'grid.paginate': 'Páginas',
+  'grid.paginateHint':
+    'Carrega o resultado página a página (LIMIT/OFFSET). Funciona com um SELECT único sem LIMIT próprio.',
+  'grid.paginateDisabled':
+    'A paginação precisa de um SELECT único sem LIMIT próprio (scripts e outros comandos ficam como estão).',
+  'grid.rowsPerPage': 'Linhas/página',
+  'grid.rowsPerPageHint':
+    'Linhas por página. Sem ORDER BY a ordem entre as páginas não é garantida.',
+  'grid.pageN': 'Página {n}',
+  'grid.prevPage': 'Página anterior',
+  'grid.nextPage': 'Próxima página',
   'grid.rowLimit': 'Linhas',
   'grid.rowLimitHint': 'Pressione Enter para recarregar com este limite. 0 mostra todas as linhas e pode deixar o app lento.',
   'grid.rowLimitFromQuery': 'Definido pelo LIMIT da consulta.',

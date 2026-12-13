@@ -97,6 +97,19 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Paginação opcional de resultados** (2026-12-13): o rodapé da grade ganhou
+  **Páginas**: com a opção ligada, a consulta vira `LIMIT n OFFSET m` e o
+  rodapé mostra **‹ Página N ›** (o campo **Linhas** passa a ser
+  **Linhas/página**). A próxima página é detectada buscando uma linha a mais
+  (sem `COUNT(*)`), então o botão desabilita na última. Só vale para **SELECT
+  único sem LIMIT próprio** (`shared/sql.ts: adicionarPaginacao`/`paginavel`,
+  mesmos critérios de `adicionarLimite`); scripts, `SHOW`, `CALL` e consultas
+  com `LIMIT` mantêm o comportamento antigo. Trocar o tamanho da página, recarregar
+  (`reexecutarResultado`) e editar a grade preservam a página; um `F9` novo
+  volta para a página 1. `App.tsx`, `PainelConexao.tsx`, `GradeResultado.tsx`,
+  `tipos-ui.ts` e `tests/paginacao.test.ts`. Validado no app com 300 linhas e
+  página de 10: página 1 começa no id 1, a 2 no id 11 e a volta mantém o
+  estado.
 - **Sintaxe dos temas `.tmTheme` importada** (2026-12-13): temas TextMate/
   Sublime (plist XML) agora entram com **interface e sintaxe**, não só a
   paleta. `shared/plist.ts` lê o XML (`dict`, `array`, `string`, `integer`,

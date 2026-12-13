@@ -708,6 +708,42 @@ const TIPO_DDL: Record<string, TipoObjeto> = {
   event: 'evento'
 }
 
+/**
+ * Mesmo critério de `adicionarLimite`, mas com `LIMIT n OFFSET m` para a
+ * página pedida. `deslocamento` deve ser múltiplo do tamanho.
+ */
+export function adicionarPaginacao(
+  sql: string,
+  quantidade: number,
+  deslocamento: number
+): string | null {
+  const declaracoes = dividirDeclaracoes(sql)
+  if (declaracoes.length !== 1) return null
+
+  const { inicio, fim } = declaracoes[0]
+  const trecho = sql.slice(inicio, fim)
+  const mascarado = mascararSql(trecho)
+
+  if (!/^\s*select\b/i.test(mascarado)) return null
+  if (/\binto\b/i.test(mascarado)) return null
+  if (/\b(for\s+update|for\s+share|lock\s+in\s+share\s+mode)\b/i.test(mascarado)) {
+    return null
+  }
+  if (/\bprocedure\b/i.test(mascarado)) return null
+  if (limiteDaConsulta(trecho) !== null) return null
+
+  const semPontoVirgula = mascararSql(trecho, true).replace(/;\s*$/, '')
+  const ponto = inicio + semPontoVirgula.trimEnd().length
+  const linhas = Math.max(1, Math.floor(quantidade))
+  const pulo = Math.max(0, Math.floor(deslocamento))
+  return `${sql.slice(0, ponto)} LIMIT ${linhas} OFFSET ${pulo}${sql.slice(ponto)}`
+}
+
+/** `true` quando a instrução aceita paginação (SELECT simples sem LIMIT). */
+export function paginavel(sql: string): boolean {
+  return adicionarPaginacao(sql, 1, 0) !== null
+}
+
 /** Verdadeiro quando todas as instruções são consultas somente leitura. */
 export function scriptSomenteLeitura(texto: string): boolean {
   return dividirDeclaracoes(texto).every(({ inicio, fim }) => {
