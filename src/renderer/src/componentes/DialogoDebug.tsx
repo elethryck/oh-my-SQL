@@ -706,7 +706,6 @@ export default function DialogoDebug({
     setConflitoAberto(true)
   }, [estado?.erroRestauracao])
 
-  const [mostrarEventos, setMostrarEventos] = useState(true)
   const [filtroEventos, setFiltroEventos] = useState('')
   const [mensagemTrace, setMensagemTrace] = useState<string | null>(null)
   const [exportandoTrace, setExportandoTrace] = useState(false)
@@ -771,6 +770,7 @@ export default function DialogoDebug({
     carregarTimelineRecolhida
   )
   const [redimensionandoTimeline, setRedimensionandoTimeline] = useState(false)
+  const [coberturaRecolhida, setCoberturaRecolhida] = useState(false)
 
   const breakpointsRef = useRef(breakpoints)
   breakpointsRef.current = breakpoints
@@ -2749,13 +2749,13 @@ export default function DialogoDebug({
       cobertura={cobertura}
       rotulosParametros={rotulosParametros}
       rotuloModulo={rotuloModulo}
+      podeRecolher={layoutDebug === 'colunas'}
+      aoRecolher={() => setCoberturaRecolhida(true)}
     />
   )
 
   const secaoTrace = (
     <PainelTrace
-      mostrarEventos={mostrarEventos}
-      aoAlternarMostrarEventos={() => setMostrarEventos((valor) => !valor)}
       eventos={eventos}
       eventosVisiveis={eventosVisiveis}
       filtroEventos={filtroEventos}
@@ -3042,9 +3042,28 @@ export default function DialogoDebug({
                       >
                         <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-borda transition group-hover:bg-marca/60" />
                       </div>
-                      <div className="flex min-h-0 flex-[1.15] flex-col">
-                        {secaoCobertura}
-                      </div>
+                      {coberturaRecolhida ? (
+                        <button
+                          type="button"
+                          data-cobertura-recolhida="true"
+                          onClick={() => setCoberturaRecolhida(false)}
+                          className="mb-2 flex shrink-0 items-center gap-1.5 rounded-lg border border-borda bg-fundo/40 px-2.5 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wider text-suave/80 transition hover:text-texto"
+                          title={t('debug.expandCoverage')}
+                          aria-label={t('debug.expandCoverage')}
+                        >
+                          <ChevronDown size={11} className="text-marca" />
+                          {t('debug.coverage')}
+                          {totalPontos > 0 && (
+                            <span className="font-mono text-[8px] font-normal normal-case opacity-70">
+                              {pontosExecutados}/{totalPontos}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <div className="flex min-h-0 flex-1 flex-col">
+                          {secaoCobertura}
+                        </div>
+                      )}
                       {timelineRecolhida ? (
                         <button
                           type="button"
@@ -3854,7 +3873,9 @@ function PainelCobertura({
   pontosNaoExecutados,
   cobertura,
   rotulosParametros,
-  rotuloModulo
+  rotuloModulo,
+  podeRecolher,
+  aoRecolher
 }: {
   totalPontos: number
   pontosExecutados: number
@@ -3864,6 +3885,8 @@ function PainelCobertura({
   >
   rotulosParametros: Record<string, string>
   rotuloModulo: (modulo: string) => string
+  podeRecolher?: boolean
+  aoRecolher?: () => void
 }): JSX.Element {
   const { t } = useI18n()
   return (
@@ -3878,6 +3901,17 @@ function PainelCobertura({
                     total: totalPontos
                   })}
                 </span>
+              )}
+              {podeRecolher && (
+                <button
+                  type="button"
+                  onClick={aoRecolher}
+                  className={`shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto ${totalPontos > 0 ? '' : 'ml-auto'}`}
+                  title={t('debug.collapseCoverage')}
+                  aria-label={t('debug.collapseCoverage')}
+                >
+                  <ChevronRight size={11} />
+                </button>
               )}
             </div>
 
@@ -3979,8 +4013,6 @@ function PainelCobertura({
 }
 
 function PainelTrace({
-  mostrarEventos,
-  aoAlternarMostrarEventos,
   eventos,
   eventosVisiveis,
   filtroEventos,
@@ -4003,8 +4035,6 @@ function PainelTrace({
   rotuloModulo,
   aoReposicionar
 }: {
-  mostrarEventos: boolean
-  aoAlternarMostrarEventos: () => void
   eventos: EventoTrace[]
   eventosVisiveis: EventoTrace[]
   filtroEventos: string
@@ -4031,22 +4061,13 @@ function PainelTrace({
   return (
 <section className="flex min-h-0 flex-1 flex-col rounded-lg border border-borda bg-fundo/40">
             <div className="flex items-center gap-1 border-b border-borda/60">
-              <button
-                type="button"
-                onClick={aoAlternarMostrarEventos}
-                className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80 hover:text-texto"
-              >
-                {mostrarEventos ? (
-                  <ChevronDown size={11} />
-                ) : (
-                  <ChevronRight size={11} />
-                )}
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 {t('debug.events')}
                 <span className="ml-auto font-mono text-[9px] font-normal normal-case text-suave/60">
                   {eventosVisiveis.length}
                   {filtroEventos ? `/${eventos.length}` : ''}
                 </span>
-              </button>
+              </div>
               <button
                 type="button"
                 onClick={() => aoNavegarEvento(-1)}
@@ -4105,8 +4126,7 @@ function PainelTrace({
               )}
             </div>
 
-            {mostrarEventos && (
-              <div className="flex items-center gap-1 border-b border-borda/40 px-1.5 py-1">
+            <div className="flex items-center gap-1 border-b border-borda/40 px-1.5 py-1">
                 <input
                   value={filtroEventos}
                   onChange={(evento) => aoMudarFiltro(evento.target.value)}
@@ -4148,8 +4168,7 @@ function PainelTrace({
                     <Download size={10} />
                   )}
                 </button>
-              </div>
-            )}
+            </div>
 
             {mensagemTrace && (
               <p className="border-b border-borda/40 px-2 py-0.5 text-[9px] text-ok">
@@ -4157,8 +4176,7 @@ function PainelTrace({
               </p>
             )}
 
-            {mostrarEventos && (
-              <div
+            <div
                 ref={eventosRef}
                 className="min-h-0 flex-1 space-y-0.5 overflow-auto p-1.5"
               >
@@ -4243,8 +4261,7 @@ function PainelTrace({
                     </div>
                   ))
                 )}
-              </div>
-            )}
+            </div>
           </section>
   )
 }

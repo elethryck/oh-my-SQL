@@ -269,9 +269,11 @@
 - **Cobertura na coluna da timeline** (2026-12-13): no layout em colunas, o
   card de cobertura saiu do fim da pilha de Locals/Watches (onde ficava
   inutilizável com a lista cheia) para a coluna da timeline, empilhada acima
-  dela como seção principal; o recolher dessa coluna agora retrai só a
-  timeline (cabeçalho clicável no lugar), sem esconder a cobertura.
-  `DialogoDebug.tsx`.
+  dela como seção principal. Cada seção retrai sozinha para uma faixa
+  clicável (cobertura no topo, timeline embaixo), a outra assumindo a
+  coluna; ambas expandidas dividem meio a meio. O toggle interno de
+  mostrar/ocultar eventos da timeline foi removido (redundante com o
+  retrair da seção). `DialogoDebug.tsx`.
 - **Poll da janela de debug sem re-render ocioso** (2026-12-12): o estado
   recebido a cada 150 ms só entra via `setEstado` quando muda de fato
   (`estadoDebugIgual` compara status/linha/frame/frames/resultados/avaliação/
