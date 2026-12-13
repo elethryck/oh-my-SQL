@@ -79,6 +79,19 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Estimativa de tempo (ETA) na cópia de banco e ajustes de progresso**
+  (2026-12-13): a cópia agora soma `TABLE_ROWS` das tabelas selecionadas
+  (instantâneo; InnoDB é aproximado) e envia `linhas` acumuladas +
+  `linhasTotal`, então o diálogo mostra “N de ~total linhas” e “faltam cerca de
+  X” (por linhas com dados, por objetos no modo só estrutura). O ETA aparece a
+  partir de 0,6 s e o progresso é atualizado por tempo (250 ms) além de cada
+  1.000 linhas, para cópias rápidas darem amostra cedo. A lógica foi extraída
+  para `lib/estimativa-progresso.ts` e é compartilhada com o dump. No menu de
+  contexto do banco, a seção **Create** agora mostra só o objeto criado
+  (`+ Table`, `+ View`, `+ Procedure`, `+ Function`, `+ Trigger`, `+ Event`;
+  `Table (designer)…`), sem repetir “Create” em cada item.
+  `main/dump/copiar.ts`, `DialogoCopiarBanco.tsx`, `DialogoDumpBanco.tsx`,
+  `ArvoreObjetos.tsx`, i18n e `tests/estimativa-progresso.test.ts`.
 - **Correção: “Copy database” derrubava a conexão do usuário** (2026-12-13):
   a cópia usava a **sessão principal** como destino e enviava lotes de até 500
   linhas sem olhar o `max_allowed_packet`. Com tabelas de BLOB, o pacote passava

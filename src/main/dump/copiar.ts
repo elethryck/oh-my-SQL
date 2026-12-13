@@ -188,6 +188,35 @@ async function executarCopia(
   const total = objetos.length
   let indice = 0
 
+  // Estimativa de linhas para o ETA: TABLE_ROWS é instantâneo (InnoDB é
+  // aproximado, daí o rótulo “~”). COUNT(*) exato seria caro e é justamente o
+  // que a cópia evita antes de ler.
+  let linhasTotal = 0
+  if (dados && objetos.some((objeto) => objeto.tipo === 'tabela')) {
+    try {
+      const [estimativas] = await conexaoOrigem.query({
+        sql: `SELECT TABLE_NAME AS nome, TABLE_ROWS AS linhas
+                FROM information_schema.TABLES
+               WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'`,
+        values: [pedido.bancoOrigem]
+      })
+      const marcadas = new Set(
+        objetos
+          .filter((objeto) => objeto.tipo === 'tabela')
+          .map((objeto) => objeto.nome)
+      )
+      for (const linha of estimativas as Array<{
+        nome?: unknown
+        linhas?: unknown
+      }>) {
+        if (!marcadas.has(String(linha.nome ?? ''))) continue
+        linhasTotal += Number(linha.linhas ?? 0)
+      }
+    } catch {
+      linhasTotal = 0
+    }
+  }
+
   const [esquemaOrigem] = await conexaoOrigem.query({
     sql: `SELECT DEFAULT_CHARACTER_SET_NAME AS charset, DEFAULT_COLLATION_NAME AS collation
             FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?`,
@@ -251,7 +280,15 @@ async function executarCopia(
     for (const objeto of objetos) {
       if (estaCancelado()) throw new CopiaCancelada()
       indice += 1
-      aoProgresso({ etapa: 'objeto', indice, total, objeto: objeto.nome, tipo: objeto.tipo })
+      aoProgresso({
+        etapa: 'objeto',
+        indice,
+        total,
+        objeto: objeto.nome,
+        tipo: objeto.tipo,
+        linhas: linhasCopiadas,
+        linhasTotal
+      })
 
       try {
         if (objeto.tipo === 'tabela') {
@@ -274,7 +311,9 @@ async function executarCopia(
               aoProgresso,
               avisos,
               indice,
-              total
+              total,
+              linhasTotal,
+              linhasCopiadas
             )
             linhasCopiadas += copiadas
           }
@@ -330,7 +369,10 @@ async function copiarDados(
   aoProgresso: (progresso: ProgressoDump) => void,
   avisos: string[],
   indice: number,
-  total: number
+  total: number,
+  /** Estimativa total (todas as tabelas) e o que já foi copiado antes dela. */
+  linhasTotal: number,
+  linhasBase: number
 ): Promise<number> {
   const core = (
     conexaoOrigem as unknown as {
@@ -344,6 +386,19 @@ async function copiarDados(
   })
   let colunas: string[] = []
   let linhas = 0
+  let proximoAviso = 0
+  const avisar = (): void => {
+    proximoAviso = Date.now() + 250
+    aoProgresso({
+      etapa: 'linhas',
+      objeto: tabela,
+      tipo: 'tabela',
+      indice,
+      total,
+      linhas: linhasBase + linhas,
+      linhasTotal
+    })
+  }
 
   consulta.on('fields', (campos) => {
     colunas = (campos as Array<{ name: string }>).map((campo) => campo.name)
@@ -396,8 +451,8 @@ async function copiarDados(
         linhas += 1
 
         if (lote.length >= 500) await enviar()
-        if (linhas % 1000 === 0) {
-          aoProgresso({ etapa: 'linhas', objeto: tabela, tipo: 'tabela', indice, total, linhas })
+        if (linhas % 1000 === 0 || (linhas % 100 === 0 && Date.now() >= proximoAviso)) {
+          avisar()
         }
       }
 
@@ -433,8 +488,8 @@ async function copiarDados(
       await conexaoDestino.query(sqlLinha, registro as unknown[])
       linhas += 1
 
-      if (linhas % 1000 === 0) {
-        aoProgresso({ etapa: 'linhas', objeto: tabela, tipo: 'tabela', indice, total, linhas })
+      if (linhas % 1000 === 0 || (linhas % 100 === 0 && Date.now() >= proximoAviso)) {
+        avisar()
       }
     }
   } catch (erro) {

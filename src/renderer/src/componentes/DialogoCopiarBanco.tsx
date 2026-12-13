@@ -24,6 +24,7 @@ import type {
 } from '@shared/tipos'
 import type { ChaveI18n } from '@shared/i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
+import { tempoRestante, textoLinhas } from '../lib/estimativa-progresso'
 import { useI18n } from '../i18n'
 
 interface ConexaoUI {
@@ -99,6 +100,7 @@ export default function DialogoCopiarBanco({
   const [copiando, setCopiando] = useState(false)
   const [cancelando, setCancelando] = useState(false)
   const [progresso, setProgresso] = useState<ProgressoDump | null>(null)
+  const [iniciadoEm, setIniciadoEm] = useState<number | null>(null)
   const [resultado, setResultado] = useState<ResultadoCopiaBanco | null>(null)
 
   useEffect(() => {
@@ -250,6 +252,7 @@ export default function DialogoCopiarBanco({
 
     setCopiando(true)
     setProgresso({ etapa: 'preparando' })
+    setIniciadoEm(Date.now())
 
     try {
       const resposta = await desembrulhar(
@@ -274,6 +277,7 @@ export default function DialogoCopiarBanco({
       setCopiando(false)
       setCancelando(false)
       setProgresso(null)
+      setIniciadoEm(null)
     }
   }
 
@@ -302,9 +306,16 @@ export default function DialogoCopiarBanco({
       n: progresso.indice ?? 0,
       total: progresso.total ?? 0
     })
-    return progresso.linhas
-      ? `${base} · ${t('dump.rowsProgress', { n: progresso.linhas.toLocaleString() })}`
-      : base
+    const partes = [base]
+    const linhas = textoLinhas(
+      progresso.linhas ?? 0,
+      progresso.linhasTotal ?? 0,
+      t
+    )
+    if (linhas) partes.push(linhas)
+    const restante = tempoRestante(iniciadoEm, progresso, t)
+    if (restante) partes.push(restante)
+    return partes.join(' · ')
   }
 
   const caixa =

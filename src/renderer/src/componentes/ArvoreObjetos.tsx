@@ -102,13 +102,15 @@ const GRUPOS: Grupo[] = [
   { tipo: 'evento', chave: 'tree.group.events', icone: CalendarClock }
 ]
 
+// Rótulos da seção "Create" do menu da árvore: o cabeçalho já diz o verbo e o
+// item tem o ícone "+", então fica só o objeto (Table, View, Function…).
 const CHAVE_CRIACAO: Record<TipoObjeto, ChaveI18n> = {
-  tabela: 'ctx.createTable',
-  view: 'ctx.createView',
-  procedimento: 'ctx.createProcedure',
-  funcao: 'ctx.createFunction',
-  trigger: 'ctx.createTrigger',
-  evento: 'ctx.createEvent'
+  tabela: 'ctx.newTable',
+  view: 'ctx.newView',
+  procedimento: 'ctx.newProcedure',
+  funcao: 'ctx.newFunction',
+  trigger: 'ctx.newTrigger',
+  evento: 'ctx.newEvent'
 }
 
 type SecaoTabela = 'colunas' | 'indices' | 'triggers'
