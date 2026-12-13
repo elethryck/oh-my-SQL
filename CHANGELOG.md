@@ -79,6 +79,13 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Renomear variável com F2** (2026-12-13): no editor, `F2` sobre uma
+  variável ou parâmetro **declarado na aba** abre um campo inline e renomeia
+  todas as ocorrências de código numa transação (um `Ctrl+Z` desfaz).
+  Strings e comentários são preservados (`mascararSql`), o nome novo é
+  validado e a colisão com outra declaração é recusada com aviso; nomes de
+  objeto (tabela/coluna/rotina) não são renomeados. `editor-renomear.ts`,
+  `EditorSQL.tsx` e `tests/renomear.test.ts`.
 - **Tempo restante no dump** (2026-12-13): o rodapé mostra a estimativa
   (“faltam cerca de X”, ou “menos de um minuto”) e as linhas como
   “n de ~total”. O total vem de `TABLE_ROWS` do `information_schema` (soma

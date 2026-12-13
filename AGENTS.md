@@ -201,6 +201,15 @@ src/renderer/    React + Tailwind
   desconhecidas e reservadas (`LEFT`, `DATE`, `CURRENT_TIMESTAMP`, `DATABASE`)
   ficam coladas ao `(`; palavras de cláusula (`IN`, `VALUES`, `EXISTS`) mantêm
   o espaço.
+- **Renomear variável (F2)**: `editor-renomear.ts` identifica o
+  identificador sob o cursor (mascarando strings/comentários com
+  `mascararSql`), aceita apenas nomes declarados na aba (`DECLARE`,
+  inclusive vários por linha, e parâmetros `IN/OUT/INOUT`) e substitui todas
+  as ocorrências de código numa única transação (um `Ctrl+Z` desfaz).
+  Valida nome (`nomeValido`) e colisão com outra declaração; o campo inline
+  fica sobre o editor (Enter aplica, Esc cancela). Objetos de banco
+  (tabela/coluna/rotina) não são renomeados. `tests/renomear.test.ts` cobre
+  máscara, declarações e ocorrências.
 - **Sem quebra automática**: o editor não usa `EditorView.lineWrapping`; linhas
   longas rolam horizontalmente e mantêm o alinhamento.
 - **Tab no editor**: `indentWithTab` com `indentUnit` de 4 espaços; `Tab` recua

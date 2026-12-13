@@ -22,6 +22,7 @@ estão aqui para consulta.
 | `F8` | executa e entra em modo de edição da grade |
 | `Shift+F8` | executa o script e entra em edição |
 | `F12` | formata |
+| `F2` | renomeia variável/parâmetro da rotina |
 | `Ctrl+F` / `Ctrl+H` | buscar / substituir |
 | `Ctrl+S` | salva em arquivo ou favorito |
 | `Ctrl+clique` | abre a rotina chamada |

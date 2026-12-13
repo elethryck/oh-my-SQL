@@ -1,4 +1,11 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, type JSX } from 'react'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type JSX
+} from 'react'
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
 import { indentUnit, syntaxTree } from '@codemirror/language'
@@ -29,6 +36,12 @@ import type { Tema } from '@shared/temas'
 import { declaracaoComIntervalo, intervaloDaDeclaracao } from '@shared/sql'
 import { formatarSql, maiusculaPalavraSql } from '@shared/formatador-sql'
 import type { ContextoEditor } from '../tipos-ui'
+import {
+  declaracoes,
+  identificadorEm,
+  nomeValido,
+  ocorrencias
+} from '../editor-renomear'
 import { extensaoTemaEditor } from '../editor-tema'
 import { useI18n } from '../i18n'
 
@@ -307,6 +320,15 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
 ): JSX.Element {
   const { t } = useI18n()
   const recipiente = useRef<HTMLDivElement>(null)
+  /** Renomear variável (F2): nome atual e posição do campo inline. */
+  const [renomeando, setRenomeando] = useState<{
+    nome: string
+    topo: number
+    esquerda: number
+    erro: string | null
+  } | null>(null)
+  const [novoNome, setNovoNome] = useState('')
+  const campoRename = useRef<HTMLInputElement>(null)
   const visao = useRef<EditorView | null>(null)
   const executarRef = useRef(aoExecutar)
   const mudarRef = useRef(aoMudar)
@@ -330,6 +352,71 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
   rotinaRef.current = aoEditarRotina
   contextoRef.current = aoMudarContexto
   alternarBreakpointRef.current = aoAlternarBreakpoint
+
+  /** Abre o campo de renomear para o identificador sob o cursor. */
+  function abrirRenomeacao(vm: EditorView): void {
+    const texto = vm.state.doc.toString()
+    const achado = identificadorEm(texto, vm.state.selection.main.head)
+    if (!achado) return
+    // Só variáveis/parâmetros declarados nesta aba: renomear objeto de banco
+    // aqui seria perigoso (vaza para outras rotinas/views).
+    if (!declaracoes(texto).has(achado.nome.toLowerCase())) return
+
+    const coords = vm.coordsAtPos(achado.inicio)
+    const caixa = recipiente.current?.getBoundingClientRect()
+    setNovoNome(achado.nome)
+    setRenomeando({
+      nome: achado.nome,
+      topo: coords && caixa ? coords.top - caixa.top - 6 : 8,
+      esquerda: coords && caixa ? Math.max(8, coords.left - caixa.left - 8) : 8,
+      erro: null
+    })
+    requestAnimationFrame(() => {
+      campoRename.current?.focus()
+      campoRename.current?.select()
+    })
+  }
+
+  function fecharRenomeacao(): void {
+    setRenomeando(null)
+    requestAnimationFrame(() => visao.current?.focus())
+  }
+
+  function aplicarRenomeacao(): void {
+    const vm = visao.current
+    if (!vm || !renomeando) return
+    const novo = novoNome.trim()
+    if (!nomeValido(novo)) {
+      setRenomeando({ ...renomeando, erro: 'Nome inválido' })
+      return
+    }
+    if (novo === renomeando.nome) {
+      fecharRenomeacao()
+      return
+    }
+    const texto = vm.state.doc.toString()
+    const declarados = declaracoes(texto)
+    // Já existe outra variável/parâmetro com esse nome: renomear criaria
+    // ambiguidade dentro da rotina.
+    if (declarados.has(novo.toLowerCase())) {
+      setRenomeando({ ...renomeando, erro: 'Já existe nesta rotina' })
+      return
+    }
+
+    const lista = ocorrencias(texto, renomeando.nome)
+    if (lista.length === 0) {
+      fecharRenomeacao()
+      return
+    }
+    vm.dispatch({
+      changes: lista.map((item) => ({
+        from: item.inicio,
+        to: item.fim,
+        insert: novo
+      }))
+    })
+    fecharRenomeacao()
+  }
 
   useEffect(() => {
     const elemento = recipiente.current
@@ -562,6 +649,14 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
               key: 'Mod-s',
               run: () => {
                 salvarRef.current?.()
+                return true
+              }
+            },
+            {
+              // Renomear variável/parâmetro declarado na aba.
+              key: 'F2',
+              run: (vm) => {
+                abrirRenomeacao(vm)
                 return true
               }
             },
@@ -842,7 +937,46 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     []
   )
 
-  return <div ref={recipiente} className="h-full overflow-hidden" />
+  return (
+    <div className="relative h-full overflow-hidden">
+      <div ref={recipiente} className="h-full" />
+      {renomeando && (
+        <div
+          className="absolute z-30 flex flex-col gap-0.5"
+          style={{ top: renomeando.topo, left: renomeando.esquerda }}
+        >
+          <div className="flex items-center gap-1 rounded-md border border-marca bg-painel px-1.5 py-1 shadow-lg">
+            <span className="font-mono text-[10px] text-suave">
+              {renomeando.nome} →
+            </span>
+            <input
+              ref={campoRename}
+              value={novoNome}
+              onChange={(evento) => setNovoNome(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Enter') {
+                  evento.preventDefault()
+                  aplicarRenomeacao()
+                } else if (evento.key === 'Escape') {
+                  evento.preventDefault()
+                  fecharRenomeacao()
+                }
+              }}
+              onBlur={() => fecharRenomeacao()}
+              className={`w-40 rounded border bg-fundo px-1 py-0.5 font-mono text-[11px] text-texto outline-none ${
+                renomeando.erro ? 'border-erro' : 'border-borda focus:border-marca'
+              }`}
+            />
+          </div>
+          {renomeando.erro && (
+            <span className="rounded bg-erro/10 px-1 py-0.5 text-[9px] text-erro">
+              {renomeando.erro}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
 })
 
 export default EditorSQL

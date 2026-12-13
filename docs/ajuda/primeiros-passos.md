@@ -51,6 +51,9 @@ A lateral esquerda é só de objetos — as conexões ficam em abas no topo.
   resultado (*Result 1*, *Result 2*, …), cada uma com a origem `L<n>`.
 - `F12` formata (layout Oracle-like, `INSERT`/`CREATE TABLE` com colunas uma
   por linha).
+- `F2` **renomeia variável/parâmetro** declarado na rotina aberta: troca só os
+  identificadores de código (strings e comentários ficam intactos), valida
+  nome e colisão e desfaz tudo com um `Ctrl+Z`. Não renomeia tabela/coluna.
 - `Ctrl+S` salva a aba em arquivo `.sql` ou no favorito vinculado; a estrela
   no rodapé mostra se a aba veio de um favorito e se está alterada.
 - Ctrl/Cmd + clique numa chamada `rotina(` abre a rotina para edição.
