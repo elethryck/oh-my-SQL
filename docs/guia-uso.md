@@ -273,8 +273,8 @@ intactos. Rotinas (`PROCEDURE`, `FUNCTION`, `TRIGGER` e `EVENT`) usam 4 espaços
 por nível de bloco, com `BEGIN`, `IF`/`ELSEIF`/`ELSE`, `LOOP`, `WHILE`,
 `REPEAT` e `END IF`/`END LOOP` indentados. Vários scripts formatados juntos
 ficam separados por uma linha em branco. Ao formatar uma instrução que já tem
-linhas em branco antes dela, essas quebras são preservadas: a instrução não
-cola na anterior.
+linhas em branco antes dela, essas quebras são preservadas; se duas instruções
+terminadas em `;` estiverem na mesma linha, o `F12` quebra a linha entre elas.
 
 No editor, `Tab` recua o bloco selecionado em 4 espaços e `Shift+Tab` remove o
 recuo.

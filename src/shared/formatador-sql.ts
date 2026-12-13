@@ -1125,6 +1125,20 @@ export function separadorLinhasIniciais(trecho: string): string {
 }
 
 /**
+ * Separador antes de uma instrução: preserva as linhas em branco existentes e,
+ * quando a instrução vem logo depois de um `;` na mesma linha, acrescenta uma
+ * quebra para ela não ficar colada na anterior.
+ */
+export function separadorEntreInstrucoes(
+  trecho: string,
+  anterior: string
+): string {
+  const separador = separadorLinhasIniciais(trecho)
+  if (separador) return separador
+  return anterior.trimEnd().endsWith(';') ? '\n' : ''
+}
+
+/**
  * Separa scripts de topo, formata rotinas com indentação de blocos e garante
  * exatamente uma linha em branco entre scripts.
  */

@@ -415,8 +415,10 @@
 
 - **F12 preserva linhas em branco** (2026-12-13): ao formatar a instrução do
   cursor, as quebras de linha iniciais do trecho são repostas; uma instrução
-  separada por linha em branco não cola na anterior. `separadorLinhasIniciais`
-  em `shared/formatador-sql.ts`, uso em `EditorSQL.tsx` e teste.
+  separada por linha em branco não cola na anterior. Se duas instruções
+  terminadas em `;` estiverem na mesma linha, o `F12` quebra a linha entre elas.
+  `separadorLinhasIniciais`/`separadorEntreInstrucoes` em
+  `shared/formatador-sql.ts`, uso em `EditorSQL.tsx` e testes.
 - **CREATE TABLE formata de verdade** (2026-12-12): a regra de não quebrar
   dentro de parênteses mantinha o `CREATE TABLE` inteiro numa linha só. Agora
   a lista de colunas, `PRIMARY KEY`/`KEY`/constraints quebram uma por linha

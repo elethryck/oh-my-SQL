@@ -200,9 +200,9 @@ src/renderer/    React + Tailwind
   inteiras; `tests/formatador.test.ts` cobre subconsultas. Funções conhecidas,
   desconhecidas e reservadas (`LEFT`, `DATE`, `CURRENT_TIMESTAMP`, `DATABASE`)
   ficam coladas ao `(`; palavras de cláusula (`IN`, `VALUES`, `EXISTS`) mantêm
-  o espaço. `separadorLinhasIniciais` repõe as quebras de linha iniciais do
-  trecho ao formatar, para a instrução não colar na anterior e manter as linhas
-  em branco existentes.
+  o espaço. `separadorEntreInstrucoes` repõe as quebras de linha iniciais do
+  trecho e, se a instrução vem logo depois de um `;` na mesma linha, acrescenta
+  uma quebra; as linhas em branco existentes são preservadas.
 - **Renomear variável (F2)**: `editor-renomear.ts` identifica o
   identificador sob o cursor (mascarando strings/comentários com
   `mascararSql`), aceita apenas nomes declarados na aba (`DECLARE`,

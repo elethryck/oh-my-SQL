@@ -37,7 +37,7 @@ import { declaracaoComIntervalo, intervaloDaDeclaracao } from '@shared/sql'
 import {
   formatarSql,
   maiusculaPalavraSql,
-  separadorLinhasIniciais
+  separadorEntreInstrucoes
 } from '@shared/formatador-sql'
 import type { ContextoEditor } from '../tipos-ui'
 import {
@@ -485,7 +485,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
 
       // Preserva as linhas em branco antes da instrução e garante que a próxima
       // instrução (se houver) comece em uma linha nova.
-      const separador = separadorLinhasIniciais(trecho)
+      const separador = separadorEntreInstrucoes(trecho, doc.slice(0, inicio))
       const restante = doc.slice(fim)
       const precisaQuebra = restante.length > 0 && !/^\s*\n/.test(restante)
 

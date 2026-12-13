@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatarSql, separadorLinhasIniciais } from '../src/shared/formatador-sql.ts'
+import { formatarSql, separadorEntreInstrucoes, separadorLinhasIniciais } from '../src/shared/formatador-sql.ts'
 import { intervaloDaDeclaracao } from '../src/shared/sql.ts'
 
 test('preserva uma linha em branco inicial', () => {
@@ -18,4 +18,28 @@ test('formatar a segunda instrução não cola na primeira', () => {
   const formatado =
     separadorLinhasIniciais(trecho) + formatarSql(trecho)
   assert.equal(`SELECT 1;${formatado}`, doc)
+})
+
+test('adiciona quebra entre instruções na mesma linha', () => {
+  assert.equal(
+    separadorEntreInstrucoes(' SELECT 2;', 'SELECT 1;'),
+    '\n'
+  )
+  assert.equal(
+    separadorEntreInstrucoes('\n\n SELECT 2;', 'SELECT 1;'),
+    '\n\n'
+  )
+  assert.equal(separadorEntreInstrucoes('SELECT 1;', ''), '')
+})
+
+test('formatar a segunda instrução na mesma linha quebra entre elas', () => {
+  const doc = 'SELECT 1; SELECT 2;'
+  const intervalo = intervaloDaDeclaracao(doc, doc.indexOf('SELECT 2'))
+  assert.ok(intervalo)
+  const trecho = doc.slice(intervalo.inicio, intervalo.fim)
+  const formatado = separadorEntreInstrucoes(
+    trecho,
+    doc.slice(0, intervalo.inicio)
+  ) + formatarSql(trecho)
+  assert.equal(`SELECT 1;${formatado}`, 'SELECT 1;\nSELECT 2;')
 })
