@@ -79,6 +79,17 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **POC do trace reescrito como especificação atual** (2026-12-13): o
+  `docs/poc-trace-rotinas.md` de 761 linhas com o desenho original virou uma
+  especificação de 366 linhas do engine **v17** — schema real (`control` com
+  `cursor_occurrence`/`cursor_seen`, `eval_*`, `edit_*`, `abort_reason`;
+  `events` com `err_no`/`sql_state`; `data_breakpoints`), procedures
+  (`trace` 9, `buffer_evento`/`flush_events`, `checkpoint`/`checkpoint_fn`,
+  `mirror_vars`, `enter_frame`/`leave_frame`, `abortar`), batching e pontos de
+  flush, `run_cursor` por ocorrência (replay), instrumentador, camada Node,
+  janela/atalhos, compatibilidade 5.1+, limites, testes e um histórico curto
+  do POC. As referências ao debug engine do DbForge foram removidas.
+  `docs/poc-trace-rotinas.md`.
 - **Designer: tipo de coluna com seletor e tamanho separado** (2026-12-13): o
   campo de tipo era um texto com cara de dropdown. Agora é um `select` com os
   tipos do servidor conectado (`json` só em 5.7+/MariaDB 10.2+, via

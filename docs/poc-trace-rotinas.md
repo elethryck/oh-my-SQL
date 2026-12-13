@@ -1,761 +1,366 @@
-# POC — Trace de rotinas MySQL/MariaDB
+# Trace de rotinas MySQL/MariaDB — especificação e histórico do POC
 
-**Atualização (11/12/2026):** cursores (`DECLARE CURSOR`/`OPEN`/`FETCH`/`CLOSE`),
-`DECLARE CONDITION`, handlers simples ou `BEGIN...END`, break on exception de
-runtime, functions/triggers em modo trace ou convertidos em procedure temporária,
-events como procedure temporária, step into sob demanda, edição de variáveis,
-Immediate Window, watch pelo painel Locals, result sets incrementais e
-`errno`/`SQLSTATE` nos erros foram implementados depois deste POC. As seções
-marcadas como "fase futura", "próximos passos" ou "fora do escopo" ficam como
-**registro histórico**; o estado atual está em
-`docs/debugger-limites-e-melhorias.md`. O texto abaixo preserva o histórico do
-POC.
+**Estado:** implementado e em manutenção. Engine **v17**
+(`ENGINE_VERSION` em `src/main/db/debug-sql.ts`), janela separada de debug
+(`DialogoDebug`), testes unitários + integração real + E2E.
+**Última revisão deste documento:** 2026-12-13.
 
-> **Nota (12/12):** schema, assinaturas e números de polling das seções
-> normativas abaixo são do desenho original de 11/12 — o engine atual é a
-> v17 (`trace` com 9 argumentos, `mirror_vars`, colunas `err_no`/`sql_state`/
-> `edit_*`/`abort_reason` e a tabela `data_breakpoints`, batching de eventos
-> `buffer_evento`/`flush_events` da v16 e `run_cursor` por ocorrência da v17
-> para o replay), poll da UI a cada
-> 150 ms e `sleep_ms` de 20 ms no checkpoint. Vale o código em
-> `debug-sql.ts`/`debug.ts` e os docs `debugger-ui.md`/`debugger-limites-e-melhorias.md`.
+Este arquivo nasceu como POC (prova de conceito) em 2026-12-09 e hoje é a
+**especificação técnica do engine de trace**. O código em
+`src/main/db/debug-sql.ts` (SQL do engine), `src/main/db/debug.ts` (camada
+Node) e `src/shared/instrumentador-procedure.ts` (instrumentador) é a fonte da
+verdade; quando houver divergência, vale o código. Os documentos
+`debugger-ui.md` (janela/editor), `debugger-limites-e-melhorias.md` (limites e
+roadmap) e `debugger-pendencias.md` (pendências) complementam este texto.
 
-**Status:** fases 1–5 implementadas para o subconjunto — motor de trace,
-instrumentador automático (parâmetros, controle de fluxo e chamadas aninhadas),
-breakpoints no editor/painel (condição, hit count, logpoint), passo a passo,
-watches, avaliação de expressões, locais por frame, result sets/warnings, cópia
-temporária pelo editor, restauração verificada/manual e encerramento gracioso.
-GET_LOCK, result sets incrementais e testes E2E também estão cobertos.
-Functions e triggers podem ser convertidos em procedure temporária para
-depuração passo a passo; no trigger, cada `NEW.col`/`OLD.col` usado no corpo
-vira parâmetro. Sem a conversão, o disparo real fica em modo trace (sem pausa).
-Events executam o corpo como procedure temporária. SQL dinâmico é executado
-como caixa-preta. Limites e roadmap em
-`docs/debugger-limites-e-melhorias.md`.
-**Data:** 2026-12-09 (motor inicial em 2026-12-10; modo interativo em
-2026-12-10).
-**Objetivo:** depurar stored procedures no servidor de testes com trace,
-breakpoints e passo a passo (F7/F8/F9/F10), restaurando sempre a rotina
-original.
+## 1. Objetivo e premissas
 
-## 1. Contexto e decisão
+Depurar stored procedures **no servidor**, com fidelidade total de execução: a
+rotina real roda no MySQL/MariaDB e o app apenas registra e controla o estado.
 
-O caso de uso é **desenvolvimento**, nunca a base do cliente. O fluxo é:
+Premissas:
 
-1. dump do cliente;
-2. restore em um servidor de testes controlado por nós;
-3. traçar/depurar a rotina nesse servidor;
-4. ajustar a rotina no app;
-5. recompilar/restaurar o dump se necessário.
+- o uso é de **desenvolvimento** (dump do cliente restaurado num servidor de
+  testes nosso), nunca na base do cliente em produção;
+- é aceitável criar um schema de debug e instrumentar temporariamente a rotina;
+- a definição original é **sempre restaurada** ao final, inclusive após queda
+  do app;
+- a instrumentação é uma **cópia**: o editor e a árvore continuam apontando
+  para a rotina original (quando o debug parte do editor, o app cria uma cópia
+  `__ohmy_dbg_<nome>_<sufixo>` e a dropa no fim).
 
-Isso torna aceitável criar um schema de debug, conceder privilégios e
-instrumentar temporariamente as rotinas. A alternativa de transpilar a rotina
-para JavaScript/Node foi descartada como aposta principal: o debugger seria
-pronto, mas a fidelidade de execução e a reimplementação de handlers, cursores,
-`DEFINER`, triggers e funções em SQL continuariam sendo um projeto de pesquisa.
+Alternativa descartada: transpilar a rotina para outra linguagem e depurar
+nela — perderia `DEFINER`, handlers, cursores, triggers, collations e
+`sql_mode`.
 
-A referência conceitual é o debug engine do dbForge (schema `cr_debug` + trace
-calls inseridos na rotina). **Não vamos copiar código nem depender do produto**;
-a ideia é a mesma: a rotina real roda no servidor e o trace registra o estado.
+## 2. O que o engine faz (visão de 30 segundos)
 
-## 2. Escopo do POC
+1. Lê o `SHOW CREATE` da rotina.
+2. O **instrumentador** reescreve o corpo inserindo chamadas ao engine antes e
+   depois de cada instrução, com ID do ponto, linha original e o snapshot das
+   variáveis visíveis (`nome=HEX;nome2=HEX;…`, sem JSON para caber no 5.1).
+3. O app instala a versão instrumentada numa **conexão dedicada**, define
+   `@ohmy_dbg_session`/`@ohmy_dbg_frame` e dispara o `CALL`.
+4. O `checkpoint` (chamado antes de cada instrução) grava o evento, avalia
+   breakpoints/condições, compara breakpoints de dados e, se for o caso,
+   **pausa** num laço que lê o `control` até receber uma ação (step, continue,
+   stop…).
+5. A UI (janela separada) lê `control`/`events`/`frames` a cada 150 ms e manda
+   comandos para `control`.
+6. Ao terminar, a rotina original volta e a cópia/engine ficam limpos.
 
-### Dentro do escopo
+## 3. Escopo atual
 
-- Stored **procedures** com parâmetros `IN`, `OUT` e `INOUT`.
-- `BEGIN ... END` com blocos aninhados.
-- `DECLARE` de variáveis (sem handlers nem cursores).
-- `SET`, `SELECT ... INTO`, DML (`INSERT`, `UPDATE`, `DELETE`, `REPLACE`).
-- `IF / ELSEIF / ELSE`, `CASE` simples.
-- `WHILE`, `REPEAT`, `LOOP`, `LEAVE`, `ITERATE` e labels.
-- `CALL` de outra procedure: quando ela também está no subconjunto, é
-  instrumentada e vira um frame (step in/out); caso contrário, roda como
-  caixa-preta.
-- `SIGNAL`/erro para registrar a última instrução e a falha.
-- Breakpoints por linha e passo a passo interativo (`F7` step in, `F8` step over,
-  `Shift+F8` step out, `F9` continuar até o breakpoint, `F10` executar até o
-  cursor).
-- Watch ao vivo das variáveis do frame atual, watches fixados, avaliação de
-  expressões no frame pausado e pilha de chamadas.
-- Leitura do trace em tempo real.
-- Restauração automática da rotina original e recuperação após queda do app.
+**Suportado**
 
-### Fora do escopo (por agora)
+- `BEGIN…END` (inclusive aninhado e rotulado), `IF/ELSEIF/ELSE`, `CASE`
+  (simples e pesquisado), `WHILE`, `REPEAT`, `LOOP`, `LEAVE`, `ITERATE`.
+- `DECLARE` de variáveis (inclusive várias por linha, com precisão
+  `DECIMAL(12, 2)`, `NATIONAL/CHARACTER/LONG/SERIAL`), `DECLARE CURSOR`,
+  `DECLARE CONDITION` e handlers (`CONTINUE`/`EXIT` em uma linha ou
+  `BEGIN…END`; o corpo do handler não é instrumentado).
+- `SET`, `SELECT … INTO`, DML (`INSERT/UPDATE/DELETE/REPLACE`), `CALL`,
+  `OPEN/FETCH/CLOSE`, `SIGNAL/RESIGNAL`, `GET DIAGNOSTICS`, `RETURN`.
+- `CALL` de outra procedure: instrumentada sob demanda no **F7** (frame
+  próprio) ou tratada como caixa-preta.
+- Breakpoints por linha com condição, hit count, logpoint, ativar/desativar e
+  temporário; breakpoint de dados (pausa quando o valor de uma variável muda).
+- Passo a passo (F7/F8/Shift+F8), continuar, "até o cursor" e replay.
+- Avaliação de expressões no frame pausado e **edição de variável**.
+- Functions/triggers via **Debug as procedure** (conversão), e modo trace
+  quando disparados de verdade. Events executam como procedure temporária.
+- Cobertura por instrução (hits/tempo aproximado), result sets e avisos do
+  `CALL` publicados durante a pausa.
 
-- Suporte interativo a functions/triggers (apenas modo trace na época; depois
-  implementado via conversão para procedure temporária).
-- SQL dinâmico (`PREPARE`/`EXECUTE`).
-- Edição de variáveis, watches de expressões persistentes e exibição dos result
-  sets da rotina.
-- Breakpoints condicionais e no editor principal.
-- Instrumentar recursão de forma ilimitada (a recursão é apenas cercada por um
-  frame; não há limite de profundidade).
-- Rodar em base de cliente ou produção.
-- Garantia de fidelidade absoluta em todos os `sql_mode`, collations e versões.
+**Caixa-preta (checkpoints ao redor, sem instrumentar o conteúdo)**
 
-Se o parser encontrar um constructo fora do escopo, o trace deve **abortar com
-mensagem clara**, sem instalar uma rotina parcialmente instrumentada.
+SQL dinâmico (`PREPARE/EXECUTE/DEALLOCATE`), DDL e administrativos
+(`CREATE/DROP/ALTER/TRUNCATE/RENAME/KILL`), transações
+(`START TRANSACTION/COMMIT/ROLLBACK/SAVEPOINT/RELEASE`).
 
-## 3. Arquitetura
+**Fora do escopo**
+
+- Rodar em base de cliente/produção (há guarda de confirmação para hosts
+  remotos e conexões marcadas como produção).
+- Fidelidade absoluta em todo `sql_mode`/collation exótico.
+- Recursão com profundidade ilimitada (há `MAX_MODULOS = 24` para módulos
+  distintos; recursão é cercada por frame, sem limite de profundidade).
+
+Constructo desconhecido no corpo **aborta com mensagem clara** — nunca instala
+uma rotina parcialmente instrumentada.
+
+## 4. Arquitetura
 
 ```text
-┌────────────────────────────── App Electron ──────────────────────────────┐
-│ Rotina original (SHOW CREATE) → parser → instrumentador → DDL instrumentado │
-│                          │                                                │
-│                          ├── instala/restaura no MySQL de testes          │
-│                          ├── abre conexão de debug (CALL)                 │
-│                          ├── abre conexão leitora (trace)                 │
-│                          └── UI: timeline, variáveis, resultados, stop    │
-└──────────────────────────────┬───────────────────────────────────────────┘
-                               │
-                     MySQL/MariaDB de testes
-                     ├── schema ohmy_dbg (tabelas + procedure trace)
-                     └── rotina temporariamente instrumentada
+┌────────────────────────────── Electron ─────────────────────────────────┐
+│ main/db/debug.ts        sessões interativas, conexão dedicada, restore   │
+│ shared/instrumentador   parser + instrumentador (SQL puro, testável)     │
+│ main/db/debug-sql.ts    DDL do schema + procedures do engine             │
+│ renderer/DialogoDebug   janela separada: código, Locals, timeline, etc.  │
+└───────────────┬─────────────────────────────────────────────────────────┘
+                │ mysql2 (conexão de debug + pool de metadados)
+      MySQL/MariaDB de testes
+      ├── schema ohmy_dbg (tabelas + procedures)
+      └── rotina temporariamente instrumentada
 ```
 
-Componentes:
+Dois planos distintos:
 
-1. **Capture/parser**: lê `SHOW CREATE PROCEDURE`, tokeniza e monta a árvore de
-   blocos/instruções do subconjunto suportado.
-2. **Instrumentador**: gera a rotina com `CALL ohmy_dbg.trace(...)` antes/depois
-   das instruções; passa IDs de instrução, linha original, `ROW_COUNT()` e um
-   JSON com parâmetros/variáveis.
-3. **Runner**: instala a rotina instrumentada, abre uma conexão dedicada, define
-   `@ohmy_dbg_session`/`@ohmy_dbg_frame`, executa o `CALL` e coleta resultados.
-4. **Leitor de trace**: uma segunda conexão consulta `ohmy_dbg.events` e envia
-   os eventos ao renderer (polling curto ou leitura ao final).
-5. **UI**: painel de trace, linha atual, variáveis, erros, resultados e botão de
-   parar.
-6. **Restaurador**: devolve a rotina original em `finally` e mantém um mecanismo
-   de recuperação se o app cair durante o debug.
+- **plano de controle** (Node): abre/fecha conexão, instala, restaura, resolve
+  conflito de hash, limpa órfãs, aplica `sql_mode`/charset da rotina, suprime
+  binlog da sessão, adquire `GET_LOCK`.
+- **plano de execução** (SQL engine rodando dentro da conexão do `CALL`):
+  grava eventos, avalia condições, segura a execução na pausa, aplica edição
+  de variável e aborta quando pedido.
 
-## 4. Schema de debug (`ohmy_dbg`)
+## 5. Schema `ohmy_dbg`
 
-Nome configurável; sugestão `ohmy_dbg`. As tabelas de trace usam **MyISAM**
-(MySQL) ou **Aria** (MariaDB) para o estado sobreviver a `ROLLBACK` da rotina.
-Se o servidor não permitir, o POC deve avisar e oferecer uma alternativa.
+Tabelas **MyISAM** (e Aria no MariaDB): o estado precisa sobreviver ao
+`ROLLBACK` da rotina. `RETENCAO_DIAS = 7` limpa eventos/sessões antigos a cada
+`garantirAmbiente`.
 
-```sql
-CREATE DATABASE IF NOT EXISTS ohmy_dbg;
-
-CREATE TABLE IF NOT EXISTS ohmy_dbg.sessions (
-  id           CHAR(36)     NOT NULL PRIMARY KEY,
-  conexao_id   VARCHAR(64)  NULL,
-  schema_name  VARCHAR(64)  NOT NULL,
-  routine_name VARCHAR(64)  NOT NULL,
-  routine_type VARCHAR(16)  NOT NULL DEFAULT 'PROCEDURE',
-  app_version  VARCHAR(32)  NULL,
-  server_info  VARCHAR(255) NULL,
-  status       VARCHAR(16)  NOT NULL DEFAULT 'running', -- running|done|error|cancelled
-  started_at   DATETIME  NOT NULL,
-  finished_at  DATETIME  NULL,
-  error_text   TEXT         NULL
-) ENGINE=MyISAM;
-
-CREATE TABLE IF NOT EXISTS ohmy_dbg.routines (
-  id             CHAR(36)     NOT NULL PRIMARY KEY,
-  session_id     CHAR(36)     NOT NULL,
-  schema_name    VARCHAR(64)  NOT NULL,
-  routine_name   VARCHAR(64)  NOT NULL,
-  original_ddl   LONGTEXT     NOT NULL,
-  original_hash  CHAR(64)     NOT NULL,
-  instrumented_ddl LONGTEXT   NULL,
-  instrumented_hash CHAR(64)  NULL,
-  created_at     DATETIME  NOT NULL
-) ENGINE=MyISAM;
-
-CREATE TABLE IF NOT EXISTS ohmy_dbg.frames (
-  id          CHAR(36)     NOT NULL PRIMARY KEY,
-  session_id  CHAR(36)     NOT NULL,
-  parent_id   CHAR(36)     NULL,
-  module_name VARCHAR(128) NOT NULL,
-  depth       INT          NOT NULL DEFAULT 0,
-  created_at  DATETIME  NOT NULL
-) ENGINE=MyISAM;
-
-CREATE TABLE IF NOT EXISTS ohmy_dbg.events (
-  id            BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  session_id    CHAR(36)     NOT NULL,
-  frame_id      CHAR(36)     NULL,
-  event         VARCHAR(16)  NOT NULL, -- enter|before|after|exit|call|error
-  module_name   VARCHAR(128) NOT NULL,
-  stmt_id       INT          NULL,
-  line_no       INT          NULL,
-  row_count     BIGINT       NULL,
-  variables_json LONGTEXT    NULL,
-  message       TEXT         NULL,
-  occurred_at   DATETIME  NOT NULL
-) ENGINE=MyISAM;
-
-CREATE INDEX idx_events_session ON ohmy_dbg.events (session_id, id);
-CREATE INDEX idx_sessions_status ON ohmy_dbg.sessions (status, started_at);
-```
-
-Procedures do engine:
-
-```sql
-DROP PROCEDURE IF EXISTS ohmy_dbg.trace;
-
-CREATE PROCEDURE ohmy_dbg.trace(
-  IN p_event       VARCHAR(16),
-  IN p_module      VARCHAR(128),
-  IN p_stmt        INT,
-  IN p_line        INT,
-  IN p_row_count   BIGINT,
-  IN p_vars        LONGTEXT,
-  IN p_message     TEXT
-)
-SQL SECURITY DEFINER
-BEGIN
-  DECLARE v_session CHAR(36) DEFAULT NULL;
-
-  SET v_session = @ohmy_dbg_session;
-
-  IF v_session IS NOT NULL THEN
-    INSERT INTO ohmy_dbg.events
-      (session_id, frame_id, event, module_name, stmt_id, line_no,
-       row_count, variables_json, message, occurred_at)
-    VALUES
-      (v_session, @ohmy_dbg_frame, p_event, p_module, p_stmt, p_line,
-       p_row_count, p_vars, p_message, NOW());
-  END IF;
-END;
-```
-
-Notas:
-
-- `@ohmy_dbg_session` e `@ohmy_dbg_frame` são **variáveis de sessão** definidas na
-  conexão que executa o `CALL`. A rotina instrumentada as enxerga.
-- Sem `@ohmy_dbg_session`, o trace não grava nada. Isso protege uma rotina que
-  ficou instrumentada por algum motivo.
-- O trace procedure é `SQL SECURITY DEFINER`, criado pelo dono do `ohmy_dbg`.
-  O usuário/definer da rotina precisa de `EXECUTE` no procedure de trace.
-- Para functions (fase futura), `CALL` não é permitido dentro de function; será
-  necessário um `trace_fn(...)` que retorna um valor e grava a tabela.
-
-### Engine interativo (implementado)
-
-Além de `trace`, o app cria:
-
-```sql
-CREATE TABLE ohmy_dbg.control (
-  session_id     CHAR(36)     NOT NULL PRIMARY KEY,
-  action         VARCHAR(16)  NOT NULL DEFAULT 'run',
-  cursor_stmt    INT          NULL,
-  cursor_line    INT          NULL,
-  cursor_module  VARCHAR(128) NULL,
-  breakpoints    TEXT         NULL, -- CSV: modulo:linha
-  status         VARCHAR(16)  NOT NULL DEFAULT 'running',
-  current_stmt   INT          NULL,
-  current_line   INT          NULL,
-  current_module VARCHAR(128) NULL,
-  current_frame  CHAR(36)     NULL,
-  start_depth    INT          NULL,
-  sleep_ms       INT          NOT NULL DEFAULT 20,
-  pause_timeout_ms INT        NOT NULL DEFAULT 300000,
-  event_count    INT          NOT NULL DEFAULT 0,
-  max_events     INT          NOT NULL DEFAULT 100000,
-  eval_id        BIGINT       NOT NULL DEFAULT 0,
-  eval_expr      TEXT         NULL,
-  eval_status    VARCHAR(16)  NULL,
-  eval_result    LONGTEXT     NULL,
-  eval_error     TEXT         NULL,
-  updated_at     DATETIME  NOT NULL
-) ENGINE=MyISAM;
-
-CREATE TABLE ohmy_dbg.meta (
-  chave VARCHAR(64)  NOT NULL PRIMARY KEY,
-  valor VARCHAR(255) NOT NULL
-) ENGINE=MyISAM;
-
-CREATE TABLE ohmy_dbg.breakpoints (
-  session_id  CHAR(36)     NOT NULL,
-  module_name VARCHAR(128) NOT NULL,
-  line_no     INT          NOT NULL,
-  condicao    TEXT         NULL,
-  ignorar_ate INT          NULL,
-  log_message TEXT         NULL,
-  enabled     TINYINT      NOT NULL DEFAULT 1,
-  temporary   TINYINT      NOT NULL DEFAULT 0,
-  hits        INT          NOT NULL DEFAULT 0,
-  PRIMARY KEY (session_id, module_name, line_no)
-) ENGINE=MyISAM;
-```
-
-- `checkpoint('before', modulo, stmt, linha, variaveis)` insere o evento
-  `before`, atualiza `current_*` e decide pausar:
-  - `step_in` (F7): pausa no próximo checkpoint, inclusive dentro de um `CALL`
-    instrumentado;
-  - `step_over` (F8): pausa no próximo checkpoint com profundidade menor ou
-    igual a `start_depth` (executa a chamada inteira e para na próxima linha);
-  - `step_out` (Shift+F8): pausa quando o frame atual fica mais raso que
-    `start_depth`;
-  - `continue` (F9): consulta `ohmy_dbg.breakpoints` para `modulo:linha`;
-    respeita `enabled`, condição SQL, hit count e logpoint; um breakpoint
-    temporário é removido depois da primeira pausa;
-  - `run_cursor` (F10): pausa no primeiro `stmt >= cursor_stmt` do módulo do
-    cursor;
-  - `stop`: `CALL ohmy_dbg.abortar('Debug stopped')` (a sessão é marcada como
-    `cancelled`). O procedure `abortar` grava o motivo em `control.abort_reason`
-    e força um erro de tabela inexistente; MySQL 5.1 não tem `SIGNAL`.
-- Quando pausa, grava `status='paused'` e fica em
-  `WHILE ... DO SLEEP(sleep_ms/1000)` (20 ms configurável) até a conexão
-  leitora trocar `action`. O timeout é por tempo de parede
-  (`pause_timeout_ms`, padrão 5 min) e cada sessão tem um limite de eventos
-  (`max_events`, padrão 100k).
-- `enter_frame(modulo, linha, variaveis)` cria um frame filho (`parent_id`),
-  atualiza `@ohmy_dbg_frame` e grava o evento `call`; `leave_frame()` restaura
-  o frame pai. O instrumentador cerca cada `CALL` de uma procedure que também
-  foi instrumentada: F7 entra nela; F8 (step over) executa a chamada inteira e
-  para na próxima instrução do chamador.
-- O `checkpoint` chama `mirror_vars(p_vars)` somente quando vai pausar ou
-  avaliar uma condição; ela monta um `SET @ohmy_dbg_v_<nome> = ...` a partir do
-  snapshot. Em free-run não há espelho por variável. Enquanto pausado, o
-  `checkpoint` lê `eval_id`/`eval_expr` de
-  `control`; se houver um pedido `pending`, executa
-  `SELECT <expr> INTO @ohmy_dbg_eval_result` via `PREPARE`/`EXECUTE` e grava
-  `eval_status`/`eval_result`/`eval_error`. Um `EXIT HANDLER` captura erros de
-  sintaxe, múltiplas linhas/colunas etc. sem derrubar a sessão.
-- A versão do engine fica em `ohmy_dbg.meta` (`engine`). Ela evita recriar as
-  procedures a cada sessão (o `DROP PROCEDURE` esperaria uma sessão pausada) e
-  permite migrar o schema uma vez, depois da limpeza das sessões órfãs.
-
-### Cópia temporária do editor
-
-Para depurar uma procedure em desenvolvimento sem tocar na original:
-
-1. O usuário abre/edita o `CREATE PROCEDURE` na aba do editor.
-2. O botão de bug da barra superior extrai o primeiro `CREATE PROCEDURE` da aba
-   (ignorando `DROP`/comandos anteriores), gera um nome único
-   `__ohmy_dbg_<nome>_<sufixo>` e troca o nome no cabeçalho.
-3. O runner instrumenta/executa essa cópia; a rotina original permanece
-   intacta.
-4. No fim (ou no Stop), a cópia é dropada. A tabela `routines` grava
-   `temporary=1`; a limpeza de órfãs também apenas dropa cópias temporárias.
-5. A UI exibe o nome original e um aviso de cópia temporária; o código do painel
-   é o CREATE original (os números de linha batem com a cópia).
-
-Limitações: só o primeiro CREATE da aba, `DEFINER` do usuário atual quando o
-CREATE não traz um, recursão pelo nome original continua apontando para a
-original e a cópia aparece em `information_schema` com o nome `__ohmy_dbg_...`.
-
-## 5. Protocolo de trace
-
-### Sessão
-
-1. O runner gera `session_id` (UUID) e `frame_id` (UUID do frame raiz).
-2. Insere a sessão e o frame raiz nas tabelas.
-3. Na conexão de debug:
-   ```sql
-   SET @ohmy_dbg_session = '<uuid>';
-   SET @ohmy_dbg_frame = '<uuid>';
-   ```
-4. Insere a linha em `control` com `action='step_in'`, os breakpoints e o
-   cursor; os parâmetros `IN`/`INOUT` viram `@ohmy_dbg_argN`.
-5. Executa `CALL schema.procedure(@ohmy_dbg_arg0, ...)` na conexão dedicada.
-6. A conexão leitora consulta `control`, `events` e `frames` a cada ~200 ms e
-   entrega ao renderer; os comandos atualizam `action`.
-7. No fim, atualiza a sessão (`done`/`error`/`cancelled`), restaura todas as
-   rotinas e remove o lock.
-
-### Eventos
-
-| Evento | Quando | Dados |
+| Tabela | Papel | Colunas principais |
 |---|---|---|
-| `enter` | depois do bloco de `DECLARE`, no início da rotina | parâmetros, variáveis declaradas |
-| `before` | antes de uma instrução executável | linha, variáveis no escopo |
-| `after` | depois da instrução | variáveis, `ROW_COUNT()` para DML |
-| `call` | ao entrar em um `CALL` instrumentado | módulo chamado, linha e variáveis do chamador |
-| `exit` | no fim normal | variáveis finais, inclusive `OUT`/`INOUT` |
-| `error` | quando o `CALL` falha | última linha, mensagem/SQLSTATE |
+| `sessions` | uma linha por sessão | `id`, `conexao_id`, `profile_id`, `thread_id`, `process_id`, `schema_name`, `routine_name`, `routine_type`, `app_version`, `server_info`, `status`, `started_at`, `finished_at`, `error_text` |
+| `routines` | DDL original e instrumentado (backup/restore) | `id`, `session_id`, `schema_name`, `routine_name`, `original_ddl`, `original_hash`, `instrumented_ddl`, `instrumented_hash`, `temporary` |
+| `frames` | pilha de chamadas | `id`, `session_id`, `parent_id`, `module_name`, `depth` |
+| `events` | timeline | `id`, `session_id`, `frame_id`, `event` (`enter`/`before`/`after`/`exit`/`call`/`error`/`exception`), `module_name`, `stmt_id`, `line_no`, `row_count`, `variables_json`, `message`, `err_no`, `sql_state`, `occurred_at` |
+| `control` | estado/ações da pausa | `action`, `status`, `current_*`, `start_depth`, `cursor_*`, `cursor_occurrence`, `cursor_seen`, `sleep_ms`, `pause_timeout_ms`, `event_count`, `max_events`, `eval_*`, `edit_*`, `abort_reason`, `updated_at` |
+| `breakpoints` | por módulo+linha (PK) | `condicao`, `ignorar_ate`, `log_message`, `enabled`, `temporary`, `hits` |
+| `data_breakpoints` | variável observada (PK) | `var_name`, `enabled`, `ultimo_valor` (HEX), `hits` |
+| `meta` | versão do engine | `chave`, `valor` |
 
-O `before`/`after` de cada instrução permite calcular duração aproximada pelo
-timestamp. O custo do próprio trace entra na medição; o POC não promete
-profiling de precisão.
+Versão do engine fica em `meta.engine`. Mudou a procedure do engine? Suba
+`ENGINE_VERSION` — com sessão ativa o app recusa atualizar e pede para encerrar
+o debug antes.
 
-### Variáveis
+## 6. Procedures do engine
 
-O instrumentador serializa os nomes e valores do escopo em texto
-`nome=HEX(valor);...`, com `~` para `NULL`. O formato não usa `JSON_OBJECT`,
-que não existe no MySQL 5.1:
+### 6.1 `trace` (9 argumentos) — eventos
 
-```sql
-CALL ohmy_dbg.trace(
-  'before', 'demo.p', 12, 34, NULL,
-  CONCAT('x=', IFNULL(HEX(LEFT(CAST(x AS CHAR), 8000)), '~'),
-         ';v=', IFNULL(HEX(LEFT(CAST(v AS CHAR), 8000)), '~'),
-         ';y=', IFNULL(HEX(LEFT(CAST(y AS CHAR), 8000)), '~')),
-  NULL
-);
+```
+trace(p_event, p_module, p_stmt, p_line, p_row_count,
+      p_vars, p_message, p_err_no, p_sql_state)
 ```
 
-Cuidados:
+- Delega para `buffer_evento` e, no `exit` do frame raiz (depth 0), chama
+  `flush_events()`.
+- `enter`/`exit` marcam entrada/saída de módulo; `after` carrega
+  `ROW_COUNT()` para DML.
 
-- `NULL` vira `~`; strings são lidas de volta como UTF-8 a partir do HEX.
-- `DECIMAL`/`BIGINT` devem ser tratados como texto na leitura (mysql2 com
-  `decimalNumbers: false`/`supportBigNumbers`).
-- `BLOB`/`BINARY` podem exigir `HEX()`; o POC pode omiti-los ou tratá-los como
-  hex.
-- Variáveis muito grandes devem ser truncadas com aviso (limite configurável).
-- Para `OUT`/`INOUT`, o evento `exit` é a fonte do valor final.
+### 6.2 `buffer_evento` (9) e `flush_events` — batching (v16)
 
-## 6. Instrumentação
+Motivo: cada evento custava INSERT + UPDATE de contagem. Agora os eventos são
+acumulados como texto em variáveis de sessão da conexão do executor
+(`@ohmy_dbg_buffer_sql`, `@ohmy_dbg_buffer_n`) e despejados num **único
+INSERT** montado com `PREPARE`.
 
-### Exemplo
+- Textos livres (módulo/mensagem) entram como `X'hex'`, sem depender de
+  escaping nem de `sql_mode`.
+- `occurred_at` é fotografado na coleta, não no flush.
+- **Pontos de flush**: pausa (a UI lê a tabela), logpoint (flush + patch da
+  mensagem), saída do frame raiz, lote > ~60 KB, e o `finally` da camada Node.
+- `@ohmy_dbg_buffer_on = 0` (functions/triggers em trace) volta ao **INSERT
+  imediato** — `checkpoint_fn` não pode executar SQL dinâmico.
+- `event_count` do `control` é somado por lote no flush; o teto
+  (`max_events`, padrão 100 000) limita eventos por sessão.
 
-Original:
+### 6.3 `checkpoint` (5 argumentos) — passo a passo
 
-```sql
-CREATE PROCEDURE demo.p(IN x INT, OUT y INT)
-BEGIN
-  DECLARE v INT DEFAULT 0;
-  SET v = x + 1;
-  IF v > 10 THEN
-    SET y = v;
-  ELSE
-    SET y = 0;
-  END IF;
-END
+```
+checkpoint(p_event, p_module, p_stmt, p_line, p_vars)
 ```
 
-Instrumentada (resumida):
+Para `before`, em uma passada:
 
-```sql
-CREATE PROCEDURE demo.p(IN x INT, OUT y INT)
-BEGIN
-  DECLARE v INT DEFAULT 0;
-  CALL ohmy_dbg.trace('enter', 'demo.p', 1, 1, NULL,
-    CONCAT('x=', IFNULL(HEX(x), '~')), NULL);
+1. registra o evento (buffer) e atualiza `current_*`/`current_frame`;
+2. lê `action`, `cursor_*`, `start_depth` e o `depth` do frame;
+3. decide pausar:
+   - `step`/`step_in` → sempre;
+   - `step_over` → `depth <= start_depth` (não entra no callee);
+   - `step_out` → `depth < start_depth` (volta ao chamador);
+   - `run_cursor` → mesma instrução (`p_stmt = cursor_stmt`) com contagem de
+     ocorrências (`cursor_occurrence`/`cursor_seen`, v17) ou qualquer instrução
+     posterior no módulo (`p_stmt > cursor_stmt`);
+   - `continue` → avalia breakpoints: `enabled`, logpoint (grava mensagem e não
+     pausa), `ignorar_ate` (hit count), condição SQL (via `PREPARE`, com
+     `mirror_vars` antes) e `temporary` (remove depois da pausa);
+4. breakpoints de dados: compara o snapshot serializado (HEX) com
+   `ultimo_valor`; a primeira observação semeia, mudanças pausam e gravam
+   `data breakpoint: <var>`;
+5. `@ohmy_dbg_exception = 1` (handler de exceção do instrumentador) pausa uma
+   vez;
+6. se pausar: `status='paused'`, `start_depth=depth`, espelha variáveis e entra
+   no laço de pausa.
 
-  CALL ohmy_dbg.trace('before', 'demo.p', 2, 4, NULL,
-    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~')), NULL);
-  SET v = x + 1;
-  CALL ohmy_dbg.trace('after', 'demo.p', 2, 4, NULL,
-    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~')), NULL);
+Laço de pausa (a cada `sleep_ms`, padrão 20 ms):
 
-  CALL ohmy_dbg.trace('before', 'demo.p', 3, 5, NULL,
-    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
-  IF v > 10 THEN
-    CALL ohmy_dbg.trace('before', 'demo.p', 4, 6, NULL,
-      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
-    SET y = v;
-    CALL ohmy_dbg.trace('after', 'demo.p', 4, 6, NULL,
-      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
-  ELSE
-    CALL ohmy_dbg.trace('before', 'demo.p', 5, 8, NULL,
-      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
-    SET y = 0;
-    CALL ohmy_dbg.trace('after', 'demo.p', 5, 8, NULL,
-      CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
-  END IF;
+- processa `eval_id` novo (`SELECT <expr> INTO @ohmy_dbg_eval_result` via
+  `PREPARE`) e grava `eval_status/result/error`;
+- processa `edit_id` novo (mesma mecânica); o valor final fica em
+  `@ohmy_dbg_edit_result` e o instrumentador aplica no local (`EDIT` do código);
+- `stop` → `abortar('Debug stopped')`;
+- `pause_timeout_ms` (padrão 300 s, tempo de parede) → `cancelled` +
+  `abortar('Debug timeout')`;
+- qualquer outra ação encerra o laço e a execução segue.
 
-  CALL ohmy_dbg.trace('exit', 'demo.p', 6, 10, NULL,
-    CONCAT('x=', IFNULL(HEX(x), '~'), ';v=', IFNULL(HEX(v), '~'), ';y=', IFNULL(HEX(y), '~')), NULL);
-END
-```
+### 6.4 `checkpoint_fn` (5) — modo trace
 
-Regras:
+Mesma assinatura, mas gerada por `criarCheckpoint(detalhado, simples=true)`,
+que **recorta** do template: condição, avaliação de expressões, breakpoints de
+dados, pausa e batching. Usado por functions e triggers disparados de verdade
+(o statement externo mantém locks e proíbe SQL dinâmico). Registra
+eventos/hits/logpoints, **não pausa** e responde a avaliação com erro explícito.
+Há teste estático garantindo que esse DDL não contém `PREPARE`/`EXECUTE`/
+`buffer_evento`.
 
-1. `DECLARE` fica sempre no início do bloco; o `enter` vem depois.
-2. Não instrumentar `DECLARE` como se fosse instrução executável.
-3. `CALL` de outra rotina recebe `before`/`after`. Se a rotina chamada também
-   for instrumentável, o instrumentador cerca a chamada com `enter_frame`/
-   `leave_frame` e a instrumenta; se não, ela roda como caixa-preta.
-4. Para DML, passar `ROW_COUNT()` no evento `after`; ele é avaliado antes do
-   `CALL` do trace.
-5. Preservar exatamente o cabeçalho e as características da rotina (`DEFINER`,
-   `SQL SECURITY`, `COMMENT`, `DETERMINISTIC`, `READS/MODIFIES SQL DATA`,
-   `SQL_MODE`, charset).
-6. Cada `CALL` de trace é uma instrução adicional; não instrumentar o próprio
-   trace.
-7. Linhas e IDs de instrução são **originais**; o UI usa esses valores, não a
-   linha da rotina instrumentada.
+### 6.5 `mirror_vars` (1), `enter_frame` (3), `leave_frame`, `abortar` (1)
 
-### Parser necessário
+- `mirror_vars(p_vars)`: espelha `nome=HEX` em `@ohmy_dbg_v_<nome>` — só quando
+  vai avaliar condição/expressão ou pausar (em free-run não há custo por
+  variável).
+- `enter_frame(modulo, linha, vars)`: cria frame filho (depth+1) e emite evento
+  `call`.
+- `leave_frame()`: volta `@ohmy_dbg_frame` ao pai.
+- `abortar(motivo)`: grava `abort_reason` e força erro (no 5.1 usa SELECT em
+  tabela inexistente, porque não há `SIGNAL`).
 
-Para o POC, não é preciso interpretar expressões: basta reconhecer a estrutura
-de blocos/instruções e os nomes declarados. Ainda assim, é um parser de verdade:
+## 7. Instrumentador (`shared/instrumentador-procedure.ts`)
 
-- tokenizer com strings, comentários, crases, `DELIMITER` e números;
-- árvore: `BEGIN...END`, `IF...END IF`, `CASE...END CASE`, `WHILE...END WHILE`,
-  `REPEAT...UNTIL...END REPEAT`, `LOOP...END LOOP`, labels e `DECLARE`;
-- separação de instruções por `;` respeitando os blocos;
-- coleta de parâmetros e variáveis `DECLARE` (nome/tipo/escopo);
-- delimitação de blocos para `LEAVE`/`ITERATE` e para o trace;
-- rejeição de SQL dinâmico, functions/triggers e constructs fora do escopo na
-  versão inicial; cursores e handlers são aceitos desde 10/12/2026 e, hoje,
-  SQL dinâmico roda como caixa-preta e functions/triggers usam trace ou
-  conversão para procedure temporária.
+- Tokeniza o DDL e gera a versão instrumentada, com `CALL checkpoint(...)`
+  antes de cada instrução, `CALL trace('after', …)` depois (com `ROW_COUNT()`
+  para DML) e `enter`/`exit` por módulo.
+- `DECLARE` fica no topo; o modo `valoresIniciais` (usado pelo replay) injeta
+  `SET <var> = '<valor>'` logo após o `DECLARE` correspondente.
+- `capturarExcecoes` (MySQL 5.6+) envolve cada instrução em `EXIT HANDLER FOR
+  SQLEXCEPTION` que registra `err_no`/`sql_state`/mensagem, pausa se
+  `@ohmy_dbg_parar_excecao = 1` e reemite com `RESIGNAL`.
+- `<CALL>` de módulo instrumentado vira `enter_frame` + `CALL` + `leave_frame`,
+  com handler que desempilha se a exceção atravessar.
+- `IF`/`WHILE`/`REPEAT`/`LOOP`/`CASE`, labels, `LEAVE`/`ITERATE`, cursores e
+  handlers são aceitos; o corpo do handler não é instrumentado.
+- Conversões: `funcaoComoProcedimento` (RETURN → parâmetro `OUT`
+  `PARAMETRO_RETORNO_FUNCAO`; cada `RETURN` vira `SET …; LEAVE …`),
+  `triggerComoProcedimento` (`NEW.col`/`OLD.col` → parâmetros `IN` tipados pela
+  tabela) e `eventoComoProcedimento` (corpo como procedure, linhas preservadas).
+- O DDL gerado é detectado por `ddlPareceInstrumentada`, o que impede
+  instrumentar duas vezes (erro 1318 clássico de aridade).
 
-Não usar o `dividirDeclaracoes`/tokenizador do formatador como parser de rotina:
-ele serve para instruções soltas, não para a estrutura interna de um `BEGIN`.
+## 8. Camada Node (`main/db/debug.ts`)
 
-## 7. Ciclo de vida e recuperação
+- **Sessão interativa**: `conexaoDaAba(perfilId, 'debug-*')` (conexão própria,
+  não a sessão principal), `SET @ohmy_dbg_session/frame/parar_excecao` e as
+  variáveis de buffer; `GET_LOCK` por `banco.rotina` bloqueia segunda
+  instância; `sql_log_bin` é desligado só na sessão de debug.
+- **Ambiente**: `garantirAmbiente` cria schema/tabelas/procedures, migra
+  colunas antigas e limpa sessões órfãs antes do DDL (evita metadata lock).
+  Para rotinas com DDL ≥ 4 KB o `max_allowed_packet` global é elevado e
+  restaurado depois.
+- **Planos**: a raiz e os `CALL` conhecidos entram em `routines` com hash;
+  `aplicarPlano` instala; no fim `restaurarPlanos` recria o original. Se o hash
+  mudou (alguém alterou a rotina no meio), a UI abre o diálogo de conflito.
+- **Execução**: `CALL` roda em conexão dedicada; result sets vêm pelo protocolo
+  do mysql2 (`coletarResultados`) e são publicados durante a pausa; `ROLLBACK`
+  por padrão (a menos que o usuário peça para manter as alterações).
+- **F7 sob demanda**: se o `CALL` atual não está instrumentado e não casa com a
+  lista de black box, o main lê o `SHOW CREATE` do callee, instrumenta numa
+  conexão auxiliar com `frameProprio` e entrega os pontos novos em
+  `EstadoDebug.modulosNovos`.
+- **Polling**: `estadoTrace` roda 5 leituras em paralelo no pool de metadados e
+  a UI consulta a cada 150 ms com guarda de igualdade (`estadoDebugIgual`), para
+  não re-renderizar sem mudança.
+- **Restore garantido**: `finally` restaura rotinas, remove a linha de
+  `sessions` e fecha a conexão. `encerrarTodasSessoesDebug` roda no quit.
 
-### Pré-requisitos
+## 9. Janela de debug (UI)
 
-- Servidor de testes identificado (não cliente).
-- Rotina original capturada com `SHOW CREATE PROCEDURE`.
-- Hash SHA-256 do corpo original; armazenado em `ohmy_dbg.routines` e no
-  userData do app.
-- Confirmação do usuário de que a rotina será temporariamente instrumentada.
+Janela própria maximizada, com o código no centro e painéis à direita
+(Locals, Breaks, Watch, Stack, Trace, Coverage) — em telas largas vira layout
+em colunas com timeline lateral redimensionável. Recursos principais:
 
-### Instalação
+- gutter com breakpoints e **seta amarela** na linha pausada; valores inline;
+- `Locals` com inspeção/edição de valor e data breakpoint por variável;
+- `Immediate Window` (avaliação de expressões no frame pausado, várias por
+  envio, parando no primeiro erro) com console;
+- `Timeline` com filtro, snapshot histórico e **Rewind** (replay);
+- `Coverage` por instrução, `Output` com result sets e avisos;
+- `Edit code` (pausado) para ajustar o fonte e reiniciar do início com os
+  valores atuais dos parâmetros;
+- barra de controles (restart/stop/play/steps/até o cursor/mudo/monitor) num
+  card no rodapé do painel de código.
 
-1. `SHOW CREATE PROCEDURE schema.rotina`.
-2. Parse e instrumentação.
-3. `DROP PROCEDURE` e `CREATE` da versão instrumentada (uma instrução; o driver
-   envia o corpo com `;` internos sem precisar de `DELIMITER`).
-4. Verificar o `SHOW CREATE` instrumentado; registrar hash.
-5. Criar sessão/frame e executar.
+Detalhes de layout e atalhos em `docs/debugger-ui.md` e no guia publicado
+(`docs/ajuda/debugger.md`).
 
-### Restauração
+## 10. Replay (v17)
 
-- Sempre em `finally`, inclusive erro/cancelamento:
-  1. `DROP` da versão instrumentada;
-  2. `CREATE` da DDL original;
-  3. conferir hash;
-  4. atualizar a sessão e liberar o lock.
-- Se a restauração falhar, manter a DDL original em `ohmy_dbg.routines` e no
-  userData e mostrar um aviso destacado com o SQL para restauração manual.
+Com um evento selecionado no modo histórico, o Rewind:
 
-### Queda do app
+1. encerra a sessão atual;
+2. reabre com `valoresIniciais` = snapshot do evento (locais) e parâmetros do
+   momento;
+3. manda `run_cursor` com a **ocorrência** da instrução (contagem de eventos
+   `before` do mesmo módulo/instrução até aquele id);
+4. pausa na N-ésima execução daquela instrução.
 
-- No arranque, consultar `ohmy_dbg.sessions` com status `running`.
-- Para cada sessão, se a rotina ainda estiver instrumentada, oferecer
-  **Restaurar rotina** usando `original_ddl`.
-- Não restaurar automaticamente sem comparar hash se a rotina foi alterada
-  depois; mostrar o conflito.
+Limite honesto: efeitos não determinísticos (`NOW()`, `RAND()`, escritas de
+outra conexão) podem divergir. O diálogo avisa isso antes de rodar.
 
-### Concorrência
+## 11. Compatibilidade
 
-- Um lock por rotina (`schema.nome`) no app/servidor impede dois traces
-  simultâneos na mesma rotina.
-- O POC pode permitir traces em rotinas diferentes ao mesmo tempo.
-- A sessão leitora é separada da conexão de execução; a conexão de execução fica
-  ocupada no `CALL`.
+- **MySQL 5.1+**: sem `SIGNAL`, sem `GET DIAGNOSTICS`, sem `JSON_OBJECT` —
+  variáveis vão em `nome=HEX;…`, aborto por tabela inexistente e mensagem de
+  erro genérica.
+- **MySQL 5.6+/MariaDB 10+**: `GET DIAGNOSTICS` (mensagem real), handlers de
+  exceção e break on exception.
+- `json` só aparece no designer em 5.7+/MariaDB 10.2+.
+- Matriz de CI: MySQL 8, 5.7, 5.5 e MariaDB 11 rodam a suíte de integração do
+  engine; unitários cobrem parser/instrumentador e o E2E (`xvfb`) cobre a
+  janela.
 
-### Cancelamento
+## 12. Limites e riscos conhecidos
 
-- Botão **Stop** envia `KILL QUERY` na thread da conexão de debug (segunda
-  conexão), como o app já faz nas consultas.
-- Se o KILL não puder ser enviado, destruir a conexão de debug.
-- Após o cancelamento, restaurar a rotina.
+- Functions e triggers **disparados de verdade** mantêm locks MyISAM do
+  statement externo e não aceitam SQL dinâmico: ficam em modo trace (sem
+  pausa). Depuração passo a passo exige **Debug as procedure**.
+- `checkpoint_fn` não pausa por design; Break on exception nesses casos só
+  registra.
+- DDL, `TRUNCATE` e `COMMIT` dentro da rotina não são desfeitos pelo rollback
+  do debug.
+- SQL dinâmico é caixa-preta: o SQL gerado não é instrumentado.
+- Recursão ilimitada pode gerar muitos módulos (limite de 24 módulos distintos).
+- `max_allowed_packet` alto exige `SUPER`; sem isso, o erro real é exibido.
+- Só uma sessão por rotina (lock) e uma janela de debug por vez no app.
 
-## 8. Transações e efeitos colaterais
+## 13. Testes
 
-- A conexão de debug começa com `autocommit=0`/`START TRANSACTION` e, por padrão,
-  faz `ROLLBACK` ao final.
-- As tabelas do `ohmy_dbg` são não transacionais, então o trace sobrevive ao
-  rollback.
-- `COMMIT`/`ROLLBACK`/DDL dentro da rotina podem encerrar a transação; o trace
-  não consegue desfazer esses efeitos. Avisar e oferecer a opção **Manter
-  alterações** (sem rollback).
-- Rotinas que fazem `COMMIT` explícito terão o efeito mantido mesmo com o
-  rollback padrão.
-- Nada disso roda na base do cliente; o pior caso é restaurar o dump de testes.
+- **Unitários**: `tests/instrumentador.test.ts` (constructos, aridade,
+  conversões, `valoresIniciais`), `tests/engine-compat.test.ts` (sintaxe 5.1,
+  ausência de SQL dinâmico no `checkpoint_fn`), `tests/breakpoints.test.ts`,
+  `tests/logpoint.test.ts`, `tests/variaveis.test.ts` etc.
+- **Integração do engine** (`npm run test:debug-engine`, servidor descartável):
+  pausa/passos, step over/out por profundidade, breakpoints (condição/hit/
+  log/temporário/desativado), `run_cursor` por ocorrência, data breakpoints,
+  edição de variável, exceção de runtime e `SIGNAL`, cursores, batching
+  (flush/pausa/teto), PREPARE como caixa-preta, function→procedure e event.
+- **E2E de UI** (`npm run test:debug-ui`, xvfb): abre a janela, pausa, valida
+  travas, timeline, replay, inspetor, black box, watch e encerramento.
 
-## 9. UI (implementada)
+## 14. Histórico do POC (resumo)
 
-- Ação **Trace routine** no menu de contexto da rotina abre o `DialogoDebug`.
-- O painel mostra o **código original** com números de linha e um gutter:
-  linhas executáveis têm um ponto; clicar alterna o breakpoint (antes ou
-  durante a sessão). A linha atual fica destacada e há um badge
-  “Linha atual: N”. O código acompanha o frame atual: ao entrar em uma
-  procedure chamada, a fonte dela é exibida; clicar na pilha volta ao frame
-  externo. Breakpoints são por módulo/linha. O código é colorido com as cores de
-  sintaxe do tema e cada variável do frame atual tem um tooltip com o valor
-  corrente (sublinhado pontilhado).
-- Parâmetros `IN`/`OUT`/`INOUT`: valores de `IN`/`INOUT` são digitados no
-  painel; `OUT` mostra o tipo durante a execução e o valor final depois. Em
-  branco = `NULL`.
-- Controles: **F7** step in, **F8** step over, **Shift+F8** step out, **F9**
-  continuar, **F10** até o cursor e **Stop**; os atalhos são capturados no
-  painel e não executam a consulta do editor.
-- **Watches**: variáveis fixadas pelo usuário, atualizadas a cada evento.
-- **Result sets/warnings**: grids compactos; no app atual, cada result set
-  aparece na aba **Saída** assim que chega, inclusive durante a pausa.
-- **Hover**: passar o mouse em uma variável do frame exibido mostra
-  `nome = valor` no tooltip; fora do frame atual não há valor para mostrar.
-- **Evaluate**: avalia uma expressão SQL no frame pausado, usando as variáveis
-  espelhadas em `@ohmy_dbg_v_<nome>`; o resultado (ou o erro) aparece no
-  painel.
-- **Watcher ao vivo**: variáveis do frame atual, com destaque para valores que
-  mudaram, atualizado durante a execução e ao pausar.
-- **Pilha de chamadas** com o frame atual em destaque, profundidade e locais
-  por frame (snapshot). Breakpoints no gutter do editor principal são
-  persistidos por rotina; no painel aceitam condição, hit count e logpoint.
-- **Linha do tempo** compacta com evento, linha, módulo, `ROW_COUNT` e erros.
-- Status running/paused/done/error/cancelled e indicador de rotina restaurada;
-  se a restauração falhar, o erro aparece no rodapé.
-- Fechar com uma sessão ativa pede confirmação, envia **Stop** e restaura a
-  rotina.
-- Aviso explícito: “rotina temporariamente instrumentada; restaurada ao final”.
-
-## 10. Permissões e segurança
-
-No servidor de testes:
-
-- `CREATE`, `DROP`, `ALTER ROUTINE` no schema da rotina;
-- `CREATE`, `DROP`, `SELECT`, `INSERT` no `ohmy_dbg`;
-- `SHOW CREATE PROCEDURE`/`SHOW CREATE FUNCTION`;
-- `EXECUTE` no `ohmy_dbg.trace` para o usuário e para os definers das rotinas;
-- `KILL` para cancelar (se necessário).
-
-O trace **não precisa de `PROCESS` global** (diferente do dbForge), porque não
-consulta `SHOW PROCESSLIST`; o cancelamento usa `KILL QUERY` na thread conhecida.
-
-Cuidados:
-
-- **`DEFINER`**: a rotina roda com o definer; os trace calls também. Se o definer
-  não tiver `EXECUTE`/`INSERT`, o trace falha. Conceder ao definer ou criar o
-  trace com um definer privilegiado e `SQL SECURITY DEFINER`.
-- **`SQL SECURITY INVOKER`**: o usuário da conexão precisa das permissões.
-- **Evaluator**: o `SELECT` preparado roda dentro do `checkpoint`
-  (`SQL SECURITY DEFINER`), com os privilégios do definer; ele pode consultar
-  tabelas e chamar funções SQL. Use somente no servidor de testes e evite
-  expressões com efeitos colaterais.
-- **Binlog**: procedures instrumentadas geram DDL no binlog; functions em fase
-  futura podem exigir `log_bin_trust_function_creators`.
-- **Nunca** executar em cliente/produção; exigir um checkbox/confirmação e
-  mostrar o host.
-- O SQL da rotina é dado não confiável; o instrumentador deve gerar SQL apenas
-  a partir de um parser validado, nunca concatenar texto sem escaping. O trace
-  call usa parâmetros e serialização HEX; nomes de rotina/variáveis são validados.
-
-## 11. Limitações do POC
-
-> **Nota histórica:** esta seção descreve o POC original. O estado atual está em
-> [debugger-limites-e-melhorias.md](debugger-limites-e-melhorias.md). Step over,
-> breakpoints temporários/exception, step into sob demanda, edição de variáveis,
-> Immediate Window e SQL dinâmico como caixa-preta já foram implementados.
-
-- Na época, functions/triggers só tinham trace (sem pausa); hoje podem ser
-  convertidos em procedure temporária para passo a passo, e o disparo real
-  continua em trace. Events, cursores, `DECLARE CONDITION` e handlers são
-  suportados. Na época, SQL dinâmico era recusado; hoje ele roda como
-  caixa-preta (sem instrumentar o SQL gerado).
-- Na época, `CALL` de uma procedure fora do subconjunto era caixa-preta e o F7
-  não entrava nela; hoje o step into sob demanda instrumenta o callee.
-- Na época não havia step over dedicado; hoje há F8/F10 e o step into sob
-  demanda. Watches de expressão persistentes também já existem.
-- Na época não havia edição de variáveis, Immediate Window, breakpoints
-  temporários/exception. Hoje há edição, histórico, SQLSTATE/errno e result sets
-  publicados na aba **Saída** assim que chegam, inclusive durante a pausa.
-  O evaluator aceita uma expressão por vez, sem `;`/comentários.
-- Na época os breakpoints ficavam só no gutter do painel; hoje o editor
-  principal também tem gutter.
-- Variáveis declaradas em blocos aninhados aparecem no watcher somente dentro
-  do bloco (o escopo é calculado pelo parser).
-- `ROW_COUNT()` após `SET`/`IF` não é significativo; só DML.
-- O trace altera a rotina; o `SHOW CREATE` durante o debug mostra a versão
-  instrumentada (a UI mostra a original).
-- Performance piora; o trace deve ser removido ao final. Cada checkpoint faz
-  INSERT + UPDATE em `control`; loops muito longos geram muitos eventos.
-- Mudanças de `sql_mode`, charset/collation e `DEFINER` podem alterar o
-  comportamento; o POC deve registrar esses valores na sessão.
-- Expressões complexas não são decompostas; só a instrução inteira é registrada.
-- A recuperação após queda do app depende de `ohmy_dbg.routines` e só ocorre na
-  próxima inicialização (ou quando outra sessão de debug é aberta).
-
-## 12. Testes e critérios de aceite
-
-> Critérios do POC original, atualizados onde o comportamento mudou (SQL
-> dinâmico como caixa-preta e watches de expressão).
-
-### Fixtures
-
-1. Procedure com `SET`, `IF/ELSE`, `WHILE`, `SELECT ... INTO` e `OUT`.
-2. Procedure com `INSERT/UPDATE/DELETE` e `ROW_COUNT`.
-3. Procedure que chama outra procedure instrumentável (frames/step in/out) e
-   uma fora do subconjunto (caixa-preta).
-4. Procedure com `SIGNAL`/erro no meio.
-5. Procedimento com parâmetros `IN`, `OUT` e `INOUT`.
-6. Rotina com `SQL SECURITY DEFINER` e com definer diferente do usuário.
-7. SQL dinâmico (`PREPARE`/`EXECUTE`/`DEALLOCATE`), para validar a execução
-   como caixa-preta.
-
-### Aceite
-
-- A timeline contém todos os eventos na ordem, com linhas originais corretas.
-- As variáveis após `SET`/`SELECT INTO` e no `exit` batem com a execução real.
-- O `CALL` retorna os mesmos resultados/OUT que a execução normal.
-- A rotina original é restaurada ao final e após cancelamento/queda simulada.
-- O schema `ohmy_dbg` não fica com sessão `running` órfã após restauração.
-- Nenhum objeto é criado na base do cliente (por construção; validar host).
-- O trace funciona em MySQL 5.5 (SQL compatível com 5.1), MySQL 8 e MariaDB 11
-  do servidor de testes.
-- SQL dinâmico roda como caixa-preta, sem instrumentar o SQL gerado; cursores
-  e handlers são aceitos.
-
-## 13. Fases e esforço (ordem de grandeza)
-
-1. **Schema/engine**: 3–5 dias.
-2. **Parser/scanner do subconjunto + instrumentador**: 2–4 semanas.
-3. **Runner/leitor de trace/restauração/cancelamento**: 1–2 semanas.
-4. **UI do painel + integração no editor**: 1–2 semanas.
-5. **Testes em MySQL/MariaDB, recuperação e documentação**: 1–2 semanas.
-
-Total POC: cerca de **6–10 semanas** para uma pessoa, dependendo da qualidade do
-parser e da UI. O debugger interativo completo (breakpoints/step/call stack/
-funções/triggers) é um projeto de vários meses.
-
-## 14. Decisões abertas
-
-1. Instrumentar a rotina **original** (com backup/restauração) ou criar uma
-   **cópia** `_dbg`? A cópia é mais segura, mas recursão/chamadas internas e
-   dependências apontam para o nome original.
-2. Usar `MyISAM`/`Aria` para as tabelas de trace ou outro mecanismo que sobreviva
-   a `ROLLBACK`.
-3. Capturar variáveis em **todas** as instruções ou só depois de atribuições/
-   `SELECT INTO`/`FETCH` (custo/ruído).
-4. Trace **ao vivo** (polling na segunda conexão) ou apenas ao final.
-5. Rollback padrão ou manter alterações por padrão.
-6. Limite de eventos/tamanho de variáveis e retenção das sessões.
-7. Suporte inicial a functions/triggers ou só procedures.
-8. Local do painel: janela separada do debugger (implementado), com layout em abas ou colunas.
-9. Estratégia de parser: scanner próprio para o subconjunto vs. gramática ANTLR
-   de MySQL (mais completa, mais pesada).
-
-## 15. Evolução para debugger interativo (histórico)
-
-Já implementado nesta rodada:
-
-- tabela `control` com ação, breakpoints, cursor, frame/linha e pedidos de
-  avaliação;
-- `checkpoint` bloqueante com polling de 50 ms, timeout e evaluator preparado;
-- breakpoints por linha, “run to cursor” e comandos F7/F8/Shift+F8/F9/F10;
-- frames/call stack e instrumentação das procedures chamadas por `CALL`;
-- step in/over/out com base em frame/depth;
-- watcher ao vivo, watches fixados, avaliação de expressões e valores finais de
-  `OUT`/`INOUT`;
-- recuperação de sessões órfãs após queda do app.
-
-Próximos passos:
-
-- breakpoints condicionais e no gutter do editor principal (com source map);
-- watches de expressões persistentes;
-- ~~functions com `trace_fn`, triggers e events~~ (implementado; functions e
-  triggers também via procedure temporária, e events como procedure);
-- ~~leitura incremental de result sets durante a pausa~~ (implementada);
-- step over dedicado e “pause” assíncrono sem esperar o próximo checkpoint;
-- limites configuráveis de eventos/variáveis e limpeza automática das tabelas;
-- compile/uncompile persistente ou instrumentação sob demanda;
-- testes automatizados de parser e engine no CI.
-
-## 16. Referências conceituais
-
-- Devart/dbForge: debug engine `cr_debug`, “Compile for Debugging”, trace calls,
-  privilégios e limitações (documentação pública).
-- MySQL Reference Manual: `SHOW CREATE PROCEDURE`, `ROW_COUNT`,
-  `GET DIAGNOSTICS`, compound statements, `SQL SECURITY`, `DEFINER`.
-- MariaDB Knowledge Base: `SHOW CREATE PROCEDURE`, `Aria`, `GET DIAGNOSTICS`,
-  `SQL SECURITY`.
-- Percona: comparação entre controle de execução no servidor e interpretação no
-  cliente para depuração de stored procedures.
-
----
-
-**Fora de escopo absoluto:** rodar este POC contra a base de um cliente. O
-instrumentador modifica a rotina; o fluxo é sempre dump → servidor de testes →
-trace → restauração.
+- **2026-12-09** — POC: schema `ohmy_dbg`, `trace` + `checkpoint` por polling,
+  instrumentador para procedures com parâmetros, `BEGIN…END`, `IF`,
+  `WHILE/REPEAT/LOOP`, DML e `CALL`; passos e breakpoints por linha.
+- **2026-12-10** — modo interativo: controle por `control`, edição de
+  variáveis, result sets incrementais, restauração verificada, `GET_LOCK`,
+  E2E inicial.
+- **2026-12-11** — cursores/handlers/conditions, break on exception, functions
+  e triggers como procedure (parâmetros `NEW`/`OLD`), events, step into sob
+  demanda, Immediate Window, `errno`/`SQLSTATE`, watch pelo Locals.
+- **2026-12-12** — auditoria (frame em exceção, vazamento de temporárias,
+  DECLARE exóticos, divergência editor/servidor), supressão de binlog, guarda
+  de produção, decomposição da janela, **v15** colunas de edição e abort,
+  **v16** batching de eventos, **v17** `run_cursor` por ocorrência + replay e
+  Edit code & restart.
+- **2026-12-13** — documentação consolidada; guia público publicado em
+  `docs/ajuda/debugger.md`.
