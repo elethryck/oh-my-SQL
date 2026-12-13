@@ -2942,7 +2942,7 @@ export default function DialogoDebug({
               </span>
             </div>
           ) : layoutDebug === 'abas' ? (
-            <div className="flex min-h-0 flex-1 gap-3 p-3">
+            <div className="flex min-h-0 flex-1 gap-2 p-2">
               {secaoCodigo}
 
               <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-hidden">
@@ -3007,7 +3007,7 @@ export default function DialogoDebug({
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">
-              <div className="flex min-h-0 flex-1 gap-3 p-3">
+              <div className="flex min-h-0 flex-1 gap-2 p-2">
                 <aside className="flex w-[18rem] shrink-0 flex-col gap-2 overflow-auto">
                   {secaoParametros}
                   {secaoBreakpoints}
@@ -3023,7 +3023,9 @@ export default function DialogoDebug({
                 </aside>
 
                 <aside
-                    className="flex min-h-0 shrink-0 flex-col"
+                    className={`flex min-h-0 shrink-0 flex-col ${
+                      coberturaRecolhida && timelineRecolhida ? '-mx-2' : ''
+                    }`}
                     style={{
                       width:
                         coberturaRecolhida && timelineRecolhida
@@ -3033,7 +3035,7 @@ export default function DialogoDebug({
                   >
                     {coberturaRecolhida && timelineRecolhida ? (
                       <div
-                        className="flex flex-col items-center gap-1.5 pt-2"
+                        className="flex flex-col items-center gap-2"
                         data-coluna-recolhida="true"
                       >
                         <button
