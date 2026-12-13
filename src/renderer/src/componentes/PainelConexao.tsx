@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import {
   AlertTriangle,
-  AlignLeft,
   FileInput,
   FolderOpen,
-  Grid2x2,
   Loader2,
   Maximize2,
   Minimize2,
@@ -228,11 +226,6 @@ export default function PainelConexao({
   )
   const resultadoVisivel = resultados[indiceResultado] ?? aba?.resultado
   const modoResultado: 'grade' | 'texto' = aba?.modoResultado ?? 'grade'
-  // Edições pendentes vivem na grade; trocar para texto as descartaria.
-  const [pendentesGrade, setPendentesGrade] = useState(0)
-  useEffect(() => {
-    setPendentesGrade(0)
-  }, [aba?.id, indiceResultado, modoResultado])
   const origemVisivel: ExecucaoResultado | undefined =
     aba?.resultadosOrigem?.length === resultados.length
       ? aba.resultadosOrigem[indiceResultado]
@@ -644,91 +637,39 @@ export default function PainelConexao({
 
           {!editorExpandido && (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            {!aba.erro && resultadoVisivel && (
+            {multiplos && !aba.erro && (
               <div
                 className="flex h-8 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2"
                 data-resultados={resultados.length}
               >
-                {multiplos && (
-                  <>
-                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-suave/60">
-                      {t('query.resultSets', { n: resultados.length })}
-                    </span>
-                    <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-                      {resultados.map((item, indice) => {
-                        const ativo = indice === indiceResultado
-                        return (
-                          <button
-                            key={indice}
-                            type="button"
-                            data-resultado-aba={indice + 1}
-                            aria-pressed={ativo}
-                            onClick={() => setResultadoAtivo(indice)}
-                            data-tip={t('query.resultSetHint', { n: indice + 1 })}
-                            className={`flex h-6 shrink-0 items-center gap-1 rounded border px-2 text-[11px] transition ${
-                              ativo
-                                ? 'border-marca/40 bg-marca/10 text-texto'
-                                : 'border-transparent text-suave hover:bg-painel2 hover:text-texto'
-                            }`}
-                          >
-                            {t('query.resultSet', { n: indice + 1 })}
-                            <span className="rounded bg-painel2 px-1 font-mono text-[9px] text-suave/70">
-                              {item.linhas.length}
-                              {item.truncado ? '+' : ''}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </>
-                )}
-                <div className={`flex shrink-0 items-center gap-2 ${multiplos ? '' : 'ml-auto'}`}>
-                  <span className="font-mono text-[10px] text-suave/60">
-                    {resultadoVisivel.tempoMs
-                      ? `${resultadoVisivel.tempoMs} ms`
-                      : ''}
-                  </span>
-                  <div
-                    className="flex overflow-hidden rounded border border-borda"
-                    role="group"
-                    aria-label={t('result.display')}
-                  >
-                    <button
-                      type="button"
-                      data-modo-resultado="grade"
-                      aria-pressed={modoResultado === 'grade'}
-                      onClick={() => aoMudarModoResultado(aba.id, 'grade')}
-                      className={`flex items-center gap-1 px-2 py-0.5 text-[10px] uppercase tracking-wide transition ${
-                        modoResultado === 'grade'
-                          ? 'bg-marca/15 text-texto'
-                          : 'text-suave hover:bg-painel2 hover:text-texto'
-                      }`}
-                      data-tip={t('result.gridHint')}
-                    >
-                      <Grid2x2 size={10} />
-                      {t('result.grid')}
-                    </button>
-                    <button
-                      type="button"
-                      data-modo-resultado="texto"
-                      aria-pressed={modoResultado === 'texto'}
-                      disabled={pendentesGrade > 0}
-                      onClick={() => aoMudarModoResultado(aba.id, 'texto')}
-                      className={`flex items-center gap-1 border-l border-borda px-2 py-0.5 text-[10px] uppercase tracking-wide transition disabled:cursor-default disabled:opacity-40 ${
-                        modoResultado === 'texto'
-                          ? 'bg-marca/15 text-texto'
-                          : 'text-suave hover:bg-painel2 hover:text-texto'
-                      }`}
-                      data-tip={
-                        pendentesGrade > 0
-                          ? t('result.pendingEdits')
-                          : t('result.textHint')
-                      }
-                    >
-                      <AlignLeft size={10} />
-                      {t('result.text')}
-                    </button>
-                  </div>
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-suave/60">
+                  {t('query.resultSets', { n: resultados.length })}
+                </span>
+                <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+                  {resultados.map((item, indice) => {
+                    const ativo = indice === indiceResultado
+                    return (
+                      <button
+                        key={indice}
+                        type="button"
+                        data-resultado-aba={indice + 1}
+                        aria-pressed={ativo}
+                        onClick={() => setResultadoAtivo(indice)}
+                        data-tip={t('query.resultSetHint', { n: indice + 1 })}
+                        className={`flex h-6 shrink-0 items-center gap-1 rounded border px-2 text-[11px] transition ${
+                          ativo
+                            ? 'border-marca/40 bg-marca/10 text-texto'
+                            : 'border-transparent text-suave hover:bg-painel2 hover:text-texto'
+                        }`}
+                      >
+                        {t('query.resultSet', { n: indice + 1 })}
+                        <span className="rounded bg-painel2 px-1 font-mono text-[9px] text-suave/70">
+                          {item.linhas.length}
+                          {item.truncado ? '+' : ''}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             )}
@@ -749,6 +690,8 @@ export default function PainelConexao({
                 <ResultadoTexto
                   resultado={resultadoVisivel}
                   sql={origemExecucao.sql ?? aba.sqlResultado}
+                  modo={modoResultado}
+                  aoMudarModo={(modo) => aoMudarModoResultado(aba.id, modo)}
                 />
               </div>
             )}
@@ -773,7 +716,8 @@ export default function PainelConexao({
                 motivoSomenteLeitura={
                   multiplos ? t('edition.multiReadOnly') : undefined
                 }
-                aoPendentes={setPendentesGrade}
+                modo={modoResultado}
+                aoMudarModo={(modo) => aoMudarModoResultado(aba.id, modo)}
               />
             )}
 

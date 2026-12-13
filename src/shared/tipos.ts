@@ -638,6 +638,76 @@ export interface ResultadoImportacao {
   cancelado?: boolean
 }
 
+/** Arquivo escolhido para importação de CSV/TSV. */
+export interface ArquivoCsv {
+  caminho: string
+  nome: string
+  tamanho: number
+}
+
+export interface OpcoesCsv {
+  /** Um caractere: `,` `;` tab ou `|`. */
+  delimitador: string
+  /** Primeira linha é o cabeçalho (nomes das colunas). */
+  cabecalho: boolean
+  /** Campo vazio vira NULL em vez de string vazia. */
+  nuloVazio: boolean
+  codificacao: 'utf8' | 'latin1'
+  /** TRUNCATE na tabela de destino antes de inserir. */
+  truncar: boolean
+  /** Cria a tabela quando ela ainda não existe. */
+  criarTabela: boolean
+  /** Tipos inferidos da amostra; `false` cria tudo como TEXT/VARCHAR. */
+  tipoAuto: boolean
+  pararNoErro: boolean
+}
+
+export interface PedidoPreviaCsv {
+  caminho: string
+  codificacao: 'utf8' | 'latin1'
+  /** Vazio = detectar. */
+  delimitador?: string
+  /** Ausente = heurística. */
+  cabecalho?: boolean
+  linhas?: number
+}
+
+export interface PreviaCsv {
+  delimitador: string
+  cabecalho: boolean
+  colunas: string[]
+  linhas: string[][]
+  /** Quantidade de colunas lida do arquivo (sem o cabeçalho). */
+  totalColunas: number
+}
+
+export interface PedidoImportarCsv {
+  perfilId: string
+  banco: string
+  tabela: string
+  caminho: string
+  opcoes: OpcoesCsv
+}
+
+export interface ProgressoImportacaoCsv {
+  etapa: 'lendo' | 'importando' | 'finalizando' | 'cancelado'
+  bytes: number
+  total: number
+  linhas: number
+}
+
+export interface ResultadoImportacaoCsv {
+  banco: string
+  tabela: string
+  linhas: number
+  bytes: number
+  duracaoMs: number
+  erros: string[]
+  cancelado?: boolean
+  /** A tabela de destino foi criada nesta importação. */
+  criada?: boolean
+}
+
 export interface PedidoInsertsResultado {
   perfilId: string
   banco: string
@@ -1073,6 +1143,13 @@ export interface ApiOhMySql {
     sql: (pedido: PedidoImportacao) => Promise<Resposta<ResultadoImportacao>>
     cancelar: (perfilId: string) => Promise<Resposta<ResultadoCancelamento>>
     aoProgresso: (ouvinte: (progresso: ProgressoImportacao) => void) => () => void
+    escolherArquivoCsv: () => Promise<Resposta<ArquivoCsv | null>>
+    previaCsv: (pedido: PedidoPreviaCsv) => Promise<Resposta<PreviaCsv>>
+    csv: (pedido: PedidoImportarCsv) => Promise<Resposta<ResultadoImportacaoCsv>>
+    cancelarCsv: (perfilId: string) => Promise<Resposta<boolean>>
+    aoProgressoCsv: (
+      ouvinte: (progresso: ProgressoImportacaoCsv) => void
+    ) => () => void
   }
   copiar: {
     banco: (pedido: PedidoCopiarBanco) => Promise<Resposta<ResultadoCopiaBanco>>

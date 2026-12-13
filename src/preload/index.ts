@@ -7,6 +7,9 @@ import type {
   PedidoCopiarBanco,
   PedidoDumpBanco,
   PedidoImportacao,
+  PedidoImportarCsv,
+  PedidoPreviaCsv,
+  ProgressoImportacaoCsv,
   PedidoInsertsResultado,
   EntradaPastaFavorito,
   ProgressoImportacao,
@@ -228,6 +231,23 @@ const api: ApiOhMySql = {
         ouvinte(progresso)
       ipcRenderer.on('importar:progresso', manipulador)
       return () => ipcRenderer.removeListener('importar:progresso', manipulador)
+    },
+    escolherArquivoCsv: () =>
+      ipcRenderer.invoke('importar:escolherArquivoCsv'),
+    previaCsv: (pedido: PedidoPreviaCsv) =>
+      ipcRenderer.invoke('importar:previaCsv', pedido),
+    csv: (pedido: PedidoImportarCsv) =>
+      ipcRenderer.invoke('importar:csv', pedido),
+    cancelarCsv: (perfilId: string) =>
+      ipcRenderer.invoke('importar:cancelarCsv', perfilId),
+    aoProgressoCsv: (ouvinte: (progresso: ProgressoImportacaoCsv) => void) => {
+      const manipulador = (
+        _evento: unknown,
+        progresso: ProgressoImportacaoCsv
+      ): void => ouvinte(progresso)
+      ipcRenderer.on('importar:csv-progresso', manipulador)
+      return () =>
+        ipcRenderer.removeListener('importar:csv-progresso', manipulador)
     }
   },
   copiar: {

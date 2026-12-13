@@ -3,11 +3,14 @@ import { Check, Copy } from 'lucide-react'
 import type { ResultadoConsulta, ValorCelula } from '@shared/tipos'
 import { ehDefinicao } from '@shared/sql'
 import { useI18n } from '../i18n'
+import AlternarModoResultado from './AlternarModoResultado'
 
 interface Props {
   resultado: ResultadoConsulta
   /** SQL que gerou o resultado: `SHOW CREATE` vira definição em texto. */
   sql?: string
+  modo: 'grade' | 'texto'
+  aoMudarModo: (modo: 'grade' | 'texto') => void
 }
 
 function valorTexto(valor: ValorCelula): string {
@@ -22,8 +25,14 @@ function colunaDefinicao(resultado: ResultadoConsulta): number {
 /**
  * Resultado em texto: definição de objeto (`SHOW CREATE`) em parágrafo legível
  * e result set comum em TSV (cabeçalho + linhas), como um cliente de console.
+ * O alternador fica no rodapé, igual ao da grade.
  */
-export default function ResultadoTexto({ resultado, sql }: Props): JSX.Element {
+export default function ResultadoTexto({
+  resultado,
+  sql,
+  modo,
+  aoMudarModo
+}: Props): JSX.Element {
   const { t } = useI18n()
   const [copiado, setCopiado] = useState(false)
 
@@ -40,7 +49,9 @@ export default function ResultadoTexto({ resultado, sql }: Props): JSX.Element {
     }
     const cabecalho = resultado.colunas.map((coluna) => coluna.nome).join('\t')
     const linhas = resultado.linhas.map((linha) =>
-      linha.map((valor) => valorTexto(valor).replace(/\r?\n/g, '\\n')).join('\t')
+      linha
+        .map((valor) => valorTexto(valor).replace(/\r?\n/g, '\\n'))
+        .join('\t')
     )
     return [cabecalho, ...linhas].join('\n')
   }, [resultado, indiceDefinicao])
@@ -55,50 +66,60 @@ export default function ResultadoTexto({ resultado, sql }: Props): JSX.Element {
     }
   }
 
+  const rodape = (
+    <footer className="flex h-7 shrink-0 items-center gap-2 border-t border-borda bg-painel2 px-3 text-[10px] text-suave/70">
+      <span className="font-semibold uppercase tracking-wide">
+        {indiceDefinicao >= 0 ? t('result.definition') : t('result.text')}
+      </span>
+      <span>
+        {resultado.linhas.length === 1
+          ? t('grade.rowOne')
+          : t('grade.rowMany', { n: resultado.linhas.length.toLocaleString() })}
+      </span>
+      {resultado.tempoMs > 0 && <span>{resultado.tempoMs} ms</span>}
+      {resultado.truncado && (
+        <span className="text-alerta">
+          {t('grade.truncated', { n: resultado.linhas.length.toLocaleString() })}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={() => void copiar()}
+        className="ml-auto flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-[10px] uppercase tracking-wide text-suave transition hover:border-marca hover:text-texto"
+        data-tip={t('result.copyText')}
+      >
+        {copiado ? <Check size={10} className="text-ok" /> : <Copy size={10} />}
+        {copiado ? t('result.copied') : t('result.copyText')}
+      </button>
+      <AlternarModoResultado modo={modo} aoMudar={aoMudarModo} />
+    </footer>
+  )
+
   if (resultado.colunas.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 text-suave">
-        <p className="text-sm">{t('grade.noRows')}</p>
-        {resultado.linhasAfetadas !== null && (
-          <p className="text-xs">
-            {resultado.linhasAfetadas === 1
-              ? t('grade.affectedOne')
-              : t('grade.affectedMany', {
-                  n: resultado.linhasAfetadas.toLocaleString()
-                })}
-          </p>
-        )}
-        {resultado.aviso && <p className="text-xs text-alerta">{resultado.aviso}</p>}
+      <div className="flex h-full flex-col" data-resultado-texto="true">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-suave">
+          <p className="text-sm">{t('grade.noRows')}</p>
+          {resultado.linhasAfetadas !== null && (
+            <p className="text-xs">
+              {resultado.linhasAfetadas === 1
+                ? t('grade.affectedOne')
+                : t('grade.affectedMany', {
+                    n: resultado.linhasAfetadas.toLocaleString()
+                  })}
+            </p>
+          )}
+          {resultado.aviso && (
+            <p className="text-xs text-alerta">{resultado.aviso}</p>
+          )}
+        </div>
+        {rodape}
       </div>
     )
   }
 
   return (
     <div className="flex h-full flex-col" data-resultado-texto="true">
-      <div className="flex h-7 shrink-0 items-center gap-2 border-b border-borda bg-painel2 px-3 text-[10px] text-suave/70">
-        <span className="font-semibold uppercase tracking-wide">
-          {indiceDefinicao >= 0 ? t('result.definition') : t('result.text')}
-        </span>
-        <span>
-          {resultado.linhas.length === 1
-            ? t('grade.rowOne')
-            : t('grade.rowMany', { n: resultado.linhas.length.toLocaleString() })}
-        </span>
-        {resultado.truncado && (
-          <span className="text-alerta">
-            {t('grade.truncated', { n: resultado.linhas.length.toLocaleString() })}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={() => void copiar()}
-          className="ml-auto flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-[10px] uppercase tracking-wide text-suave transition hover:border-marca hover:text-texto"
-          data-tip={t('result.copyText')}
-        >
-          {copiado ? <Check size={10} className="text-ok" /> : <Copy size={10} />}
-          {copiado ? t('result.copied') : t('result.copyText')}
-        </button>
-      </div>
       <div className="min-h-0 flex-1 overflow-auto bg-fundo">
         <pre
           className={`p-3 font-mono text-[12px] leading-relaxed text-texto ${
@@ -111,6 +132,7 @@ export default function ResultadoTexto({ resultado, sql }: Props): JSX.Element {
           {texto}
         </pre>
       </div>
+      {rodape}
     </div>
   )
 }

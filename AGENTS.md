@@ -730,15 +730,17 @@ src/renderer/    React + Tailwind
   as linhas selecionadas. Ambos usam os valores atuais, incluindo edições
   pendentes e linhas novas.
 - **Exibição do resultado (grade × texto)**: `AbaConsulta.modoResultado`
-  (`grade` padrão, `texto`) controla o alternador **Grade/Texto** na barra do
-  resultado (`data-modo-resultado`), ao lado do tempo. Em texto,
+  (`grade` padrão, `texto`) controla o alternador **Grade/Texto**
+  (`AlternarModoResultado`, `data-modo-resultado`) no **rodapé** do resultado —
+  na grade ao lado de Exportar, no texto ao lado de Copiar texto (a barra do
+  topo volta a existir só para múltiplos result sets). Em texto,
   `ResultadoTexto` mostra o result set como TSV (cabeçalho + linhas, sem
   quebra) e, para `SHOW CREATE …` (`ehDefinicao` em `shared/sql.ts`), mostra a
   coluna `Create …` em parágrafo rolável, com **Copiar texto** (clipboard do
   processo principal). `executarAba` define `texto` automaticamente para
   definições e mantém a escolha da aba nas demais execuções. A grade fica
   desmontada no modo texto, então o botão **Texto** desabilita com edições
-  pendentes (`aoPendentes` em `GradeResultado`), para não descartá-las.
+  pendentes (o próprio `GradeResultado` desabilita o botão).
 - **SQL do resultado**: `AbaConsulta.sqlResultado` guarda o SQL executado; o
   editor envia também `inicio`/`fim` da seleção ou da instrução do cursor. A
   linha do editor (`sqlLinha`) é calculada na execução. A `BarraEdicao` mostra

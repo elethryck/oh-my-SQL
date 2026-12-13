@@ -8,6 +8,11 @@ import { cancelarDump, exportarBanco } from './dump/banco'
 import { lembrarPasta, pastaInicial } from './pastas'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
 import { cancelarImportacao, importarSql } from './importar/sql'
+import {
+  cancelarImportacaoCsv,
+  importarCsv,
+  preverCsv
+} from './importar/csv'
 import { exportarInserts } from './exportar/insercoes'
 import * as consulta from './db/consulta'
 import * as debug from './db/debug'
@@ -44,7 +49,10 @@ import type {
   PedidoCopiarBanco,
   PedidoDumpBanco,
   PedidoEdicao,
+  ArquivoCsv,
   PedidoImportacao,
+  PedidoImportarCsv,
+  PedidoPreviaCsv,
   PedidoInsertsResultado,
   PedidoExportacao,
   Perfil,
@@ -454,6 +462,50 @@ export function registrarIpc(): void {
     responder(async () => {
       cancelarImportacao()
       await sessoes.cancelar(conexaoId)
+    })
+  )
+
+  ipcMain.handle('importar:escolherArquivoCsv', () =>
+    responder<ArquivoCsv | null>(async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog({
+        title: 'Import CSV',
+        defaultPath: pastaInicial('importarCsv'),
+        properties: ['openFile'],
+        filters: [
+          { name: 'CSV/TSV', extensions: ['csv', 'tsv', 'txt'] },
+          { name: 'Todos', extensions: ['*'] }
+        ]
+      })
+
+      if (canceled || filePaths.length === 0) return null
+
+      const caminho = filePaths[0]
+      lembrarPasta('importarCsv', caminho)
+      const informacao = await stat(caminho)
+      return { caminho, nome: basename(caminho), tamanho: informacao.size }
+    })
+  )
+
+  ipcMain.handle('importar:previaCsv', (_evento, pedido: PedidoPreviaCsv) =>
+    responder(() => preverCsv(pedido))
+  )
+
+  ipcMain.handle('importar:csv', (evento, pedido: PedidoImportarCsv) =>
+    responder(() =>
+      importarCsv(pedido, (progresso) => {
+        if (!evento.sender.isDestroyed()) {
+          evento.sender.send('importar:csv-progresso', progresso)
+        }
+      })
+    )
+  )
+
+  ipcMain.handle('importar:cancelarCsv', (_evento, perfilId: string) =>
+    responder(async () => {
+      cancelarImportacaoCsv()
+      // A KILL já é feita na conexão dedicada; o retorno é só confirmação.
+      void perfilId
+      return true
     })
   )
 

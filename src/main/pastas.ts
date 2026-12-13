@@ -13,6 +13,7 @@ export type OperacaoArquivo =
   | 'backup'
   | 'grade'
   | 'insercoes'
+  | 'importarCsv'
   | 'sql'
   | 'importarSql'
   | 'tema'

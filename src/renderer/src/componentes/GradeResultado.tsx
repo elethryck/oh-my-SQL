@@ -27,6 +27,7 @@ import { dividirColar } from '@shared/grade-colar'
 import { useI18n } from '../i18n'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
+import AlternarModoResultado from './AlternarModoResultado'
 import DialogoCompararLinhas, {
   type LinhaComparada
 } from './DialogoCompararLinhas'
@@ -67,8 +68,9 @@ interface Props {
   aoCancelar: () => void
   /** Motivo para manter a grade somente leitura (ex.: múltiplos resultados). */
   motivoSomenteLeitura?: string
-  /** Avisa quantas edições estão pendentes (o modo texto não pode descartá-las). */
-  aoPendentes?: (pendentes: number) => void
+  /** Exibição atual do resultado (o alternador fica no rodapé). */
+  modo: 'grade' | 'texto'
+  aoMudarModo: (modo: 'grade' | 'texto') => void
 }
 
 interface LinhaNova {
@@ -126,7 +128,8 @@ function GradeResultado({
   executando,
   aoCancelar,
   motivoSomenteLeitura,
-  aoPendentes
+  modo,
+  aoMudarModo
 }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -429,10 +432,6 @@ function GradeResultado({
 
     return total
   }, [alteracoes, excluidas, novas])
-
-  useEffect(() => {
-    aoPendentes?.(pendentes)
-  }, [aoPendentes, pendentes])
 
   function limparPendencias(): void {
     setFocoNova(null)
@@ -1926,7 +1925,16 @@ function GradeResultado({
 
         {resultado.aviso && <span className="text-alerta">{resultado.aviso}</span>}
 
-        <div ref={menuExportarRef} className="relative ml-auto flex items-center">
+        <div className="ml-auto flex items-center">
+          <AlternarModoResultado
+            modo={modo}
+            aoMudar={aoMudarModo}
+            desabilitado={pendentes > 0}
+            dicaDesabilitado={t('result.pendingEdits')}
+          />
+        </div>
+
+        <div ref={menuExportarRef} className="relative flex items-center">
           <button
             onClick={() => setMenuExportar((valor) => !valor)}
             disabled={resultado.linhas.length === 0 && !alvoInserts}
