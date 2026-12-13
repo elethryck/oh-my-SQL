@@ -79,6 +79,15 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Corrida ao preparar o engine (`PROCEDURE flush_events already exists`)**
+  (2026-12-13): duas chamadas concorrentes de `garantirAmbiente` (React
+  StrictMode monta o efeito duas vezes em dev; duas janelas também podem
+  preparar juntas) checavam `information_schema.ROUTINES`, ambas viam a
+  procedure ausente e a segunda estourava 1304. O preparo agora é serializado
+  por uma fila no processo, usa `GET_LOCK('ohmy_dbg:setup')` entre instâncias e
+  tolera 1304 no `CREATE` (a definição é a mesma). Reproduzido com duas
+  chamadas simultâneas de `debug:preparar` sobre engine desatualizado e
+  validado depois da correção. `main/db/debug.ts`.
 - **Monitor leva direto à linha pausada; cópia com a janela em segundo plano**
   (2026-12-13): o botão **Monitor** agora ativa a conexão, foca/ativa a aba da
   rotina — abrindo a aba de edição automaticamente quando ela não existe (debug

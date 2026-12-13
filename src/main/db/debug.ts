@@ -311,7 +311,36 @@ async function esperarThreadEncerrar(
 /** Última retenção completa (caminho rápido roda no máximo de hora em hora). */
 let ultimaRetencaoMs = 0
 
+/**
+ * Fila de preparo do ambiente. React em StrictMode monta o efeito duas vezes
+ * (e duas janelas podem preparar juntas): duas chamadas concorrentes de
+ * `garantirAmbiente` checavam `information_schema.ROUTINES`, ambas viam a
+ * procedure ausente e a segunda estourava `PROCEDURE ... already exists`.
+ */
+let filaAmbiente: Promise<void> = Promise.resolve()
+
 async function garantirAmbiente(conexao: Connection): Promise<void> {
+  const anterior = filaAmbiente.catch(() => undefined)
+  let liberar: () => void = () => undefined
+  filaAmbiente = new Promise<void>((resolver) => {
+    liberar = resolver
+  })
+
+  await anterior
+  try {
+    await garantirAmbienteInterno(conexao)
+  } finally {
+    // Solta o lock em qualquer caminho (erro, retorno do caminho rápido ou
+    // conexão que segue viva para a sessão). RELEASE_LOCK de um lock não
+    // detido é inofensivo.
+    await conexao
+      .query('SELECT RELEASE_LOCK(?)', [`${SCHEMA}:setup`])
+      .catch(() => undefined)
+    liberar()
+  }
+}
+
+async function garantirAmbienteInterno(conexao: Connection): Promise<void> {
   // Evita travar para sempre atrás de um metadata lock de uma sessão órfã.
   // MySQL 5.5+; no 5.1 (sem metadata locks) o comando simplesmente falha.
   await conexao.query('SET SESSION lock_wait_timeout = 15').catch(() => undefined)
@@ -329,6 +358,12 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
       SCHEMA
     )} DEFAULT CHARACTER SET ${charset}`
   )
+
+  // Outra instância do app no mesmo servidor pode estar criando o engine ao
+  // mesmo tempo; o mutex local não a enxerga.
+  await conexao
+    .query('SELECT GET_LOCK(?, 30) AS obtido', [`${SCHEMA}:setup`])
+    .catch(() => undefined)
 
   // Só o necessário para localizar e encerrar sessões órfãs antes de qualquer
   // DDL que possa estar bloqueado pelos locks dessas sessões.
@@ -482,7 +517,13 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
     const existe = (existentes as unknown[]).length > 0
     if (precisaAtualizar || !existe) {
       if (existe) await conexao.query(`DROP PROCEDURE IF EXISTS ${SCHEMA}.${nome}`)
-      await conexao.query(sql)
+      try {
+        await conexao.query(sql)
+      } catch (falha) {
+        // 1304: outra conexão criou a mesma procedure entre o DROP e o CREATE
+        // (ou o GET_LOCK não pôde ser obtido). A definição é a mesma.
+        if (!/already exists/i.test(mensagemDe(falha))) throw falha
+      }
     }
   }
 

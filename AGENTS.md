@@ -433,7 +433,10 @@ src/renderer/    React + Tailwind
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
   (v18: DML do engine com handler de `SQLEXCEPTION`, pausa aborta se `control`
   sumir e poll recria o ambiente uma vez — apagar o schema no meio da sessão
-  não pode derrubar a rotina nem prender a pausa)
+  não pode derrubar a rotina nem prender a pausa). `garantirAmbiente` é
+  serializado por uma fila no processo e por `GET_LOCK('ohmy_dbg:setup')`, e o
+  `CREATE` tolera 1304: duas chamadas concorrentes (StrictMode monta o efeito
+  duas vezes, duas janelas) davam `PROCEDURE flush_events already exists`
   em `debug-sql.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar`, `debug:editar` e
   `debug:encerrar`. O debug adquire `GET_LOCK` por `banco.rotina` para impedir
