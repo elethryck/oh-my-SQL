@@ -501,6 +501,8 @@ export interface ProgressoDump {
   linhas?: number
   /** Bytes já gravados no arquivo (feedback de atividade). */
   bytes?: number
+  /** Estimativa de linhas a exportar (soma de TABLE_ROWS das tabelas). */
+  linhasTotal?: number
 }
 
 export interface ResultadoDump {

@@ -204,6 +204,31 @@ export async function exportarBanco(
   const total = objetos.length
   let indice = 0
 
+  // Estimativa de linhas para o ETA: TABLE_ROWS é instantâneo (o InnoDB é
+  // aproximado, por isso o rótulo “~”). COUNT(*) exato seria caro em tabela
+  // grande e é justamente o que queremos evitar aqui.
+  let linhasTotal = 0
+  try {
+    const tabelas = objetos
+      .filter((objeto) => objeto.tipo === 'tabela')
+      .map((objeto) => objeto.nome)
+    if (tabelas.length > 0 && pedido.opcoes.modo !== 'estrutura') {
+      const [estimativas] = await conexao.query({
+        sql: `SELECT TABLE_NAME AS nome, TABLE_ROWS AS linhas
+                FROM information_schema.TABLES
+               WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'`,
+        values: [pedido.banco]
+      })
+      const marcadas = new Set(tabelas)
+      for (const linha of estimativas as Array<{ nome?: unknown; linhas?: unknown }>) {
+        if (!marcadas.has(String(linha.nome ?? ''))) continue
+        linhasTotal += Number(linha.linhas ?? 0)
+      }
+    }
+  } catch {
+    linhasTotal = 0
+  }
+
   let ultimoEnvio = 0
   let ultimaChave = ''
   const progresso = (extra: Partial<ProgressoDump>): void => {
@@ -212,7 +237,7 @@ export async function exportarBanco(
     if (chave !== ultimaChave || agora - ultimoEnvio >= 200) {
       ultimaChave = chave
       ultimoEnvio = agora
-      aoProgresso({ etapa: 'objeto', indice, total, ...extra })
+      aoProgresso({ etapa: 'objeto', indice, total, linhasTotal, ...extra })
     }
   }
 

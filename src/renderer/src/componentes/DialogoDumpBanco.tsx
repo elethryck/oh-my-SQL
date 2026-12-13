@@ -87,6 +87,8 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
 
   const [exportando, setExportando] = useState(false)
   const [cancelando, setCancelando] = useState(false)
+  /** Início da exportação, para calcular a taxa e o tempo restante. */
+  const [iniciadoEm, setIniciadoEm] = useState<number | null>(null)
   const [progresso, setProgresso] = useState<ProgressoDump | null>(null)
   const [resultado, setResultado] = useState<ResultadoDump | null>(null)
 
@@ -267,6 +269,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
 
     lembrarOpcoes()
     setExportando(true)
+    setIniciadoEm(Date.now())
     setProgresso({ etapa: 'preparando' })
 
     try {
@@ -296,6 +299,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
     } finally {
       setExportando(false)
       setCancelando(false)
+      setIniciadoEm(null)
       setProgresso(null)
     }
   }
@@ -307,6 +311,44 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
 
   const totalVisiveis = visiveis.length
   const totalMarcados = visiveis.filter((objeto) => selecionados.has(chaveDe(objeto))).length
+
+  function formatarDuracao(segundos: number): string {
+    const total = Math.max(0, Math.round(segundos))
+    if (total < 60) return `${total}s`
+    const minutos = Math.floor(total / 60)
+    if (minutos < 60) return `${minutos} min`
+    const horas = Math.floor(minutos / 60)
+    const resto = minutos % 60
+    return resto > 0 ? `${horas} h ${resto} min` : `${horas} h`
+  }
+
+  /**
+   * Tempo restante: por linhas quando há estimativa (modo com dados) e por
+   * objetos no modo só estrutura. A taxa vem do tempo decorrido real.
+   */
+  const tempoRestante = (): string | null => {
+    if (!iniciadoEm || !progresso) return null
+    const decorrido = (Date.now() - iniciadoEm) / 1000
+    if (decorrido < 3) return null
+
+    const totalLinhas = progresso.linhasTotal ?? 0
+    const feitas = progresso.linhas ?? 0
+    if (totalLinhas > 0 && feitas > 0) {
+      if (feitas >= totalLinhas) return null
+      const restante = ((totalLinhas - feitas) / feitas) * decorrido
+      return restante < 60
+        ? t('dump.etaLessThanMinute')
+        : t('dump.eta', { tempo: formatarDuracao(restante) })
+    }
+
+    const totalObjetos = progresso.total ?? 0
+    const indice = progresso.indice ?? 0
+    if (totalObjetos > 0 && indice > 0 && indice < totalObjetos) {
+      const restante = ((totalObjetos - indice) / indice) * decorrido
+      return t('dump.eta', { tempo: formatarDuracao(restante) })
+    }
+    return null
+  }
 
   const progressoTexto = (): string => {
     if (!progresso) return ''
@@ -325,8 +367,20 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
     })
     const partes = [base]
     if (progresso.linhas) {
-      partes.push(t('dump.rowsProgress', { n: progresso.linhas.toLocaleString() }))
+      const totalLinhas = progresso.linhasTotal ?? 0
+      // InnoDB pode subestimar TABLE_ROWS; se a contagem real passar da
+      // estimativa, mostra só o número de linhas (sem "de ~total").
+      partes.push(
+        totalLinhas > (progresso.linhas ?? 0)
+          ? t('dump.rowsOf', {
+              n: progresso.linhas.toLocaleString(),
+              total: totalLinhas.toLocaleString()
+            })
+          : t('dump.rowsProgress', { n: progresso.linhas.toLocaleString() })
+      )
     }
+    const restante = tempoRestante()
+    if (restante) partes.push(restante)
     if (progresso.bytes) {
       partes.push(`${(progresso.bytes / (1024 * 1024)).toFixed(1)} MB`)
     }

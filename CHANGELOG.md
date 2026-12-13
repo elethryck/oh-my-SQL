@@ -79,6 +79,14 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Tempo restante no dump** (2026-12-13): o rodapé mostra a estimativa
+  (“faltam cerca de X”, ou “menos de um minuto”) e as linhas como
+  “n de ~total”. O total vem de `TABLE_ROWS` do `information_schema` (soma
+  das tabelas selecionadas; instantâneo, aproximado no InnoDB — sem
+  `COUNT(*)`), e a taxa é medida pelo tempo decorrido real. No modo só
+  estrutura o ETA usa os objetos (N de M). Se a contagem real passar da
+  estimativa, o app mostra só o número de linhas. `dump/banco.ts`,
+  `DialogoDumpBanco.tsx`, `shared/tipos.ts` e i18n.
 - **Guia do usuário no GitHub Pages + ajuda in-app enxuta** (2026-12-13): o
   guia completo saiu do texto embutido e virou um site publicado a partir de
   `docs/` (Jekyll: `docs/_config.yml`, `docs/index.md` e `docs/ajuda/` com
