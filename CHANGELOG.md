@@ -79,6 +79,16 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Guia do usuário no GitHub Pages + ajuda in-app enxuta** (2026-12-13): o
+  guia completo saiu do texto embutido e virou um site publicado a partir de
+  `docs/` (Jekyll: `docs/_config.yml`, `docs/index.md` e `docs/ajuda/` com
+  primeiros passos, depurador — breakpoints, passos, black box, Immediate
+  Window, parâmetros de trigger, replay, cobertura —, dump/cópia/backup,
+  atalhos e FAQ, usando os prints de `docs/prints/`). A ajuda do app volta a
+  ser curta: um parágrafo “Como funciona”, caso de uso em uma frase e o
+  rodapé com **Abrir o guia completo (web)** (`window.open`). Skill
+  `in-app-help` atualizada para a divisão app-curto × web-completo.
+  `DialogoAjuda.tsx`, `i18n.ts`, `docs/` e `.opencode/skills/in-app-help`.
 - **Fatiador de scripts cortava rotina no meio** (2026-12-12): um `IF` como
   primeira instrução do corpo de `REPEAT`/`LOOP`/`WHILE` não era contado
   como abertura de bloco, mas o `END IF` dele decrementava a profundidade —

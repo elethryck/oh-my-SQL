@@ -5,13 +5,22 @@ description: Cria, expande e revisa a ajuda dentro do aplicativo oh-my-SQL (dial
 
 # Ajuda in-app (oh-my-SQL)
 
-## Propósito
+## Propósito e divisão de responsabilidade
 
-A ajuda exibida dentro do aplicativo (tecla `F1`, botões `?`) é parte do produto:
-ela ensina o usuário a *usar* a função no momento em que ele precisa, sem sair
-para docs externos. Textos genéricos de uma frase não cumprem esse papel — cada
-tela precisa explicar **como funciona** (conceitos, mecânica, limitações) e dar
-um **caso de uso** concreto, passo a passo.
+A ajuda tem **duas camadas**, com papéis diferentes — essa divisão é decisão de
+produto e deve ser respeitada:
+
+1. **No app** (`F1`, botões `?`): referência **curta**. Por tela, 2–3 linhas
+   dizendo o que é e o que dá para fazer, mais o **caso de uso em uma frase**, e
+   os **atalhos completos** do grupo (úteis offline). Serve para consultar na
+   hora; parede de texto aqui cansa e não é lida.
+2. **Guia web** (`docs/`, publicado no GitHub Pages em
+   <https://elethryck.github.io/oh-my-SQL/>): o material **longo**, com
+   capturas de tela, passo a passo, tabelas e exemplos. É para onde o botão
+   *Abrir o guia completo (web)* do diálogo aponta.
+
+Nunca duplique o guia dentro do i18n: se a explicação precisa de parágrafos,
+imagens ou exemplos, ela pertence a `docs/ajuda/<assunto>.md`.
 
 ## Arquitetura (onde mexer)
 
@@ -21,6 +30,8 @@ um **caso de uso** concreto, passo a passo.
 | `src/renderer/src/ajuda-telas.tsx` | Registro das telas: `TelaAjudaId`, `TelaAjuda { id, titulo, descricao, casoUso, icone }` e `TELAS_AJUDA`. |
 | `src/shared/i18n.ts` | Todos os textos: chaves `help.*` (grupos/atalhos) e `help.screen.<id>.*` (telas), **sempre em inglês (padrão) E pt-BR** — o tipo `ChaveI18n` obriga os dois lados. |
 | `src/renderer/src/componentes/DialogoDebug.tsx` | Superfície do debugger (`Painel*`, barra de controles, black box, Immediate Window, replay) — fonte da verdade do comportamento descrito. |
+| `docs/` | Guia publicado no GitHub Pages (Jekyll): `index.md` (landing), `docs/ajuda/*.md` (primeiros passos, debugger, dump/backup, atalhos, FAQ) e `docs/prints/` (imagens). |
+| `docs/_config.yml` | Configuração do Pages (`theme`, título). |
 
 Renderização atual de uma tela: seção **Como funciona** = `descricao`;
 seção **Caso de uso** (card destacado) = `casoUso`. Ambos são **um parágrafo
@@ -58,30 +69,28 @@ marcadores; não use quebras simples como formatação (o HTML colapsa espaços)
 - Substantivo curto da tela/função ("Debugger", "Grade de resultados").
   Não é frase nem slogan.
 
-### Como funciona (`descricao`)
+### Como funciona (`descricao`) — no app, curto
 
-Ordem que funciona (adapte ao assunto, sem virar manual técnico):
+Um parágrafo (no máximo dois) com: **onde a função mora/como entra**, os
+**controles centrais** e **uma** ressalva que evita erro (limite conhecido,
+rollback, trava). Nada de listar tudo — o detalhe vai para `docs/ajuda/`.
 
-1. **O que é e como entra** — onde a função mora (janela separada, aba,
-   painel), como o usuário chega nela e o que acontece ao abrir.
-2. **Mecânica principal** — os controles centrais e o que cada um faz
-   (botões, gestos, campos), na ordem em que o usuário os encontra.
-3. **Conceitos que confundem** — explique o jargão na primeira menção e o
-   comportamento não óbvio: ex.: o que a lista **Black box** faz no F7
-   (pular a rotina como passo único), como a **Immediate Window** avalia
-   expressões no frame pausado, como **parâmetros de trigger** são
-   preenchidos (convertida em procedure: `NEW.*`/`OLD.*` viram parâmetros
-   `IN` tipados; DML de teste pré-preenche a partir de INSERT/UPDATE/DELETE
-   reais), o que o **replay** restaura (snapshot do evento) e seus limites
-   (efeitos não determinísticos podem divergir).
-4. **Limites e segurança honestos** — o que não faz (ex.: edição de código
-   com restart não continua no ponto), rollback padrão, guardas de
-   produção, travamentos enquanto ativo. Não suavize limitação conhecida.
+Ex. (debug): janela própria numa cópia temporária; parâmetros e breakpoints;
+F7/F8/Shift+F8; Locals e inline; Immediate Window; Black box; replay;
+cobertura; “para o passo a passo, abra o guia completo”.
 
-Use parágrafos separados por `\n\n`, um por ideia. Frases curtas, voz ativa,
-segunda pessoa quando natural ("Clique…", "Preencha…"). Sem marketing
-("poderosa", "simplesmente"), sem repetir o README/CHANGELOG — aqui o texto
-ensina a *operar*, lá ele apenas anuncia.
+### Página web (`docs/ajuda/<assunto>.md`) — completo
+
+Aqui sim vale estrutura longa, com headings, tabelas e imagens:
+
+1. O que é e como abrir; 2. preparação (parâmetros, opções, breakpoints);
+3. tabela de passos/atalhos; 4. inspeção (Locals, inspetor, immediate);
+5. conceitos que confundem (black box, parâmetros de trigger, replay);
+6. limites honestos; 7. links para docs técnicas.
+
+Imagens: `![texto](../prints/arquivo.png)` (de `docs/ajuda/`). Use prints
+reais de `docs/prints/`; se faltar captura, escreva sem imagem em vez de
+inventar.
 
 ### Caso de uso (`casoUso`)
 
@@ -118,8 +127,9 @@ ensina a *operar*, lá ele apenas anuncia.
 
 - [ ] Tela registrada em `ajuda-telas.tsx` com ícone coerente.
 - [ ] Chaves `help.screen.<id>.*` completas em en e pt-BR, equivalentes em sentido.
-- [ ] Descrição cobre entrada, mecânica, conceitos confusos e limites.
-- [ ] Caso de uso concreto fecha o ciclo ponta a ponta.
+- [ ] Descrição no app tem **no máximo dois parágrafos** e aponta para o guia web.
+- [ ] Caso de uso em **uma frase**, concreto.
+- [ ] Página correspondente em `docs/ajuda/` com o detalhe (e imagens reais).
 - [ ] Busca encontra a tela pelos termos naturais (testar os dois idiomas).
-- [ ] `typecheck` limpo; ajuda aberta via `F1` e pelo atalho contextual, se houver.
-- [ ] Atalhos citados conferidos no keymap real.
+- [ ] `typecheck` limpo; ajuda aberta via `F1`; link *Abrir o guia completo* abre o Pages.
+- [ ] Atalhos citados conferidos no keymap real (app e página).

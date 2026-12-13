@@ -1,0 +1,8 @@
+title: oh-my-SQL
+description: Cliente SQL desktop para MySQL e MariaDB (Windows e Linux)
+lang: pt-BR
+theme: jekyll-theme-cayman
+markdown: kramdown
+show_downloads: false
+github:
+  repository_url: https://github.com/elethryck/oh-my-SQL

@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState, type JSX } from 'react'
-import { Bug, CircleHelp, Code2, Keyboard, ListTree, Search, Table2, X } from 'lucide-react'
+import {
+  Bug,
+  CircleHelp,
+  Code2,
+  ExternalLink,
+  Keyboard,
+  ListTree,
+  Search,
+  Table2,
+  X
+} from 'lucide-react'
 import type { ChaveI18n } from '@shared/i18n'
 import { useI18n } from '../i18n'
 import {
@@ -20,6 +30,9 @@ interface Item {
 }
 
 type GrupoId = 'geral' | 'editor' | 'arvore' | 'debug' | 'grade'
+
+/** Guia publicado no GitHub Pages (documentação do repositório). */
+const GUIA_WEB = 'https://elethryck.github.io/oh-my-SQL/'
 
 interface Grupo {
   id: GrupoId
@@ -494,7 +507,16 @@ export default function DialogoAjuda({
               </div>
             </div>
 
-            <footer className="flex justify-end border-t border-borda bg-painel2/40 px-5 py-2.5">
+            <footer className="flex items-center justify-between gap-3 border-t border-borda bg-painel2/40 px-5 py-2.5">
+              <button
+                type="button"
+                onClick={() => window.open(GUIA_WEB, '_blank')}
+                className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-suave transition hover:bg-painel2 hover:text-texto"
+                title={GUIA_WEB}
+              >
+                <ExternalLink size={12} />
+                {t('help.webGuide')}
+              </button>
               <button
                 onClick={aoFechar}
                 className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
