@@ -52,6 +52,13 @@
   trocou `scryptSync`/`gzipSync` por versões assíncronas (formato do
   envelope inalterado).
   `dump/banco.ts`, `dump/copiar.ts`, `backup.ts` e os diálogos.
+- **Dump listava só tabelas** (2026-12-13): o diálogo do dump consultava
+  apenas `schema.objetos` (SHOW FULL TABLES), então views, rotinas, funções,
+  triggers e eventos ficavam de fora — e o main filtrava a seleção sobre a
+  mesma lista curta, descartando-os mesmo se enviados. Agora diálogo e
+  `exportarBanco` unem `listarObjetos` com `listarComplementos`, e o dump
+  exporta os seis tipos (verificado com banco de teste contendo um de cada).
+  `DialogoDumpBanco.tsx` e `dump/banco.ts`.
 - **Fatiador de scripts cortava rotina no meio** (2026-12-12): um `IF` como
   primeira instrução do corpo de `REPEAT`/`LOOP`/`WHILE` não era contado
   como abertura de bloco, mas o `END IF` dele decrementava a profundidade —

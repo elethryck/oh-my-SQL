@@ -95,9 +95,23 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
     setCarregando(true)
     setErro(null)
 
-    desembrulhar(window.ohMySql.schema.objetos(perfilId, banco))
-      .then((lista) => {
+    // Rotinas, triggers e eventos não vêm de schema.objetos (SHOW FULL
+    // TABLES): sem o union com complementos, o dump só listava tabelas/views.
+    Promise.all([
+      desembrulhar(window.ohMySql.schema.objetos(perfilId, banco)),
+      desembrulhar(window.ohMySql.schema.complementos(perfilId, banco)).catch(
+        () => [] as ObjetoBanco[]
+      )
+    ])
+      .then(([tabelasViews, complementos]) => {
         if (!ativo) return
+        const vistos = new Set<string>()
+        const lista = [...tabelasViews, ...complementos].filter((objeto) => {
+          const chave = chaveDe(objeto)
+          if (vistos.has(chave)) return false
+          vistos.add(chave)
+          return true
+        })
         setObjetos(lista)
         setSelecionados(new Set(lista.map(chaveDe)))
       })

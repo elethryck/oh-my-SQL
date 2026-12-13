@@ -13,7 +13,11 @@ import type {
   TipoObjeto
 } from '../../shared/tipos'
 import { conexaoDaAba, fecharConexaoAba, obterMeta } from '../db/sessoes'
-import { listarObjetos, obterDefinicao } from '../db/metadados'
+import {
+  listarComplementos,
+  listarObjetos,
+  obterDefinicao
+} from '../db/metadados'
 import {
   comDelimiter,
   dropIfExists,
@@ -146,7 +150,13 @@ export async function exportarBanco(
 ): Promise<ResultadoDump> {
   const avisos: string[] = []
 
-  const todos = await listarObjetos(pedido.perfilId, pedido.banco)
+  // Tabelas/views vêm do SHOW FULL TABLES; rotinas, triggers e eventos do
+  // information_schema (IPC separado da árvore). O dump precisa dos dois.
+  const [tabelasViews, complementos] = await Promise.all([
+    listarObjetos(pedido.perfilId, pedido.banco),
+    listarComplementos(pedido.perfilId, pedido.banco).catch(() => [])
+  ])
+  const todos = [...tabelasViews, ...complementos]
   const alvo = new Set(
     pedido.opcoes.selecionados.map((objeto) => `${objeto.tipo}:${objeto.nome}`)
   )
