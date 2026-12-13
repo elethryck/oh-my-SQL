@@ -1,5 +1,8 @@
 # Depurador
 
+> Este guia é um resumo para o site. O manual completo e atualizado está em [Guia de uso](../guia-uso.md).
+
+
 O debugger abre em **janela separada** e executa a rotina numa **cópia
 temporária**: a definição original não é alterada e a cópia é descartada no
 fim. Conexões remotas ou marcadas como produção pedem confirmação antes.

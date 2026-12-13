@@ -147,6 +147,9 @@ aba é encerrada e recriada na próxima execução.
   o valor declarado na consulta prevalece.
 - Navegação por teclado: setas, `Home`/`End`, `Ctrl+Home`/`Ctrl+End`,
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
+- Alternador **Grade/Texto** no início do rodapé: o texto mostra o result set
+  como TSV e `SHOW CREATE` em parágrafo rolável, com **Copiar texto**; a grade
+  fica desmontada no modo texto.
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
   em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
 - No **rodapé do editor**, os botões de arquivo abrem um `.sql` do disco
@@ -177,11 +180,6 @@ aba é encerrada e recriada na próxima execução.
   navegáveis por setas.
 - No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
   idioma da interface e vira um cartão compacto no rodapé do editor.
-- `F12` formata a seleção/instrução no layout Oracle (`CREATE TABLE` quebra
-  colunas/chaves uma por linha, com parâmetros de tipo colados), preservando as
-  linhas em branco antes da instrução e separando instruções na mesma linha
-  terminadas em `;`.
-
 ## Configurações com busca
 
 A engrenagem da barra superior abre as configurações em uma **sidebar**
@@ -216,6 +214,9 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
   triggers; streaming.
 - Importação `.sql` em streaming, com `DELIMITER`, progresso e opção de parar no
   primeiro erro.
+- Importação **CSV/TSV** em tabela nova ou existente: separador detectado,
+  UTF-8/Latin-1, cabeçalho, inferência de tipos, `TRUNCATE` opcional e modo
+  tolerante a erros, com progresso/ETA/cancelamento.
 
 ## SSH com jump host e porta local
 
@@ -227,6 +228,8 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
   usarem as credenciais MySQL.
 - Aviso ao escutar fora de `127.0.0.1`; use Tailscale/VPN em vez de expor à
   rede.
+- A chave do host SSH é verificada contra `~/.ssh/known_hosts`: host novo pede
+  confirmação do fingerprint SHA-256, chave trocada/revogada é recusada.
 
 <p align="center">
   <a href="prints/tela-ssh-tunel.png"><img src="prints/tela-ssh-tunel.png" width="49%" alt="Conexão SSH com dock de túneis ativos"></a>
@@ -234,12 +237,17 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
 </p>
 <p align="center"><sub>À esquerda: conexão SSH com a dock de túneis ativos (13310) e a aba Local Demo selecionada. À direita: cadastro com servidor SSH, chave no cofre e jump host.</sub></p>
 
-## Palavras-chave automáticas no editor
+## Editor: maiúsculas e formatação
 
 Ao digitar um delimitador (espaço, `(`, `,`, operador ou `Enter`) depois de uma
 palavra-chave ou função MySQL, o editor converte a palavra para maiúsculas
 (`select` → `SELECT`, `count(` → `COUNT(`). Strings, comentários e
 identificadores entre crases não são alterados.
+
+- `F12` formata a seleção/instrução no layout Oracle (`CREATE TABLE` quebra
+  colunas/chaves uma por linha, com parâmetros de tipo colados), preservando as
+  linhas em branco antes da instrução e separando instruções na mesma linha
+  terminadas em `;`.
 
 <p align="center">
   <a href="prints/tela-editor-maiusculas.png"><img src="prints/tela-editor-maiusculas.png" width="70%" alt="Editor com palavras-chave em maiúsculas"></a>
@@ -292,7 +300,8 @@ está em `## Não lançado`:
   para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
 - Cancelamento por aba com `KILL QUERY` na conexão daquela aba; abas diferentes
   executam em paralelo e o cancelamento de uma não afeta as outras.
-- Backup/dump, cópia de banco e importação `.sql` com progresso e cancelamento.
+- Backup/dump, cópia de banco e importação `.sql` e CSV/TSV com progresso e
+  cancelamento.
 - Workspace com salvar/restaurar independentes, descarte, proteção em toda
   execução, recuperação de queda abrupta e reconexão de abas.
 - Metadados em segundo plano (pool separado, cache de 60 s, prefetch,
@@ -312,7 +321,7 @@ está em `## Não lançado`:
   cores personalizadas) e temas),
   além de abrir/salvar/inserir arquivos `.sql` com `Ctrl+S`.
 - **SSH agent** e bastions com `keyboard-interactive`, além de chave/senha por
-  salto e jump host.
+  salto e jump host; chave do host verificada via `known_hosts`.
 - **Alvos AppImage, `.deb` e `.rpm`**; atualização silenciosa no Windows e via
   `dnf`/`apt` no Linux.
 - **Detecção de queda de conexão** (túnel/rede) com aba fechada, árvore limpa e

@@ -1,5 +1,8 @@
 # Primeiros passos e telas
 
+> Este guia é um resumo para o site. O manual completo e atualizado está em [Guia de uso](../guia-uso.md).
+
+
 ## Conexões
 
 `Ctrl+K` abre a lista de conexões. Cada conexão salva guarda host, porta,

@@ -423,7 +423,9 @@ para a conexão/banco ativo.
 
 Executar `USE nome_do_banco` no editor troca o banco da conexão: a árvore passa
 a destacar a base, o rodapé mostra o novo banco e as próximas consultas da aba
-já rodam nele (não é preciso mudar o seletor na mão).
+já rodam nele (não é preciso mudar o seletor na mão). A troca só acontece se o
+banco estiver na lista exibida do perfil e a conexão não estiver travada pelo
+debug.
 
 ## Importar CSV/TSV
 
@@ -438,7 +440,11 @@ tabela nova ou existente.
   `DATETIME`, `VARCHAR(n)` ou `TEXT` pela amostra (datas `dd/mm/aaaa` também
   são reconhecidas); desmarcado, tudo vira `TEXT`.
 - Tabela existente: as colunas são casadas **pelo nome do cabeçalho** (sem
-  diferenciar maiúsculas); **Limpar tabela antes (TRUNCATE)** esvazia o destino.
+  diferenciar maiúsculas); a tabela precisa ter a **mesma quantidade de colunas**
+  do arquivo e todo cabeçalho precisa existir nela — caso contrário a importação
+  falha. **Limpar tabela antes (TRUNCATE)** esvazia o destino.
+- Para criar a tabela, use **Criar tabela** (marcado por padrão quando o destino
+  ainda não existe).
 - A prévia mostra as primeiras linhas, o separador detectado e a quantidade de
   colunas. A importação roda em lote, com progresso por linhas/bytes, ETA e
   **cancelar**; **Parar no primeiro erro** interrompe na primeira linha

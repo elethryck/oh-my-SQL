@@ -1,5 +1,8 @@
 # Atalhos
 
+> Este guia é um resumo para o site. O manual completo e atualizado está em [Guia de uso](../guia-uso.md).
+
+
 `F1` abre a ajuda dentro do app (com a lista por área). Os mesmos atalhos
 estão aqui para consulta.
 

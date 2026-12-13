@@ -11,6 +11,7 @@ src/
     perfis.ts      perfis salvos + cifra de senha
     config.ts      preferências, idioma e cores personalizadas
     workspace.ts   sessões, abas e recuperação após queda
+    fs-atomico.ts  gravação com .tmp + rename (workspace/config)
     favoritos.ts   favoritos de SQL
     backup.ts      backup portátil .ohmysql
     arquivo.ts     abrir/salvar arquivos .sql
@@ -26,6 +27,8 @@ src/
       debug-sql.ts schema e procedures do engine ohmy_dbg
       resultados.ts leitura incremental dos result sets do CALL
       ssh.ts       túnel SSH, jump host e porta local
+      ssh-known-hosts.ts verificação da chave do host SSH
+      binlog.ts    supressão de binlog por sessão no debug
       auth-old-password.ts plugin mysql_old_password
     dump/
       sql.ts       escape, INSERTs, DROP, DELIMITER
@@ -34,6 +37,7 @@ src/
     importar/
       divisor.ts   divisão de scripts com DELIMITER
       sql.ts       importação em streaming
+      csv.ts       importação CSV/TSV (lotes, tipos, erros)
     exportar/
       grade.ts     CSV, TXT, XML e XLSX do resultado
       insercoes.ts resultado como INSERTs
@@ -57,6 +61,10 @@ src/
     tunel.ts       endereço/porta padrão da exposição SSH
     grade-colar.ts parser TSV da colagem na grade
     bancos.ts      lista de bancos por perfil
+    csv.ts         parser/detecção de CSV/TSV e tipos
+    tls.ts         opções ssl do mysql2 por modo/TLS
+    known-hosts.ts parser de ~/.ssh/known_hosts
+    lote-insercao.ts dimensiona INSERTs por max_allowed_packet
   renderer/        React 19 + Tailwind 4
     src/temas.ts       aplica a paleta como variáveis CSS
     src/editor-tema.ts tema do CodeMirror derivado da paleta
@@ -68,6 +76,11 @@ src/
 - `contextIsolation: true`, `nodeIntegration: false`.
 - O renderer nunca recebe a senha: só um booleano `temSenha`.
 - Links externos são abertos no navegador do sistema, nunca dentro do app.
+- TLS configurável por perfil (CA, mTLS e SNI, com verificação de identidade) e
+  chave do host SSH conferida contra `~/.ssh/known_hosts`.
+- O debug suprime o binlog apenas nas conexões da sessão (`sql_log_bin=0`), sem
+  alterar o binlog global; conexão marcada como produção confirma instruções
+  destrutivas antes de executar.
 
 Pendências de endurecimento: CSP explícita na janela e assinatura de código dos
 instaladores (Windows Authenticode / repositório APT assinado).

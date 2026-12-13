@@ -9,6 +9,8 @@ entrada; cada assunto tem um lar canônico aqui.
   como rodar e atualizações.
 - [Guia de uso](guia-uso.md) — navegação, conexões, editor, grade, árvore,
   workspace, favoritos, backup, temas e atalhos.
+- [Guia do usuário (site)](ajuda/primeiros-passos.md) — resumo das telas e
+  primeiros passos; o manual completo continua em [Guia de uso](guia-uso.md).
 - [Recursos e diferenciais](recursos.md) — descrição funcional dos recursos e
   estado atual do projeto.
 - [Limitações e roadmap](limitacoes.md) — limitações conhecidas e próximos

@@ -197,7 +197,9 @@ src/renderer/    React + Tailwind
   `IF (...)`/`WHILE (...)` no início da instrução para o `F9`/`F12` pegarem a
   rotina inteira. Dentro de parênteses nada quebra de linha, mas cláusulas
   compostas (`GROUP BY`, `ORDER BY`, `UNION ALL`, `INNER JOIN`) são preservadas
-  inteiras; `tests/formatador.test.ts` cobre subconsultas. Funções conhecidas,
+  inteiras; `tests/formatador.test.ts` cobre subconsultas e
+  `tests/formatador-separador.test.ts` cobre linhas em branco/quebra entre
+  instruções. Funções conhecidas,
   desconhecidas e reservadas (`LEFT`, `DATE`, `CURRENT_TIMESTAMP`, `DATABASE`)
   ficam coladas ao `(`; palavras de cláusula (`IN`, `VALUES`, `EXISTS`) mantêm
   o espaço. `separadorEntreInstrucoes` repõe as quebras de linha iniciais do

@@ -1,5 +1,8 @@
 # Dump, cópia e backup
 
+> Este guia é um resumo para o site. O manual completo e atualizado está em [Guia de uso](../guia-uso.md).
+
+
 ## Dump do banco (`.sql`)
 
 Na barra superior, **Backup** abre o diálogo de dump da conexão/banco ativo.

@@ -1,5 +1,8 @@
 # Perguntas frequentes
 
+> Este guia é um resumo para o site. O manual completo e atualizado está em [Guia de uso](../guia-uso.md).
+
+
 ## A conexão caiu sozinha e a aba ficou vermelha
 
 Servidor reiniciou, `wait_timeout` derrubou a conexão ociosa ou a rede caiu.
