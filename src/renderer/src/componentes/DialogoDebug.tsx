@@ -3210,7 +3210,7 @@ export default function DialogoDebug({
                         onPointerCancel={finalizarArrasteTimeline}
                         className="group absolute -left-1.5 top-0 z-10 h-full w-2 cursor-col-resize touch-none"
                       >
-                        <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-borda transition group-hover:bg-marca/60" />
+                        <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-marca/60 opacity-0 transition group-hover:opacity-100" />
                       </div>
                       {coberturaRecolhida ? (
                         <button
@@ -5486,7 +5486,7 @@ function PainelCodigo({
               title={
                 mostrarInline ? t('debug.inlineHide') : t('debug.inlineShow')
               }
-              className={`ml-auto flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
+              className={`${aoEditarFonte ? '' : 'ml-auto '}flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide transition ${
                 mostrarInline
                   ? 'border-marca/40 bg-marca/10 text-marca'
                   : 'border-borda bg-painel/60 text-suave hover:text-texto'
