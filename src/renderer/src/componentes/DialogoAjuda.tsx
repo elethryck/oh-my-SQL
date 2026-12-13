@@ -447,17 +447,35 @@ export default function DialogoAjuda({
                       <h4 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                         {t('help.screenHow')}
                       </h4>
-                      <p className="text-xs leading-relaxed text-texto">
-                        {t(telaAtual.descricao)}
-                      </p>
+                      <div className="space-y-2">
+                        {t(telaAtual.descricao)
+                          .split('\n\n')
+                          .map((paragrafo, indice) => (
+                            <p
+                              key={indice}
+                              className="text-xs leading-relaxed text-texto"
+                            >
+                              {paragrafo}
+                            </p>
+                          ))}
+                      </div>
                     </section>
                     <section className="rounded-lg border border-marca/30 bg-marca/5 p-3">
                       <h4 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-marca">
                         {t('help.screenUse')}
                       </h4>
-                      <p className="text-xs leading-relaxed text-texto">
-                        {t(telaAtual.casoUso)}
-                      </p>
+                      <div className="space-y-2">
+                        {t(telaAtual.casoUso)
+                          .split('\n\n')
+                          .map((paragrafo, indice) => (
+                            <p
+                              key={indice}
+                              className="text-xs leading-relaxed text-texto"
+                            >
+                              {paragrafo}
+                            </p>
+                          ))}
+                      </div>
                     </section>
                   </div>
                 ) : (

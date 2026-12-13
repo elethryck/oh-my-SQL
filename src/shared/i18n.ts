@@ -199,9 +199,21 @@ const en = {
     'Move your connections and favorites to another computer with a passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Separate window with breakpoints, logpoints, black-box routines, timeline snapshots, steps, locals, inline values, watches, console, value inspector, coverage, result sets and trigger mock.',
+    'The debugger opens in its own maximized window, started from a routine in the tree (Trace routine) or the bug button, which debugs the first CREATE in the active editor tab, including unsaved edits, on a temporary copy (the original routine is not changed and the copy is dropped when the session ends). Remote or production-flagged connections ask for confirmation first. Fill the routine parameters on the left (IN/INOUT values; OUT and function returns appear when finished), click the gutter to toggle breakpoints (condition, hit count, logpoint, temporary and enabled options are on the right), then press Start/Continue.' +
+    '\n\n' +
+    'While paused, the yellow arrow marks the current line. Step with F7 (step into, opening the callee frame on demand), F8 (step over), Shift+F8 (step out) and F10 (run to cursor); the VS Code key scheme can be chosen in Settings. Locals shows the current frame variables: pin a variable or expression to follow it in Watches, click a value to inspect its full text, JSON and hex dump, use the pencil to edit a value while paused, and the dot beside a variable pauses whenever its value changes (data breakpoint). Values also appear inline on the paused line.' +
+    '\n\n' +
+    'The Immediate Window evaluates expressions in the paused frame: type an expression and press Enter (several expressions separated by lines or ; run in order and stop at the first error), reuse previous ones with the arrow keys, and click a result to inspect it. Variable and parameter names work as written in the routine.' +
+    '\n\n' +
+    'The Black box list (Breakpoints panel, one pattern per line such as schema.routine, schema.* or routine) tells step into to run matching calls whole, as a single step, without opening their frames. Use it for trusted helpers or framework routines you do not want to enter; remove the pattern to debug inside them.' +
+    '\n\n' +
+    'Functions and triggers fire in trace mode by default (events and hits, no pausing), because the outer statement holds locks and dynamic SQL is restricted inside them. With Debug as procedure, a function becomes a temporary procedure whose RETURN value appears as an OUT parameter, and a trigger becomes one whose NEW./OLD. columns become IN parameters typed from the table. Fill trigger parameters from the test SQL field: an INSERT pre-fills NEW from literals and defaults, an UPDATE reads the current row for OLD and evaluates SET for NEW, and a DELETE fills OLD from the current row; anything else stays manual.' +
+    '\n\n' +
+    'The Timeline records every event: clicking one shows the historical snapshot of that moment in Locals (marked Historical), and its Rewind button restarts the routine with that snapshot and pauses again at the same instruction occurrence (non-deterministic effects such as NOW() or writes from other connections may differ). Coverage aggregates hits and executed lines per instruction, Output publishes result sets and warnings during the pause, and Edit code (pencil in the source header, while paused) edits the source and restarts from the beginning with the current parameter values. Sessions roll back by default, lock the debugged connection/database while active, and only one session runs at a time.',
   'help.screen.debug.use':
-    'Debug a pricing procedure, inspect the variables and compare the result sets before and after the calculation.',
+    'A pricing procedure returns a wrong total only for weekend sales. Open Trace routine on it, fill pPagamentoID, set a breakpoint inside the parcels loop and Start. Step into the loop, pin mDataPrevista in Watches and evaluate DAYOFWEEK(mDataPrevista) in the Immediate Window to confirm the branch taken.' +
+    '\n\n' +
+    'Edit mDataPrevista to a known Saturday and Continue to watch the adjustment run; compare the result sets in Output before and after. To recheck the chosen iteration exactly as it happened, select its event in the Timeline and use Rewind instead of stepping through the whole loop again.',
   'help.screen.tema.title': 'Theme editor',
   'help.screen.tema.desc':
     'Duplicates a theme and edits the 13 interface and 13 syntax tokens with live preview.',
@@ -1572,9 +1584,21 @@ const ptBR: Record<ChaveI18n, string> = {
     'Leve suas conexões e favoritos para outro computador com uma passphrase.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
-    'Janela separada com breakpoints, logpoints, rotinas caixa-preta, snapshots da timeline, passos, locais, valores inline, watches, console, inspetor de valores, cobertura, result sets e mock de triggers.',
+    'O debugger abre numa janela separada maximizada, iniciado a partir de uma rotina da árvore (Trace routine) ou do botão de bug, que depura o primeiro CREATE da aba ativa do editor, incluindo edições não salvas, numa cópia temporária (a rotina original não é alterada e a cópia é descartada ao encerrar a sessão). Conexões remotas ou marcadas como produção pedem confirmação antes. Preencha os parâmetros da rotina à esquerda (valores IN/INOUT; OUT e o retorno de função aparecem ao terminar), clique no gutter para alternar breakpoints (condição, hit count, logpoint, temporário e ativar/desativar ficam à direita) e então pressione Start/Continue.' +
+    '\n\n' +
+    'Enquanto pausado, a seta amarela marca a linha atual. Avance com F7 (step into, abrindo o frame do callee sob demanda), F8 (step over), Shift+F8 (step out) e F10 (run to cursor); o esquema de teclas do VS Code pode ser escolhido nas Configurações. Locals mostra as variáveis do frame atual: fixe uma variável ou expressão no olho para acompanhá-la em Watches, clique num valor para inspecionar texto completo, JSON e dump hex, use o lápis para editar um valor enquanto pausado e o ponto ao lado da variável pausa sempre que o valor dela muda (data breakpoint). Os valores também aparecem embutidos na linha pausada.' +
+    '\n\n' +
+    'A Immediate Window avalia expressões no frame pausado: digite uma expressão e pressione Enter (várias expressões separadas por linhas ou ; rodam em ordem e param no primeiro erro), reutilize as anteriores com as setas e clique num resultado para inspecioná-lo. Nomes de variáveis e parâmetros funcionam como escritos na rotina.' +
+    '\n\n' +
+    'A lista Black box (painel Breakpoints, um padrão por linha, como schema.rotina, schema.* ou rotina) faz o step into executar as chamadas correspondentes inteiras, num passo só, sem abrir os frames delas. Use-a para helpers confiáveis ou rotinas de framework nas quais você não quer entrar; remova o padrão para depurar dentro delas.' +
+    '\n\n' +
+    'Functions e triggers disparam em modo trace por padrão (eventos e hits, sem pausa), porque o statement externo mantém locks e SQL dinâmico é restrito dentro deles. Com Debug as procedure, uma function vira uma procedure temporária cujo RETURN aparece como parâmetro OUT, e uma trigger vira uma procedure cujas colunas NEW./OLD. se tornam parâmetros IN tipados pela tabela. Preencha os parâmetros da trigger pelo campo SQL de teste: um INSERT pré-preenche NEW com literais e defaults, um UPDATE lê a linha atual para OLD e avalia o SET para NEW, e um DELETE preenche OLD com a linha atual; o que faltar fica manual.' +
+    '\n\n' +
+    'A Timeline registra cada evento: clicar num deles mostra o snapshot histórico daquele momento nos Locals (marcado Historical), e o botão Rewind reinicia a rotina com aquele snapshot e pausa de novo na mesma ocorrência da instrução (efeitos não determinísticos como NOW() ou escritas de outra conexão podem divergir). A Cobertura agrega hits e linhas executadas por instrução, a aba Output publica result sets e avisos durante a pausa, e o Edit code (lápis no cabeçalho do código, enquanto pausado) edita o fonte e reinicia do início com os valores atuais dos parâmetros. As sessões fazem rollback por padrão, travam a conexão/banco depurado enquanto ativas, e apenas uma sessão roda por vez.',
   'help.screen.debug.use':
-    'Depure uma procedure de preços, inspecione as variáveis e compare os resultados antes e depois do cálculo.',
+    'Uma procedure de precificação retorna total errado só em vendas de fim de semana. Abra Trace routine nela, preencha pPagamentoID, coloque um breakpoint dentro do loop de parcelas e pressione Start. Entre no loop com step, fixe mDataPrevista em Watches e avalie DAYOFWEEK(mDataPrevista) na Immediate Window para confirmar o ramo tomado.' +
+    '\n\n' +
+    'Edite mDataPrevista para um sábado conhecido e Continue para ver o ajuste rodar; compare os result sets na aba Output antes e depois. Para rever aquela iteração exatamente como aconteceu, selecione o evento dela na Timeline e use o Rewind em vez de passar pelo loop inteiro de novo.',
   'help.screen.tema.title': 'Editor de tema',
   'help.screen.tema.desc':
     'Duplica um tema e edita os 13 tokens da interface e os 13 da sintaxe com prévia ao vivo.',
