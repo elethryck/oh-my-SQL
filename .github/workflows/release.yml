@@ -149,7 +149,7 @@ jobs:
 
       - name: Atestar proveniência (Windows)
         if: matrix.artifact == 'windows'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/*.exe
@@ -157,7 +157,7 @@ jobs:
 
       - name: Atestar proveniência (Linux)
         if: matrix.artifact == 'linux'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/*.AppImage
@@ -247,7 +247,7 @@ jobs:
           EOF
 
       - name: Atestar o SHA256SUMS
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: artifacts/SHA256SUMS.txt
 
