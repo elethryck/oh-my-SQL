@@ -731,9 +731,10 @@ src/renderer/    React + Tailwind
   pendentes e linhas novas.
 - **Exibição do resultado (grade × texto)**: `AbaConsulta.modoResultado`
   (`grade` padrão, `texto`) controla o alternador **Grade/Texto**
-  (`AlternarModoResultado`, `data-modo-resultado`) no **rodapé** do resultado —
-  na grade ao lado de Exportar, no texto ao lado de Copiar texto (a barra do
-  topo volta a existir só para múltiplos result sets). Em texto,
+  (`AlternarModoResultado`, `data-modo-resultado`) no **início do rodapé** do
+  resultado; no texto, **Copiar texto** ocupa a ponta direita (posição do
+  Exportar na grade) e a barra do topo volta a existir só para múltiplos result
+  sets. Em texto,
   `ResultadoTexto` mostra o result set como TSV (cabeçalho + linhas, sem
   quebra) e, para `SHOW CREATE …` (`ehDefinicao` em `shared/sql.ts`), mostra a
   coluna `Create …` em parágrafo rolável, com **Copiar texto** (clipboard do

@@ -1827,6 +1827,12 @@ function GradeResultado({
       </div>
 
       <div className="flex shrink-0 items-center gap-3 border-t border-borda px-3 py-1 text-[11px] text-suave">
+        <AlternarModoResultado
+          modo={modo}
+          aoMudar={aoMudarModo}
+          desabilitado={pendentes > 0}
+          dicaDesabilitado={t('result.pendingEdits')}
+        />
         <span>
           {linhasTexto(totalLinhas)}
           {resultado.truncado ? '+' : ''}
@@ -1925,16 +1931,7 @@ function GradeResultado({
 
         {resultado.aviso && <span className="text-alerta">{resultado.aviso}</span>}
 
-        <div className="ml-auto flex items-center">
-          <AlternarModoResultado
-            modo={modo}
-            aoMudar={aoMudarModo}
-            desabilitado={pendentes > 0}
-            dicaDesabilitado={t('result.pendingEdits')}
-          />
-        </div>
-
-        <div ref={menuExportarRef} className="relative flex items-center">
+        <div ref={menuExportarRef} className="relative ml-auto flex items-center">
           <button
             onClick={() => setMenuExportar((valor) => !valor)}
             disabled={resultado.linhas.length === 0 && !alvoInserts}

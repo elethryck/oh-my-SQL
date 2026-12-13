@@ -109,6 +109,7 @@ const DialogoDesignerTabela = lazy(() => import('./componentes/DialogoDesignerTa
 const DialogoCopiarBanco = lazy(() => import('./componentes/DialogoCopiarBanco'))
 const DialogoDumpBanco = lazy(() => import('./componentes/DialogoDumpBanco'))
 const DialogoImportarSql = lazy(() => import('./componentes/DialogoImportarSql'))
+const DialogoImportarCsv = lazy(() => import('./componentes/DialogoImportarCsv'))
 const DialogoAjuda = lazy(() => import('./componentes/DialogoAjuda'))
 const DialogoEditorTema = lazy(() => import('./componentes/DialogoEditorTema'))
 
@@ -427,6 +428,7 @@ export default function App(): JSX.Element {
     nome: string
   } | null>(null)
   const [importarSql, setImportarSql] = useState(false)
+  const [importarCsv, setImportarCsv] = useState(false)
   const [exclusao, setExclusao] = useState<AlvoExclusao | null>(null)
   const [excluindo, setExcluindo] = useState(false)
   const [designerTabela, setDesignerTabela] = useState<{
@@ -3211,7 +3213,7 @@ export default function App(): JSX.Element {
     if (telaFavoritos) return 'favoritos'
     if (editorTemaAberto) return 'tema'
     if (designerTabela) return 'designer'
-    if (importarSql) return 'importar'
+    if (importarSql || importarCsv) return 'importar'
     if (backupModo) return 'backup'
     if (conexaoAtiva) return 'editor'
     return 'inicio'
@@ -3220,6 +3222,7 @@ export default function App(): JSX.Element {
     conexaoAtiva,
     designerTabela,
     editorTemaAberto,
+    importarCsv,
     importarSql,
     telaConexoes,
     telaConfiguracoes,
@@ -3761,6 +3764,10 @@ export default function App(): JSX.Element {
           if (!conexoes.some((conexao) => conexao.sessao)) return
           setImportarSql(true)
         }}
+        aoImportarCsv={() => {
+          if (!conexoes.some((conexao) => conexao.sessao)) return
+          setImportarCsv(true)
+        }}
         aoCopiarBanco={() => {
           if (!conexaoAtiva?.sessao || !bancoAtivo) return
           setCopiarBanco({ perfilId: conexaoAtiva.id, banco: bancoAtivo })
@@ -4102,6 +4109,26 @@ export default function App(): JSX.Element {
           aoConcluir={(perfilId, banco) => void importacaoConcluida(perfilId, banco)}
           aoFechar={() => setImportarSql(false)}
         />
+        </Suspense>
+      )}
+
+      {importarCsv && (
+        <Suspense fallback={null}>
+          <DialogoImportarCsv
+            conexoes={conexoes
+              .filter((conexao) => conexao.sessao)
+              .map((conexao) => ({
+                perfilId: conexao.id,
+                nome: rotuloConexao(conexao)
+              }))}
+            perfilInicial={conexaoAtivaId ?? undefined}
+            bancoInicial={bancoAtivo}
+            aoConcluir={(perfilId, banco, tabela) => {
+              void importacaoConcluida(perfilId, banco)
+              if (perfilId === conexaoAtivaId) abrirTabela(banco, tabela)
+            }}
+            aoFechar={() => setImportarCsv(false)}
+          />
         </Suspense>
       )}
 

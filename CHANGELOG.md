@@ -80,8 +80,8 @@
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
 - **Resultado em grade ou texto, com definição legível** (2026-12-13): o
-  rodapé do resultado ganhou o alternador **Grade/Texto** (na grade ao lado de
-  Exportar; no texto ao lado de Copiar texto). A barra do topo voltou a existir
+  rodapé do resultado ganhou o alternador **Grade/Texto** no início da barra;
+  no texto, **Copiar texto** fica na ponta direita, no lugar do Exportar. A barra do topo voltou a existir
   só para os múltiplos result sets, sem repetir o tempo (o rodapé já mostra). Em texto, o result set vira
   TSV (cabeçalho + linhas) e `SHOW CREATE` mostra o corpo da definição em
   parágrafo rolável, com **Copiar texto** — antes a definição de uma view/routine

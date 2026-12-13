@@ -68,6 +68,7 @@ export default function ResultadoTexto({
 
   const rodape = (
     <footer className="flex h-7 shrink-0 items-center gap-2 border-t border-borda bg-painel2 px-3 text-[10px] text-suave/70">
+      <AlternarModoResultado modo={modo} aoMudar={aoMudarModo} />
       <span className="font-semibold uppercase tracking-wide">
         {indiceDefinicao >= 0 ? t('result.definition') : t('result.text')}
       </span>
@@ -91,7 +92,6 @@ export default function ResultadoTexto({
         {copiado ? <Check size={10} className="text-ok" /> : <Copy size={10} />}
         {copiado ? t('result.copied') : t('result.copyText')}
       </button>
-      <AlternarModoResultado modo={modo} aoMudar={aoMudarModo} />
     </footer>
   )
 

@@ -1,10 +1,12 @@
-import type { JSX } from 'react'
+import { useEffect, useRef, useState, type JSX } from 'react'
 import {
   Bug,
   CircleHelp,
   Copy,
   Database,
   Download,
+  FileCode,
+  FileSpreadsheet,
   History,
   List,
   Loader2,
@@ -48,6 +50,7 @@ interface Props {
   aoCriarBanco: () => void
   aoBackup: () => void
   aoImportar: () => void
+  aoImportarCsv: () => void
   aoCopiarBanco: () => void
 }
 
@@ -80,9 +83,23 @@ export default function BarraSuperior({
   aoCriarBanco,
   aoBackup,
   aoImportar,
+  aoImportarCsv,
   aoCopiarBanco
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const [menuImportar, setMenuImportar] = useState(false)
+  const menuImportarRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!menuImportar) return
+    function fora(evento: MouseEvent): void {
+      const alvo = evento.target as Node
+      if (menuImportarRef.current?.contains(alvo)) return
+      setMenuImportar(false)
+    }
+    document.addEventListener('mousedown', fora)
+    return () => document.removeEventListener('mousedown', fora)
+  }, [menuImportar])
 
   const base =
     'grid size-8 shrink-0 place-items-center rounded-md border border-transparent text-suave transition disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
@@ -192,15 +209,45 @@ export default function BarraSuperior({
         <Download size={14} />
       </button>
 
-      <button
-        onClick={aoImportar}
-        disabled={!podeGerenciar}
-        className={botao}
-        data-tip={t('app.importSql')}
-        aria-label={t('app.importSql')}
-      >
-        <Upload size={14} />
-      </button>
+      <div ref={menuImportarRef} className="relative">
+        <button
+          onClick={() => setMenuImportar((valor) => !valor)}
+          disabled={!podeGerenciar}
+          className={botao}
+          data-tip={t('app.import')}
+          aria-label={t('app.import')}
+          aria-expanded={menuImportar}
+        >
+          <Upload size={14} />
+        </button>
+
+        {menuImportar && (
+          <div className="absolute left-0 top-full z-30 mt-1 w-52 overflow-hidden rounded-md border border-borda bg-painel py-1 shadow-xl">
+            <button
+              onClick={() => {
+                setMenuImportar(false)
+                aoImportar()
+              }}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto"
+              data-tip={t('app.importSql')}
+            >
+              <FileCode size={12} />
+              {t('app.importSql')}
+            </button>
+            <button
+              onClick={() => {
+                setMenuImportar(false)
+                aoImportarCsv()
+              }}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto"
+              data-tip={t('app.importCsv')}
+            >
+              <FileSpreadsheet size={12} />
+              {t('app.importCsv')}
+            </button>
+          </div>
+        )}
+      </div>
 
       <button
         onClick={aoCopiarBanco}
