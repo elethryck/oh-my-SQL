@@ -101,9 +101,9 @@ Para depurar passo a passo use **Debug as procedure**:
 ## Editar código e reiniciar
 
 Com a sessão pausada, o botão **Edit code** (lápis no cabeçalho do código)
-abre o fonte num editor dentro da própria janela. Ao confirmar, a rotina é
-reiniciada **do início** com os valores atuais dos parâmetros — variáveis
-locais voltam ao `DECLARE`. O MySQL não troca o código de uma rotina em
+transforma o próprio painel de código em um editor — sem abrir outra janela.
+**Reiniciar com edições** reinicia a rotina **do início** com os valores atuais
+dos parâmetros (locais voltam ao `DECLARE`); **Cancelar** volta ao código. O MySQL não troca o código de uma rotina em
 execução, então isso é restart, não continuação no ponto. A definição
 original do servidor continua sendo a restaurada no fim.
 

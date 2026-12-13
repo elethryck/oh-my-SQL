@@ -167,8 +167,10 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 ## Editar código e reiniciar (Edit code & restart)
 
-- Com a sessão pausada, o botão **Edit code** no cabeçalho do código abre o
-  fonte da rotina num editor dentro da própria janela de debug.
+- Com a sessão pausada, o botão **Edit code** no cabeçalho do código troca o
+  painel de código (somente leitura) por um editor **no mesmo lugar** — não há
+  mais janela/modal separada de edição. Enquanto edita, o cabeçalho mostra
+  **Cancelar** e **Reiniciar com edições**.
 - Confirmar reinicia a sessão **do início** com o texto editado (o MySQL não
   troca o código de uma rotina em execução, então não é continuação no ponto):
   os valores atuais dos parâmetros são reaproveitados e as variáveis locais

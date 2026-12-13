@@ -2596,6 +2596,11 @@ export default function DialogoDebug({
               setEditandoCodigo(true)
             }
       }
+      editando={editandoCodigo}
+      textoEdicao={textoEdicao}
+      aoMudarTextoEdicao={setTextoEdicao}
+      aoAplicarEdicao={() => void reiniciarComEdicao()}
+      aoCancelarEdicao={() => setEditandoCodigo(false)}
     />
   )
 
@@ -3322,49 +3327,6 @@ export default function DialogoDebug({
           telaInicial="debug"
           aoFechar={() => setAjudaAberta(false)}
         />
-      )}
-
-      {editandoCodigo && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
-          data-edit-restart="true"
-        >
-          <div className="flex max-h-[92vh] w-[min(72rem,96vw)] flex-col rounded-lg border border-borda bg-painel shadow-xl">
-            <div className="border-b border-borda px-3 py-2">
-              <p className="text-[11px] font-semibold text-texto">
-                {t('debug.editRestartTitle')}
-              </p>
-              <p className="mt-0.5 text-[10px] leading-snug text-suave">
-                {t('debug.editRestartHint')}
-              </p>
-            </div>
-            <div className="h-[55vh] min-h-0">
-              <EditorSQL
-                valor={textoEdicao}
-                tema={tema}
-                aoMudar={setTextoEdicao}
-                aoExecutar={() => undefined}
-              />
-            </div>
-            <div className="flex items-center justify-end gap-2 border-t border-borda px-3 py-2">
-              <button
-                type="button"
-                onClick={() => setEditandoCodigo(false)}
-                className="rounded border border-borda px-2.5 py-1 text-[11px] text-suave transition hover:text-texto"
-              >
-                {t('debug.cancel')}
-              </button>
-              <button
-                type="button"
-                disabled={!pausado || reiniciando}
-                onClick={() => void reiniciarComEdicao()}
-                className="rounded bg-marca px-2.5 py-1 text-[11px] font-medium text-[var(--texto-marca)] transition disabled:cursor-default disabled:opacity-40"
-              >
-                {t('debug.editRestartAction')}
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {valorInspecionado && (
@@ -5399,6 +5361,11 @@ function PainelCodigo({
   valoresInline,
   aoInspecionar,
   aoEditarFonte,
+  editando,
+  textoEdicao,
+  aoMudarTextoEdicao,
+  aoAplicarEdicao,
+  aoCancelarEdicao,
   barraDebug
 }: {
   rotuloModulo: (modulo: string) => string
@@ -5430,6 +5397,12 @@ function PainelCodigo({
   valoresInline: Array<{ nome: string; rotulo: string; valor: string | null }>
   aoInspecionar: (titulo: string, contexto: string, valor: string) => void
   aoEditarFonte?: () => void
+  /** Edição do código no próprio painel (substitui o antigo modal). */
+  editando?: boolean
+  textoEdicao?: string
+  aoMudarTextoEdicao?: (texto: string) => void
+  aoAplicarEdicao?: () => void
+  aoCancelarEdicao?: () => void
   barraDebug?: ReactNode
 }): JSX.Element {
   const { t } = useI18n()
@@ -5466,17 +5439,37 @@ function PainelCodigo({
                 })}
               </span>
             )}
-            {aoEditarFonte && (
-              <button
-                type="button"
-                onClick={aoEditarFonte}
-                disabled={!pausado}
-                title={t('debug.editRestartTitle')}
-                className="ml-auto flex items-center gap-1 rounded border border-borda bg-painel/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave transition hover:text-texto disabled:cursor-default disabled:opacity-40"
-              >
-                <Pencil size={11} />
-                {t('debug.editRestart')}
-              </button>
+            {editando ? (
+              <div className="ml-auto flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={aoCancelarEdicao}
+                  className="rounded border border-borda px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave transition hover:text-texto"
+                >
+                  {t('debug.cancel')}
+                </button>
+                <button
+                  type="button"
+                  data-edit-aplicar="true"
+                  onClick={aoAplicarEdicao}
+                  className="rounded bg-marca px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--texto-marca)] transition hover:bg-marca-forte"
+                >
+                  {t('debug.editRestartAction')}
+                </button>
+              </div>
+            ) : (
+              aoEditarFonte && (
+                <button
+                  type="button"
+                  onClick={aoEditarFonte}
+                  disabled={!pausado}
+                  title={t('debug.editRestartTitle')}
+                  className="ml-auto flex items-center gap-1 rounded border border-borda bg-painel/60 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-suave transition hover:text-texto disabled:cursor-default disabled:opacity-40"
+                >
+                  <Pencil size={11} />
+                  {t('debug.editRestart')}
+                </button>
+              )
             )}
             <button
               type="button"
@@ -5536,6 +5529,15 @@ function PainelCodigo({
 
           {painelPrincipal === 'saida' && estado ? (
             <SaidaDebug estado={estado} />
+          ) : editando ? (
+            <div className="min-h-0 flex-1" data-edit-inline="true">
+              <EditorSQL
+                valor={textoEdicao ?? ''}
+                tema={tema}
+                aoMudar={(texto) => aoMudarTextoEdicao?.(texto)}
+                aoExecutar={() => undefined}
+              />
+            </div>
           ) : (
           <div
             ref={codigoRef}

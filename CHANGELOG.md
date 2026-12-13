@@ -79,6 +79,20 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Fluxo de edição do debug sem o terceiro editor** (2026-12-13): existiam
+  três lugares de edição (aba do editor, cópia temporária do debug e o modal
+  **Edit code**). O modal foi removido: **Edit code** agora transforma o
+  próprio painel de código da janela de debug em editor, com **Cancelar** e
+  **Reiniciar com edições** no cabeçalho. O restante do fluxo é o mesmo
+  (`ddlEditado` reinicia do início com os parâmetros atuais e restaura a
+  definição do servidor ao encerrar). `DialogoDebug.tsx` e E2E atualizado
+  (editor inline, aplicar e cancelar).
+- **Backup local do DDL original da sessão** (2026-12-13): além da tabela
+  `ohmy_dbg.routines`, o app grava `debug-sessao-<id>.json` em `userData` com o
+  DDL original de cada rotina da sessão. Se o schema/`routines` for apagado e
+  o app cair, o próximo `garantirAmbiente` restaura as rotinas que ainda
+  estiverem instrumentadas a partir desse arquivo (pulando sessões vivas) e o
+  remove quando a restauração conclui. `main/db/debug.ts`.
 - **Engine de debug resistente a schema/tabelas removidos (v18)** (2026-12-13):
   apagar objetos do `ohmy_dbg` durante uma sessão podia abortar a rotina do
   usuário com erro do engine e deixar o debug “pausado fantasma” até o timeout

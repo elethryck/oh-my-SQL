@@ -135,6 +135,27 @@ async function executar() {
     falhar('sessão não pausou no primeiro checkpoint')
   }
 
+  // Edição de código no próprio painel (sem a antiga janela/modal extra):
+  // Edit code troca o fonte por um editor inline; Cancelar volta ao código.
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => /Edit code/i.test(x.textContent || '')); b?.click(); return Boolean(b) })()`
+  )
+  if (!(await esperarDebug(`Boolean(document.querySelector('[data-edit-inline]'))`))) {
+    falhar('editor inline de código não abriu')
+  }
+  if (!(await jsDebug(`Boolean(document.querySelector('[data-edit-aplicar]'))`))) {
+    falhar('botão de reiniciar com edições não apareceu')
+  }
+  if (await jsDebug(`Boolean(document.querySelector('[data-edit-restart]'))`)) {
+    falhar('a janela/modal extra de edição ainda existe')
+  }
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.textContent || '').trim() === 'Cancel'); b?.click(); return Boolean(b) })()`
+  )
+  if (!(await esperarDebug(`!document.querySelector('[data-edit-inline]')`))) {
+    falhar('cancelar não voltou ao código')
+  }
+
   // Continua uma vez: o SELECT 42 executa e a sessão pausa antes do SLEEP.
   // O result set precisa aparecer na aba Saída ainda durante a pausa.
   await jsDebug(

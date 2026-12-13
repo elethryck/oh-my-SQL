@@ -1,5 +1,8 @@
 import { app } from 'electron'
 import { createHash, randomUUID } from 'node:crypto'
+import { readdirSync } from 'node:fs'
+import { readFile, unlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { createConnection, type Connection, type Pool } from 'mysql2/promise'
 import { combinaCaixaPreta } from '../../shared/blackbox'
 import { mascararSql } from '../../shared/sql'
@@ -492,6 +495,9 @@ async function garantirAmbiente(conexao: Connection): Promise<void> {
   }
 
   await executarRetencao(conexao)
+  // Última rede de segurança: rotinas que ficaram instrumentadas porque o app
+  // caiu e a tabela `routines` foi removida.
+  await recuperarSessoesLocais(conexao)
 }
 
 async function executarRetencao(conexao: Connection): Promise<void> {
@@ -1067,6 +1073,9 @@ async function finalizarSessao(sessao: SessaoInterativa): Promise<void> {
 
   sessao.erroRestauracao = erroRestauracao
   sessao.restaurada = !sessao.erroRestauracao
+  if (sessao.restaurada) {
+    await apagarSessaoLocal(sessao.sessaoId)
+  }
 
   if (sessao.cancelada) sessao.status = 'cancelled'
   else if (sessao.status === 'running' || sessao.status === 'paused') {
@@ -1282,6 +1291,113 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
       .catch(() => undefined)
     if (transacao) await conexao.query('ROLLBACK').catch(() => undefined)
     await finalizarSessao(sessao)
+  }
+}
+
+/**
+ * Cópia local do DDL original de cada rotina da sessão. Serve para restaurar
+ * mesmo quando a tabela `routines` do engine é apagada (ou o schema inteiro) —
+ * o servidor fica com a rotina instrumentada e não há de onde ler o original.
+ */
+interface RotinaLocal {
+  banco: string
+  rotina: string
+  tipo: string
+  original: string
+  temporaria: boolean
+}
+
+function arquivoSessaoLocal(sessaoId: string): string {
+  return join(app.getPath('userData'), `debug-sessao-${sessaoId}.json`)
+}
+
+async function gravarSessaoLocal(
+  sessaoId: string,
+  rotinas: RotinaLocal[]
+): Promise<void> {
+  try {
+    await writeFile(
+      arquivoSessaoLocal(sessaoId),
+      JSON.stringify({ sessaoId, criadoEm: new Date().toISOString(), rotinas }),
+      'utf8'
+    )
+  } catch {
+    // Disco indisponível: a tabela `routines` continua sendo o backup.
+  }
+}
+
+async function apagarSessaoLocal(sessaoId: string): Promise<void> {
+  await unlink(arquivoSessaoLocal(sessaoId)).catch(() => undefined)
+}
+
+/**
+ * Restaura rotinas a partir dos arquivos locais quando o app morre de forma
+ * abrupta e a tabela `routines` não está disponível (ou foi apagada). Só toca
+ * em rotina que ainda parece instrumentada; o arquivo é removido no fim.
+ */
+async function recuperarSessoesLocais(conexao: Connection): Promise<void> {
+  let nomes: string[] = []
+  try {
+    nomes = readdirSync(app.getPath('userData')).filter((nome) =>
+      /^debug-sessao-.+\.json$/.test(nome)
+    )
+  } catch {
+    return
+  }
+
+  for (const nome of nomes) {
+    const caminho = join(app.getPath('userData'), nome)
+    try {
+      const bruto = await readFile(caminho, 'utf8')
+      const dados = JSON.parse(bruto) as {
+        sessaoId?: string
+        rotinas?: RotinaLocal[]
+      }
+      // Sessão viva nesta execução: as rotinas instrumentadas são dela.
+      if (dados.sessaoId && sessoesInterativas.get(dados.sessaoId)?.ativa) {
+        continue
+      }
+      const rotinas = Array.isArray(dados.rotinas) ? dados.rotinas : []
+      let todasRestauradas = true
+
+      for (const rotina of rotinas) {
+        try {
+          const tipo = rotina.tipo as TipoRotina
+          const verbo = VERBO_ROTINA[tipo] ?? 'PROCEDURE'
+          const referencia = alvo(rotina.banco, rotina.rotina)
+          const [linhas] = await conexao.query(
+            `SHOW CREATE ${verbo} ${referencia}`
+          )
+          const atual = String(
+            (linhas as Array<Record<string, unknown>>)[0]?.Create ||
+              (linhas as Array<Record<string, unknown>>)[0]?.[
+                `Create ${verbo.charAt(0)}${verbo.slice(1).toLowerCase()}`
+              ] ||
+              ''
+          )
+          if (!atual) {
+            // Objeto sumiu: não há o que restaurar; vale soltar o arquivo.
+            continue
+          }
+          if (!ddlPareceInstrumentada(atual)) {
+            continue
+          }
+          await conexao.query(
+            `DROP ${verbo} IF EXISTS ${referencia}`
+          )
+          await conexao.query(rotina.original)
+        } catch {
+          todasRestauradas = false
+        }
+      }
+
+      if (todasRestauradas || rotinas.length === 0) {
+        await unlink(caminho).catch(() => undefined)
+      }
+    } catch {
+      // Arquivo inválido: remove para não repetir a cada arranque.
+      await unlink(caminho).catch(() => undefined)
+    }
   }
 }
 
@@ -1923,6 +2039,19 @@ export async function iniciarTraceInterativo(
         )
       }
     }
+
+    // Backup local do original: se a tabela `routines` (ou o schema) sumir,
+    // ainda dá para restaurar no próximo arranque.
+    await gravarSessaoLocal(
+      sessaoId,
+      planos.map((plano) => ({
+        banco: plano.banco,
+        rotina: plano.rotina,
+        tipo: plano.tipo,
+        original: plano.original,
+        temporaria: plano.temporaria
+      }))
+    )
 
     // Os CREATEs grandes já foram enviados; a conexão de debug mantém o
     // limite alto nesta sessão mesmo após restaurar o global.
