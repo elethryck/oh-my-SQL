@@ -58,7 +58,10 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   estado (`Aguardando`, `Pausada`, `Executando`, `Concluída`, `Erro`).
   - Clicar no chip foca a janela de debug.
 - Na barra de controles do rodapé do painel de código, o botão **Monitor**
-  alterna para o editor e reativa a conexão/aba da rotina original.
+  alterna para o editor e cai direto na rotina: reativa a conexão, foca/ativa a
+  aba da rotina (se ela ainda não existe — debug aberto pela árvore — abre a
+  aba de edição automaticamente) e rola o editor até a linha pausada, que já
+  vem destacada.
 - Com a sessão pausada, o editor principal continua disponível para consultas
   (`SELECT`), inspeção de dados, triggers, tabelas etc. em outra conexão/aba.
 - Com status `running`/`paused`, o botão de depurar da janela principal fica
@@ -287,6 +290,14 @@ tabelas removidas).
 - Posição/tamanho da janela ficam em `debug-janela.json`, com clamp para um
   monitor visível; a janela abre maximizada até o primeiro ajuste.
 - Tema e idioma mudam ao vivo na janela já aberta (`storage` compartilhado).
+
+## Início da sessão
+
+A sessão nasce com a ação `step_in` no `control` do engine: o primeiro
+checkpoint instrumentado pausa mesmo sem breakpoint marcado (entrada da
+rotina, comportamento de debugger clássico). **Continue** (`F9`) segue até o
+próximo breakpoint; funções e triggers disparados em modo trace
+(`checkpoint_fn`) não pausam.
 
 ## Breakpoints e o editor principal
 

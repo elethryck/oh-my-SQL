@@ -122,6 +122,20 @@ function finalizado(status: string | undefined): boolean {
   return status === 'done' || status === 'error' || status === 'cancelled'
 }
 
+/**
+ * Copia pela ponte (processo principal) quando disponível: a janela de debug
+ * costuma estar em segundo plano (Monitor/outra janela) e
+ * `navigator.clipboard` exige foco na janela.
+ */
+async function copiarTexto(texto: string): Promise<void> {
+  const ponte = window.ohMySql?.areaTransferencia?.escreverTexto
+  if (ponte) {
+    await ponte(texto)
+    return
+  }
+  await navigator.clipboard.writeText(texto)
+}
+
 type AbaDock = 'locais' | 'breaks' | 'watch' | 'pilha' | 'trace' | 'cobertura'
 
 interface EntradaConsoleDebug {
@@ -880,6 +894,7 @@ export default function DialogoDebug({
       conexaoId: perfilId,
       banco,
       rotina: rotuloOriginal ?? rotina,
+      tipo,
       modulo: estado?.moduloAtual ?? moduloVisivel,
       linhaAtual: estado?.linhaAtual ?? null
     })
@@ -892,7 +907,8 @@ export default function DialogoDebug({
     perfilId,
     rotina,
     rotuloOriginal,
-    temporaria
+    temporaria,
+    tipo
   ])
 
   useEffect(() => {
@@ -1325,9 +1341,7 @@ export default function DialogoDebug({
     if (eventos.length === 0) return
 
     try {
-      await navigator.clipboard.writeText(
-        JSON.stringify(eventosExportaveis(), null, 2)
-      )
+      await copiarTexto(JSON.stringify(eventosExportaveis(), null, 2))
       setMensagemTrace(t('debug.traceCopied'))
     } catch (falha) {
       setErro(mensagemDe(falha))
@@ -2824,7 +2838,7 @@ export default function DialogoDebug({
   async function copiarPilha(): Promise<void> {
     if (!estado) return
     try {
-      await navigator.clipboard.writeText(textoPilha())
+      await copiarTexto(textoPilha())
       setMensagemPilha({ texto: t('debug.stackCopied'), erro: false })
       window.setTimeout(() => setMensagemPilha(null), 2500)
     } catch (falha) {
@@ -3397,7 +3411,7 @@ const SaidaDebug = memo(function SaidaDebug({
 
   async function copiarResultado(resultado: ResultadoDebug): Promise<void> {
     try {
-      await navigator.clipboard.writeText(resultadoParaTsv(resultado))
+      await copiarTexto(resultadoParaTsv(resultado))
       setMensagem({ texto: t('debug.resultCopied'), erro: false })
     } catch (falha) {
       setMensagem({ texto: mensagemDe(falha), erro: true })

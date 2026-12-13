@@ -385,6 +385,12 @@ export function registrarIpc(): void {
   ipcMain.handle('arquivo:abrir', () => responder(() => arquivo.abrirArquivo()))
 
   ipcMain.handle('area:lerTexto', () => clipboard.readText())
+  // Escrita no processo principal: funciona mesmo com a janela de debug em
+  // segundo plano (navigator.clipboard exige foco na janela).
+  ipcMain.handle('area:escreverTexto', (_evento, texto: string) => {
+    clipboard.writeText(typeof texto === 'string' ? texto : '')
+    return true
+  })
 
   ipcMain.handle('arquivo:salvar', (_evento, pedido: PedidoSalvarArquivo) =>
     responder(() => arquivo.salvarArquivo(pedido))

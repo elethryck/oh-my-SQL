@@ -349,7 +349,11 @@ src/renderer/    React + Tailwind
   comandos de gerenciamento continuam livres, então dá para consultar dados
   enquanto a rotina está pausada. A `StatusBar` mostra um chip clicável com a
   rotina/estado e leva de volta ao debugger; o botão `Monitor` no rodapé do
-  debugger leva ao editor e reativa a conexão/aba da rotina original. Só uma
+  debugger leva ao editor e reativa a conexão/aba da rotina original — quando
+  a rotina ainda não tem aba (debug aberto pela árvore), abre a aba de edição e
+  rola até a linha pausada (`scrollIntoView` em `EditorSQL`); a cópia do
+  debugger usa `areaTransferencia.escreverTexto` (clipboard do processo
+  principal), porque `navigator.clipboard` exige foco na janela. Só uma
   janela/sessão ativa por vez: enquanto a janela está preparada ou a sessão está
   em `running`/`paused`, a conexão e o banco do debug ficam travados. Trocar
   `bancoSelecionado`, fechar ou reconectar essa conexão é bloqueado com

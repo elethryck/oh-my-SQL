@@ -284,7 +284,9 @@ const api: ApiOhMySql = {
     salvar: (pedido: PedidoSalvarArquivo) => ipcRenderer.invoke('arquivo:salvar', pedido)
   },
   areaTransferencia: {
-    lerTexto: () => ipcRenderer.invoke('area:lerTexto')
+    lerTexto: () => ipcRenderer.invoke('area:lerTexto'),
+    escreverTexto: (texto: string) =>
+      ipcRenderer.invoke('area:escreverTexto', texto)
   },
   workspace: {
     salvar: (estado: WorkspaceSalvo) => ipcRenderer.send('workspace:salvar', estado),

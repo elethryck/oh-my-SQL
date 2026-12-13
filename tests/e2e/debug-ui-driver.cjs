@@ -156,6 +156,23 @@ async function executar() {
     falhar('cancelar não voltou ao código')
   }
 
+  // Monitor: encurta o caminho de volta — ativa a conexão, abre/foca a aba da
+  // rotina no editor principal e acompanha a linha pausada.
+  await jsDebug(
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || '') === 'Switch to editor'); b?.click(); return Boolean(b) })()`
+  )
+  if (
+    !(await esperarPor(
+      `[...document.querySelectorAll('[role="tab"], button')].some((x) => (x.textContent || '').includes('Editar · e2e_debug.proc_e2e') || (x.textContent || '').includes('Edit · e2e_debug.proc_e2e'))`,
+      20_000
+    ))
+  ) {
+    falhar('Monitor não abriu/ativou a aba da rotina no editor principal')
+  }
+  if (!(await esperarPor(`Boolean(document.querySelector('.cm-linha-debug'))`, 20_000))) {
+    falhar('linha pausada não ficou destacada no editor principal')
+  }
+
   // Continua uma vez: o SELECT 42 executa e a sessão pausa antes do SLEEP.
   // O result set precisa aparecer na aba Saída ainda durante a pausa.
   await jsDebug(

@@ -843,11 +843,19 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     vm.dispatch({ effects: definirBreakpoints.of(linhas) })
   }, [linhasBreakpoint, mostrarBreakpoints])
 
-  // Linha pausada no debugger (janela separada) destacada no editor.
+  // Linha pausada no debugger (janela separada) destacada no editor. Rola até
+  // ela quando muda — o Monitor/step não deve exigir procurar a linha.
   useEffect(() => {
     const vm = visao.current
     if (!vm) return
     vm.dispatch({ effects: definirLinhaDebug.of(linhaDebug ?? null) })
+    if (!linhaDebug || linhaDebug < 1) return
+    if (linhaDebug > vm.state.doc.lines) return
+    vm.dispatch({
+      effects: EditorView.scrollIntoView(vm.state.doc.line(linhaDebug).from, {
+        y: 'center'
+      })
+    })
   }, [linhaDebug])
 
   // Carregar um favorito na aba atual troca o `valor` sem remontar o editor

@@ -18,7 +18,10 @@ edições não salvas).
   **Breakpoints** cada ponto aceita condição (`condicao` SQL avaliada no
   frame), *hit count*, logpoint (não pausa, escreve no trace), temporário e
   ativar/desativar.
-- Clique em **Start**.
+- Clique em **Start**. A sessão começa em `step_in`, então para no **primeiro
+  checkpoint** da rotina mesmo sem breakpoint (entrada da rotina, como num
+  debugger clássico). **Continue** (`F9`) segue até o próximo breakpoint ou até
+  o fim.
 
 ![Linha pausada](prints/tela-editor-maiusculas.png)
 
@@ -106,6 +109,13 @@ transforma o próprio painel de código em um editor — sem abrir outra janela.
 dos parâmetros (locais voltam ao `DECLARE`); **Cancelar** volta ao código. O MySQL não troca o código de uma rotina em
 execução, então isso é restart, não continuação no ponto. A definição
 original do servidor continua sendo a restaurada no fim.
+
+## Monitor e cópia
+
+O botão **Monitor** leva ao editor principal já na rotina: ativa a conexão, abre
+a aba da rotina se preciso e rola até a linha pausada (destacada). As cópias do
+debugger (result set, pilha, trace) usam o clipboard do sistema mesmo com a
+janela em segundo plano.
 
 ## Timeline e replay
 

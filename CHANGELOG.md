@@ -79,6 +79,16 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Monitor leva direto à linha pausada; cópia com a janela em segundo plano**
+  (2026-12-13): o botão **Monitor** agora ativa a conexão, foca/ativa a aba da
+  rotina — abrindo a aba de edição automaticamente quando ela não existe (debug
+  iniciado pela árvore) — e rola o editor até a linha pausada, que já vem
+  destacada. Copiar result set/pilha/trace passou a usar o clipboard do
+  processo principal (`areaTransferencia.escreverTexto`, IPC
+  `area:escreverTexto`): `navigator.clipboard` falhava com a janela de debug em
+  segundo plano (foco ia para a principal ao clicar em Monitor). E2E cobre
+  Monitor e a linha destacada. `App.tsx`, `EditorSQL.tsx`, `DialogoDebug.tsx`,
+  `main/ipc.ts`, `preload/index.ts`, `shared/tipos.ts` e docs.
 - **Fluxo de edição do debug sem o terceiro editor** (2026-12-13): existiam
   três lugares de edição (aba do editor, cópia temporária do debug e o modal
   **Edit code**). O modal foi removido: **Edit code** agora transforma o

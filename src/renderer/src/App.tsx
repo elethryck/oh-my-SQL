@@ -2065,8 +2065,8 @@ export default function App(): JSX.Element {
   )
 
   const abrirEdicao = useCallback(
-    async (banco: string, objeto: ObjetoBanco) => {
-      const alvo = conexaoAtivaRef.current
+    async (banco: string, objeto: ObjetoBanco, conexaoId?: string) => {
+      const alvo = conexaoId ?? conexaoAtivaRef.current
       if (!alvo || !conexoesRef.current.find((c) => c.id === alvo)?.sessao) return
       if (!podeSelecionarBanco(alvo, banco)) return
 
@@ -2120,6 +2120,69 @@ export default function App(): JSX.Element {
     },
     [avisar, podeSelecionarBanco, t]
   )
+
+  /** Aba do editor que já contém a rotina (fonte editável, com gutter). */
+  const abaDaRotina = useCallback(
+    (
+      conexao: ConexaoAberta,
+      banco: string,
+      rotina: string
+    ): AbaConsulta | undefined => {
+      const comFonte = conexao.abas.find((aba) => {
+        if (aba.tipo !== 'consulta') return false
+        const procedure = extrairProcedureDeSql(aba.sql)
+        if (!procedure || procedure.nome !== rotina) return false
+        return (procedure.banco ?? aba.banco ?? '') === banco
+      })
+      if (comFonte) return comFonte
+      // Aba de edição já aberta (título "Editar · banco.rotina"): evita duplicar
+      // a cada clique no Monitor; uma aba SHOW CREATE não serve (sem gutter).
+      const tituloEdicao = `${t('ctx.edit')} · ${banco}.${rotina}`
+      return conexao.abas.find(
+        (aba) => aba.tipo === 'consulta' && aba.titulo === tituloEdicao
+      )
+    },
+    [t]
+  )
+
+  /**
+   * Monitor da janela de debug: ativa a conexão e cai direto na aba da rotina,
+   * na linha pausada. Se a rotina ainda não tem aba (debug aberto pela árvore),
+   * abre a aba de edição automaticamente.
+   */
+  const voltarAoEditorDebug = useCallback(
+    async (status: StatusJanelaDebug): Promise<void> => {
+      const conexaoId = status.conexaoId ?? status.perfilId
+      if (!conexaoId) return
+
+      setConexaoAtivaId(conexaoId)
+      if (!status.banco || !status.rotina) return
+
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      if (!conexao) return
+
+      const existente = abaDaRotina(conexao, status.banco, status.rotina)
+      if (existente) {
+        setConexoes((lista) =>
+          lista.map((item) =>
+            item.id === conexaoId ? { ...item, abaAtiva: existente.id } : item
+          )
+        )
+        return
+      }
+
+      if (!conexao.sessao) return
+      await abrirEdicao(
+        status.banco,
+        { nome: status.rotina, tipo: (status.tipo ?? 'procedimento') as TipoObjeto },
+        conexaoId
+      )
+    },
+    [abaDaRotina, abrirEdicao]
+  )
+
+  const voltarAoEditorRef = useRef(voltarAoEditorDebug)
+  voltarAoEditorRef.current = voltarAoEditorDebug
 
   /**
    * Ctrl+clique em uma chamada de rotina: localiza a função/procedure no banco
@@ -3241,34 +3304,7 @@ export default function App(): JSX.Element {
       if (ativo) setAbrindoDebug(false)
     })
     const cancelarVoltar = window.ohMySql.debug.aoVoltarPrincipal((status) => {
-      if (!ativo) return
-      const conexaoId = status.conexaoId ?? status.perfilId
-      if (!conexaoId) return
-
-      setConexaoAtivaId(conexaoId)
-      if (!status.banco || !status.rotina) return
-
-      setConexoes((lista) =>
-        lista.map((conexao) => {
-          if (conexao.id !== conexaoId) return conexao
-
-          const alvo =
-            conexao.abas.find((aba) => {
-              if (aba.tipo !== 'consulta') return false
-              const procedure = extrairProcedureDeSql(aba.sql)
-              if (!procedure || procedure.nome !== status.rotina) return false
-              const banco = procedure.banco ?? aba.banco ?? ''
-              return !status.banco || banco === status.banco
-            }) ??
-            conexao.abas.find((aba) =>
-              aba.titulo
-                .toLowerCase()
-                .includes(`${status.banco}.${status.rotina}`.toLowerCase())
-            )
-
-          return alvo ? { ...conexao, abaAtiva: alvo.id } : conexao
-        })
-      )
+      if (ativo) void voltarAoEditorRef.current(status)
     })
     void (async () => {
       try {

@@ -307,6 +307,8 @@ export interface StatusJanelaDebug {
   /** Banco e rotina originais, para o Monitor voltar ao contexto certo. */
   banco?: string
   rotina?: string
+  /** Tipo da rotina (para o Monitor abrir a aba certa quando ela não existe). */
+  tipo?: TipoRotina
   modulo?: string | null
   /** Linha atual (1-based) na rotina, para o editor principal destacar. */
   linhaAtual?: number | null
@@ -1123,6 +1125,8 @@ export interface ApiOhMySql {
   areaTransferencia: {
     /** Lê o texto da área de transferência para colar na grade. */
     lerTexto: () => Promise<string>
+    /** Copia texto pelo processo principal (não exige foco na janela). */
+    escreverTexto: (texto: string) => Promise<boolean>
   }
   workspace: {
     salvar: (estado: WorkspaceSalvo) => void
