@@ -3,6 +3,7 @@ import { Download, Loader2, RotateCcw, X } from 'lucide-react'
 import type { EstadoAtualizacao } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import NotasAtualizacao from './NotasAtualizacao'
 
 function deveAbrir(
   estado: EstadoAtualizacao,
@@ -91,7 +92,7 @@ export default function DialogoAtualizacao(): JSX.Element | null {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-6">
-      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex max-h-[min(90vh,860px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
           <Download size={16} className="text-marca" />
           <h3 className="text-sm font-semibold">
@@ -107,7 +108,7 @@ export default function DialogoAtualizacao(): JSX.Element | null {
           </button>
         </header>
 
-        <div className="space-y-3 px-4 py-3 text-[11px] leading-relaxed text-suave">
+        <div className="min-h-0 flex-1 space-y-3 overflow-auto px-5 py-4 text-[11px] leading-relaxed text-suave">
           {estado.fase === 'verificando' && (
             <p className="flex items-center gap-2">
               <Loader2 size={13} className="animate-spin text-marca" />
@@ -120,13 +121,18 @@ export default function DialogoAtualizacao(): JSX.Element | null {
           )}
 
           {estado.fase === 'disponivel' && info?.notas && (
-            <div>
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+            <div className="rounded-lg border border-borda bg-fundo/60 p-3">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-suave/80">
                 {t('update.notes')}
               </p>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-borda bg-fundo p-2 font-sans text-[11px] leading-relaxed text-suave">
-                {info.notas}
-              </pre>
+              <div className="max-h-[52vh] min-h-[35vh] overflow-auto pr-1">
+                <NotasAtualizacao
+                  texto={info.notas}
+                  aoAbrirLink={(url) =>
+                    window.open(url, '_blank')
+                  }
+                />
+              </div>
             </div>
           )}
 
@@ -169,7 +175,7 @@ export default function DialogoAtualizacao(): JSX.Element | null {
           {erroAcao && <p className="text-erro">{erroAcao}</p>}
         </div>
 
-        <footer className="flex justify-end gap-2 border-t border-borda px-4 py-2.5">
+        <footer className="flex shrink-0 justify-end gap-2 border-t border-borda px-4 py-2.5">
           {estado.fase === 'disponivel' && (
             <>
               <button

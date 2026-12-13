@@ -97,12 +97,20 @@ export function notasEmTexto(bruto: string): string {
     .trim()
 }
 
+/** Teto para não trafegar notas gigantes para o renderer. */
+const LIMITE_NOTAS = 20_000
+
+/**
+ * Notas entregues ao diálogo no formato rico (Markdown mínimo ou HTML): o
+ * renderer interpreta com `analisarNotas` e mostra títulos/bullets. O
+ * `notasEmTexto` continua existindo para resumos em texto puro.
+ */
 function notas(info: UpdateInfo): string | undefined {
   const bruto = info.releaseNotes
   if (!bruto) return undefined
 
   if (typeof bruto === 'string') {
-    return notasEmTexto(bruto) || undefined
+    return bruto.slice(0, LIMITE_NOTAS) || undefined
   }
 
   // Com `fullChangelog`, o electron-updater devolve uma entrada por versão
@@ -111,7 +119,7 @@ function notas(info: UpdateInfo): string | undefined {
   const entradas = bruto
     .map((item) => ({
       versao: item.version,
-      texto: typeof item.note === 'string' ? notasEmTexto(item.note) : ''
+      texto: typeof item.note === 'string' ? item.note : ''
     }))
     .filter((item) => item.texto)
 
@@ -119,10 +127,13 @@ function notas(info: UpdateInfo): string | undefined {
     entradas
       .map((item) =>
         entradas.length > 1
-          ? `${traduzir(idiomaAtual(), 'update.version', { version: item.versao })}\n\n${item.texto}`
+          ? `## ${traduzir(idiomaAtual(), 'update.version', {
+              version: item.versao
+            })}\n\n${item.texto}`
           : item.texto
       )
-      .join('\n\n') || undefined
+      .join('\n\n')
+      .slice(0, LIMITE_NOTAS) || undefined
   )
 }
 

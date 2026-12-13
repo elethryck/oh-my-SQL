@@ -79,6 +79,17 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Diálogo de atualização maior e notas formatadas** (2026-12-13): a janela
+  passou de `max-w-lg` para `max-w-4xl` com altura máxima de 90vh e área de
+  leitura própria (mín. 35vh, rolável); as notas deixam de ser texto achatado
+  e são renderizadas como na página do GitHub — títulos com destaque e linha
+  divisória, **bullets** (com aninhamento), parágrafos, código inline,
+  blocos de código e links clicáveis (abrem no navegador). O parser
+  `shared/notas-atualizacao.ts` aceita Markdown e HTML (o feed e a API mandam
+  formatos diferentes), sem `dangerouslySetInnerHTML`; o main passou a enviar
+  as notas cruas (com teto de 20 KB) em vez do texto convertido.
+  `DialogoAtualizacao.tsx`, `NotasAtualizacao.tsx`, `main/atualizacoes.ts` e
+  `tests/notas-atualizacao.test.ts`.
 - **POC do trace reescrito como especificação atual** (2026-12-13): o
   `docs/poc-trace-rotinas.md` de 761 linhas com o desenho original virou uma
   especificação de 366 linhas do engine **v17** — schema real (`control` com
