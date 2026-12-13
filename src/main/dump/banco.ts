@@ -29,11 +29,14 @@ import {
 class DumpCancelado extends Error {}
 
 /**
- * Tamanho do lote em memória antes de descarregar no arquivo. Num dump o
- * custo por descarga é desprezível frente ao volume: 8 MB elimina praticamente
- * todo o overhead de escrita (e o escritor usa o mesmo valor de buffer).
+ * Lote em memória antes de descarregar no arquivo. Descarrega por tamanho
+ * (1 MB) OU por tempo (250 ms), o que vier primeiro: num dump remoto as linhas
+ * chegam devagar, e só acumular 8 MB deixava o arquivo parado por minutos sem
+ * nenhum sinal de progresso. Medição local (100k linhas, 22 MB): 1 MB ≈ 0,57 s
+ * contra 0,56 s de 8 MB — a diferença de escrita é irrelevante.
  */
-const TAMANHO_BUFFER = 8 * 1024 * 1024
+const TAMANHO_BUFFER = 1024 * 1024
+const INTERVALO_DESCARGA_MS = 250
 
 // O dump roda numa conexão dedicada (não na sessão principal): cancelar
 // pode matar a query — e até destruir a conexão — sem derrubar a sessão.
@@ -87,7 +90,7 @@ interface Escritor {
 function criarEscritor(caminho: string): Escritor {
   const fluxo = createWriteStream(caminho, {
     encoding: 'utf8',
-    highWaterMark: TAMANHO_BUFFER
+    highWaterMark: 1024 * 1024
   })
   let falha: Error | null = null
 
@@ -379,6 +382,10 @@ async function escreverDados(
     colunas = (campos as Array<{ name: string }>).map((campo) => campo.name)
   })
 
+  // O servidor pode levar minutos até a primeira linha (tabela grande, link
+  // remoto): avisa que a leitura começou para a UI não parecer travada.
+  progresso({ etapa: 'consultando', objeto: nomeTabela, tipo: 'tabela', linhas: 0 })
+
   const fluxo = consulta.stream()
 
   if (pedido.opcoes.insercoes === 'bulk') {
@@ -399,6 +406,7 @@ async function escreverDados(
     }
 
     try {
+      let ultimaDescarga = Date.now()
       for await (const registro of fluxo) {
         if (estaCancelado()) {
           fluxo.destroy?.()
@@ -412,8 +420,18 @@ async function escreverDados(
         tamanho += valores.join(', ').length + 1
         linhas += 1
 
-        if (lote.length >= 500 || tamanho >= TAMANHO_BUFFER) await despejar()
-        if (linhas % 1000 === 0) progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
+        const agora = Date.now()
+        if (
+          lote.length >= 500 ||
+          tamanho >= TAMANHO_BUFFER ||
+          agora - ultimaDescarga >= INTERVALO_DESCARGA_MS
+        ) {
+          await despejar()
+          ultimaDescarga = agora
+        }
+        if (linhas === 1 || linhas % 1000 === 0) {
+          progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
+        }
       }
 
       await despejar()
@@ -435,6 +453,7 @@ async function escreverDados(
   // await e a reconstrução do cabeçalho a cada registro.
   let buffer = ''
   let cabecalho: string | null = null
+  let ultimaDescarga = Date.now()
   try {
     for await (const registro of fluxo) {
       if (estaCancelado()) {
@@ -449,11 +468,19 @@ async function escreverDados(
       buffer += `${cabecalho} (${valores.join(', ')});\n`
       linhas += 1
 
-      if (buffer.length >= TAMANHO_BUFFER) {
+      const agora = Date.now()
+      if (
+        buffer.length >= TAMANHO_BUFFER ||
+        agora - ultimaDescarga >= INTERVALO_DESCARGA_MS
+      ) {
         await escritor.escrever(buffer)
         buffer = ''
+        ultimaDescarga = agora
       }
-      if (linhas % 1000 === 0) progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
+      // Primeira linha avisa na hora; depois, de 1000 em 1000.
+      if (linhas === 1 || linhas % 1000 === 0) {
+        progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
+      }
     }
     if (buffer) await escritor.escrever(buffer)
   } catch (erro) {

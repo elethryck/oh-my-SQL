@@ -249,6 +249,9 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
   const progressoTexto = (): string => {
     if (!progresso) return ''
     if (progresso.etapa === 'preparando') return t('dump.preparing')
+    if (progresso.etapa === 'consultando') {
+      return t('dump.readingTable', { name: progresso.objeto ?? '' })
+    }
     if (progresso.etapa === 'finalizando') return t('dump.finishing')
     if (progresso.etapa === 'cancelado') return t('dump.canceled')
 

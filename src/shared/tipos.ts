@@ -487,7 +487,13 @@ export interface PedidoDumpBanco {
 }
 
 export interface ProgressoDump {
-  etapa: 'preparando' | 'objeto' | 'linhas' | 'finalizando' | 'cancelado'
+  etapa:
+    | 'preparando'
+    | 'objeto'
+    | 'consultando'
+    | 'linhas'
+    | 'finalizando'
+    | 'cancelado'
   objeto?: string
   tipo?: TipoObjeto
   indice?: number
