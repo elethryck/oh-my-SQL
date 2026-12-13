@@ -311,8 +311,9 @@ SELECT p.nome,
 Abrir um `.sql` (rodapé do editor) segue a regra do favorito: reutiliza a aba
 de consulta vazia ou abre nova aba, sem perguntar. Arrastar arquivos `.sql`
 para dentro da janela também abre aba(s), com overlay durante o arraste. Os
-diálogos nativos de abrir/salvar/importar são serializados: cliques repetidos
-enquanto um deles está aberto não abrem outra janela do sistema.
+diálogos nativos de abrir/salvar/importar são **modais à janela ativa** e
+serializados: cliques repetidos enquanto um deles está aberto não abrem outra
+janela do sistema.
 
 Scripts abertos ou **colados no editor** e que contêm DDL passam por um pré-voo
 antes de rodar:

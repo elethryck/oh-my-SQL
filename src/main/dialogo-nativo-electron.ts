@@ -1,4 +1,5 @@
 import {
+  BrowserWindow,
   dialog,
   type OpenDialogOptions,
   type OpenDialogReturnValue,
@@ -7,11 +8,26 @@ import {
 } from 'electron'
 import { dialogoNativoUnico } from './dialogo-nativo'
 
+/** Janela que recebe o diálogo como modal (a ativa no momento do clique). */
+function janelaDoDialogo(): BrowserWindow | null {
+  const foco = BrowserWindow.getFocusedWindow()
+  if (foco && !foco.isDestroyed()) return foco
+  return (
+    BrowserWindow.getAllWindows().find(
+      (janela) => !janela.isDestroyed() && janela.isVisible()
+    ) ?? null
+  )
+}
+
 export function abrirDialogoNativo(
   opcoes: OpenDialogOptions
 ): Promise<OpenDialogReturnValue> {
+  const janela = janelaDoDialogo()
   return dialogoNativoUnico(
-    () => dialog.showOpenDialog(opcoes),
+    () =>
+      janela
+        ? dialog.showOpenDialog(janela, opcoes)
+        : dialog.showOpenDialog(opcoes),
     { canceled: true, filePaths: [] }
   )
 }
@@ -19,8 +35,12 @@ export function abrirDialogoNativo(
 export function salvarDialogoNativo(
   opcoes: SaveDialogOptions
 ): Promise<SaveDialogReturnValue> {
+  const janela = janelaDoDialogo()
   return dialogoNativoUnico(
-    () => dialog.showSaveDialog(opcoes),
+    () =>
+      janela
+        ? dialog.showSaveDialog(janela, opcoes)
+        : dialog.showSaveDialog(opcoes),
     { canceled: true, filePath: '' }
   )
 }

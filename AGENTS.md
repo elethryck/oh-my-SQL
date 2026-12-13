@@ -86,9 +86,10 @@ src/renderer/    React + Tailwind
   `editor.noRoutinePermission`; papéis que ocultam privilégios do `SHOW GRANTS`
   podem gerar falso negativo.
 - **Diálogos nativos**: `src/main/dialogo-nativo.ts` mantém uma trava global e
-  `dialogo-nativo-electron.ts` envolve `showOpenDialog`/`showSaveDialog`.
-  Abrir/salvar/importar/backup/tema/TLS/SSH usam os wrappers; chamadas
-  concorrentes recebem `canceled` e não abrem outra janela do SO.
+  `dialogo-nativo-electron.ts` envolve `showOpenDialog`/`showSaveDialog` e
+  passa a janela ativa como pai (diálogo modal). Abrir/salvar/importar/backup/
+  tema/TLS/SSH usam os wrappers; chamadas concorrentes recebem `canceled` e não
+  abrem outra janela do SO.
 - **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via
   `abrirDialogoNativo`/`salvarDialogoNativo` (IPC
   `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do

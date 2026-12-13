@@ -15,7 +15,7 @@ src/
     favoritos.ts   favoritos de SQL
     backup.ts      backup portátil .ohmysql
     dialogo-nativo.ts trava global dos diálogos de arquivo
-    dialogo-nativo-electron.ts wrappers de showOpenDialog/showSaveDialog
+    dialogo-nativo-electron.ts wrappers modais de showOpenDialog/showSaveDialog
     arquivo.ts     abrir/salvar arquivos .sql
     atualizacoes.ts electron-updater e releases
     janela-debug.ts janela separada do debugger

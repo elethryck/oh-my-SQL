@@ -29,10 +29,10 @@
 ### Correções
 
 - **Diálogos nativos sem duplicidade** (2026-12-13): abrir/salvar/importar,
-  backup, tema, TLS e chave SSH usam uma trava global no processo principal;
-  enquanto um diálogo do SO está aberto, cliques repetidos recebem `canceled` e
-  não abrem outra instância. `dialogo-nativo.ts`/`dialogo-nativo-electron.ts`;
-  teste unitário.
+  backup, tema, TLS e chave SSH usam uma trava global no processo principal e
+  são abertos como **modal da janela ativa**; enquanto um diálogo do SO está
+  aberto, cliques repetidos recebem `canceled` e não abrem outra instância.
+  `dialogo-nativo.ts`/`dialogo-nativo-electron.ts`; teste unitário.
 - **Dump/backup lento e Cancelar sem efeito** (2026-12-13): o dump de banco
   e a cópia entre bancos liam os dados na conexão principal da sessão
   (consultas da UI enfileiravam atrás do streaming e destruir o stream no
