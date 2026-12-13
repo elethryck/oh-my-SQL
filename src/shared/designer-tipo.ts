@@ -127,7 +127,15 @@ export function separarInfoColuna(info: {
     // Valores literais só existem em COLUMN_TYPE; o resto é numérico.
     const dentro = /\(([\s\S]*)\)$/.exec(columnType)
     parametro = dentro ? dentro[1].trim() : ''
-  } else if (dataType === 'decimal' || dataType === 'numeric') {
+  } else if (
+    dataType === 'decimal' ||
+    dataType === 'numeric' ||
+    dataType === 'float' ||
+    dataType === 'double' ||
+    dataType === 'real'
+  ) {
+    // Precisão e escala andam juntas em DECIMAL/FLOAT/DOUBLE(12,2); mostrar só
+    // a precisão perdia a casa decimal na volta para o designer.
     const precisao = numero(info.precisao)
     const escala = numero(info.escala)
     parametro = precisao
@@ -143,8 +151,6 @@ export function separarInfoColuna(info: {
     dataType === 'bit'
   ) {
     parametro = numero(info.tamanho) || numero(info.precisao)
-  } else if (dataType === 'float' || dataType === 'double') {
-    parametro = numero(info.precisao)
   }
 
   return { base: dataType, parametro, modificador }

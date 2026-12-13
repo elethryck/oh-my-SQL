@@ -107,4 +107,32 @@ test('usa information_schema.COLUMNS como fonte estruturada', () => {
     separarInfoColuna({ dataType: 'date', columnType: 'date' }),
     { base: 'date', parametro: '', modificador: '' }
   )
+  // Precisão E escala em FLOAT/DOUBLE (o campo de precisão perdia a escala).
+  assert.deepEqual(
+    separarInfoColuna({
+      dataType: 'double',
+      columnType: 'double(12,2)',
+      precisao: 12,
+      escala: 2
+    }),
+    { base: 'double', parametro: '12,2', modificador: '' }
+  )
+  assert.deepEqual(
+    separarInfoColuna({
+      dataType: 'float',
+      columnType: 'float(8,3)',
+      precisao: 8,
+      escala: 3
+    }),
+    { base: 'float', parametro: '8,3', modificador: '' }
+  )
+  assert.deepEqual(
+    separarInfoColuna({
+      dataType: 'double',
+      columnType: 'double',
+      precisao: 22,
+      escala: null
+    }),
+    { base: 'double', parametro: '22', modificador: '' }
+  )
 })
