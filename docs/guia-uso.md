@@ -418,6 +418,26 @@ opcional — use quando o script não tiver `USE`/`CREATE DATABASE`.
 A barra superior ganhou também **criar banco**, **backup** e **copiar banco**
 para a conexão/banco ativo.
 
+## Importar CSV/TSV
+
+**Importar → CSV/TSV file…** insere as linhas de um arquivo de texto numa
+tabela nova ou existente.
+
+- O **separador** é detectado na primeira linha (`,` `;` tab `|`) e pode ser
+  trocado; **UTF-8** ou **Latin-1/Windows-1252**.
+- **Primeira linha é cabeçalho** define os nomes das colunas (com heurística
+  inicial); **Vazio = NULL** converte campos vazios em `NULL`.
+- Tabela nova: **Inferir tipos** escolhe `BIGINT`, `DOUBLE`, `DATE`,
+  `DATETIME`, `VARCHAR(n)` ou `TEXT` pela amostra (datas `dd/mm/aaaa` também
+  são reconhecidas); desmarcado, tudo vira `TEXT`.
+- Tabela existente: as colunas são casadas **pelo nome do cabeçalho** (sem
+  diferenciar maiúsculas); **Limpar tabela antes (TRUNCATE)** esvazia o destino.
+- A prévia mostra as primeiras linhas, o separador detectado e a quantidade de
+  colunas. A importação roda em lote, com progresso por linhas/bytes, ETA e
+  **cancelar**; **Parar no primeiro erro** interrompe na primeira linha
+  recusada — desmarcado, as linhas boas entram e as ruins vão para a lista de
+  erros.
+
 ## Copiar banco entre conexões
 
 **Menu do banco → Copy Database…** copia objetos entre **quaisquer conexões

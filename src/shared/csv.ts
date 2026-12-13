@@ -155,6 +155,67 @@ export function pareceCabecalho(linha: string[]): boolean {
   return linha.some((campo) => /[A-Za-z_]/.test(campo))
 }
 
+const INTEIRO = /^[-+]?\d{1,18}$/
+const DECIMAL = /^[-+]?\d+(?:[.,]\d+)?$/
+const DATA = /^\d{4}-\d{2}-\d{2}$/
+const DATA_BR = /^\d{2}\/\d{2}\/\d{4}$/
+const DATA_HORA = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/
+const DATA_HORA_BR = /^\d{2}\/\d{2}\/\d{4}[ T]\d{2}:\d{2}(?::\d{2})?$/
+
+/** Tipo SQL aproximado a partir de uma amostra de valores da coluna. */
+export function inferirTipo(valores: Array<string | null>): string {
+  const limpos = valores
+    .map((valor) => (valor ?? '').trim())
+    .filter((valor) => valor !== '')
+  if (limpos.length === 0) return 'TEXT'
+  if (limpos.every((valor) => INTEIRO.test(valor))) return 'BIGINT'
+  if (limpos.every((valor) => DECIMAL.test(valor))) return 'DOUBLE'
+  if (limpos.every((valor) => DATA.test(valor) || DATA_BR.test(valor))) {
+    return 'DATE'
+  }
+  if (
+    limpos.every(
+      (valor) => DATA_HORA.test(valor) || DATA_HORA_BR.test(valor)
+    )
+  ) {
+    return 'DATETIME'
+  }
+  const maior = limpos.reduce(
+    (tamanho, valor) => Math.max(tamanho, valor.length),
+    0
+  )
+  return maior <= 255 ? `VARCHAR(${Math.max(1, maior)})` : 'TEXT'
+}
+
+const COLUNA_NUMERICA =
+  /^(tiny|small|medium|big)?int|^decimal|^numeric|^float|^double|^real|^year|^bit/i
+const COLUNA_DATA = /^(date|datetime|timestamp)/i
+
+/** Converte `1.234,56` / `1,5` / `31/12/2024` para o formato do MySQL. */
+export function normalizarValor(valor: string, tipo: string): string {
+  const texto = valor.trim()
+  if (!texto) return texto
+
+  if (COLUNA_NUMERICA.test(tipo)) {
+    const soDigitos = texto.replace(/[^\d,.-]/g, '')
+    if (soDigitos.includes(',') && soDigitos.includes('.')) {
+      // Ponto como separador de milhar, vírgula como decimal.
+      return soDigitos.replace(/\./g, '').replace(',', '.')
+    }
+    if (soDigitos.includes(',')) return soDigitos.replace(',', '.')
+    return soDigitos
+  }
+
+  if (COLUNA_DATA.test(tipo)) {
+    const brasileira = /^(\d{2})\/(\d{2})\/(\d{4})(.*)$/.exec(texto)
+    if (brasileira) {
+      return `${brasileira[3]}-${brasileira[2]}-${brasileira[1]}${brasileira[4]}`
+    }
+  }
+
+  return texto
+}
+
 /** Nome ASCII seguro para coluna criada a partir de um cabeçalho. */
 export function nomeColunaCsv(valor: string, indice: number): string {
   const limpo = valor

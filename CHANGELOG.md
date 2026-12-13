@@ -79,6 +79,18 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Importação de CSV/TSV** (2026-12-13): o botão de importar da barra
+  superior virou um menu (**SQL script** × **CSV/TSV file**). O diálogo de CSV
+  detecta o separador (`,` `;` tab `|`), mostra a prévia com cabeçalho e
+  quantidade de colunas, aceita UTF-8/Latin-1, “vazio = NULL”, tabela nova com
+  tipos inferidos (`BIGINT`/`DOUBLE`/`DATE`/`DATETIME`/`VARCHAR`/`TEXT`, com
+  datas `dd/mm/aaaa`) ou tabela existente casando colunas pelo nome, e
+  `TRUNCATE` opcional. A importação roda em lote dimensionado pelo
+  `max_allowed_packet`, em conexão dedicada (`KILL QUERY` no cancelar), com
+  progresso por linhas/bytes, ETA e “parar no primeiro erro” (desmarcado,
+  isola as linhas ruins e continua). Parser em `shared/csv.ts` (aspas, `""`,
+  CRLF e quebra de linha dentro do campo), IPC `importar:*Csv`,
+  `DialogoImportarCsv.tsx` e `tests/csv.test.ts`.
 - **Resultado em grade ou texto, com definição legível** (2026-12-13): o
   rodapé do resultado ganhou o alternador **Grade/Texto** no início da barra;
   no texto, **Copiar texto** fica na ponta direita, no lugar do Exportar. A barra do topo voltou a existir

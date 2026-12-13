@@ -663,6 +663,22 @@ src/renderer/    React + Tailwind
   linha em foco durante a edição (`indiceFocado`) e preserva o índice original
   para editar/remover a coluna certa; `Ctrl+F` foca a busca e adicionar coluna
   limpa o filtro.
+- **Importar CSV/TSV**: `src/shared/csv.ts` (parser incremental com aspas,
+  `""`, CRLF e quebra de linha no campo; `detectarDelimitador`, heurística de
+  cabeçalho, `inferirTipo` e `normalizarValor` — números `1.234,56` e datas
+  `dd/mm/aaaa` viram o formato do MySQL). `main/importar/csv.ts` usa conexão
+  dedicada (`importar-csv-*`, `KILL QUERY` no cancelar), cria a tabela quando
+  não existe (tipos inferidos da amostra ou tudo `TEXT`), casa colunas pelo
+  nome do cabeçalho, opcionalmente `TRUNCATE`, e insere em lote dimensionado
+  por `shared/lote-insercao.ts`. No modo tolerante, um lote recusado é
+  reenviado linha a linha para isolar os erros. IPC `importar:escolherArquivoCsv`,
+  `importar:previaCsv`, `importar:csv` e `importar:cancelarCsv`, progresso em
+  `importar:csv-progresso`. O botão de importar da `BarraSuperior` abre um menu
+  (**SQL script** × **CSV/TSV file**); `DialogoImportarCsv` mostra prévia,
+  separador detectado, codificação (UTF-8/Latin-1), cabeçalho, vazio = NULL,
+  tipos, truncar e parar no erro, com ETA por bytes. E2E manual: importação de
+  3 linhas com vírgula em campo citado, quebra de linha, aspas duplicadas,
+  data brasileira e vazio→NULL.
 - **Importar SQL**: `src/main/importar/divisor.ts` divide o arquivo em comandos
   respeitando strings, comentários e `DELIMITER`; `importar/sql.ts` lê em
   streaming, executa comando a comando e envia `importar:progresso`. Opção de
@@ -1096,7 +1112,6 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
   de `limiteTextoRef` (evita closure velha). A barra **Running…/Cancel** fica no
   próprio `GradeResultado` e aparece com `executando` (aba) ou `recarregando`
   (recarga do limite).
-- Sem importação de CSV (a importação de SQL já existe).
 - O modo `mysql_old_password` exige servidor com autenticação antiga permitida e
   é inseguro; usar só em servidores legados.
 - A árvore carrega os detalhes ao expandir a tabela; as seções recolhem a

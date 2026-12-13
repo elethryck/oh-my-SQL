@@ -447,7 +447,7 @@ export default function DialogoImportarCsv({
           </div>
 
           {/* opções */}
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wide text-suave/70">
               {t('import.csv.delimiter')}
               <select
@@ -686,7 +686,7 @@ function Caixa({
 }): JSX.Element {
   return (
     <label
-      className={`flex items-center gap-1.5 text-[11px] normal-case tracking-normal ${
+      className={`flex items-center gap-1.5 whitespace-nowrap text-[11px] normal-case tracking-normal ${
         perigo ? 'text-alerta' : 'text-suave'
       } ${desabilitado ? 'opacity-50' : ''}`}
     >

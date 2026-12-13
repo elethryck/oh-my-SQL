@@ -188,11 +188,11 @@ const en = {
     'Creates and edits columns, indexes, foreign keys and table options, previewing the generated SQL.',
   'help.screen.designer.use':
     'Create a customers table with a primary key, a unique email index and a foreign key to cities.',
-  'help.screen.importar.title': 'Import SQL',
+  'help.screen.importar.title': 'Import SQL and CSV',
   'help.screen.importar.desc':
-    'Runs a .sql file in streaming, respecting DELIMITER, with an initial database and stop-on-error option.',
+    'Runs a .sql file in streaming (respecting DELIMITER), or inserts a CSV/TSV into a new or existing table with delimiter detection, header, encoding, inferred types, batching, progress and cancel.',
   'help.screen.importar.use':
-    'Restore a large dump into a test database without freezing the interface.',
+    'Restore a large dump or load a spreadsheet export into a table without freezing the interface.',
   'help.screen.backup.title': 'Backup',
   'help.screen.backup.desc':
     'Exports and imports an .ohmysql with profiles, passwords, folders, favorites, workspace, config and themes.',
@@ -1627,9 +1627,9 @@ const ptBR: Record<ChaveI18n, string> = {
     'Cria e edita colunas, índices, chaves estrangeiras e opções da tabela, com prévia do SQL gerado.',
   'help.screen.designer.use':
     'Crie a tabela de clientes com PK, índice único de e-mail e FK para cidades.',
-  'help.screen.importar.title': 'Importar SQL',
+  'help.screen.importar.title': 'Importar SQL e CSV',
   'help.screen.importar.desc':
-    'Executa um arquivo .sql em streaming, respeitando DELIMITER, com banco inicial e parada no primeiro erro.',
+    'Executa um arquivo .sql em streaming (respeitando DELIMITER) ou insere um CSV/TSV numa tabela nova ou existente, com separador detectado, cabeçalho, codificação, tipos inferidos, lotes, progresso e cancelar.',
   'help.screen.importar.use':
     'Restaure um dump grande em um banco de teste sem travar a interface.',
   'help.screen.backup.title': 'Backup',

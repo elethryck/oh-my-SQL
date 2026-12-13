@@ -4,7 +4,6 @@
 
 - Sem paginação de resultados (o limite configurável e o `0` = tudo cobrem o
   caso; páginas com `LIMIT/OFFSET` estão no backlog).
-- Sem importação de CSV (a importação de SQL já existe).
 - A árvore carrega os detalhes da tabela ao expandir; Columns tem busca, mas
   tabelas com milhares de colunas ainda podem pedir virtualização interna.
 - Sem assinatura de código no Windows; o instalador e as atualizações podem
@@ -72,14 +71,12 @@ e [debugger-pendencias.md](debugger-pendencias.md).
 
 ## Próximas implementações previstas
 
-1. **Importação de CSV** — arquivo, delimitador e mapeamento de colunas,
-   inserindo em lote e reaproveitando o progresso/cancelamento da importação SQL.
-2. **Túnel SSH e TLS configurável** — CA/cliente e verificação de identidade,
+1. **Túnel SSH e TLS configurável** — CA/cliente e verificação de identidade,
    além do liga/desliga atual.
-3. **Editor de índices** com prefixo e expressões, e suporte à sintaxe de temas
+2. **Editor de índices** com prefixo e expressões, e suporte à sintaxe de temas
    `.tmTheme`.
-4. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
+3. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
    anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
-5. **Release e assinatura** — workflow de build/publicação já preparado; definir
+4. **Release e assinatura** — workflow de build/publicação já preparado; definir
    SignPath.io ou outro certificado para o Windows.
-6. **SSH mais seguro** — fingerprint/known_hosts e suporte a mais de um jump.
+5. **SSH mais seguro** — fingerprint/known_hosts e suporte a mais de um jump.
