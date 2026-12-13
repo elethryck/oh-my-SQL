@@ -4,11 +4,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type {
   EntradaPastaConexao,
+  ModoTls,
   PastaConexao,
   Perfil,
   PerfilPublico,
   SshConfig,
-  SshConfigPublico
+  SshConfigPublico,
+  TlsConfig,
+  TlsPublico
 } from '../shared/tipos'
 import { normalizarBases } from '../shared/bancos'
 import { traduzir } from '../shared/i18n'
@@ -29,9 +32,23 @@ interface SshArmazenado {
   jump?: SshArmazenado
 }
 
-interface PerfilArmazenado extends Omit<Perfil, 'senha' | 'ssh' | 'sshAtivo'> {
+interface TlsArmazenado {
+  modo: ModoTls
+  ca?: string
+  certificado?: string
+  chaveCifrada?: string
+  senhaChaveCifrada?: string
+  nomeServidor?: string
+  caNome?: string
+  certificadoNome?: string
+  chaveNome?: string
+}
+
+interface PerfilArmazenado
+  extends Omit<Perfil, 'senha' | 'ssh' | 'sshAtivo' | 'tls'> {
   senhaCifrada?: string
   sshArmazenado?: SshArmazenado
+  tlsArmazenado?: TlsArmazenado
   /** safeStorage quando o cofre do sistema está disponível; base64 como último recurso. */
   protecao: 'safeStorage' | 'base64'
 }
@@ -363,18 +380,168 @@ function resolverChave(ssh?: SshConfig): SshConfig | undefined {
   }
 }
 
+/* ------------------------------- TLS do MySQL ------------------------------ */
+
+function lerPem(
+  caminho: string,
+  rotulo: 'ca' | 'certificado' | 'chave'
+): string {
+  try {
+    const conteudo = readFileSync(caminho, 'utf8')
+    if (!conteudo.trim()) {
+      throw new Error(traduzir(idiomaAtual(), 'error.pemEmpty', { tipo: rotulo }))
+    }
+    if (Buffer.byteLength(conteudo, 'utf8') > 512 * 1024) {
+      throw new Error(traduzir(idiomaAtual(), 'error.pemLarge', { tipo: rotulo }))
+    }
+    return conteudo
+  } catch (erro) {
+    if (
+      erro instanceof Error &&
+      (erro.message === traduzir(idiomaAtual(), 'error.pemEmpty', { tipo: rotulo }) ||
+        erro.message === traduzir(idiomaAtual(), 'error.pemLarge', { tipo: rotulo }))
+    ) {
+      throw erro
+    }
+    throw new Error(
+      traduzir(idiomaAtual(), 'error.pemRead', { tipo: rotulo, path: caminho })
+    )
+  }
+}
+
+function tlsPublico(tls?: TlsArmazenado): TlsPublico | undefined {
+  if (!tls) return undefined
+  return {
+    modo: tls.modo ?? 'desligado',
+    caNome: tls.caNome,
+    certificadoNome: tls.certificadoNome,
+    chaveNome: tls.chaveNome,
+    temCa: Boolean(tls.ca),
+    temCertificado: Boolean(tls.certificado),
+    temChave: Boolean(tls.chaveCifrada),
+    temSenhaChave: Boolean(tls.senhaChaveCifrada),
+    nomeServidor: tls.nomeServidor
+  }
+}
+
+async function tlsComSegredos(tls?: TlsArmazenado): Promise<TlsConfig | undefined> {
+  if (!tls) return undefined
+  return {
+    modo: tls.modo ?? 'desligado',
+    ca: tls.ca,
+    certificado: tls.certificado,
+    chave: await decifrarSegredo(tls.chaveCifrada),
+    senhaChave: await decifrarSegredo(tls.senhaChaveCifrada),
+    nomeServidor: tls.nomeServidor,
+    caNome: tls.caNome,
+    certificadoNome: tls.certificadoNome,
+    chaveNome: tls.chaveNome
+  }
+}
+
+/**
+ * Resolve os caminhos escolhidos no formulário (usado pelo teste de conexão
+ * antes de salvar e por `completarSegredos`).
+ */
+function resolverTls(
+  entrada?: TlsConfig,
+  salvo?: TlsConfig
+): TlsConfig | undefined {
+  if (!entrada || entrada.modo === 'desligado') return undefined
+  // Caminho vazio (`''`) significa "remover o arquivo salvo".
+  return {
+    modo: entrada.modo,
+    ca:
+      entrada.caCaminho === ''
+        ? undefined
+        : entrada.caCaminho
+          ? lerPem(entrada.caCaminho, 'ca')
+          : (entrada.ca ?? salvo?.ca),
+    certificado:
+      entrada.certificadoCaminho === ''
+        ? undefined
+        : entrada.certificadoCaminho
+          ? lerPem(entrada.certificadoCaminho, 'certificado')
+          : (entrada.certificado ?? salvo?.certificado),
+    chave:
+      entrada.chaveCaminho === ''
+        ? undefined
+        : entrada.chaveCaminho
+          ? lerPem(entrada.chaveCaminho, 'chave')
+          : (entrada.chave ?? salvo?.chave),
+    senhaChave: entrada.senhaChave ?? salvo?.senhaChave,
+    nomeServidor: limpar(entrada.nomeServidor) || salvo?.nomeServidor,
+    caNome: entrada.caCaminho
+      ? basename(entrada.caCaminho)
+      : (entrada.caNome ?? salvo?.caNome),
+    certificadoNome: entrada.certificadoCaminho
+      ? basename(entrada.certificadoCaminho)
+      : (entrada.certificadoNome ?? salvo?.certificadoNome),
+    chaveNome: entrada.chaveCaminho
+      ? basename(entrada.chaveCaminho)
+      : (entrada.chaveNome ?? salvo?.chaveNome)
+  }
+}
+
+async function tlsParaArmazenado(
+  entrada?: TlsConfig,
+  existente?: TlsArmazenado
+): Promise<TlsArmazenado | undefined> {
+  if (!entrada || entrada.modo === 'desligado') return undefined
+
+  const resolvido = resolverTls(
+    entrada,
+    existente
+      ? {
+          modo: existente.modo,
+          ca: existente.ca,
+          certificado: existente.certificado,
+          nomeServidor: existente.nomeServidor,
+          caNome: existente.caNome,
+          certificadoNome: existente.certificadoNome,
+          chaveNome: existente.chaveNome,
+          chave: await decifrarSegredo(existente.chaveCifrada),
+          senhaChave: await decifrarSegredo(existente.senhaChaveCifrada)
+        }
+      : undefined
+  )
+  if (!resolvido) return undefined
+
+  const [chaveCifrada, senhaChaveCifrada] = await Promise.all([
+    cifrarSegredo(resolvido.chave),
+    cifrarSegredo(resolvido.senhaChave)
+  ])
+
+  return {
+    modo: resolvido.modo,
+    ca: resolvido.ca?.trim() ? resolvido.ca : undefined,
+    certificado: resolvido.certificado?.trim()
+      ? resolvido.certificado
+      : undefined,
+    chaveCifrada,
+    senhaChaveCifrada,
+    nomeServidor: resolvido.nomeServidor,
+    caNome: resolvido.caNome,
+    certificadoNome: resolvido.certificadoNome,
+    chaveNome: resolvido.chaveNome
+  }
+}
+
 export function listarPublicos(): PerfilPublico[] {
-  return carregar().map(({ senhaCifrada, protecao: _protecao, sshArmazenado, ...resto }) => ({
-    ...resto,
-    nome: limpar(resto.nome),
-    host: limpar(resto.host),
-    usuario: limpar(resto.usuario),
-    base: normalizarBases(resto.base),
-    senhaAntiga: resto.senhaAntiga === true,
-    salvarSenha: resto.salvarSenha !== false,
-    temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id),
-    ssh: sshPublico(sshArmazenado)
-  }))
+  return carregar().map(
+    ({ senhaCifrada, protecao: _protecao, sshArmazenado, tlsArmazenado, ...resto }) => ({
+      ...resto,
+      nome: limpar(resto.nome),
+      host: limpar(resto.host),
+      usuario: limpar(resto.usuario),
+      base: normalizarBases(resto.base),
+      senhaAntiga: resto.senhaAntiga === true,
+      salvarSenha: resto.salvarSenha !== false,
+      temSenha: Boolean(senhaCifrada) || senhasSessao.has(resto.id),
+      ssh: sshPublico(sshArmazenado),
+      tls: tlsPublico(tlsArmazenado)
+    })
+  )
 }
 
 /** Uso interno: devolve o perfil com senha e segredos SSH em claro. */
@@ -382,11 +549,18 @@ export async function obterComSenha(id: string): Promise<Perfil | undefined> {
   const perfil = carregar().find((p) => p.id === id)
   if (!perfil) return undefined
 
-  const { senhaCifrada: _cifrada, protecao: _protecao, sshArmazenado, ...resto } = perfil
+  const {
+    senhaCifrada: _cifrada,
+    protecao: _protecao,
+    sshArmazenado,
+    tlsArmazenado,
+    ...resto
+  } = perfil
   return {
     ...resto,
     senha: (await decifrar(perfil)) ?? senhasSessao.get(id),
-    ssh: await sshComSegredos(sshArmazenado)
+    ssh: await sshComSegredos(sshArmazenado),
+    tls: await tlsComSegredos(tlsArmazenado)
   }
 }
 
@@ -409,7 +583,8 @@ export async function completarSegredos(entrada: Perfil): Promise<Perfil> {
   return {
     ...entrada,
     senha: entrada.senha ?? salvo?.senha,
-    ssh: resolverChave(ssh)
+    ssh: resolverChave(ssh),
+    tls: resolverTls(entrada.tls, salvo?.tls)
   }
 }
 
@@ -455,6 +630,10 @@ export async function salvar(entrada: Perfil): Promise<PerfilPublico> {
         ? await sshParaArmazenado(entrada.ssh, existente?.sshArmazenado)
         : existente?.sshArmazenado
 
+  const tlsArmazenado = entrada.tls
+    ? await tlsParaArmazenado(entrada.tls, existente?.tlsArmazenado)
+    : existente?.tlsArmazenado
+
   const registro: PerfilArmazenado = {
     id,
     nome: limpar(entrada.nome),
@@ -462,14 +641,15 @@ export async function salvar(entrada: Perfil): Promise<PerfilPublico> {
     porta: Number(entrada.porta) || 3306,
     usuario: limpar(entrada.usuario),
     base: normalizarBases(entrada.base),
-    ssl: Boolean(entrada.ssl),
+    ssl: Boolean(entrada.ssl) || Boolean(tlsArmazenado),
     senhaAntiga: Boolean(entrada.senhaAntiga),
     cor: entrada.cor,
     pastaId,
     salvarSenha: pretendeSalvar,
     producao: Boolean(entrada.producao),
     ...cifra,
-    sshArmazenado
+    sshArmazenado,
+    tlsArmazenado
   }
 
   if (existente) {

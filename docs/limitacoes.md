@@ -25,8 +25,9 @@
   antigo; é insegura e não funciona em MySQL 5.7+ com autenticação antiga
   removida.
 - A exportação usa os valores já carregados na grade (até o limite exibido).
-- O túnel SSH cobre um jump host; TLS é apenas um interruptor
-  liga/desliga.
+- O túnel SSH cobre um jump host. No TLS, o app valida cadeia e nome do
+  servidor (com CA e SNI configuráveis por perfil) e aceita certificado de
+  cliente, mas **não** consulta revogação (OCSP/CRL).
 - Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas
   BLOB são exportadas pela representação textual do grid, não pelo binário
   original (para binários, use o dump do banco).

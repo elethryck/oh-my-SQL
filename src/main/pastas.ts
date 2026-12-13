@@ -17,6 +17,7 @@ export type OperacaoArquivo =
   | 'sql'
   | 'importarSql'
   | 'tema'
+  | 'tls'
 
 function ehPasta(caminho: string): boolean {
   try {

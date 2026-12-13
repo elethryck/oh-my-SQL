@@ -79,6 +79,21 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **TLS do MySQL configurável** (2026-12-13): o checkbox **SSL/TLS** virou uma
+  seção com modos **Desligado**, **Preferir TLS**, **Exigir TLS** (aceita
+  qualquer certificado — comportamento antigo), **Exigir e verificar CA** e
+  **Exigir e verificar identidade**, além de CA/certificado do cliente/chave
+  (mTLS, chave e passphrase cifradas no cofre) e **Nome do servidor (SNI)** para
+  quando o host é IP/túnel. **Testar TLS** abre uma conexão e mostra versão,
+  cifra, sujeito, emissor e validade do certificado. O mysql2 fixa o
+  `servername` no host, então a checagem de nome é feita com
+  `tls.checkServerIdentity`; `preferir` cai para conexão sem TLS quando o
+  servidor não oferece. Perfis antigos com `ssl: true` continuam funcionando
+  (`exigir`). Validado com servidor real: desligado/exigir/legado, CA sem e com
+  CA, identidade com nome certo/errado, e mTLS com `REQUIRE X509` (recusado sem
+  certificado, aceito com). `shared/tls.ts`, `main/db/sessoes.ts`,
+  `main/perfis.ts`, IPC `conexoes:diagnosticoTls`/`escolherPem`,
+  `CamposTls.tsx` e `tests/tls.test.ts`.
 - **Verificação da chave do host SSH (known_hosts)** (2026-12-13): o túnel SSH
   agora valida a chave apresentada pelo servidor contra `~/.ssh/known_hosts`.
   Host desconhecido abre um diálogo com tipo da chave e fingerprint SHA-256,

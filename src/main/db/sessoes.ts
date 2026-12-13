@@ -1,3 +1,4 @@
+import { checkServerIdentity, type TLSSocket } from 'node:tls'
 import mysql, { type Connection, type ConnectionOptions, type Pool } from 'mysql2/promise'
 import type { Perfil, ResultadoCancelamento, SessaoInfo } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
@@ -6,6 +7,7 @@ import { basesDoPerfil } from '../../shared/bancos'
 import { suprimirBinlogSessao } from './binlog'
 import { ehConexaoFechada } from '../../shared/sql-versao'
 import { opcoesTunel } from '../../shared/tunel'
+import { opcoesTlsPerfil } from '../../shared/tls'
 import { idiomaAtual } from '../config'
 import { abrirTunelSsh, type TunelSsh } from './ssh'
 
@@ -118,6 +120,96 @@ function ehHostLocal(host: string): boolean {
   )
 }
 
+/**
+ * Objeto `ssl` do mysql2 a partir do perfil. `exigir` mantém o comportamento
+ * antigo (criptografa sem validar); `verificar_ca` valida a cadeia e
+ * `verificar_identidade` valida também o nome (SNI), necessário quando o host
+ * é um IP/túnel e o certificado é de outro nome.
+ */
+export function opcoesTls(
+  perfil: Perfil
+): ConnectionOptions['ssl'] | undefined {
+  return opcoesTlsPerfil(perfil) as ConnectionOptions['ssl'] | undefined
+}
+
+function erroDeTls(erro: unknown): boolean {
+  const mensagem = erro instanceof Error ? erro.message : String(erro ?? '')
+  return /ssl|tls|secure connection|handshake|wrong version number|unknown protocol|self[- ]signed|certificate/i.test(
+    mensagem
+  )
+}
+
+/**
+ * Abre a conexão aplicando o TLS do perfil. No modo `preferir`, se o servidor
+ * recusar/negar o TLS, tenta uma vez sem SSL (como `sslmode=prefer`).
+ */
+/**
+ * O mysql2 fixa o `servername` do TLS no host da conexão e não expõe um nome
+ * alternativo; quando o host é IP/túnel, a verificação de identidade precisa
+ * ser feita aqui, com o nome informado no perfil.
+ */
+function socketTls(conexao: Connection): TLSSocket | undefined {
+  const bruto = (conexao as unknown as { connection?: { stream?: TLSSocket } })
+    .connection
+  const socket = bruto?.stream
+  return socket && typeof (socket as TLSSocket).getPeerCertificate === 'function'
+    ? (socket as TLSSocket)
+    : undefined
+}
+
+function verificarIdentidade(conexao: Connection, perfil: Perfil): void {
+  if (perfil.tls?.modo !== 'verificar_identidade') return
+
+  const socket = socketTls(conexao)
+  const nome = (perfil.tls.nomeServidor || perfil.host || '')
+    .replace(/\0/g, '')
+    .trim()
+  let certificado: ReturnType<TLSSocket['getPeerCertificate']> | null = null
+  try {
+    certificado = socket?.getPeerCertificate() ?? null
+  } catch {
+    certificado = null
+  }
+
+  if (!socket || !certificado || Object.keys(certificado).length === 0) {
+    conexao.destroy()
+    throw new Error(traduzir(idiomaAtual(), 'error.tlsNoCertificate'))
+  }
+
+  const erro = checkServerIdentity(nome, certificado)
+  if (erro) {
+    conexao.destroy()
+    throw erro
+  }
+}
+
+async function abrirComTls(
+  opcoes: ConnectionOptions,
+  perfil: Perfil
+): Promise<Connection> {
+  const conexao = await mysql.createConnection(opcoes)
+  try {
+    verificarIdentidade(conexao, perfil)
+  } catch (erro) {
+    throw erro
+  }
+  return conexao
+}
+
+export async function criarConexao(
+  perfil: Perfil,
+  destino?: { host: string; porta: number },
+  charset = 'utf8mb4'
+): Promise<Connection> {
+  const opcoes = opcoesDeConexao(perfil, destino, charset)
+  try {
+    return await abrirComTls(opcoes, perfil)
+  } catch (erro) {
+    if (perfil.tls?.modo !== 'preferir' || !erroDeTls(erro)) throw erro
+    return mysql.createConnection({ ...opcoes, ssl: undefined })
+  }
+}
+
 export function opcoesDeConexao(
   perfil: Perfil,
   destino?: { host: string; porta: number },
@@ -160,7 +252,7 @@ export function opcoesDeConexao(
           }
         }
       : {}),
-    ...(perfil.ssl ? { ssl: { rejectUnauthorized: false } } : {})
+    ...(opcoesTls(perfil) ? { ssl: opcoesTls(perfil) } : {})
   }
 }
 
@@ -205,8 +297,10 @@ export async function conexaoDaAba(
   let execucao = conexoesAba.get(chave)
 
   if (!execucao) {
-    const conexao = await mysql.createConnection(
-      opcoesDeConexao(sessao.perfil, sessao.destinoLocal, sessao.charset)
+    const conexao = await criarConexao(
+      sessao.perfil,
+      sessao.destinoLocal,
+      sessao.charset
     )
     // Erro/fim da conexão da aba também pode chegar como evento (sem
     // consulta pendente); sem ouvinte o EventEmitter derrubaria o processo.
@@ -416,9 +510,7 @@ export async function abrir(
 
   // Começa em utf8 (existe desde o MySQL 4.1) e sobe para utf8mb4 quando o
   // servidor suportar; no 5.1 o SET NAMES utf8mb4 falha e a sessão fica em utf8.
-  const promessa = mysql.createConnection(
-    opcoesDeConexao(perfil, destinoLocal, 'utf8')
-  )
+  const promessa = criarConexao(perfil, destinoLocal, 'utf8')
   let estourou = false
 
   // Se a conexão chegar depois do prazo, fecha para não vazar socket.

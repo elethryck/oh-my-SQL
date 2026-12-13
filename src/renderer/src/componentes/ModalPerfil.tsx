@@ -5,7 +5,8 @@ import type {
   Perfil,
   PerfilPublico,
   SshConfig,
-  SshConfigPublico
+  SshConfigPublico,
+  TlsConfig
 } from '@shared/tipos'
 import { basesDoPerfil, normalizarBases } from '@shared/bancos'
 import { opcoesTunel } from '@shared/tunel'
@@ -13,6 +14,7 @@ import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
 import CamposSsh, { hopVazio, type SshHopForm } from './CamposSsh'
+import CamposTls from './CamposTls'
 import SeletorCor from './SeletorCor'
 
 interface Props {
@@ -68,7 +70,13 @@ export default function ModalPerfil({
   const [carregandoBancos, setCarregandoBancos] = useState(false)
   const [erroBancos, setErroBancos] = useState<string | null>(null)
   const [filtroBancos, setFiltroBancos] = useState('')
-  const [ssl, setSsl] = useState(perfil?.ssl ?? false)
+  const [tls, setTls] = useState<TlsConfig>(() => ({
+    modo: perfil?.tls?.modo ?? (perfil?.ssl ? 'exigir' : 'desligado'),
+    nomeServidor: perfil?.tls?.nomeServidor,
+    caNome: perfil?.tls?.caNome,
+    certificadoNome: perfil?.tls?.certificadoNome,
+    chaveNome: perfil?.tls?.chaveNome
+  }))
   const [senhaAntiga, setSenhaAntiga] = useState(perfil?.senhaAntiga ?? false)
   const [salvarSenha, setSalvarSenha] = useState(perfil?.salvarSenha ?? true)
   const [producao, setProducao] = useState(perfil?.producao ?? false)
@@ -154,7 +162,8 @@ export default function ModalPerfil({
       porta: Number(porta) || 3306,
       usuario: usuario.trim(),
       base: normalizarBases(base),
-      ssl,
+      ssl: tls.modo !== 'desligado',
+      tls: tls.modo === 'desligado' ? undefined : tls,
       senhaAntiga,
       cor,
       pastaId: pastaId || undefined,
@@ -314,6 +323,20 @@ export default function ModalPerfil({
     if (!atuais.includes(nome)) setBase([...atuais, nome].join(';'))
   }
 
+  /** O formulário só conhece nomes/flags; comparar pelo estado visível. */
+  function tlsMudou(original: PerfilPublico): boolean {
+    const modoOriginal =
+      original.tls?.modo ?? (original.ssl ? 'exigir' : 'desligado')
+    if (modoOriginal !== tls.modo) return true
+    if ((original.tls?.nomeServidor ?? '') !== (tls.nomeServidor ?? '')) return true
+    if (tls.caCaminho || tls.certificadoCaminho || tls.chaveCaminho) return true
+    // Remover arquivo salvo: o formulário zera o nome.
+    if (original.tls?.caNome && !tls.caNome) return true
+    if (original.tls?.certificadoNome && !tls.certificadoNome) return true
+    if (original.tls?.chaveNome && !tls.chaveNome) return true
+    return Boolean(tls.senhaChave)
+  }
+
   function perfilMudou(): boolean {
     if (!perfil) return true
 
@@ -325,6 +348,7 @@ export default function ModalPerfil({
       atual.usuario !== perfil.usuario ||
       atual.base !== perfil.base ||
       atual.ssl !== perfil.ssl ||
+      tlsMudou(perfil) ||
       atual.senhaAntiga !== perfil.senhaAntiga ||
       atual.salvarSenha !== perfil.salvarSenha ||
       Boolean(atual.producao) !== Boolean(perfil.producao) ||
@@ -697,18 +721,6 @@ export default function ModalPerfil({
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
                     <input
                       type="checkbox"
-                      checked={ssl}
-                      onChange={(evento) => setSsl(evento.target.checked)}
-                      className="size-3.5 accent-[var(--marca)]"
-                    />
-                    {t('form.ssl')}
-                  </label>
-                </div>
-
-                <div className="flex items-end pb-1">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
-                    <input
-                      type="checkbox"
                       checked={senhaAntiga}
                       onChange={(evento) => setSenhaAntiga(evento.target.checked)}
                       className="size-3.5 accent-[var(--marca)]"
@@ -726,6 +738,20 @@ export default function ModalPerfil({
                     aoMudar={setCor}
                     coresPersonalizadas={coresPersonalizadas}
                     aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                  />
+                </div>
+
+                <div className="col-span-2 border-t border-borda/60 pt-3">
+                  <CamposTls
+                    tls={tls}
+                    aoMudar={(mudanca) =>
+                      setTls((atual) => ({ ...atual, ...mudanca }))
+                    }
+                    aoTestar={() =>
+                      desembrulhar(
+                        window.ohMySql.conexoes.diagnosticoTls(montarPerfil())
+                      )
+                    }
                   />
                 </div>
               </div>

@@ -1137,5 +1137,14 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
   `dialog.showMessageBox`; `OHMY_SSH_HOST_DECISION` (`accept-save`/
   `accept-session`/`reject`) pula os diálogos nos testes automatizados. A chave
   é gravada no `known_hosts` do usuário (o mesmo do `ssh`/`git`);
-  TLS é apenas liga/desliga.
+  TLS é configurável por perfil (`Perfil.tls`, `ModoTls`: `desligado`,
+  `preferir`, `exigir`, `verificar_ca`, `verificar_identidade`), com CA/cert/key
+  em PEM e `nomeServidor` (SNI). `shared/tls.ts` monta o objeto `ssl` do mysql2
+  (`opcoesTlsPerfil`); `sessoes.criarConexao` faz a checagem de identidade com
+  `tls.checkServerIdentity` porque o mysql2 fixa o `servername` no host (com IP
+  ou túnel o nome do certificado é outro), tenta sem TLS quando o modo é
+  `preferir`, e o IPC `conexoes:diagnosticoTls` devolve versão/cifra/certificado
+  para o botão **Testar TLS**. A chave do cliente e a passphrase ficam cifradas
+  em `perfis.json` (`tlsArmazenado`); a CA/certificado vão como conteúdo no
+  perfil (entram no backup). Legado: `Perfil.ssl: true` equivale a `exigir`.
 - Temas `.tmTheme` (plist) importam a interface, não a sintaxe.

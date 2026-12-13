@@ -253,7 +253,7 @@ está em `## Não lançado`:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
   senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
-  perfil, SSL/TLS liga/desliga e organização da lista em pastas com cor.
+  perfil, TLS configurável (modo, CA, mTLS e nome do servidor) e organização da lista em pastas com cor.
   Perfil pode ser marcado como **produção** (faixa de alerta nas abas, selo
   `PROD` na lista e confirmação antes de instruções destrutivas, por execução).
 - Abas de conexão com múltiplas sessões no mesmo perfil/servidor; cada uma com

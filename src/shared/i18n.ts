@@ -278,6 +278,41 @@ const en = {
   'form.savePasswordHint':
     'If unchecked, the password is kept only until the app closes.',
   'form.ssl': 'SSL/TLS',
+  'tls.mode': 'Mode',
+  'tls.mode.desligado': 'Disabled',
+  'tls.mode.preferir': 'Prefer TLS',
+  'tls.mode.exigir': 'Require TLS (certificate not verified)',
+  'tls.mode.verificar_ca': 'Require and verify CA',
+  'tls.mode.verificar_identidade': 'Require and verify identity',
+  'tls.hint.desligado': 'Plain connection.',
+  'tls.hint.preferir':
+    'Tries TLS and falls back to a plain connection if the server does not offer it. Does not verify the certificate.',
+  'tls.hint.exigir':
+    'Encrypted, but any certificate is accepted. This is the old checkbox behavior — use one of the verification modes when possible.',
+  'tls.hint.verificar_ca':
+    'Encrypted and validates the certificate chain. Without a CA file, the system certificates are used.',
+  'tls.hint.verificar_identidade':
+    'Also validates that the certificate belongs to the server name. Set the server name when the host is an IP or an SSH tunnel.',
+  'tls.ca': 'CA certificate (PEM)',
+  'tls.clientCert': 'Client certificate (PEM)',
+  'tls.clientKey': 'Client key (PEM)',
+  'tls.keyPassphrase': 'Key passphrase',
+  'tls.serverName': 'Server name (SNI)',
+  'tls.serverNameHint':
+    'Name on the certificate, used when the connection host is an IP or goes through an SSH tunnel (for example db.client.com).',
+  'tls.choose': 'Choose…',
+  'tls.remove': 'Remove',
+  'tls.optional': 'optional',
+  'tls.test': 'Test TLS',
+  'tls.testing': 'Testing…',
+  'tls.noTls': 'The connection did not use TLS.',
+  'tls.negotiated': 'TLS {versao} · {cifra}',
+  'tls.certificate': 'Certificate',
+  'tls.issuer': 'Issuer',
+  'tls.validUntil': 'Valid until',
+  'error.pemEmpty': 'The {tipo} file is empty.',
+  'error.pemLarge': 'The {tipo} file is too large (limit 512 KB).',
+  'error.pemRead': 'Could not read the {tipo} file: {path}',
   'form.production': 'Production connection',
   'form.productionHint':
     'Shows a warning strip on script tabs and asks for confirmation before destructive statements (TRUNCATE, DROP, DELETE, UPDATE without WHERE).',
@@ -1444,6 +1479,8 @@ const en = {
   'error.sshTunnelPort': 'Could not open local port {porta}: {motivo}',
   'error.sshTunnelHint':
     'SSH tunnel to {host}:{porta} via {sshHost}:{sshPorta}. Check that the database host/port is the MySQL endpoint as seen from the last SSH server and that TCP forwarding is allowed.',
+  'error.tlsNoCertificate':
+    'The TLS connection did not present a certificate to verify.',
   'error.sshHostKeyRejected':
     'The SSH host key was not verified; the connection was cancelled.',
   'ssh.hostUnknownTitle': 'Unknown SSH host',
@@ -1734,6 +1771,41 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.savePasswordHint':
     'Se desmarcado, a senha fica apenas até o app ser fechado.',
   'form.ssl': 'SSL/TLS',
+  'tls.mode': 'Modo',
+  'tls.mode.desligado': 'Desligado',
+  'tls.mode.preferir': 'Preferir TLS',
+  'tls.mode.exigir': 'Exigir TLS (certificado não verificado)',
+  'tls.mode.verificar_ca': 'Exigir e verificar CA',
+  'tls.mode.verificar_identidade': 'Exigir e verificar identidade',
+  'tls.hint.desligado': 'Conexão sem TLS.',
+  'tls.hint.preferir':
+    'Tenta TLS e cai para conexão sem TLS se o servidor não oferecer. Não verifica o certificado.',
+  'tls.hint.exigir':
+    'Criptografa, mas aceita qualquer certificado. É o comportamento do checkbox antigo — prefira um dos modos de verificação.',
+  'tls.hint.verificar_ca':
+    'Criptografa e valida a cadeia do certificado. Sem arquivo de CA, usa os certificados do sistema.',
+  'tls.hint.verificar_identidade':
+    'Valida também que o certificado pertence ao nome do servidor. Informe o nome quando o host for IP ou túnel SSH.',
+  'tls.ca': 'Certificado da CA (PEM)',
+  'tls.clientCert': 'Certificado do cliente (PEM)',
+  'tls.clientKey': 'Chave do cliente (PEM)',
+  'tls.keyPassphrase': 'Senha da chave',
+  'tls.serverName': 'Nome do servidor (SNI)',
+  'tls.serverNameHint':
+    'Nome que está no certificado, usado quando o host da conexão é um IP ou passa por túnel SSH (por exemplo db.cliente.com).',
+  'tls.choose': 'Escolher…',
+  'tls.remove': 'Remover',
+  'tls.optional': 'opcional',
+  'tls.test': 'Testar TLS',
+  'tls.testing': 'Testando…',
+  'tls.noTls': 'A conexão não usou TLS.',
+  'tls.negotiated': 'TLS {versao} · {cifra}',
+  'tls.certificate': 'Certificado',
+  'tls.issuer': 'Emissor',
+  'tls.validUntil': 'Válido até',
+  'error.pemEmpty': 'O arquivo de {tipo} está vazio.',
+  'error.pemLarge': 'O arquivo de {tipo} é grande demais (limite 512 KB).',
+  'error.pemRead': 'Não foi possível ler o arquivo de {tipo}: {path}',
   'form.production': 'Conexão de produção',
   'form.productionHint':
     'Mostra um alerta no topo das abas de script e pede confirmação antes de instruções destrutivas (TRUNCATE, DROP, DELETE, UPDATE sem WHERE).',
@@ -2902,6 +2974,8 @@ const ptBR: Record<ChaveI18n, string> = {
     'Túnel SSH para {host}:{porta} via {sshHost}:{sshPorta}. Verifique se o host/porta do banco é o MySQL visto do último servidor SSH e se o encaminhamento TCP é permitido.',
   'error.sshHostKeyRejected':
     'A chave do host SSH não foi verificada; a conexão foi cancelada.',
+  'error.tlsNoCertificate':
+    'A conexão TLS não apresentou certificado para verificar.',
   'ssh.hostUnknownTitle': 'Host SSH desconhecido',
   'ssh.hostUnknown': 'O host {host} não está no known_hosts.',
   'ssh.keyType': 'Tipo da chave',

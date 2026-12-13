@@ -639,6 +639,65 @@ as destrutivas do lote. A recarga automática após edição inline não passa
 pela confirmação. O aviso pré-debug também dispara em conexão de produção,
 mesmo em loopback.
 
+## TLS/SSL do MySQL
+
+A seção **SSL/TLS** do formulário de conexão decide como o tráfego com o
+servidor é criptografado e **verificado**. Os modos:
+
+| Modo | O que faz |
+|---|---|
+| **Desligado** | Conexão sem TLS. |
+| **Preferir TLS** | Tenta TLS e cai para conexão sem TLS se o servidor não oferecer. **Não verifica** o certificado (como `sslmode=prefer`). |
+| **Exigir TLS** | Criptografa, mas **aceita qualquer certificado** — é o comportamento do antigo checkbox. Use só quando não houver CA disponível. |
+| **Exigir e verificar CA** | Valida a cadeia do certificado. Sem arquivo de CA, usa os certificados do sistema. Protege contra servidor impostor, mas não confere o nome. |
+| **Exigir e verificar identidade** | Valida a cadeia **e** o nome do servidor. É o modo recomendado. |
+
+Campos:
+
+- **Certificado da CA (PEM)** — a CA que assinou o certificado do servidor. É
+  o `global-bundle.pem` da AWS, o bundle do Azure/Google, ou a CA interna da
+  empresa. Fica guardado no perfil (e no backup `.ohmysql`).
+- **Nome do servidor (SNI)** — o nome que está no certificado. Necessário
+  quando o host da conexão é um **IP** ou passa por **túnel SSH**: o app fala
+  com `127.0.0.1`, mas o certificado é de `db.cliente.com`.
+- **Certificado do cliente** e **Chave do cliente** (opcional) — habilitam
+  **mTLS** para servidores com `CREATE USER ... REQUIRE X509`. A chave e a
+  senha dela ficam **cifradas no cofre do sistema**, como a chave SSH.
+- **Testar TLS** — abre uma conexão de teste com o perfil atual e mostra o que
+  foi negociado: versão (`TLSv1.3`), cifra, sujeito/emissor do certificado e
+  validade. Se o modo for `Desligado`, avisa que a conexão não usou TLS.
+
+### Receitas
+
+- **Amazon RDS/Aurora**: baixe o `global-bundle.pem`, modo **Exigir e verificar
+  identidade**, CA = o bundle baixado. O host da conexão é o endpoint do RDS,
+  então não precisa de nome do servidor.
+- **Banco atrás de túnel SSH**: modo **Exigir e verificar identidade**, CA do
+  provedor/empresa e **Nome do servidor** = o nome do certificado
+  (`db.cliente.com`).
+- **CA interna + mTLS**: CA interna + certificado/chave do cliente; a
+  passphrase da chave é pedida no próprio formulário.
+- **Servidor de teste com certificado self-signed**: **Exigir TLS** (sem
+  verificação) ou **Exigir e verificar CA** usando o próprio certificado do
+  servidor como CA.
+
+### Do lado do servidor
+
+Para conferir que a sessão está criptografada: `SHOW STATUS LIKE 'Ssl_%'`
+(`Ssl_version`/`Ssl_cipher` preenchidos). Para exigir TLS de todos os clientes,
+`require_secure_transport=ON`; para exigir certificado de cliente,
+`CREATE USER ... REQUIRE X509`.
+
+### Erros comuns
+
+- `self signed certificate in certificate chain` — falta a CA no perfil.
+- `Hostname/IP does not match certificate's altnames` — o nome do certificado
+  não bate com o host; preencha **Nome do servidor**.
+- `Access denied ... using password: YES` com `REQUIRE X509` — falta o
+  certificado/chave do cliente.
+- `A conexão não usou TLS` no **Testar TLS** — o modo está desligado ou o
+  servidor não oferece TLS.
+
 ## Conexões SSH
 
 No formulário de conexão, marque **Use SSH tunnel** para conectar ao MySQL por

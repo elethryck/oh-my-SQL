@@ -119,6 +119,88 @@ export function registrarIpc(): void {
     })
   )
 
+  ipcMain.handle('conexoes:escolherPem', () =>
+    responder<{ caminho: string; nome: string } | null>(async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog({
+        title: 'TLS (PEM)',
+        defaultPath: pastaInicial('tls'),
+        properties: ['openFile'],
+        filters: [
+          { name: 'PEM', extensions: ['pem', 'crt', 'cer', 'key', 'txt'] },
+          { name: 'Todos', extensions: ['*'] }
+        ]
+      })
+      if (canceled || filePaths.length === 0) return null
+      const caminho = filePaths[0]
+      lembrarPasta('tls', caminho)
+      return { caminho, nome: basename(caminho) }
+    })
+  )
+
+  ipcMain.handle('conexoes:diagnosticoTls', (_evento, perfil: Perfil) =>
+    responder(async () => {
+      const alvo = await exigirSenha(perfil)
+      const id = `tls:${alvo.id}:${randomUUID()}`
+      const sessaoInfo = await sessoes.abrir(
+        { ...alvo, id },
+        undefined,
+        { expor: false }
+      )
+      try {
+        const conexao = sessoes.obter(id).conexao
+        const [linhas] = await conexao.query("SHOW STATUS LIKE 'Ssl_%'")
+        const status = new Map(
+          (linhas as Array<{ Variable_name?: string; Value?: string }>).map(
+            (linha) => [
+              String(linha.Variable_name ?? ''),
+              String(linha.Value ?? '')
+            ]
+          )
+        )
+        const versao = status.get('Ssl_version') || null
+        const cifra = status.get('Ssl_cipher') || null
+
+        const socket = (
+          conexao as unknown as {
+            connection?: {
+              stream?: { getPeerCertificate?: () => Record<string, unknown> }
+            }
+          }
+        ).connection?.stream
+        let certificado: Record<string, unknown> | null = null
+        try {
+          certificado =
+            typeof socket?.getPeerCertificate === 'function'
+              ? socket.getPeerCertificate()
+              : null
+        } catch {
+          certificado = null
+        }
+
+        const texto = (valor: unknown): string | null => {
+          if (!valor || typeof valor !== 'object') return null
+          const partes = Object.entries(valor as Record<string, unknown>)
+            .filter(([, item]) => item !== undefined && item !== null && item !== '')
+            .map(([chave, item]) => `${chave}=${String(item)}`)
+          return partes.length > 0 ? partes.join(', ') : null
+        }
+
+        return {
+          modo: alvo.tls?.modo ?? (alvo.ssl ? 'exigir' : 'desligado'),
+          versao,
+          cifra,
+          sujeito: texto(certificado?.subject),
+          emissor: texto(certificado?.issuer),
+          validoAte: (certificado?.valid_to as string | undefined) ?? null,
+          aviso: versao ? undefined : traduzir(idiomaAtual(), 'tls.noTls')
+        }
+      } finally {
+        await sessoes.fechar(id).catch(() => undefined)
+        void sessaoInfo
+      }
+    })
+  )
+
   ipcMain.handle('conexoes:bancos', (_evento, perfil: Perfil) =>
     responder(async () => {
       const alvo = await exigirSenha(perfil)

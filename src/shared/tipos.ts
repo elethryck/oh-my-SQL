@@ -49,6 +49,62 @@ export interface SshConfigPublico {
   jump?: SshConfigPublico
 }
 
+/** Como o TLS é negociado com o servidor. */
+export type ModoTls =
+  | 'desligado'
+  | 'preferir'
+  | 'exigir'
+  | 'verificar_ca'
+  | 'verificar_identidade'
+
+/**
+ * TLS do MySQL: `exigir` criptografa sem validar o certificado (comportamento
+ * antigo do checkbox); `verificar_ca` valida a cadeia; `verificar_identidade`
+ * valida a cadeia e o nome do servidor (SNI). Certificado/chave habilitam mTLS.
+ */
+export interface TlsConfig {
+  modo: ModoTls
+  /** Conteúdo PEM da CA; vazio usa as CAs do sistema. */
+  ca?: string
+  /** Certificado do cliente (PEM) para `REQUIRE X509`. */
+  certificado?: string
+  /** Chave do cliente (PEM); no disco fica cifrada. */
+  chave?: string
+  senhaChave?: string
+  /** Nome usado na verificação quando o host é IP/túnel (ex.: db.cliente.com). */
+  nomeServidor?: string
+  /** Caminhos escolhidos no formulário: o main lê e guarda o conteúdo. */
+  caCaminho?: string
+  certificadoCaminho?: string
+  chaveCaminho?: string
+  caNome?: string
+  certificadoNome?: string
+  chaveNome?: string
+}
+
+export interface TlsPublico {
+  modo: ModoTls
+  caNome?: string
+  certificadoNome?: string
+  chaveNome?: string
+  temCa: boolean
+  temCertificado: boolean
+  temChave: boolean
+  temSenhaChave: boolean
+  nomeServidor?: string
+}
+
+/** Resultado do "Testar TLS": o que foi negociado e o certificado do servidor. */
+export interface DiagnosticoTls {
+  modo: ModoTls
+  versao: string | null
+  cifra: string | null
+  sujeito: string | null
+  emissor: string | null
+  validoAte: string | null
+  aviso?: string
+}
+
 export interface Perfil {
   id: string
   nome: string
@@ -56,7 +112,9 @@ export interface Perfil {
   porta: number
   usuario: string
   base?: string
+  /** Compatibilidade: `true` equivale a `tls.modo = 'exigir'`. */
   ssl: boolean
+  tls?: TlsConfig
   /** Usuários com mysql_old_password (hash pré-4.1). */
   senhaAntiga: boolean
   cor: string
@@ -78,10 +136,14 @@ export interface Perfil {
   sshAtivo?: boolean
 }
 
-export type PerfilPublico = Omit<Perfil, 'senha' | 'salvarSenha' | 'ssh' | 'sshAtivo'> & {
+export type PerfilPublico = Omit<
+  Perfil,
+  'senha' | 'salvarSenha' | 'ssh' | 'sshAtivo' | 'tls'
+> & {
   temSenha: boolean
   salvarSenha: boolean
   ssh?: SshConfigPublico
+  tls?: TlsPublico
 }
 
 export interface SessaoInfo {
@@ -942,6 +1004,10 @@ export interface ApiOhMySql {
   }
   conexoes: {
     testar: (perfil: Perfil) => Promise<Resposta<SessaoInfo>>
+    /** Abre o seletor de arquivo para CA/certificado/chave (PEM). */
+    escolherPem: () => Promise<Resposta<{ caminho: string; nome: string } | null>>
+    /** Conecta com o TLS do perfil e devolve versão/cifra/certificado. */
+    diagnosticoTls: (perfil: Perfil) => Promise<Resposta<DiagnosticoTls>>
     bancos: (perfil: Perfil) => Promise<Resposta<string[]>>
     abrir: (perfil: Perfil, conexaoId?: string) => Promise<Resposta<SessaoInfo>>
     fechar: (perfilId: string) => Promise<Resposta<void>>
