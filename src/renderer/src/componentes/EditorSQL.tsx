@@ -969,7 +969,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             />
           </div>
           {renomeando.erro && (
-            <span className="w-fit rounded border border-erro/60 bg-white/95 px-1.5 py-0.5 text-[9px] font-medium text-erro shadow-md backdrop-blur-sm">
+            <span className="w-full rounded border border-erro/60 bg-white/90 px-1.5 py-0.5 text-center text-[9px] font-medium text-erro shadow-md backdrop-blur-sm">
               {renomeando.erro}
             </span>
           )}
