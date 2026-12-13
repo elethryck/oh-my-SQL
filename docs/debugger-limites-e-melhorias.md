@@ -331,9 +331,10 @@ Pendências priorizadas e guardrails do editor inline:
   (engine v17). Rewind do ponteiro não existe; não determinismo pode divergir.
 - [x] Coverage/profiling: hits, tempo aproximado por instrução (precisão de
   segundos) e linhas executadas/não executadas na aba **Cobertura**.
-- [x] Edit code & restart: editar o fonte (pausado) num modal na janela de
-  debug e reiniciar do início com os parâmetros atuais (locais voltam ao
-  `DECLARE`; triggers fora na v1); a definição original é a restaurada.
+- [x] Edit code & restart: editar o fonte (pausado) no próprio painel de
+  código da janela de debug (sem modal adicional) e reiniciar do início com os
+  parâmetros atuais (locais voltam ao `DECLARE`; triggers fora na v1); a
+  definição original é a restaurada.
   Edit-and-continue no ponto não existe no MySQL/MariaDB.
 - [x] “Just My Code” / caixa-preta: padrões `banco.rotina`, `banco.*` e
   `rotina`; F7 num CALL que casa vira step over sem instrumentar o callee.

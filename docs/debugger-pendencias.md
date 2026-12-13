@@ -54,7 +54,10 @@ quando mexermos no editor inline. O estado da UI está em
   persiste a lista no `localStorage` e reavalia as expressões a cada pausa.
 - **SQL dinâmico em caixa-preta**: `PREPARE`/`EXECUTE`/`DEALLOCATE` são pontos
   normais; o SQL gerado não recebe checkpoints e a janela mostra um aviso.
-- Alternância editor ↔ debugger pela `StatusBar` e pelo botão `Monitor`.
+- Alternância editor ↔ debugger pela faixa `BarraDebug` no topo da janela
+  principal (rotina/estado/linha + **Voltar ao depurador**), pelo chip da
+  `StatusBar` e pelo botão `Monitor` (que abre a aba da rotina e rola até a
+  linha pausada).
 - Breakpoints do gutter vão no payload da janela; alterações na janela de debug
   voltam para a janela principal via IPC/localStorage.
 - O botão de bug e os breakpoints usam o banco da aba ativa
@@ -158,8 +161,8 @@ quando mexermos no editor inline. O estado da UI está em
   segue limitação conhecida (ver limites).
 - [x] Coverage/profiling: hits, tempo aproximado por instrução (segundos) e
   linhas executadas/não executadas na aba **Cobertura**.
-- [x] Edit code & restart: **Edit code** (pausado) edita o fonte num modal na
-  própria janela e reinicia do início com os valores atuais dos parâmetros
+- [x] Edit code & restart: **Edit code** (pausado) transforma o próprio painel
+  de código em editor e reinicia do início com os valores atuais dos parâmetros
   (locais voltam ao `DECLARE`; triggers fora na v1). A definição original do
   servidor é a restaurada ao encerrar (`ddlEditado`). Edit-and-continue no
   ponto não existe (limite do MySQL).
