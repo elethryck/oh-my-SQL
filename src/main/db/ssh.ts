@@ -3,6 +3,7 @@ import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
 import type { SshConfig } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
+import { verificarChaveSsh } from './ssh-known-hosts'
 
 interface Destino {
   host: string
@@ -49,6 +50,17 @@ function opcoes(ssh: SshConfig): ConnectConfig {
     // reduz bastante o tráfego — o protocolo MySQL do mysql2 não comprime.
     algorithms: {
       compress: ['zlib@openssh.com', 'zlib', 'none']
+    },
+    // Verificação de chave do host contra `~/.ssh/known_hosts`; host
+    // desconhecido pergunta (fingerprint SHA-256) e chave trocada é recusada.
+    hostVerifier: (chave: Buffer, verificar: (ok: boolean) => void): void => {
+      void verificarChaveSsh(
+        ssh.host.trim(),
+        Number(ssh.porta) || 22,
+        Buffer.from(chave)
+      )
+        .then(verificar)
+        .catch(() => verificar(false))
     }
   }
 
@@ -81,7 +93,12 @@ function conectar(ssh: SshConfig, sock?: net.Socket | ClientChannel): Promise<Cl
     const falhar = (erro: Error): void => {
       cliente.removeListener('ready', pronto)
       cliente.destroy()
-      reject(erro)
+      // O usuário viu o diálogo de chave trocada; o erro do ssh2 é técnico.
+      reject(
+        /host denied|verification failed/i.test(erro.message)
+          ? new Error(traduzir(idiomaAtual(), 'error.sshHostKeyRejected'))
+          : erro
+      )
     }
     const pronto = (): void => {
       cliente.removeListener('error', falhar)

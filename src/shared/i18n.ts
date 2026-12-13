@@ -155,7 +155,7 @@ const en = {
     'After launching the app, open your saved connections or go straight to a saved favorite.',
   'help.screen.conexoes.title': 'Connections',
   'help.screen.conexoes.desc':
-    'Lists saved profiles and folders with the status of each connection. Open, edit, group, recolor, duplicate or reconnect.',
+    'Lists saved profiles and folders with the status of each connection. Open, edit, group, recolor, duplicate or reconnect. SSH tunnels verify the host key against ~/.ssh/known_hosts, asking for the SHA-256 fingerprint on first contact.',
   'help.screen.conexoes.use':
     'Create a folder per client and open the production connection with a double click at the start of the day.',
   'help.screen.favoritos.title': 'Favorites',
@@ -344,6 +344,7 @@ const en = {
     'SSH is disabled for this connection. Enable it to configure the tunnel, jump host and local port.',
   'form.test': 'Test connection',
   'form.cancel': 'Cancel',
+  'form.ok': 'OK',
   'form.save': 'Save',
   'form.connect': 'Connect',
   'form.connecting': 'Connecting…',
@@ -1443,6 +1444,22 @@ const en = {
   'error.sshTunnelPort': 'Could not open local port {porta}: {motivo}',
   'error.sshTunnelHint':
     'SSH tunnel to {host}:{porta} via {sshHost}:{sshPorta}. Check that the database host/port is the MySQL endpoint as seen from the last SSH server and that TCP forwarding is allowed.',
+  'error.sshHostKeyRejected':
+    'The SSH host key was not verified; the connection was cancelled.',
+  'ssh.hostUnknownTitle': 'Unknown SSH host',
+  'ssh.hostUnknown': 'The host {host} is not in known_hosts.',
+  'ssh.keyType': 'Key type',
+  'ssh.fingerprint': 'Fingerprint',
+  'ssh.hostUnknownHint':
+    'Only continue if the fingerprint matches what the server administrator told you. "Trust and save" writes the key to ~/.ssh/known_hosts.',
+  'ssh.trustAndSave': 'Trust and save',
+  'ssh.trustSession': 'Trust for this session',
+  'ssh.hostChangedTitle': 'SSH host key changed',
+  'ssh.hostChanged': 'The key presented by {host} is different from the one saved.',
+  'ssh.fingerprintPresented': 'Presented key',
+  'ssh.fingerprintKnown': 'Saved key',
+  'ssh.hostChangedHint':
+    'This can indicate a reinstall or a man-in-the-middle attack. The connection was refused. If the change is legitimate, remove the old entry from ~/.ssh/known_hosts and connect again.',
   'error.sshNotEnabled': 'This connection does not use an SSH tunnel.'
 } as const
 
@@ -1594,7 +1611,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Ao abrir o app, abra suas conexões salvas ou vá direto a um favorito.',
   'help.screen.conexoes.title': 'Conexões',
   'help.screen.conexoes.desc':
-    'Lista perfis salvos e pastas com o estado de cada conexão. Abra, edite, agrupe, recolora, duplique ou reconecte.',
+    'Lista perfis salvos e pastas com o estado de cada conexão. Abra, edite, agrupe, recolora, duplique ou reconecte. Túneis SSH verificam a chave do host contra ~/.ssh/known_hosts e pedem o fingerprint SHA-256 no primeiro contato.',
   'help.screen.conexoes.use':
     'Crie uma pasta por cliente e abra a conexão de produção com duplo clique no início do dia.',
   'help.screen.favoritos.title': 'Favoritos',
@@ -1783,6 +1800,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'O SSH está desligado para esta conexão. Ligue para configurar o túnel, o jump host e a porta local.',
   'form.test': 'Testar conexão',
   'form.cancel': 'Cancelar',
+  'form.ok': 'OK',
   'form.save': 'Salvar',
   'form.connect': 'Conectar',
   'form.connecting': 'Conectando…',
@@ -2882,6 +2900,22 @@ const ptBR: Record<ChaveI18n, string> = {
   'error.sshTunnelPort': 'Não foi possível abrir a porta local {porta}: {motivo}',
   'error.sshTunnelHint':
     'Túnel SSH para {host}:{porta} via {sshHost}:{sshPorta}. Verifique se o host/porta do banco é o MySQL visto do último servidor SSH e se o encaminhamento TCP é permitido.',
+  'error.sshHostKeyRejected':
+    'A chave do host SSH não foi verificada; a conexão foi cancelada.',
+  'ssh.hostUnknownTitle': 'Host SSH desconhecido',
+  'ssh.hostUnknown': 'O host {host} não está no known_hosts.',
+  'ssh.keyType': 'Tipo da chave',
+  'ssh.fingerprint': 'Fingerprint',
+  'ssh.hostUnknownHint':
+    'Só continue se o fingerprint bater com o informado pelo administrador do servidor. "Confiar e salvar" grava a chave em ~/.ssh/known_hosts.',
+  'ssh.trustAndSave': 'Confiar e salvar',
+  'ssh.trustSession': 'Confiar só nesta sessão',
+  'ssh.hostChangedTitle': 'Chave do host SSH mudou',
+  'ssh.hostChanged': 'A chave apresentada por {host} é diferente da salva.',
+  'ssh.fingerprintPresented': 'Chave apresentada',
+  'ssh.fingerprintKnown': 'Chave salva',
+  'ssh.hostChangedHint':
+    'Isso pode indicar reinstalação ou ataque man-in-the-middle. A conexão foi recusada. Se a mudança for legítima, remova a entrada antiga de ~/.ssh/known_hosts e conecte de novo.',
   'error.sshNotEnabled': 'Esta conexão não usa túnel SSH.'
 }
 

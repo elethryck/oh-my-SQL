@@ -1129,6 +1129,13 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
   virtualização dentro de Columns.
 - O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
   índices por expressão ainda não têm editor dedicado.
-- O túnel SSH cobre um jump host e ainda não verifica fingerprint/`known_hosts`;
+- O túnel SSH cobre um jump host; a chave do host é verificada contra
+  `~/.ssh/known_hosts` (`shared/known-hosts.ts` + `db/ssh-known-hosts.ts`:
+  host desconhecido pergunta o fingerprint SHA-256 com **Confiar e salvar** /
+  **Confiar só nesta sessão** / **Cancelar**; chave trocada ou `@revoked` é
+  recusada sem opção de continuar; `@cert-authority` é ignorado). O diálogo usa
+  `dialog.showMessageBox`; `OHMY_SSH_HOST_DECISION` (`accept-save`/
+  `accept-session`/`reject`) pula os diálogos nos testes automatizados. A chave
+  é gravada no `known_hosts` do usuário (o mesmo do `ssh`/`git`);
   TLS é apenas liga/desliga.
 - Temas `.tmTheme` (plist) importam a interface, não a sintaxe.

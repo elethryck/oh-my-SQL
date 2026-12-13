@@ -663,6 +663,23 @@ SSH. Os campos são:
   último servidor SSH**. Ex.: `127.0.0.1:3306` se o banco estiver na própria
   máquina do SSH server, ou o IP interno do servidor do cliente.
 
+### Chave do host (known_hosts)
+
+Na primeira conexão com um servidor SSH desconhecido, o app mostra o **tipo da
+chave** e o **fingerprint SHA-256** e pergunta:
+
+- **Confiar e salvar** — grava a chave em `~/.ssh/known_hosts` (o mesmo arquivo
+  do `ssh` e do `git`) e conecta;
+- **Confiar só nesta sessão** — conecta sem gravar; a pergunta volta na próxima
+  abertura do app;
+- **Cancelar** — não conecta.
+
+Se a chave apresentada for **diferente** da salva, a conexão é **recusada** com
+o fingerprint atual e o salvo (possível reinstalação ou ataque
+man-in-the-middle). Se a mudança for legítima, remova a entrada antiga do
+`known_hosts` e conecte de novo. Entradas `@revoked` também são recusadas;
+`@cert-authority` é ignorado (o app não valida certificado de host).
+
 Mapeando o fluxo `VM → host → jump host → servidor do cliente`:
 
 - Se o app roda na VM e alcança o **host** por SSH: use **Jump host = host**,

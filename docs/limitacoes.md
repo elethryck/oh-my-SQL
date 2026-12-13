@@ -8,8 +8,9 @@
   tabelas com milhares de colunas ainda podem pedir virtualização interna.
 - Sem assinatura de código no Windows; o instalador e as atualizações podem
   mostrar avisos do SmartScreen até o certificado ser configurado.
-- O túnel SSH aceita **um jump host** (`-J`) e ainda não valida a impressão
-  digital (fingerprint) da chave do servidor; use redes/hosts confiáveis.
+- O túnel SSH aceita **um jump host** (`-J`); a chave do servidor é verificada
+  contra `~/.ssh/known_hosts` (host desconhecido pede confirmação; chave trocada
+  é recusada).
 - A porta local exposta é uma facilidade para o ERP: escutar em `0.0.0.0` ou em
   um IP de rede expõe o banco a quem alcançar essa porta. Prefira
   `127.0.0.1`/Tailscale e desative quando não estiver usando.
@@ -24,8 +25,8 @@
   antigo; é insegura e não funciona em MySQL 5.7+ com autenticação antiga
   removida.
 - A exportação usa os valores já carregados na grade (até o limite exibido).
-- O túnel SSH cobre um jump host e não verifica fingerprint/`known_hosts`; TLS é
-  apenas um interruptor liga/desliga.
+- O túnel SSH cobre um jump host; TLS é apenas um interruptor
+  liga/desliga.
 - Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas
   BLOB são exportadas pela representação textual do grid, não pelo binário
   original (para binários, use o dump do banco).
@@ -79,4 +80,4 @@ e [debugger-pendencias.md](debugger-pendencias.md).
    anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
 4. **Release e assinatura** — workflow de build/publicação já preparado; definir
    SignPath.io ou outro certificado para o Windows.
-5. **SSH mais seguro** — fingerprint/known_hosts e suporte a mais de um jump.
+5. **SSH: mais de um jump host** — o `known_hosts`/fingerprint já é verificado.

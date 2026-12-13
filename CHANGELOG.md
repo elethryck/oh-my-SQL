@@ -79,6 +79,18 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Verificação da chave do host SSH (known_hosts)** (2026-12-13): o túnel SSH
+  agora valida a chave apresentada pelo servidor contra `~/.ssh/known_hosts`.
+  Host desconhecido abre um diálogo com tipo da chave e fingerprint SHA-256,
+  com **Confiar e salvar** (grava no `known_hosts`, o mesmo do `ssh`/`git`),
+  **Confiar só nesta sessão** e **Cancelar**. Chave diferente da salva (ou
+  `@revoked`) é **recusada** com os dois fingerprints e orientação para remover
+  a entrada antiga; `@cert-authority` é ignorado. Suporta entradas com
+  `[host]:porta`, curingas, negação `!` e hosts hasheados (`|1|...`).
+  `shared/known-hosts.ts`, `main/db/ssh-known-hosts.ts`, `main/db/ssh.ts` e
+  `tests/known-hosts.test.ts` (8 casos). Validado contra um servidor SSH real:
+  host desconhecido salva e conecta, host conhecido conecta sem diálogo, chave
+  trocada é recusada e “só nesta sessão” não grava nada.
 - **`USE banco` atualiza a árvore e a aba** (2026-12-13): executar
   `USE backoffice181` mudava o banco só na conexão do servidor; a árvore
   continuava na base anterior e a próxima consulta voltava para ela (o app
