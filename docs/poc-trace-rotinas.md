@@ -13,8 +13,10 @@ POC.
 
 > **Nota (12/12):** schema, assinaturas e números de polling das seções
 > normativas abaixo são do desenho original de 11/12 — o engine atual é a
-> v15 (`trace` com 9 argumentos, `mirror_vars`, colunas `err_no`/`sql_state`/
-> `edit_*`/`abort_reason` e a tabela `data_breakpoints`), poll da UI a cada
+> v17 (`trace` com 9 argumentos, `mirror_vars`, colunas `err_no`/`sql_state`/
+> `edit_*`/`abort_reason` e a tabela `data_breakpoints`, batching de eventos
+> `buffer_evento`/`flush_events` da v16 e `run_cursor` por ocorrência da v17
+> para o replay), poll da UI a cada
 > 150 ms e `sleep_ms` de 20 ms no checkpoint. Vale o código em
 > `debug-sql.ts`/`debug.ts` e os docs `debugger-ui.md`/`debugger-limites-e-melhorias.md`.
 

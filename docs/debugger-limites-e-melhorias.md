@@ -7,8 +7,10 @@ condicionais/hit count/logpoint) no editor e no painel, **breakpoints de dados**
 step in/over/out sob demanda, run to cursor, watcher, watches de variável ou
 expressão, avaliação e edição de variáveis, Immediate Window com histórico,
 `errno`/`SQLSTATE` nos erros, locais por frame, result sets publicados durante a
-pausa e recuperação/restauração.
-**Data:** 2026-12-11.
+pausa e recuperação/restauração. Engine v17: batching de eventos (v16) e
+`run_cursor` por ocorrência para o replay (v17); **Edit code & restart** e
+**replay** por reexecução na timeline.
+**Data:** 2026-12-12.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.
 
 Este documento registra o que ainda falta e a ordem sugerida para chegar perto
@@ -121,7 +123,10 @@ POC continua em `docs/poc-trace-rotinas.md`.
   cancela e restaura.
 - O passo a passo só acontece **entre instruções** (checkpoints). Não dá para
   pausar no meio de um `UPDATE`/`SELECT` longo.
-- Sem step back, “set next statement” ou “jump to line”.
+- Sem rewind de verdade, “set next statement” ou “jump to line”. O que existe
+  é **replay por reexecução**: da timeline, reexecuta do início com os valores
+  do snapshot do evento e pausa na N-ésima ocorrência da instrução; efeitos
+  não determinísticos (`NOW()`, `RAND()`, escritas externas) podem divergir.
 - Step into cobre `CALL` de procedures; funções chamadas dentro de expressões
   não são instrumentadas.
 
@@ -209,8 +214,10 @@ Limitações:
 
 ### 2.7 Performance e armazenamento
 
-- Cada checkpoint faz `INSERT` em `events`, `UPDATE` em `control` e `SET` das
-  user variables.
+- Eventos são **bufferizados** na sessão do executor (`buffer_evento`) e
+  gravados em lote (`flush_events`) na pausa, no logpoint, ao passar de ~60 KB,
+  na saída da raiz e no encerramento (engine v16); `checkpoint_fn` mantém o
+  insert imediato. O `control` é atualizado por checkpoint.
 - Loops longos geram muitos eventos e ficam lentos; a UI mostra só os últimos
   600, mas o banco cresce sem retenção.
 - A pausa usa polling de `SLEEP(0.02)` (configurável em `control.sleep_ms`) —
@@ -225,11 +232,14 @@ Limitações:
 - Debug em **janela separada** (maximizada); o editor principal continua
   editável e mantém o gutter/persistência de breakpoints. Em janelas largas há
   layout em **colunas** (parâmetros/breakpoints à esquerda, código no centro,
-  locals/watches à direita) e timeline em coluna fixa à direita; ao recolher,
-  vira um botão no canto inferior direito.
-- Barra de ícones no rodapé (restart, stop, resume, pause, passos, run to
-  cursor, mute), inspirada no Android Studio; aparece desde a abertura e o play
-  verde inicia a sessão.
+  locals/watches à direita) e, na coluna direita fixa, **Cobertura** empilhada
+  acima da timeline; cada seção se retrai sozinha para uma faixa e, ambas
+  recolhidas, a coluna fica retraída estilo Vivaldi (ícones clicáveis).
+  A seta da linha pausada no gutter é amarela (`#FFCC00`).
+- Barra de ícones (restart, stop, play/pause, passos, run to cursor, mute e
+  Monitor) num card centralizado no rodapé do painel de código, inspirada no
+  Android Studio; aparece desde a abertura e o play verde inicia a sessão.
+  O rodapé da janela só aparece com avisos/erros.
 - Abas **Locais/Breaks/Watch/Pilha/Trace**, **Saída** para result sets/warnings,
   filtro no trace e contadores implementados; o trace pode ser copiado ou
   exportado em JSON e mostra o intervalo desde o evento anterior.
@@ -316,12 +326,15 @@ Pendências priorizadas e guardrails do editor inline:
 
 - [x] Time travel de inspeção: playback da timeline com snapshot, navegação
   anterior/próximo e volta ao estado atual.
-- [ ] Step back/replay real: voltar o ponteiro de execução e continuar dali
-  (exige estado transacional/determinístico; ver limites abaixo).
+- [x] Replay por reexecução (step-back por reexecução): da timeline, volta ao
+  início com parâmetros/locais do snapshot e pausa na N-ésima ocorrência
+  (engine v17). Rewind do ponteiro não existe; não determinismo pode divergir.
 - [x] Coverage/profiling: hits, tempo aproximado por instrução (precisão de
   segundos) e linhas executadas/não executadas na aba **Cobertura**.
-- [ ] Edit and continue: no MySQL/MariaDB não existe nativamente; o máximo é
-  recompilar e reiniciar de um checkpoint, perdendo o estado.
+- [x] Edit code & restart: editar o fonte (pausado) num modal na janela de
+  debug e reiniciar do início com os parâmetros atuais (locais voltam ao
+  `DECLARE`; triggers fora na v1); a definição original é a restaurada.
+  Edit-and-continue no ponto não existe no MySQL/MariaDB.
 - [x] “Just My Code” / caixa-preta: padrões `banco.rotina`, `banco.*` e
   `rotina`; F7 num CALL que casa vira step over sem instrumentar o callee.
   O debug remoto via SSH já usa o túnel do perfil.
@@ -339,7 +352,9 @@ Pendências priorizadas e guardrails do editor inline:
   condição (`mirror_vars`), sem `SET` por checkpoint.
 - [x] Escritas no `control` consolidadas: `event_count` incrementa junto da
   atualização de linha do checkpoint.
-- [ ] Batching de eventos: reduzir o insert de evento por checkpoint.
+- [x] Batching de eventos (engine v16): `buffer_evento`/`flush_events` em lote
+  na pausa/logpoint/teto de ~60 KB/saída da raiz/finally; `checkpoint_fn` sem
+  SQL dinâmico segue com insert imediato.
 - [ ] **Último item (decisão de produto)**: múltiplas sessões em um dashboard
   de debug. O app é uma sessão por vez; não há motivo forte para múltiplas
   sessões e isso fica para o fim.
@@ -351,9 +366,10 @@ Pendências priorizadas e guardrails do editor inline:
 - Não dá para pausar **dentro** de uma única instrução SQL; os checkpoints são
   entre instruções.
 - Editar e continuar de verdade não é viável para rotinas compiladas; dá para
-  editar variáveis ou recompilar/reiniciar.
-- Step back confiável é difícil por causa de efeitos colaterais; replay de
-  timeline é o que é realista.
+  editar variáveis ou editar o fonte e reiniciar do início (Edit code).
+- Step back confiável é difícil por causa de efeitos colaterais; o replay por
+  reexecução cobre o caso comum, com divergência possível em efeitos não
+  determinísticos.
 - `DEFINER`, transações, `COMMIT`/DDL e privilégios são realidades do servidor,
   não do app.
 

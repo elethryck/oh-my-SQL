@@ -585,6 +585,11 @@ src/renderer/    React + Tailwind
   O pool de metadados e as conexões de aba usam o charset detectado
   (`Sessao.charset`). Dumps gravam `SET NAMES <charset da sessão>` e o designer
   usa o charset da conexão como padrão de tabela nova.
+- **Compressão de protocolo**: `opcoesDeConexao` liga `compress: true` do
+  mysql2 em host **remoto** (loopback e host de túnel ficam sem, porque a
+  compressão só gasta CPU localmente — medido 187 ms × 416 ms em 100k
+  linhas), e o túnel SSH negocia zlib (`zlib@openssh.com`/`zlib`). Num dump
+  remoto real isso deu ~5× (27,5 → 146 linhas/s).
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
   vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.
@@ -653,9 +658,21 @@ src/renderer/    React + Tailwind
   estrutura/dados/ambos, DROP, INSERT linha/bulk, FK checks, `DEFINER`, BLOB
   HEX e `max_allowed_packet` (SET GLOBAL + restauração). `dump/sql.ts` concentra
   identificadores, valores, INSERTs, DROP e DELIMITER; rotinas/triggers/eventos
-  usam DELIMITER e triggers vêm depois dos dados. Progresso via
-  `dump:progresso`; `dump:cancelar` interrompe entre linhas/objetos. A grade
-  exporta CSV/XLSX/XML/TXT/SQL; o SQL vira `INSERTs` com estrutura opcional
+  usam DELIMITER e triggers vêm depois dos dados. A lista de objetos do
+  diálogo une `listarObjetos` (tabelas/views) com `listarComplementos`
+  (rotinas/funções/triggers/eventos), e `exportarBanco` filtra a seleção
+  sobre essa mesma união. **Nunca use `ORDER BY` na leitura dos dados**: num
+  servidor real remoto o filesort pela PK atrasou 111 s para as primeiras
+  2.000 linhas; a leitura é `SELECT *` em streaming (como o SQLyog). O dump
+  e a cópia rodam numa **conexão dedicada** (`dump-*`/`copia-*` via
+  `conexaoDaAba`), não na sessão principal, e `dump:cancelar`/`copiar:cancelar`
+  marcam a flag e emitem `KILL QUERY` na thread da operação (pool de
+  metadados), então o cancelamento é imediato e não derruba a sessão. As
+  linhas chegam como array (`rowsAsArray`), o arquivo é escrito em blocos
+  (buffer de 1 MB, descarga por tamanho ou a cada 5 s) e o progresso é
+  emitido a cada 500 ms com linhas e MB. Diagnóstico opcional:
+  `OHMY_DUMP_DEBUG=1` loga taxa por tabela. A grade exporta
+  CSV/XLSX/XML/TXT/SQL; o SQL vira `INSERTs` com estrutura opcional
   (`exportar/insercoes.ts`).
 - **Copiar banco**: `src/main/dump/copiar.ts` copia objetos entre as sessões de
   duas conexões abertas (ou duas bases na mesma conexão), criando o banco de

@@ -26,8 +26,9 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
 
 - **Debug de rotinas** — debugger integrado para investigar procedures,
   functions, triggers e events, com execução passo a passo, breakpoints (inclusive de dados),
-  logpoints, watches de expressão, valores inline, inspeção de JSON/BLOB e
-  edição de variáveis. Functions também podem ser depuradas como procedure
+  logpoints, watches de expressão, valores inline, inspeção de JSON/BLOB,
+  edição de variáveis e do código da rotina (com reinício), e replay de
+  eventos da timeline. Functions também podem ser depuradas como procedure
   temporária. Chegou na 0.76.0 e evolui a cada versão.
 - **Comparação de linhas** — marque registros na grade e veja lado a lado apenas
   os campos diferentes, inclusive com edições pendentes.
@@ -37,8 +38,9 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
   mesma conexão para ERP ou scripts.
 - **Temas e editor de tema** — temas nativos, importação do VS Code/VSCodium e
   prévia ao vivo.
-- **Operações seguras** — execução de scripts DDL com restauração de objetos e
-  backup portátil `.ohmysql` com senha.
+- **Operações seguras** — execução de scripts DDL com restauração de objetos,
+  backup portátil `.ohmysql` com senha e confirmação antes de instruções
+  destrutivas em conexão marcada como produção.
 
 Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 

@@ -1,6 +1,6 @@
 # Debugger — pendências e próximos passos
 
-Atualizado em 11/12/2026.
+Atualizado em 12/12/2026.
 
 Este documento concentra o que falta no debugger e o que precisa ser preservado
 quando mexermos no editor inline. O estado da UI está em
@@ -9,16 +9,22 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v15 (constante `ENGINE_VERSION` em `debug-sql.ts`), compatível com MySQL 5.1+ (validado em 5.1.37 real,
+- Engine `ohmy_dbg` v17 (constante `ENGINE_VERSION` em `debug-sql.ts`): v16 =
+  batching de eventos (`buffer_evento`/`flush_events`, com flush na pausa,
+  logpoint, teto de ~60 KB, saída da raiz e encerramento; `checkpoint_fn`
+  segue sem SQL dinâmico); v17 = `run_cursor` por ocorrência para o replay.
+  Compatível com MySQL 5.1+ (validado em 5.1.37 real,
   5.5.62, 8.0.46 e MariaDB 12.3.4).
 - Debugger em **janela separada**, maximizada. A janela principal continua
   livre para consultar dados, editar outros scripts e trocar de banco.
 - Sessões de debug tentam `SET SESSION sql_log_bin=0` (conexões `debug-*` e
   pool de metadados), mantendo engine, cópia temporária e restore fora do
   binlog sem tocar no global; a janela mostra o estado ou avisa sem `SUPER`.
-- Layout em **abas** ou **colunas**; no layout em colunas a timeline é uma
-  coluna direita, redimensionável e recolhível para um botão no canto inferior
-  direito.
+- Layout em **abas** ou **colunas**; no layout em colunas, **Cobertura** fica
+  empilhada acima da timeline na coluna direita (cada seção se retrai sozinha
+  para uma faixa; ambas recolhidas = coluna retraída estilo Vivaldi, com ícones
+  clicáveis). A barra de controles é um card centralizado no rodapé do painel
+  de código; o rodapé da janela só aparece com avisos/erros.
 - Breakpoints com condição, hit count, logpoint, ativar/desativar, temporário e
   pausa antes de `SIGNAL`/`RESIGNAL`.
 - Procedures e events pausam normalmente (o event roda como procedure
@@ -143,10 +149,18 @@ quando mexermos no editor inline. O estado da UI está em
 
 - [x] Time travel de inspeção: playback da timeline com snapshot, navegação e
   volta ao atual.
-- Step back/replay real (voltar o ponteiro e continuar dali).
+- [x] Replay por reexecução: botão na timeline (evento no modo histórico)
+  reexecuta do início restaurando parâmetros/locais do snapshot e pausa na
+  N-ésima ocorrência da instrução (engine v17). Não é rewind do ponteiro;
+  efeitos não determinísticos podem divergir. Step back/rewind "de verdade"
+  segue limitação conhecida (ver limites).
 - [x] Coverage/profiling: hits, tempo aproximado por instrução (segundos) e
   linhas executadas/não executadas na aba **Cobertura**.
-- Edit and continue (recompilar/reiniciar de um checkpoint; sem estado nativo).
+- [x] Edit code & restart: **Edit code** (pausado) edita o fonte num modal na
+  própria janela e reinicia do início com os valores atuais dos parâmetros
+  (locais voltam ao `DECLARE`; triggers fora na v1). A definição original do
+  servidor é a restaurada ao encerrar (`ddlEditado`). Edit-and-continue no
+  ponto não existe (limite do MySQL).
 - [x] Debug Console: log de expressões com resultado/erro, reutilização,
   inspeção e limpeza; várias expressões por envio (linha/`;`), em ordem,
   parando no primeiro erro. Statements SQL completos continuam no editor.
@@ -160,8 +174,11 @@ quando mexermos no editor inline. O estado da UI está em
   `rotina`; F7 num CALL que casa vira step over sem instrumentar o callee.
   O debug remoto via SSH já usa a conexão/túnel do perfil.
 - [x] Espelho de variáveis em user variables somente ao pausar/avaliar
-  condição (`mirror_vars`) e escritas no `control` consolidadas; o batching de
-  eventos (insert por checkpoint) segue pendente.
+  condição (`mirror_vars`) e escritas no `control` consolidadas.
+- [x] Batching de eventos (engine v16): eventos acumulados em variáveis de
+  sessão (`buffer_evento`) e gravados em lote (`flush_events`) na pausa,
+  logpoint, teto de ~60 KB, saída da raiz e encerramento; `checkpoint_fn`
+  mantém o insert imediato, sem SQL dinâmico.
 - **Último item (decisão de produto)**: múltiplas sessões/dashboard de debug.
   O app foi desenhado para uma sessão por vez; não há motivo forte para
   múltiplas sessões e isso fica para o fim do desenvolvimento.
@@ -194,10 +211,10 @@ Varredura feita em 11/12/2026 no MySQL 5.1.37, com 691 rotinas (517 functions e
    functions/triggers via conversão para procedure. O disparo real de triggers
    continua em trace, por limite do MySQL.
 2. **P2 avançado**: cobertura, comparação/exportação de result sets, valores
-   inline, inspeção de JSON/BLOB, console do Immediate e cópia da pilha estão
-   concluídos. Seguem a otimização de snapshots/batching de eventos, edit and
-   continue e step back/replay real. Múltiplas sessões/dashboard ficam como
-   último item, por decisão de produto.
+   inline, inspeção de JSON/BLOB, console do Immediate, cópia da pilha,
+   batching de eventos (v16), Edit code & restart e replay por reexecução
+   (v17) estão concluídos. Múltiplas sessões/dashboard ficam como último item,
+   por decisão de produto.
 
 ## Guardrails para o editor inline
 

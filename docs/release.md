@@ -22,8 +22,12 @@ O processo de publicação e o funcionamento das atualizações automáticas.
    git push origin vX.Y.Z
    ```
 7. O workflow `.github/workflows/release.yml` roda em `windows-latest` e
-   `ubuntu-latest`, executa `typecheck`/build e publica uma release no GitHub
+   `ubuntu-latest`, executa `typecheck`, `npm test` e a suíte do engine de
+   debug (MariaDB e MySQL, jobs dos quais o build depende) antes de empacotar,
+   e publica uma release no GitHub
    com NSIS, AppImage, `.deb`, `.rpm`, `latest.yml` e `latest-linux.yml`.
+   O workflow mensal `limpar-releases.yml` mantém só as 3 releases mais
+   recentes (apaga antigas e tags).
 8. Confira a release publicada (não rascunho) e os assets antes de anunciar.
 
 O workflow usa `GITHUB_TOKEN` com `contents: write`; não é preciso configurar

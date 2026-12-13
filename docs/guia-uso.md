@@ -287,12 +287,18 @@ SELECT p.nome,
 - `JOIN` alinhado sob a primeira tabela do `FROM`;
 - `AND` e `OR` no início da linha, sob o `WHERE`; o `AND` de
   `BETWEEN x AND y` não quebra;
-- **nada de quebra dentro de parênteses**, então parâmetros de função e listas
-  `IN (...)` ficam intactos;
+- **nada de quebra dentro de parênteses** (parâmetros de função e listas
+  `IN (...)` ficam intactos) — exceção do `CREATE TABLE`, cuja lista de
+  colunas/chaves quebra uma por linha, com parâmetros de tipo colados
+  (`INT(8)`, `DOUBLE(10,2)`);
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
 ## Execução segura de scripts .sql
+
+Abrir um `.sql` (rodapé do editor) segue a regra do favorito: reutiliza a aba
+de consulta vazia ou abre nova aba, sem perguntar. Arrastar arquivos `.sql`
+para dentro da janela também abre aba(s), com overlay durante o arraste.
 
 Scripts abertos ou **colados no editor** e que contêm DDL passam por um pré-voo
 antes de rodar:
@@ -447,6 +453,11 @@ continua na memória da conexão durante a sessão. **Clear history** limpa os
 registros imediatamente. O histórico é de sessão: não é gravado no workspace
 nem restaurado ao reabrir o app.
 
+Com a aba de histórico ativa, `Ctrl+F` abre o painel flutuante de localização
+(estilo find do editor, sem substituição): campo com contador `atual/total`,
+anterior/próxima por botões ou `Enter`/`Shift+Enter`, trechos destacados em
+SQL/comandos, erro e avisos, e rolagem até a ocorrência — a lista não é filtrada.
+
 ## Múltiplos resultados
 
 Quando a seleção (ou o script) tem mais de uma instrução que devolve linhas, a
@@ -510,8 +521,10 @@ banco de dados.
 A lista de tabelas usa `SHOW FULL TABLES` e aparece primeiro; rotinas, eventos
 e triggers são carregados em segundo plano e preenchem os grupos sem bloquear a
 árvore. Os **contadores de linhas** usam `information_schema.TABLES`
-(`TABLE_ROWS`, aproximado) e só são consultados quando **Tables** é aberto —
-antes disso não há consulta e nenhum trabalho extra. Enquanto cada parte
+(`TABLE_ROWS`) e só são consultados quando **Tables** é aberto —
+antes disso não há consulta e nenhum trabalho extra. Em InnoDB o número é
+estimativa e aparece com o prefixo `≈` (com tooltip explicativo); clicar nele
+roda o `COUNT(*)` exato da tabela. MyISAM/MEMORY são exatos e ficam sem o `≈`. Enquanto cada parte
 carrega, o cabeçalho do grupo mostra um pequeno **spinner** ao lado do contador.
 
 O cabeçalho **Objects** tem o botão de **recarregar bancos**; a barra de filtro
@@ -581,6 +594,18 @@ espaços nas pontas são removidos. Túneis SSH são feitos pelos próprios perf
 com **Use SSH tunnel** — veja [Conexões SSH](#conexões-ssh).
 
 Perfis antigos (sem a opção) continuam com a senha salva normalmente.
+
+## Conexão de produção (proteção)
+
+O formulário tem a marca **Conexão de produção** (`perfil.producao`), além da
+cor livre da aba. Nela, as abas de script mostram uma faixa de alerta no topo
+com o nome da conexão e a lista de conexões ganha o selo `PROD`. Instruções
+destrutivas (TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP, ignorando
+strings e comentários) só executam após confirmação: por execução — linha a
+linha pergunta a cada destrutiva; seleção/script pergunta uma vez, listando
+as destrutivas do lote. A recarga automática após edição inline não passa
+pela confirmação. O aviso pré-debug também dispara em conexão de produção,
+mesmo em loopback.
 
 ## Conexões SSH
 
@@ -717,8 +742,10 @@ O botão de **estrela** no rodapé do editor salva o script da aba ativa, com
 um título e observações opcionais. A estrela da barra superior abre a lista de
 favoritos, com filtro por título, observações ou SQL.
 
-Na lista, é possível carregar o script na **aba atual** (duplo clique ou
-**Load**) ou abrir em uma **nova aba**, além de excluir. Os favoritos ficam em
+Na lista, o botão **Load** (ou duplo clique na linha) carrega o script sem
+perguntar o destino: reutiliza a aba de consulta ativa **somente se estiver
+vazia**; ocupada ou de histórico, abre uma **nova aba** — o script em andamento
+nunca é sobrescrito. Além de carregar, é possível excluir. Os favoritos ficam em
 `favoritos.json` na pasta de dados do usuário.
 
 A **estrela no rodapé do editor** mostra o estado da aba ativa: acesa quando o
@@ -812,7 +839,12 @@ A pilha copia o stack trace ou exporta JSON. Em **Breakpoints → Black box**, u
 rotina por linha (`banco.rotina`, `banco.*` ou `rotina`) faz o F7 executar a
 chamada inteira, sem abrir o frame do callee. Na timeline, clicar em um evento
 abre o snapshot daquele instante no **Locals** (selo **Historical**), com setas
-para navegar e **Back to current** para voltar; é inspeção, não rewind.
+para navegar e **Back to current** para voltar; é inspeção, não rewind — mas há
+**replay** por reexecução (restaura parâmetros/locais do snapshot e pausa na
+N-ésima ocorrência; efeitos não determinísticos podem divergir). Pausado, o
+botão **Edit code** no cabeçalho do código edita o fonte num modal dentro da
+janela e reinicia do início com os parâmetros atuais; a definição original do
+servidor é a restaurada ao encerrar.
 Enquanto a sessão está pausada, a linha atual fica destacada no editor principal
 se a aba da rotina estiver ativa. Functions e triggers podem ser depurados passo
 a passo marcando **Debug as

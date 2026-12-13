@@ -31,10 +31,20 @@ Em janelas largas há um layout em **colunas**; em janelas menores, o layout em
 - Esquerda: **Parâmetros** e **Breakpoints**.
 - Centro: **Código** (com Código/Saída).
 - Direita: **Locals/Watcher**, **Watches**, **Immediate window** e **Pilha**.
-- Direita (depois de Locals/Watches/Pilha): **timeline em coluna fixa**,
-  redimensionável. O cabeçalho recolhe a coluna; ela some e deixa um botão
-  flutuante no canto inferior direito para reabrir. A largura é arrastável e
-  persistida em `oh-my-sql:debug-timeline-width`.
+- Coluna direita fixa (depois de Locals/Watches/Pilha): **Cobertura** empilhada
+  acima da **timeline**, redimensionável. Cada seção se retrai sozinha para uma
+  faixa clicável e a outra assume a coluna; ambas expandidas dividem a altura
+  meio a meio. Com as duas recolhidas, a coluna fica retraída estilo Vivaldi —
+  só ícones clicáveis no canto, sem botão flutuante separado. A largura é
+  arrastável (a alça fica invisível em repouso e visível no hover) e persistida
+  em `oh-my-sql:debug-timeline-width`; o estado recolhido fica em
+  `oh-my-sql:debug-timeline-collapsed`. Não há toggle interno de
+  mostrar/ocultar eventos: retrair a seção cumpre esse papel.
+- A barra de controles (restart, stop, play/resume, pause, passos, run to
+  cursor, mute e **Monitor**) é um card centralizado no rodapé do painel de
+  código — não fica no rodapé da janela. O rodapé da janela só aparece quando
+  há avisos/erros da sessão. Os espaçamentos do layout em colunas seguem uma
+  medida única de 8 px.
 
 Os atalhos seguem o preset de Configurações → Debugger: **Clássico**
 (F7/F8/Shift+F8/F9/F10) ou **estilo VS** (F11/F10/Shift+F11/F5/Ctrl+F10).
@@ -47,10 +57,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - A `StatusBar` da janela principal mostra um chip clicável com a rotina e o
   estado (`Aguardando`, `Pausada`, `Executando`, `Concluída`, `Erro`).
   - Clicar no chip foca a janela de debug.
-- Na barra de ferramentas do **rodapé** da janela de debug, o botão **Monitor**
-  alterna para o editor e reativa a conexão/aba da rotina original. Ele fica
-  próximo do chip da `StatusBar` na janela principal, então a ida e a volta
-  usam a mesma região da tela.
+- Na barra de controles do rodapé do painel de código, o botão **Monitor**
+  alterna para o editor e reativa a conexão/aba da rotina original.
 - Com a sessão pausada, o editor principal continua disponível para consultas
   (`SELECT`), inspeção de dados, triggers, tabelas etc. em outra conexão/aba.
 - Com status `running`/`paused`, o botão de depurar da janela principal fica
@@ -157,6 +165,30 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 - O snapshot vem de `events.variables_json`, já gravado pelo checkpoint; não há
   reexecução nem alteração de estado.
 
+## Editar código e reiniciar (Edit code & restart)
+
+- Com a sessão pausada, o botão **Edit code** no cabeçalho do código abre o
+  fonte da rotina num editor dentro da própria janela de debug.
+- Confirmar reinicia a sessão **do início** com o texto editado (o MySQL não
+  troca o código de uma rotina em execução, então não é continuação no ponto):
+  os valores atuais dos parâmetros são reaproveitados e as variáveis locais
+  voltam aos valores do `DECLARE`.
+- A definição original do servidor continua sendo a restaurada ao encerrar
+  (`ddlEditado` no pedido de início), mesmo com o código editado em sessão.
+- Triggers ficam fora do Edit code na 1ª versão. A assinatura deve ser
+  mantida; a nova execução pode divergir de efeitos não determinísticos.
+
+## Replay de evento (step-back por reexecução)
+
+- Com um evento selecionado no modo histórico, o botão de replay na timeline
+  encerra a sessão e reexecuta a rotina do início, restaurando parâmetros e
+  variáveis locais do snapshot daquele evento (locais injetados logo após os
+  `DECLARE`s) e pausando na N-ésima ocorrência da instrução (`run_cursor` com
+  `cursor_occurrence`/`cursor_seen` no engine v17).
+- Não é rewind do ponteiro da sessão anterior: é uma nova execução a partir do
+  início. Efeitos não determinísticos (`NOW()`, `RAND()`, escritas de outras
+  conexões) podem divergir do replay — o diálogo avisa antes.
+
 ## Just My Code / caixa-preta
 
 - O painel **Breakpoints** tem o campo **Black box**, com um padrão por linha:
@@ -199,7 +231,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 - A aba **Cobertura** agrega os eventos do trace por instrução instrumentada:
   linha, hits, tempo aproximado (precisão de segundos dos eventos) e status
-  **Executado**/**Não executado**.
+  **Executado**/**Não executado**. No layout em colunas, ela é uma seção da
+  coluna direita, empilhada acima da timeline (ver Layouts).
 - A barra superior mostra `X/Y` instruções executadas e quantas não foram
   executadas; a lista é agrupada por módulo e atualiza durante a sessão.
 - Os hits são cumulativos mesmo com o limite de 600 eventos da timeline; o tempo
@@ -226,7 +259,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   com rotina, status, linha atual, frames e erro (`errno`/`SQLSTATE`).
 - **Editor principal**: enquanto a sessão está pausada, a linha atual da rotina
   aparece destacada no editor, se a aba da mesma rotina/banco/conexão estiver
-  ativa. O destaque some ao continuar ou encerrar.
+  ativa. O destaque some ao continuar ou encerrar. Na janela de debug, a linha
+  pausada tem uma seta amarela (`#FFCC00`) no gutter.
 - **Logpoint**: a mensagem aceita `{variavel}` e é gravada na timeline com o
   valor do snapshot (por exemplo `v={v}`); não pausa a execução.
 - **Immediate window / console**: cada expressão avaliada entra num log com a

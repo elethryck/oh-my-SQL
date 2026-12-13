@@ -16,9 +16,11 @@ mudou.
 > **Status:** o debugger faz parte do app desde a **0.76.0**. A **0.77.0**
 > adicionou breakpoint de dados, watches de expressão e SQL dinâmico como
 > caixa-preta; a **0.78.0** adiciona a depuração de functions como procedure
-> temporária. As mudanças de `## Não lançado` (cores personalizadas no
-> `config.json`, trigger como procedure, result sets incrementais, watch pelo
-> painel Locals e atalhos do debugger) ainda não têm release.
+> temporária. As mudanças de `## Não lançado` no CHANGELOG (cores
+> personalizadas no `config.json`, trigger como procedure, result sets
+> incrementais, watch pelo painel Locals, atalhos do debugger, batching de
+> eventos do engine v16, **Edit code & restart** e **replay** de evento da
+> timeline v17) ainda não têm release.
 
 O menu de contexto de procedures, functions, triggers e events na árvore tem
 **Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
@@ -44,8 +46,13 @@ primeiro erro. Os erros mostram `errno`/`SQLSTATE` com a pilha. Logpoints aceita
 `{variavel}` e gravam o valor atual na timeline sem pausar. A pilha copia o
 stack trace ou exporta JSON com frames, linha e erro. A lista **Black box**
 (`banco.rotina`, `banco.*` ou `rotina`) faz o F7 pular chamadas como caixa-preta.
-A timeline também tem **time travel de inspeção**: clicar num evento mostra o
-snapshot daquele instante, com navegação e volta ao atual. O binlog é suprimido
+Com a sessão pausada, **Edit code** edita o fonte num modal na própria janela e
+reinicia do início com os parâmetros atuais (locais voltam ao `DECLARE`;
+triggers fora na v1; a definição original do servidor é a restaurada ao
+encerrar). A timeline também tem **time travel de inspeção**: clicar num evento
+mostra o snapshot daquele instante, com navegação e volta ao atual; e
+**replay** por reexecução, que restaura parâmetros/locais do snapshot e pausa
+na N-ésima ocorrência da instrução (efeitos não determinísticos podem divergir). O binlog é suprimido
 por sessão nas conexões do debug/engine, sem tocar no binlog global do cliente.
 A linha pausada
 também fica destacada no editor principal quando a aba da rotina está ativa. O painel **Locals**
@@ -142,8 +149,10 @@ aba é encerrada e recriada na próxima execução.
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
   em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
-- No **rodapé do editor**, os botões de arquivo abrem um `.sql` do disco em uma
-  nova aba (título = nome do arquivo, truncado com `...`), salvam a aba ativa no
+- No **rodapé do editor**, os botões de arquivo abrem um `.sql` do disco
+  (reutiliza a aba de consulta vazia; ocupada ou de histórico, abre nova aba;
+  título = nome do arquivo, truncado com `...`), e arrastar `.sql` para a
+  janela também abre aba(s). Salvam a aba ativa no
   mesmo arquivo (ou pedem o caminho na primeira vez) e inserem o conteúdo de um
   arquivo na posição do cursor. `Ctrl+S`/`Cmd+S` no editor salvam a aba ativa;
   se ela veio de um favorito, a gravação vai para o favorito. A barra de
@@ -155,7 +164,8 @@ aba é encerrada e recriada na próxima execução.
 
 ## Busca e navegação em todo o app
 
-- Digitar com o foco na árvore leva o texto ao filtro; `Ctrl+F` foca a busca do
+- Digitar com o foco na árvore **não** filtra (bancos, pelo campo de filtro de
+  bancos); `Ctrl+F` foca a busca do
   contexto do nó: o filtro do grupo (Tables, Views, Procedures…) ou a busca de
   Columns quando o nó é uma coluna ou uma tabela/view aberta; no nó do banco,
   foca o filtro de bancos.
@@ -167,7 +177,8 @@ aba é encerrada e recriada na próxima execução.
   navegáveis por setas.
 - No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
   idioma da interface e vira um cartão compacto no rodapé do editor.
-- `F12` formata a seleção/instrução no layout Oracle.
+- `F12` formata a seleção/instrução no layout Oracle (`CREATE TABLE` quebra
+  colunas/chaves uma por linha, com parâmetros de tipo colados).
 
 ## Configurações com busca
 
@@ -243,11 +254,14 @@ está em `## Não lançado`:
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
   senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
   perfil, SSL/TLS liga/desliga e organização da lista em pastas com cor.
+  Perfil pode ser marcado como **produção** (faixa de alerta nas abas, selo
+  `PROD` na lista e confirmação antes de instruções destrutivas, por execução).
 - Abas de conexão com múltiplas sessões no mesmo perfil/servidor; cada uma com
   sub-abas de consulta, banco e thread próprios. Salvar uma conexão nova ou
   alterada abre/reconecta a sessão automaticamente.
-- Árvore de objetos com categorias, contagem, filtro por escopo, busca por
-  digitação, navegação por teclado, atalhos de contexto (`Enter`, `F6`,
+- Árvore de objetos com categorias, contagem de linhas (InnoDB com `≈` de
+  estimativa e `COUNT(*)` exato ao clicar), filtro por escopo,
+  navegação por teclado, atalhos de contexto (`Enter`, `F6`,
   `Ctrl+C`, `Del`) e detalhes de tabela (Columns, Indexes, Triggers) com
   seleção, busca de colunas e navegação por setas. A exclusão de objetos pede
   confirmação pelo nome e protege os schemas do sistema.
@@ -270,7 +284,8 @@ está em `## Não lançado`:
 - **Histórico de operações** por conexão: o botão de relógio na barra superior
   abre uma aba em estilo **log de console** com SQLs executados e o SQL real das
   edições inline (`UPDATE`/`INSERT`/`DELETE`), horário, duração, linhas e erros.
-  A aba pode ser fechada e reaberta; **Clear history** limpa o histórico.
+  A aba pode ser fechada e reaberta; **Clear history** limpa o histórico e
+  `Ctrl+F` localiza ocorrências (painel flutuante estilo find, sem filtrar a lista).
 - Limite de resultados configurável (500 padrão, 0 = tudo), aplicado no servidor
   para `SELECT` simples sem `LIMIT`, respeitando `LIMIT` declarado.
 - Cancelamento por aba com `KILL QUERY` na conexão daquela aba; abas diferentes
