@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Connection } from 'mysql2/promise'
-import { conexaoDaAba, fecharConexaoAba, obter, obterMeta } from '../db/sessoes'
+import { conexaoDaAba, fecharConexaoAba, obterMeta } from '../db/sessoes'
 import { listarObjetos, obterDefinicao } from '../db/metadados'
 import type {
   ObjetosDumpSelecionados,
@@ -16,13 +16,23 @@ import {
   removerDefiner,
   semPontoFinal
 } from './sql'
+import {
+  limiteDoLote,
+  loteEstourou,
+  tamanhoLinha
+} from '../../shared/lote-insercao'
 
 class CopiaCancelada extends Error {}
 
+interface ThreadCopia {
+  perfilId: string
+  threadId: number
+}
+
 interface CopiaAtiva {
   cancelado: boolean
-  threadId: number | null
-  perfilOrigem: string
+  /** Origem e destino: cancelar mata a consulta das duas conexões dedicadas. */
+  threads: ThreadCopia[]
 }
 
 let copiaAtiva: CopiaAtiva | null = null
@@ -34,16 +44,26 @@ function estaCancelado(): boolean {
 export function cancelarCopia(): void {
   if (!copiaAtiva) return
   copiaAtiva.cancelado = true
-  const { threadId, perfilOrigem } = copiaAtiva
-  if (threadId) {
+  for (const { perfilId, threadId } of copiaAtiva.threads) {
     try {
-      obterMeta(perfilOrigem)
+      obterMeta(perfilId)
         .query(`KILL QUERY ${Number(threadId)}`)
         .catch(() => undefined)
     } catch {
       // Sessão já fechada: nada a matar.
     }
   }
+}
+
+/**
+ * Erros que significam "essa conexão morreu" (o servidor derrubou ou o socket
+ * caiu). Continuar a cópia só produziria avisos em cascata.
+ */
+function conexaoPerdida(erro: unknown): boolean {
+  const mensagem = erro instanceof Error ? erro.message : String(erro ?? '')
+  return /connection is in closed state|connection lost|server has gone away|Packets larger than max_allowed_packet|ER_SERVER_SHUTDOWN|PROTOCOL_CONNECTION_LOST/i.test(
+    mensagem
+  )
 }
 
 const ORDEM: TipoObjeto[] = ['tabela', 'view', 'procedimento', 'funcao', 'trigger', 'evento']
@@ -76,21 +96,58 @@ export async function copiarBanco(
     throw new Error('A origem e o destino da cópia são o mesmo banco.')
   }
 
-  const avisos: string[] = []
-  let linhasCopiadas = 0
-  // Leitura da origem numa conexão dedicada: cancelar mata só ela.
+  // Origem e destino em conexões dedicadas: a cópia nunca usa a sessão
+  // principal do usuário (um erro de pacote/rede derrubava a conexão dele).
   const conexaoIdCopia = `copia-${randomUUID()}`
+  const conexaoIdDestino = `copia-destino-${randomUUID()}`
   const conexaoOrigem = await conexaoDaAba(
     pedido.perfilOrigem,
     conexaoIdCopia,
     pedido.bancoOrigem
   )
+  // Sem banco inicial: o destino pode ainda não existir (é criado abaixo).
+  const conexaoDestino = await conexaoDaAba(
+    pedido.perfilDestino,
+    conexaoIdDestino
+  ).catch(async (falha) => {
+    await fecharConexaoAba(pedido.perfilOrigem, conexaoIdCopia).catch(
+      () => undefined
+    )
+    throw falha
+  })
   copiaAtiva = {
     cancelado: false,
-    threadId: conexaoOrigem.threadId ?? null,
-    perfilOrigem: pedido.perfilOrigem
+    threads: [
+      ...(conexaoOrigem.threadId
+        ? [{ perfilId: pedido.perfilOrigem, threadId: conexaoOrigem.threadId }]
+        : []),
+      ...(conexaoDestino.threadId
+        ? [{ perfilId: pedido.perfilDestino, threadId: conexaoDestino.threadId }]
+        : [])
+    ]
   }
-  const destino = obter(pedido.perfilDestino)
+
+  try {
+    return await executarCopia(pedido, conexaoOrigem, conexaoDestino, aoProgresso)
+  } finally {
+    copiaAtiva = null
+    await fecharConexaoAba(pedido.perfilOrigem, conexaoIdCopia).catch(
+      () => undefined
+    )
+    await fecharConexaoAba(pedido.perfilDestino, conexaoIdDestino).catch(
+      () => undefined
+    )
+  }
+}
+
+async function executarCopia(
+  pedido: PedidoCopiarBanco,
+  conexaoOrigem: Connection,
+  conexaoDestino: Connection,
+  aoProgresso: (progresso: ProgressoDump) => void
+): Promise<ResultadoCopiaBanco> {
+  const avisos: string[] = []
+  let linhasCopiadas = 0
 
   const todos = await listarObjetos(pedido.perfilOrigem, pedido.bancoOrigem)
   const alvo = new Set(pedido.selecionados.map(chave))
@@ -137,7 +194,7 @@ export async function copiarBanco(
     values: [pedido.bancoOrigem]
   })
 
-  const [esquemaDestino] = await destino.conexao.query({
+  const [esquemaDestino] = await conexaoDestino.query({
     sql: `SELECT SCHEMA_NAME AS nome FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?`,
     values: [pedido.bancoDestino]
   })
@@ -148,22 +205,20 @@ export async function copiarBanco(
     const collation = info?.collation
       ? ` COLLATE ${identificador(String(info.collation))}`
       : ''
-    await destino.conexao.query(
+    await conexaoDestino.query(
       `CREATE DATABASE IF NOT EXISTS ${identificador(pedido.bancoDestino)}${charset}${collation}`
     )
   }
 
-  const [bancoAnterior] = await destino.conexao.query({ sql: 'SELECT DATABASE() AS banco' })
-  const anterior = (bancoAnterior as Array<{ banco: string | null }>)[0]?.banco ?? null
   const alvoSql = qualificado(pedido.bancoDestino)
 
-  await destino.conexao.query(`USE ${alvoSql}`)
-  await destino.conexao.query(
+  await conexaoDestino.query(`USE ${alvoSql}`)
+  await conexaoDestino.query(
     'SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0'
   )
 
   const executarDestino = async (sql: string): Promise<void> => {
-    await destino.conexao.query(semPontoFinal(sql))
+    await conexaoDestino.query(semPontoFinal(sql))
   }
 
   try {
@@ -214,6 +269,7 @@ export async function copiarBanco(
             const copiadas = await copiarDados(
               pedido,
               conexaoOrigem,
+              conexaoDestino,
               objeto.nome,
               aoProgresso,
               avisos,
@@ -263,33 +319,19 @@ export async function copiarBanco(
       }
     }
     throw erro
-  } finally {
-    copiaAtiva = null
-    await fecharConexaoAba(pedido.perfilOrigem, conexaoIdCopia).catch(
-      () => undefined
-    )
-    await destino.conexao
-      .query('SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS')
-      .catch(() => undefined)
-
-    if (anterior) {
-      await destino.conexao
-        .query(`USE ${identificador(anterior)}`)
-        .catch(() => undefined)
-    }
   }
 }
 
 async function copiarDados(
   pedido: PedidoCopiarBanco,
   conexaoOrigem: Connection,
+  conexaoDestino: Connection,
   tabela: string,
   aoProgresso: (progresso: ProgressoDump) => void,
   avisos: string[],
   indice: number,
   total: number
 ): Promise<number> {
-  const destino = obter(pedido.perfilDestino)
   const core = (
     conexaoOrigem as unknown as {
       connection: { query: (opcoes: { sql: string; rowsAsArray: boolean }) => ConsultaStream }
@@ -311,13 +353,24 @@ async function copiarDados(
   const alvo = qualificado(pedido.bancoDestino, tabela)
 
   if (pedido.insercoes === 'bulk') {
+    // Lote limitado pelo max_allowed_packet: passar do limite faz o servidor
+    // encerrar a conexão ("Packets larger than max_allowed_packet are not
+    // allowed"), o que antes derrubava a sessão usada como destino.
+    const [pacote] = await conexaoDestino.query(
+      'SELECT @@max_allowed_packet AS bytes'
+    )
+    const limite = limiteDoLote(
+      Number((pacote as Array<{ bytes?: unknown }>)[0]?.bytes)
+    )
     let lote: unknown[][] = []
+    let bytesLote = 0
 
     const enviar = async (): Promise<void> => {
       if (lote.length === 0) return
       const listaColunas = colunas.map(identificador).join(', ')
-      await destino.conexao.query(`INSERT INTO ${alvo} (${listaColunas}) VALUES ?`, [lote])
+      await conexaoDestino.query(`INSERT INTO ${alvo} (${listaColunas}) VALUES ?`, [lote])
       lote = []
+      bytesLote = 0
     }
 
     try {
@@ -327,7 +380,19 @@ async function copiarDados(
           throw new CopiaCancelada()
         }
 
-        lote.push(registro as unknown[])
+        const valores = registro as unknown[]
+        const bytes = tamanhoLinha(valores)
+        // Uma linha maior que o limite sozinha não tem como ser reduzida:
+        // falha aqui, antes de o servidor matar a conexão do lote inteiro.
+        if (bytes > limite) {
+          throw new Error(
+            `linha de ${tabela} ocupa ~${Math.round(bytes / 1024)} KB, acima do lote de ${Math.round(limite / 1024)} KB (max_allowed_packet do destino)`
+          )
+        }
+        if (loteEstourou(bytesLote, bytes, limite)) await enviar()
+
+        lote.push(valores)
+        bytesLote += bytes
         linhas += 1
 
         if (lote.length >= 500) await enviar()
@@ -339,6 +404,7 @@ async function copiarDados(
       await enviar()
     } catch (erro) {
       if (erro instanceof CopiaCancelada || estaCancelado()) throw new CopiaCancelada()
+      if (conexaoPerdida(erro)) throw erro
       avisos.push(
         `Falha ao copiar dados de ${pedido.bancoOrigem}.${tabela}: ${
           erro instanceof Error ? erro.message : String(erro)
@@ -364,7 +430,7 @@ async function copiarDados(
           .join(', ')})`
       }
 
-      await destino.conexao.query(sqlLinha, registro as unknown[])
+      await conexaoDestino.query(sqlLinha, registro as unknown[])
       linhas += 1
 
       if (linhas % 1000 === 0) {
@@ -373,6 +439,7 @@ async function copiarDados(
     }
   } catch (erro) {
     if (erro instanceof CopiaCancelada) throw erro
+    if (conexaoPerdida(erro)) throw erro
     avisos.push(
       `Falha ao copiar dados de ${pedido.bancoOrigem}.${tabela}: ${
         erro instanceof Error ? erro.message : String(erro)

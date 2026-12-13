@@ -79,6 +79,20 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Correção: “Copy database” derrubava a conexão do usuário** (2026-12-13):
+  a cópia usava a **sessão principal** como destino e enviava lotes de até 500
+  linhas sem olhar o `max_allowed_packet`. Com tabelas de BLOB, o pacote passava
+  do limite, o servidor encerrava a conexão (`write EPIPE`) e o app perdia a
+  sessão — reproduzido com 800 linhas de 40 KB (31 MB): o thread do usuário
+  morria com “Can't add new command when connection is in closed state”.
+  Agora origem e destino usam **conexões dedicadas** (`copia-*`/
+  `copia-destino-*`), o cancelamento emite `KILL QUERY` nas duas, o lote é
+  dimensionado pelo `@@max_allowed_packet` do destino com a expansão real do
+  protocolo (`shared/lote-insercao.ts`: Buffer em hex ~2×, texto utf8mb4) e
+  conexão perdida aborta a cópia com erro em vez de virar “sucesso com
+  avisos”. O mesmo teste de 31 MB agora copia 800/800 linhas sem tocar na
+  sessão do usuário (mesmo thread, mesmo banco). `main/dump/copiar.ts`,
+  `shared/lote-insercao.ts` e `tests/lote-insercao.test.ts`.
 - **Faixa de debug no topo da janela principal** (2026-12-13): o único atalho
   para voltar ao depurador era um chip pequeno na `StatusBar`, fácil de não
   notar. Agora, enquanto a janela de debug existe, a principal mostra

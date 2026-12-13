@@ -704,9 +704,17 @@ src/renderer/    React + Tailwind
   (`exportar/insercoes.ts`).
 - **Copiar banco**: `src/main/dump/copiar.ts` copia objetos entre as sessões de
   duas conexões abertas (ou duas bases na mesma conexão), criando o banco de
-  destino se necessário. Estrutura via `SHOW CREATE` (com reescrita do banco nas
-  views/rotinas/triggers e `DEFINER` opcional), dados em streaming com INSERT
-  em lote/linha, triggers por último, progresso/cancelamento. O diálogo
+  destino se necessário. Origem e destino rodam em **conexões dedicadas**
+  (`copia-*`/`copia-destino-*`): a sessão principal nunca é usada como destino
+  (antes, um `INSERT` maior que o `max_allowed_packet` derrubava a conexão do
+  usuário) e cancelar emite `KILL QUERY` nas duas. O lote em bulk é
+  dimensionado por `shared/lote-insercao.ts` a partir do
+  `@@max_allowed_packet` do destino, contando a expansão do protocolo (Buffer
+  vai em hex, ~2×; texto em utf8mb4) — passar do limite faz o servidor
+  **encerrar a conexão**, não só recusar o INSERT. Estrutura via `SHOW CREATE`
+  (com reescrita do banco nas views/rotinas/triggers e `DEFINER` opcional),
+  dados em streaming com INSERT em lote/linha, triggers por último,
+  progresso/cancelamento. O diálogo
   `DialogoCopiarBanco` reutiliza a árvore com filtro e check/uncheck all; o
   banco de destino é um `<select>` dos bancos existentes com a opção “Novo
   banco…”, que mostra um input para o nome.
