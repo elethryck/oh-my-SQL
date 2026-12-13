@@ -181,9 +181,21 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
         if (profundidade > 0) profundidade--
 
         // `END IF`, `END LOOP`… são um único fechamento, não um novo bloco.
-        // Varre só os espaços seguintes (sem fatiar o resto do documento).
+        // Atravessa espaços e comentários entre END e o qualificador
+        // (`END /*c*/ IF`), sem fatiar o resto do documento.
         let depois = fim
-        while (depois < texto.length && /\s/.test(texto[depois])) depois++
+        for (;;) {
+          while (depois < texto.length && /\s/.test(texto[depois])) depois++
+          if (texto[depois] === '-' && texto[depois + 1] === '-') {
+            depois = fimDeLinha(texto, depois)
+          } else if (texto[depois] === '#') {
+            depois = fimDeLinha(texto, depois)
+          } else if (texto[depois] === '/' && texto[depois + 1] === '*') {
+            depois = fimDeBloco(texto, depois)
+          } else {
+            break
+          }
+        }
         if (depois > fim) {
           const resto = texto.slice(depois, depois + 7).toUpperCase()
           for (const qualificador of ['REPEAT', 'WHILE', 'CASE', 'LOOP', 'IF']) {

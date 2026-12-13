@@ -29,6 +29,8 @@
   '' at line N" no fim) e a execução segura restaurava a definição
   original. Agora o corpo de um bloco começa como início de instrução e
   `IF(...)` só é bloco quando o grupo da condição é seguido de `THEN`.
+  Comentários entre `END` e o qualificador (`END /*c*/ IF`) também são
+  atravessados; bloco comentado não afeta a contagem.
   `shared/sql.ts` e `tests/dividir-declaracoes.test.ts`.
 
 ### Interface
