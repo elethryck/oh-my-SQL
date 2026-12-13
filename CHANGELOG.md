@@ -79,6 +79,15 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Correção: workspace podia ficar com 0 bytes** (2026-12-13): o caminho
+  síncrono do `beforeunload` (`workspace:salvarAgora`) escrevia direto em
+  `workspace.json`; um kill entre o truncate e o write deixava o arquivo vazio,
+  sem `.tmp` para recuperar, e o app logava “Falha ao ler o workspace”. Agora
+  **toda** gravação (assíncrona, síncrona e do encerramento) passa por
+  `main/fs-atomico.ts` (`.tmp` + rename). Um arquivo inválido sem `.tmp` válido
+  é renomeado para `workspace.json.invalido-<ts>` em vez de repetir o erro a
+  cada arranque. `main/fs-atomico.ts`, `main/workspace.ts` e
+  `tests/fs-atomico.test.ts`.
 - **Importação de CSV/TSV** (2026-12-13): o botão de importar da barra
   superior virou um menu (**SQL script** × **CSV/TSV file**). O diálogo de CSV
   detecta o separador (`,` `;` tab `|`), mostra a prévia com cabeçalho e

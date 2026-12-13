@@ -1,7 +1,6 @@
 import { app } from 'electron'
 import {
   existsSync,
-  mkdirSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -9,8 +8,9 @@ import {
   statSync,
   writeFileSync
 } from 'node:fs'
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { gravarAtomico, gravarAtomicoSync } from './fs-atomico'
 import type { WorkspaceCarregado, WorkspaceSalvo } from '../shared/tipos'
 
 function arquivo(): string {
@@ -37,12 +37,7 @@ let ultimoGravado: string | null = null
 let naFila = false
 
 async function escrever(conteudo: string): Promise<void> {
-  const caminho = arquivo()
-  const temporario = `${caminho}.${process.pid}.tmp`
-
-  await mkdir(dirname(caminho), { recursive: true })
-  await writeFile(temporario, conteudo, 'utf8')
-  await rename(temporario, caminho)
+  await gravarAtomico(arquivo(), conteudo)
 }
 
 function agendarGravacao(): void {
@@ -103,13 +98,9 @@ export function gravarAgora(): void {
   if (!ultimoConteudo) return
 
   try {
-    const caminho = arquivo()
-    const temporario = `${caminho}.${process.pid}.tmp`
-    mkdirSync(dirname(caminho), { recursive: true })
     // Atômico: um kill no meio da escrita deixava o JSON truncado e o app
     // "perdia" o workspace na abertura seguinte.
-    writeFileSync(temporario, ultimoConteudo, 'utf8')
-    renameSync(temporario, caminho)
+    gravarAtomicoSync(arquivo(), ultimoConteudo)
     ultimoGravado = ultimoConteudo
     pendente = null
   } catch (erro) {
@@ -125,9 +116,9 @@ export function gravarWorkspaceAgora(estado: WorkspaceSalvo): void {
     ultimoGravado = conteudo
     pendente = null
 
-    const caminho = arquivo()
-    mkdirSync(dirname(caminho), { recursive: true })
-    writeFileSync(caminho, conteudo, 'utf8')
+    // Também atômico: era este o caminho que, interrompido por um kill,
+    // deixava `workspace.json` com 0 bytes (sem `.tmp` para recuperar).
+    gravarAtomicoSync(arquivo(), conteudo)
   } catch (erro) {
     console.error('Falha ao gravar o workspace imediatamente:', erro)
   }
@@ -189,9 +180,7 @@ function recuperarDeTemporarios(): WorkspaceSalvo | null {
       if (!Array.isArray(dados?.conexoes)) continue
       if (dados.conexoes.length === 0) continue
       try {
-        const temporario = `${arquivo()}.${process.pid}.tmp`
-        writeFileSync(temporario, conteudo, 'utf8')
-        renameSync(temporario, arquivo())
+        gravarAtomicoSync(arquivo(), conteudo)
       } catch {
         // Recuperação em memória já basta para esta sessão.
       }
@@ -217,7 +206,17 @@ function ler(): WorkspaceSalvo | null {
     return bruto
   } catch (erro) {
     console.error('Falha ao ler o workspace:', erro)
-    return recuperarDeTemporarios()
+    const recuperado = recuperarDeTemporarios()
+    if (recuperado) return recuperado
+
+    // Sem `.tmp` válido: guarda o arquivo inválido para diagnóstico e some com
+    // ele, para o app não repetir o erro a cada arranque.
+    try {
+      renameSync(arquivo(), `${arquivo()}.invalido-${Date.now()}`)
+    } catch {
+      // Arquivo removido por outro processo: nada a fazer.
+    }
+    return null
   }
 }
 
