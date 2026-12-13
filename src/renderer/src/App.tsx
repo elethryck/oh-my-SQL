@@ -51,6 +51,7 @@ import {
   alteraEventScheduler,
   bancoDoDdl,
   contemDdl,
+  ehDefinicao,
   instrucoesDestrutivas,
   dividirDeclaracoes,
   scriptSomenteLeitura,
@@ -1729,7 +1730,10 @@ export default function App(): JSX.Element {
           sqlFim,
           sqlLinha,
           edicaoAutomatica: edicao,
-          bancoResultado: banco
+          bancoResultado: banco,
+          // SHOW CREATE: a definição é texto (uma linha na grade era ilegível).
+          // Nas demais execuções mantém a escolha da aba (grade por padrão).
+          modoResultado: ehDefinicao(sql) ? 'texto' : aba?.modoResultado
         })
 
         if (mexeScheduler) {
@@ -1815,6 +1819,15 @@ export default function App(): JSX.Element {
    * Reexecuta o SQL que gerou o resultado atual, mantendo a origem
    * (linha/seleção) e o modo de edição da grade. Usado pelo reload da grade.
    */
+  const mudarModoResultado = useCallback(
+    (abaId: string, modo: 'grade' | 'texto') => {
+      const perfilId = conexaoAtivaRef.current
+      if (!perfilId) return
+      atualizarAba(perfilId, abaId, { modoResultado: modo })
+    },
+    [atualizarAba]
+  )
+
   const reexecutarResultado = useCallback(
     async (perfilId: string, abaId: string): Promise<void> => {
       const conexao = conexoesRef.current.find((item) => item.id === perfilId)
@@ -3834,6 +3847,7 @@ export default function App(): JSX.Element {
               aoLimparHistorico={limparHistoricoEstavel}
               limiteResultados={preferencias.limiteResultados}
               aoMudarLimite={mudarLimiteResultados}
+              aoMudarModoResultado={mudarModoResultado}
               contexto={contexto}
               aoMudarContexto={setContexto}
               aoAjustarZoom={ajustarZoomEditor}

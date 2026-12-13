@@ -67,6 +67,8 @@ interface Props {
   aoCancelar: () => void
   /** Motivo para manter a grade somente leitura (ex.: múltiplos resultados). */
   motivoSomenteLeitura?: string
+  /** Avisa quantas edições estão pendentes (o modo texto não pode descartá-las). */
+  aoPendentes?: (pendentes: number) => void
 }
 
 interface LinhaNova {
@@ -123,7 +125,8 @@ function GradeResultado({
   aoMudarLimite,
   executando,
   aoCancelar,
-  motivoSomenteLeitura
+  motivoSomenteLeitura,
+  aoPendentes
 }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -426,6 +429,10 @@ function GradeResultado({
 
     return total
   }, [alteracoes, excluidas, novas])
+
+  useEffect(() => {
+    aoPendentes?.(pendentes)
+  }, [aoPendentes, pendentes])
 
   function limparPendencias(): void {
     setFocoNova(null)

@@ -774,6 +774,17 @@ export function alteraEventScheduler(texto: string): boolean {
   })
 }
 
+/**
+ * `SHOW CREATE ...` (tabela, view, rotina, trigger, evento): o resultado é a
+ * definição em texto, exibida assim por padrão em vez da grade de uma linha.
+ */
+export function ehDefinicao(texto: string): boolean {
+  // Uma única instrução: um script com SHOW CREATE + SELECT é grade.
+  const limpo = texto.trim().replace(/;\s*$/, '')
+  if (limpo.includes(';')) return false
+  return /^SHOW\s+(?:FULL\s+)?CREATE\s+/i.test(limpo)
+}
+
 /** Tipo de objeto citado no DDL, para abrir o grupo certo na árvore. */
 export function tipoDoDdl(texto: string): TipoObjeto | null {
   const encontrado = /\b(table|view|procedure|function|trigger|event)\b/i.exec(mascararSql(texto))

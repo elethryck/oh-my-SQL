@@ -79,6 +79,16 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Resultado em grade ou texto, com definição legível** (2026-12-13): a barra
+  do resultado ganhou o alternador **Grade/Texto**. Em texto, o result set vira
+  TSV (cabeçalho + linhas) e `SHOW CREATE` mostra o corpo da definição em
+  parágrafo rolável, com **Copiar texto** — antes a definição de uma view/routine
+  abria como uma única célula numa linha. Definições caem automaticamente em
+  texto (`ehDefinicao`); a escolha da aba é mantida nas demais execuções
+  (`AbaConsulta.modoResultado`). O botão **Texto** desabilita com edições
+  pendentes na grade, para não descartá-las. `componentes/ResultadoTexto.tsx`,
+  `PainelConexao.tsx`, `GradeResultado.tsx`, `App.tsx`, `shared/sql.ts`,
+  `tipos-ui.ts`, i18n e `tests/definicao.test.ts`.
 - **Estimativa de tempo (ETA) na cópia de banco e ajustes de progresso**
   (2026-12-13): a cópia agora soma `TABLE_ROWS` das tabelas selecionadas
   (instantâneo; InnoDB é aproximado) e envia `linhas` acumuladas +

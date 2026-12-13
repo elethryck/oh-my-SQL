@@ -180,7 +180,7 @@ const en = {
     'Run a SELECT, refine the WHERE and press F9; then save the final query as a favorite.',
   'help.screen.grade.title': 'Results grid',
   'help.screen.grade.desc':
-    'Displays rows with inline editing (when there is a primary key), sorting, row limit, copy/paste, export and comparison.',
+    'Displays rows with inline editing (when there is a primary key), sorting, row limit, copy/paste, export and comparison. The Grid/Text switch on the result bar shows the same result as text (TSV); object definitions (SHOW CREATE) open in text by default.',
   'help.screen.grade.use':
     'Fix a few cells, review pending changes and export only the checked rows to CSV.',
   'help.screen.designer.title': 'Table designer',
@@ -1028,6 +1028,16 @@ const en = {
   'grade.affectedOne': '1 affected row',
   'grade.affectedMany': '{n} affected rows',
   'grade.truncated': 'Result limited to {n} rows.',
+  'result.grid': 'Grid',
+  'result.text': 'Text',
+  'result.display': 'Result display',
+  'result.gridHint': 'Show the result as a grid',
+  'result.textHint': 'Show the result as text (definitions open like this)',
+  'result.definition': 'Definition',
+  'result.copyText': 'Copy text',
+  'result.pendingEdits':
+    'Save or discard the pending changes before switching to text',
+  'result.copied': 'Copied',
 
   'grid.selectAll': 'Select all rows',
   'grid.selectRow': 'Select row',
@@ -1578,7 +1588,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Rode um SELECT, ajuste o WHERE e use F9; depois salve a consulta final como favorito.',
   'help.screen.grade.title': 'Grade de resultados',
   'help.screen.grade.desc':
-    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite, cópia/colagem, exportação e comparação.',
+    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite, cópia/colagem, exportação e comparação. O alternador Grade/Texto na barra do resultado mostra o mesmo resultado como texto (TSV); definições de objeto (SHOW CREATE) abrem em texto por padrão.',
   'help.screen.grade.use':
     'Corrija algumas células, revise as alterações pendentes e exporte só as linhas marcadas para CSV.',
   'help.screen.designer.title': 'Designer de tabelas',
@@ -2425,6 +2435,17 @@ const ptBR: Record<ChaveI18n, string> = {
   'grade.affectedOne': '1 linha afetada',
   'grade.affectedMany': '{n} linhas afetadas',
   'grade.truncated': 'Resultado limitado a {n} linhas.',
+  'result.grid': 'Grade',
+  'result.text': 'Texto',
+  'result.display': 'Exibição do resultado',
+  'result.gridHint': 'Exibir o resultado em grade',
+  'result.textHint':
+    'Exibir o resultado como texto (definições abrem assim)',
+  'result.definition': 'Definição',
+  'result.copyText': 'Copiar texto',
+  'result.pendingEdits':
+    'Salve ou descarte as alterações pendentes antes de mudar para texto',
+  'result.copied': 'Copiado',
 
   'grid.selectAll': 'Selecionar todas as linhas',
   'grid.selectRow': 'Selecionar linha',

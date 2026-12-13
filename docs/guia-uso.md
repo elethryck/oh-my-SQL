@@ -114,6 +114,13 @@ correspondente.
 O limite de linhas da grade fica no rodapé do resultado, não nas configurações:
 ele é salvo em `config.json` e vale para as próximas execuções.
 
+Na barra do resultado, o alternador **Grade/Texto** mostra o mesmo conjunto de
+duas formas: a grade (edição, ordenação, cópia) ou texto (TSV com cabeçalho).
+Definições abertas por **Ver definição** (`SHOW CREATE`) já caem em **Texto**,
+com o corpo da rotina/view legível e o botão **Copiar texto** — a grade de uma
+linha só não ajuda a ler. Com edições pendentes, o modo texto fica desabilitado
+até salvar ou cancelar.
+
 As preferências ficam em `config.json`, junto do idioma e das cores
 personalizadas, na pasta de dados do usuário; o workspace em si fica em
 `workspace.json` no mesmo lugar. O tema selecionado e a largura da barra lateral

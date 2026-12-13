@@ -48,6 +48,8 @@ export interface AbaConsulta {
   edicaoAutomatica?: boolean
   /** Banco em que o resultado foi executado, para resolver nomes sem schema. */
   bancoResultado?: string
+  /** Exibição do resultado: grade (padrão) ou texto (definições caem aqui). */
+  modoResultado?: 'grade' | 'texto'
   erro?: string
   executando: boolean
 }
