@@ -83,6 +83,7 @@ import BarraLateral from './componentes/BarraLateral'
 import BarraSuperior from './componentes/BarraSuperior'
 import PainelConexao from './componentes/PainelConexao'
 import StatusBar from './componentes/StatusBar'
+import BarraDebug from './componentes/BarraDebug'
 import DialogoFavorito from './componentes/DialogoFavorito'
 import TelaConexoes from './componentes/TelaConexoes'
 import TelaFavoritos from './componentes/TelaFavoritos'
@@ -3752,6 +3753,14 @@ export default function App(): JSX.Element {
           setCopiarBanco({ perfilId: conexaoAtiva.id, banco: bancoAtivo })
         }}
       />
+
+      {debugJanelaStatus && (
+        <BarraDebug
+          status={debugJanelaStatus}
+          travado={debugTravado}
+          aoAbrir={() => window.ohMySql.debug.focarJanela()}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1">
         <BarraLateral

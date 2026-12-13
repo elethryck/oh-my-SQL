@@ -135,6 +135,47 @@ async function executar() {
     falhar('sessão não pausou no primeiro checkpoint')
   }
 
+  // Faixa de debug no topo da janela principal: alvo óbvio para voltar ao
+  // depurador (o chip da StatusBar era fácil de não notar).
+  if (!(await esperarPor(`Boolean(document.querySelector('[data-barra-debug]'))`))) {
+    falhar('faixa de debug não apareceu na janela principal')
+  }
+  const faixa = String(
+    await js(`document.querySelector('[data-barra-debug]')?.innerText ?? ''`)
+  )
+  if (!/proc_e2e/.test(faixa) || !/paused/i.test(faixa)) {
+    falhar(`faixa de debug sem rotina/estado: ${faixa.replace(/\n/g, ' | ')}`)
+  }
+  if (
+    !(await js(
+      `(() => { const b=document.querySelector('[data-barra-debug] button'); b?.click(); return Boolean(b) })()`
+    ))
+  ) {
+    falhar('faixa de debug sem botão de voltar ao depurador')
+  }
+  const caixa = await js(
+    `(() => { const r=document.querySelector('[data-barra-debug]')?.getBoundingClientRect(); return r ? { y: r.y, h: r.height, w: r.width } : null })()`
+  )
+  if (!caixa || caixa.h < 20 || caixa.y > 120) {
+    falhar(`faixa de debug fora do layout esperado: ${JSON.stringify(caixa)}`)
+  }
+  if (process.env.OHMY_E2E_SHOTS) {
+    const { writeFileSync } = require('node:fs')
+    const { join } = require('node:path')
+    // A janela principal fica atrás da janela de debug maximizada: sem
+    // escondê-la o compositor devolve um frame antigo.
+    const depurador = debugWindow()
+    depurador?.hide()
+    await ESPERA(700)
+    const imagem = await principal.webContents.capturePage()
+    writeFileSync(
+      join(process.env.OHMY_E2E_SHOTS, 'barra-debug.png'),
+      imagem.toPNG()
+    )
+    depurador?.show()
+  }
+  await ESPERA(500)
+
   // Edição de código no próprio painel (sem a antiga janela/modal extra):
   // Edit code troca o fonte por um editor inline; Cancelar volta ao código.
   await jsDebug(

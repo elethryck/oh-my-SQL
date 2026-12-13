@@ -79,6 +79,13 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Faixa de debug no topo da janela principal** (2026-12-13): o único atalho
+  para voltar ao depurador era um chip pequeno na `StatusBar`, fácil de não
+  notar. Agora, enquanto a janela de debug existe, a principal mostra
+  `BarraDebug` logo abaixo da barra superior: rotina, estado (âmbar quando
+  pausada), linha pausada e o botão **Voltar ao depurador** (foco na janela de
+  debug). O chip do rodapé continua. `componentes/BarraDebug.tsx`, `App.tsx`,
+  i18n e E2E (faixa presente, com rotina/estado, botão e posição no layout).
 - **Corrida ao preparar o engine (`PROCEDURE flush_events already exists`)**
   (2026-12-13): duas chamadas concorrentes de `garantirAmbiente` (React
   StrictMode monta o efeito duas vezes em dev; duas janelas também podem

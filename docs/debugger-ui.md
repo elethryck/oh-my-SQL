@@ -54,9 +54,13 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
 
 ## Alternância e análise de dados
 
-- A `StatusBar` da janela principal mostra um chip clicável com a rotina e o
-  estado (`Aguardando`, `Pausada`, `Executando`, `Concluída`, `Erro`).
-  - Clicar no chip foca a janela de debug.
+- Enquanto a janela de debug existe, a janela principal mostra uma **faixa**
+  abaixo da barra superior com a rotina, o estado (`Aguardando`, `Pausada`,
+  `Executando`, `Concluída`, `Erro`), a linha pausada e o botão **Voltar ao
+  depurador**. Pausada, a faixa fica âmbar.
+- A `StatusBar` da janela principal também mostra um chip clicável com a
+  rotina e o estado.
+  - Clicar no chip ou no botão da faixa foca a janela de debug.
 - Na barra de controles do rodapé do painel de código, o botão **Monitor**
   alterna para o editor e cai direto na rotina: reativa a conexão, foca/ativa a
   aba da rotina (se ela ainda não existe — debug aberto pela árvore — abre a

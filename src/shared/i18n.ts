@@ -606,6 +606,9 @@ const en = {
   'debug.resizeTimeline': 'Resize timeline',
   'debug.focusMain': 'Switch to editor',
   'debug.focusDebug': 'Switch to debugger',
+  'debug.barTitle': 'Debug',
+  'debug.barOpen': 'Back to debugger',
+  'debug.barLine': 'line {n}',
   'debug.lockDatabase': 'Finish the debug session to change the database.',
   'debug.lockConnection':
     'Finish the debug session to close or reconnect this connection.',
@@ -1994,6 +1997,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.resizeTimeline': 'Redimensionar linha do tempo',
   'debug.focusMain': 'Alternar para o editor',
   'debug.focusDebug': 'Alternar para o debugger',
+  'debug.barTitle': 'Debug',
+  'debug.barOpen': 'Voltar ao depurador',
+  'debug.barLine': 'linha {n}',
   'debug.lockDatabase': 'Finalize o debug para trocar de banco.',
   'debug.lockConnection':
     'Finalize o debug para fechar ou reconectar esta conexão.',

@@ -112,8 +112,11 @@ original do servidor continua sendo a restaurada no fim.
 
 ## Monitor e cópia
 
-O botão **Monitor** leva ao editor principal já na rotina: ativa a conexão, abre
-a aba da rotina se preciso e rola até a linha pausada (destacada). As cópias do
+Enquanto o depurador existe, a janela principal mostra uma faixa no topo com a
+rotina, o estado e o botão **Voltar ao depurador** — não é preciso procurar o
+chip do rodapé. O botão **Monitor**, no depurador, faz o caminho inverso: leva
+ao editor principal já na rotina, ativa a conexão, abre a aba se preciso e rola
+até a linha pausada (destacada). As cópias do
 debugger (result set, pilha, trace) usam o clipboard do sistema mesmo com a
 janela em segundo plano.
 
