@@ -261,9 +261,14 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
       n: progresso.indice ?? 0,
       total: progresso.total ?? 0
     })
-    return progresso.linhas
-      ? `${base} · ${t('dump.rowsProgress', { n: progresso.linhas.toLocaleString() })}`
-      : base
+    const partes = [base]
+    if (progresso.linhas) {
+      partes.push(t('dump.rowsProgress', { n: progresso.linhas.toLocaleString() }))
+    }
+    if (progresso.bytes) {
+      partes.push(`${(progresso.bytes / (1024 * 1024)).toFixed(1)} MB`)
+    }
+    return partes.join(' · ')
   }
 
   const caixa =
@@ -331,10 +336,10 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   {t('dump.checkAll')}
                 </button>
                 <button
-                  onClick={() => marcarVisiveis(false)}
-                  disabled={totalMarcados === 0}
+                  onClick={() => setSelecionados(new Set())}
+                  disabled={selecionados.size === 0}
                   className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-30"
-                  title={t('dump.uncheckAllHint')}
+                  title={t('dump.clearAllHint')}
                 >
                   {t('dump.uncheckAll')}
                 </button>
@@ -343,7 +348,11 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
               <div className="flex items-center justify-between text-[10px] text-suave/70">
                 <span>{t('dump.objects')}</span>
                 <span>
-                  {totalMarcados}/{totalVisiveis}
+                  {t('dump.selectedOf', {
+                    n: selecionados.size,
+                    total: objetos.length
+                  })}
+                  {termo ? ` · ${totalMarcados}/${totalVisiveis}` : ''}
                 </span>
               </div>
             </div>

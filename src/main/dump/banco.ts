@@ -38,6 +38,12 @@ class DumpCancelado extends Error {}
 const TAMANHO_BUFFER = 1024 * 1024
 const INTERVALO_DESCARGA_MS = 250
 
+/** Linhas por lote na paginação por chave primária. */
+const TAMANHO_PAGINA = 2000
+
+/** Diagnóstico opcional (OHMY_DUMP_DEBUG=1): taxa de leitura/escrita. */
+const DEPURAR_DUMP = process.env.OHMY_DUMP_DEBUG === '1'
+
 // O dump roda numa conexão dedicada (não na sessão principal): cancelar
 // pode matar a query — e até destruir a conexão — sem derrubar a sessão.
 // O KILL QUERY via pool de metadados aborta o SELECT no servidor na hora,
@@ -85,6 +91,8 @@ interface Escritor {
   escrever: (texto: string) => Promise<void>
   fechar: () => Promise<void>
   destruir: () => void
+  /** Bytes gravados até agora. */
+  bytes: () => number
 }
 
 function criarEscritor(caminho: string): Escritor {
@@ -93,6 +101,7 @@ function criarEscritor(caminho: string): Escritor {
     highWaterMark: 1024 * 1024
   })
   let falha: Error | null = null
+  let gravados = 0
 
   fluxo.on('error', (erro) => {
     falha = erro
@@ -102,6 +111,7 @@ function criarEscritor(caminho: string): Escritor {
     async escrever(texto: string): Promise<void> {
       if (falha) throw falha
       if (estaCancelado()) throw new DumpCancelado()
+      gravados += texto.length
       if (!fluxo.write(texto)) await once(fluxo, 'drain')
       if (falha) throw falha
     },
@@ -112,6 +122,9 @@ function criarEscritor(caminho: string): Escritor {
     },
     destruir(): void {
       fluxo.destroy()
+    },
+    bytes(): number {
+      return gravados
     }
   }
 }
@@ -359,6 +372,31 @@ export async function exportarBanco(
   }
 }
 
+/**
+ * Colunas da chave primária, na ordem do índice. Vazio quando a tabela não
+ * tem PK (aí o dump cai no streaming simples).
+ */
+async function colunasPrimarias(
+  conexao: Connection,
+  banco: string,
+  tabela: string
+): Promise<string[]> {
+  try {
+    const [linhas] = await conexao.query({
+      sql: `SELECT COLUMN_NAME AS coluna
+              FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = 'PRIMARY'
+             ORDER BY SEQ_IN_INDEX`,
+      values: [banco, tabela]
+    })
+    return (linhas as Array<{ coluna?: unknown }>).map((linha) =>
+      String(linha.coluna ?? '')
+    ).filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
 async function escreverDados(
   escritor: Escritor,
   pedido: PedidoDumpBanco,
@@ -368,121 +406,167 @@ async function escreverDados(
   progresso: (extra: Partial<ProgressoDump>) => void,
   avisos: string[]
 ): Promise<void> {
-  const core = (
-    conexao as unknown as {
-      connection: { query: (opcoes: { sql: string; rowsAsArray: boolean }) => ConsultaStream }
-    }
-  ).connection
-
-  const consulta = core.query({ sql: `SELECT * FROM ${tabelaSql}`, rowsAsArray: true })
-  let colunas: string[] = []
+  const pk = await colunasPrimarias(conexao, pedido.banco, nomeTabela)
+  const inicioTabela = Date.now()
   let linhas = 0
+  let ultimaDescarga = Date.now()
+  let ultimoLog = inicioTabela
+  let colunas: string[] = []
+  let buffer = ''
+  let cabecalho: string | null = null
+  let loteBulk: string[][] = []
+  let tamanhoBulk = 0
+  const bulk = pedido.opcoes.insercoes === 'bulk'
 
-  consulta.on('fields', (campos) => {
-    colunas = (campos as Array<{ name: string }>).map((campo) => campo.name)
-  })
-
-  // O servidor pode levar minutos até a primeira linha (tabela grande, link
-  // remoto): avisa que a leitura começou para a UI não parecer travada.
-  progresso({ etapa: 'consultando', objeto: nomeTabela, tipo: 'tabela', linhas: 0 })
-
-  const fluxo = consulta.stream()
-
-  if (pedido.opcoes.insercoes === 'bulk') {
-    let lote: string[][] = []
-    let tamanho = 0
-
-    const despejar = async (): Promise<void> => {
-      if (lote.length === 0) return
+  const descarregar = async (): Promise<void> => {
+    if (buffer) {
+      await escritor.escrever(buffer)
+      buffer = ''
+    }
+    if (bulk && loteBulk.length > 0) {
       await escritor.escrever(
         insertBulk(
           tabelaSql,
           colunas,
-          lote.map((valores) => valores.join(', '))
+          loteBulk.map((valores) => valores.join(', '))
         )
       )
-      lote = []
-      tamanho = 0
+      loteBulk = []
+      tamanhoBulk = 0
     }
+    ultimaDescarga = Date.now()
+    progresso({
+      linhas,
+      bytes: escritor.bytes(),
+      objeto: nomeTabela,
+      tipo: 'tabela'
+    })
+  }
 
-    try {
-      let ultimaDescarga = Date.now()
+  // Acrescenta uma linha ao buffer de saída (modo linha) já como texto, ou ao
+  // lote do INSERT múltiplo (modo bulk).
+  const acumular = (registro: unknown[]): void => {
+    const valores = registro.map((valor) =>
+      valorSql(valor, pedido.opcoes.converterBlobHex)
+    )
+    if (bulk) {
+      loteBulk.push(valores)
+      tamanhoBulk += valores.join(', ').length + 1
+    } else {
+      cabecalho ??= cabecalhoInsert(tabelaSql, colunas)
+      buffer += `${cabecalho} (${valores.join(', ')});\n`
+    }
+    linhas += 1
+  }
+
+  if (DEPURAR_DUMP) {
+    console.log(
+      `[dump] ${tabelaSql} pk=${pk.join(',') || 'sem'} inicio`
+    )
+  }
+  progresso({
+    etapa: 'consultando',
+    objeto: nomeTabela,
+    tipo: 'tabela',
+    linhas: 0
+  })
+
+  try {
+    if (pk.length > 0) {
+      // Paginação por chave: cada lote é curto (o link respira e o progresso
+      // aparece), diferente de um SELECT de milhões de linhas de uma vez.
+      const posicoesPk = () => pk.map((coluna) => colunas.indexOf(coluna))
+      let ultimo: unknown[] | null = null
+      const colunasOrdenacao = pk.map(identificador).join(', ')
+      const wherePk =
+        pk.length === 1
+          ? `${identificador(pk[0])} > ?`
+          : `(${pk.map(identificador).join(', ')}) > (${pk
+              .map(() => '?')
+              .join(', ')})`
+
+      for (;;) {
+        if (estaCancelado()) throw new DumpCancelado()
+        const sql = ultimo
+          ? `SELECT * FROM ${tabelaSql} WHERE ${wherePk} ORDER BY ${colunasOrdenacao} LIMIT ${TAMANHO_PAGINA}`
+          : `SELECT * FROM ${tabelaSql} ORDER BY ${colunasOrdenacao} LIMIT ${TAMANHO_PAGINA}`
+
+        const [registros, campos] = (await conexao.query({
+          sql,
+          values: ultimo ?? undefined,
+          rowsAsArray: true
+        })) as unknown as [unknown[][], Array<{ name: string }>]
+
+        if (colunas.length === 0) {
+          colunas = (campos ?? []).map((campo) => campo.name)
+        }
+        if (registros.length === 0) break
+
+        for (const registro of registros) acumular(registro)
+
+        const indices = posicoesPk()
+        const ultimaLinha = registros[registros.length - 1]
+        ultimo = indices.map((indice) => ultimaLinha[indice])
+
+        const agora = Date.now()
+        if (DEPURAR_DUMP && agora - ultimoLog >= 2000) {
+          console.log(
+            `[dump] ${nomeTabela} rows=${linhas} bytes=${escritor.bytes()} ` +
+              `lote=${registros.length} ms=${agora - inicioTabela}`
+          )
+          ultimoLog = agora
+        }
+        if (
+          buffer.length >= TAMANHO_BUFFER ||
+          tamanhoBulk >= TAMANHO_BUFFER ||
+          agora - ultimaDescarga >= INTERVALO_DESCARGA_MS
+        ) {
+          await descarregar()
+        }
+        // Lote incompleto: último.
+        if (registros.length < TAMANHO_PAGINA) break
+      }
+    } else {
+      // Sem PK: streaming simples (não há como paginar de forma estável).
+      const core = (
+        conexao as unknown as {
+          connection: {
+            query: (opcoes: { sql: string; rowsAsArray: boolean }) => ConsultaStream
+          }
+        }
+      ).connection
+      const consulta = core.query({
+        sql: `SELECT * FROM ${tabelaSql}`,
+        rowsAsArray: true
+      })
+      consulta.on('fields', (campos) => {
+        colunas = (campos as Array<{ name: string }>).map((campo) => campo.name)
+      })
+      const fluxo = consulta.stream()
       for await (const registro of fluxo) {
         if (estaCancelado()) {
           fluxo.destroy?.()
           throw new DumpCancelado()
         }
-
-        const valores = (registro as unknown[]).map((valor) =>
-          valorSql(valor, pedido.opcoes.converterBlobHex)
-        )
-        lote.push(valores)
-        tamanho += valores.join(', ').length + 1
-        linhas += 1
-
+        acumular(registro as unknown[])
         const agora = Date.now()
+        if (DEPURAR_DUMP && agora - ultimoLog >= 2000) {
+          console.log(
+            `[dump] ${nomeTabela} rows=${linhas} bytes=${escritor.bytes()} ms=${agora - inicioTabela}`
+          )
+          ultimoLog = agora
+        }
         if (
-          lote.length >= 500 ||
-          tamanho >= TAMANHO_BUFFER ||
+          buffer.length >= TAMANHO_BUFFER ||
+          tamanhoBulk >= TAMANHO_BUFFER ||
           agora - ultimaDescarga >= INTERVALO_DESCARGA_MS
         ) {
-          await despejar()
-          ultimaDescarga = agora
-        }
-        if (linhas === 1 || linhas % 1000 === 0) {
-          progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
+          await descarregar()
         }
       }
-
-      await despejar()
-    } catch (erro) {
-      if (erro instanceof DumpCancelado || estaCancelado()) {
-        throw new DumpCancelado()
-      }
-      avisos.push(
-        `Falha ao ler os dados de ${pedido.banco}.${nomeTabela}: ${
-          erro instanceof Error ? erro.message : String(erro)
-        }`
-      )
     }
-    return
-  }
 
-  // Modo linha: acumula em memória e descarrega em bloco (o formato de
-  // saída é o mesmo, uma linha por INSERT) — escrever por linha custava um
-  // await e a reconstrução do cabeçalho a cada registro.
-  let buffer = ''
-  let cabecalho: string | null = null
-  let ultimaDescarga = Date.now()
-  try {
-    for await (const registro of fluxo) {
-      if (estaCancelado()) {
-        fluxo.destroy?.()
-        throw new DumpCancelado()
-      }
-
-      cabecalho ??= cabecalhoInsert(tabelaSql, colunas)
-      const valores = (registro as unknown[]).map((valor) =>
-        valorSql(valor, pedido.opcoes.converterBlobHex)
-      )
-      buffer += `${cabecalho} (${valores.join(', ')});\n`
-      linhas += 1
-
-      const agora = Date.now()
-      if (
-        buffer.length >= TAMANHO_BUFFER ||
-        agora - ultimaDescarga >= INTERVALO_DESCARGA_MS
-      ) {
-        await escritor.escrever(buffer)
-        buffer = ''
-        ultimaDescarga = agora
-      }
-      // Primeira linha avisa na hora; depois, de 1000 em 1000.
-      if (linhas === 1 || linhas % 1000 === 0) {
-        progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
-      }
-    }
-    if (buffer) await escritor.escrever(buffer)
+    await descarregar()
   } catch (erro) {
     if (erro instanceof DumpCancelado || estaCancelado()) {
       throw new DumpCancelado()

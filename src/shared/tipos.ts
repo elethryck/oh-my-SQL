@@ -499,6 +499,8 @@ export interface ProgressoDump {
   indice?: number
   total?: number
   linhas?: number
+  /** Bytes já gravados no arquivo (feedback de atividade). */
+  bytes?: number
 }
 
 export interface ResultadoDump {
