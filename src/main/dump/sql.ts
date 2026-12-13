@@ -53,6 +53,13 @@ export function valorSql(valor: unknown, blobHex: boolean): string {
     return `'${valor.toISOString().slice(0, 19).replace('T', ' ')}'`
   }
 
+  // Caminho rápido: texto sem caracteres que exijam escape é só cercar de
+  // aspas — o escape() do mysql2 roda regex por valor e domina o custo em
+  // tabelas largas.
+  if (typeof valor === 'string' && !/[\0\n\r\\'\u001a"]/.test(valor)) {
+    return `'${valor}'`
+  }
+
   return escape(valor as string | number)
 }
 

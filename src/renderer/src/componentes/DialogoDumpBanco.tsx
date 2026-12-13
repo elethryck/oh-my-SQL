@@ -383,7 +383,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                         <input
                           type="checkbox"
                           checked={todos}
-                          disabled={itens.length === 0}
+                          disabled={exportando || itens.length === 0}
                           ref={(elemento) => {
                             if (elemento) elemento.indeterminate = alguns
                           }}
@@ -408,6 +408,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                               <input
                                 type="checkbox"
                                 checked={selecionados.has(chaveDe(objeto))}
+                                  disabled={exportando}
                                 onChange={() => alternarObjeto(objeto)}
                                 className="size-3 accent-[var(--marca)]"
                               />

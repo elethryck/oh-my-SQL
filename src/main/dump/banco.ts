@@ -18,8 +18,8 @@ import {
   comDelimiter,
   dropIfExists,
   identificador,
+  cabecalhoInsert,
   insertBulk,
-  insertLinha,
   qualificado,
   removerDefiner,
   semPontoFinal,
@@ -240,7 +240,7 @@ export async function exportarBanco(
 
     for (const objeto of objetos) {
       if (estaCancelado()) throw new DumpCancelado()
-      indice += 1
+      // indice = objetos já concluídos: começa em 0/total (a seleção real).
       progresso({ objeto: objeto.nome, tipo: objeto.tipo })
 
       const tabela = qualificado(pedido.banco, objeto.nome)
@@ -313,6 +313,7 @@ export async function exportarBanco(
           }`
         )
       }
+      indice += 1
     }
 
     if (pedido.opcoes.maxAllowedPacketMb && pedido.opcoes.maxAllowedPacketMb > 0) {
@@ -422,6 +423,11 @@ async function escreverDados(
     return
   }
 
+  // Modo linha: acumula em memória e descarrega em bloco (o formato de
+  // saída é o mesmo, uma linha por INSERT) — escrever por linha custava um
+  // await e a reconstrução do cabeçalho a cada registro.
+  let buffer = ''
+  let cabecalho: string | null = null
   try {
     for await (const registro of fluxo) {
       if (estaCancelado()) {
@@ -429,14 +435,20 @@ async function escreverDados(
         throw new DumpCancelado()
       }
 
+      cabecalho ??= cabecalhoInsert(tabelaSql, colunas)
       const valores = (registro as unknown[]).map((valor) =>
         valorSql(valor, pedido.opcoes.converterBlobHex)
       )
-      await escritor.escrever(insertLinha(tabelaSql, colunas, valores))
+      buffer += `${cabecalho} (${valores.join(', ')});\n`
       linhas += 1
 
+      if (buffer.length >= 262_144) {
+        await escritor.escrever(buffer)
+        buffer = ''
+      }
       if (linhas % 1000 === 0) progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
     }
+    if (buffer) await escritor.escrever(buffer)
   } catch (erro) {
     if (erro instanceof DumpCancelado || estaCancelado()) {
       throw new DumpCancelado()

@@ -36,8 +36,13 @@
   metadados) e encerra na hora, sem tocar na sessão; as linhas vêm como
   array (`rowsAsArray`), o progresso é limitado a um evento por 200ms e o
   escritor usa buffer de 1MB. O botão Cancelar mostra “Cancelando…”
-  enquanto a operação encerra. O backup `.ohmysql` trocou `scryptSync`/
-  `gzipSync` por versões assíncronas (formato do envelope inalterado).
+  enquanto a operação encerra. No modo linha, as linhas agora se acumulam
+  em memória (descarga a cada 256KB) com cabeçalho do INSERT pré-computado
+  por tabela e escape rápido para texto simples; o progresso conta
+  objetos concluídos sobre o total selecionado (começa em 0/total) e as
+  checkboxes são desabilitadas durante a exportação. O backup `.ohmysql`
+  trocou `scryptSync`/`gzipSync` por versões assíncronas (formato do
+  envelope inalterado).
   `dump/banco.ts`, `dump/copiar.ts`, `backup.ts` e os diálogos.
 - **Fatiador de scripts cortava rotina no meio** (2026-12-12): um `IF` como
   primeira instrução do corpo de `REPEAT`/`LOOP`/`WHILE` não era contado
