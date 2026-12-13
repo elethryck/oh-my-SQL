@@ -3021,8 +3021,7 @@ export default function DialogoDebug({
                   {secaoPilha}
                 </aside>
 
-                {!timelineRecolhida && (
-                  <aside
+                <aside
                     className="flex min-h-0 shrink-0 flex-col"
                     style={{ width: larguraTimeline }}
                   >
@@ -3068,7 +3067,6 @@ export default function DialogoDebug({
                       )}
                     </div>
                   </aside>
-                )}
               </div>
             </div>
           )}
