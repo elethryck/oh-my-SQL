@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   montarTipo,
+  separarInfoColuna,
   separarTipo,
   tiposDisponiveis,
   validarTipo
@@ -67,4 +68,43 @@ test('json só aparece quando o servidor suporta', () => {
   assert.ok(tiposDisponiveis('10.1.48-MariaDB').includes('json') === false)
   assert.ok(tiposDisponiveis('10.11.8-MariaDB').includes('json'))
   assert.ok(tiposDisponiveis(null).includes('json'))
+})
+
+test('usa information_schema.COLUMNS como fonte estruturada', () => {
+  assert.deepEqual(
+    separarInfoColuna({
+      dataType: 'varchar',
+      columnType: 'varchar(80)',
+      tamanho: 80
+    }),
+    { base: 'varchar', parametro: '80', modificador: '' }
+  )
+  assert.deepEqual(
+    separarInfoColuna({
+      dataType: 'decimal',
+      columnType: 'decimal(12,2)',
+      precisao: 12,
+      escala: 2
+    }),
+    { base: 'decimal', parametro: '12,2', modificador: '' }
+  )
+  assert.deepEqual(
+    separarInfoColuna({
+      dataType: 'int',
+      columnType: 'int(11) unsigned',
+      precisao: 10
+    }),
+    { base: 'int', parametro: '', modificador: 'unsigned' }
+  )
+  assert.deepEqual(
+    separarInfoColuna({
+      dataType: 'enum',
+      columnType: "enum('a','b')"
+    }),
+    { base: 'enum', parametro: "'a','b'", modificador: '' }
+  )
+  assert.deepEqual(
+    separarInfoColuna({ dataType: 'date', columnType: 'date' }),
+    { base: 'date', parametro: '', modificador: '' }
+  )
 })

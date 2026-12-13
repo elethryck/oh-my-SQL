@@ -520,6 +520,13 @@ export interface ColunaDesign {
   /** Nome original quando a coluna veio de uma tabela existente. */
   original?: string
   tipo: string
+  /**
+   * Tipo separado vindo do `information_schema.COLUMNS` (fonte primária da
+   * UI). `tipo` continua sendo a forma canônica usada no DDL.
+   */
+  tipoBase?: string
+  tipoParametro?: string
+  tipoModificador?: string
   nulo: boolean
   /** Valor padrão como texto; vazio = sem DEFAULT. */
   padrao: string

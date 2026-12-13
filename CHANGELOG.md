@@ -87,8 +87,12 @@
   seletor de `unsigned` para tipos numéricos. Antes de aplicar, os tipos são
   validados (`validarTipo`): tamanho obrigatório, escala ≤ precisão, literais
   entre aspas, tipo desconhecido — o erro vai para o rodapé com o nome da
-  coluna. `shared/designer-tipo.ts`, `DialogoDesignerTabela.tsx` e
-  `tests/designer-tipo.test.ts`.
+  coluna. O designer carrega o tipo **estruturado** de
+  `information_schema.COLUMNS` (`DATA_TYPE`, `CHARACTER_MAXIMUM_LENGTH`,
+  `NUMERIC_PRECISION`, `NUMERIC_SCALE`), então o split não depende de
+  interpretar a string do `SHOW FULL FIELDS`; o parse fica só como fallback.
+  `shared/designer-tipo.ts` (`separarInfoColuna`), `main/db/designer.ts`,
+  `DialogoDesignerTabela.tsx` e `tests/designer-tipo.test.ts`.
 - **Workspace não é mais apagado por gravação vazia** (2026-12-13): um
   snapshot sem conexões (restauração em andamento, reload do Vite ou queda)
   podia sobrescrever o `workspace.json` e perder as abas. Agora o renderer só

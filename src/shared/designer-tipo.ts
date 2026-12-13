@@ -54,10 +54,6 @@ const COM_TAMANHO = new Set<string>([
 /** Tipos com precisão/escala (`decimal(10,2)`) ou lista simples (`float(10)`). */
 const COM_PRECISAO = new Set<string>(['decimal', 'float', 'double'])
 
-function semModificador(valor: string): string {
-  return valor.replace(/\b(unsigned|zerofill|signed)\b/gi, ' ').replace(/\s+/g, ' ').trim()
-}
-
 export interface TipoSeparado {
   /** Tipo base em minúsculas (ex.: `varchar`). */
   base: string
@@ -67,12 +63,18 @@ export interface TipoSeparado {
   modificador: string
 }
 
+function semModificador(valor: string): string {
+  return valor
+    .replace(/\b(unsigned|zerofill|signed)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export function separarTipo(valor: string): TipoSeparado {
   const bruto = (valor ?? '').trim()
   const achado = /^([A-Za-z][A-Za-z0-9_ ]*?)\s*\(([^)]*)\)\s*([A-Za-z ]*)$/.exec(bruto)
   const resto = bruto.match(/\b(unsigned|zerofill)\b/gi) ?? []
-  const modificador = resto
-    .map((item) => item.toLowerCase())
+  const modificador = [...new Set(resto.map((item) => item.toLowerCase()))]
     .sort()
     .join(' ')
 
@@ -90,6 +92,62 @@ export function separarTipo(valor: string): TipoSeparado {
     parametro: '',
     modificador
   }
+}
+
+/**
+ * Converte uma linha de `information_schema.COLUMNS` no trio que a UI edita.
+ * É a fonte primária quando o designer carrega a tabela: `DATA_TYPE` já é o
+ * tipo base, sem depender de parsear `COLUMN_TYPE`.
+ */
+export function separarInfoColuna(info: {
+  dataType?: string | null
+  columnType?: string | null
+  tamanho?: number | string | null
+  precisao?: number | string | null
+  escala?: number | string | null
+}): TipoSeparado {
+  const dataType = String(info.dataType ?? '').trim().toLowerCase()
+  const columnType = String(info.columnType ?? '').trim()
+
+  if (!dataType) return separarTipo(columnType)
+
+  const modificador = [
+    /unsigned/i.test(columnType) ? 'unsigned' : '',
+    /zerofill/i.test(columnType) ? 'zerofill' : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const numero = (valor: number | string | null | undefined): string =>
+    valor === null || valor === undefined ? '' : String(valor).trim()
+
+  let parametro = ''
+
+  if (dataType === 'enum' || dataType === 'set') {
+    // Valores literais só existem em COLUMN_TYPE; o resto é numérico.
+    const dentro = /\(([\s\S]*)\)$/.exec(columnType)
+    parametro = dentro ? dentro[1].trim() : ''
+  } else if (dataType === 'decimal' || dataType === 'numeric') {
+    const precisao = numero(info.precisao)
+    const escala = numero(info.escala)
+    parametro = precisao
+      ? escala && escala !== '0'
+        ? `${precisao},${escala}`
+        : precisao
+      : ''
+  } else if (
+    dataType === 'char' ||
+    dataType === 'varchar' ||
+    dataType === 'binary' ||
+    dataType === 'varbinary' ||
+    dataType === 'bit'
+  ) {
+    parametro = numero(info.tamanho) || numero(info.precisao)
+  } else if (dataType === 'float' || dataType === 'double') {
+    parametro = numero(info.precisao)
+  }
+
+  return { base: dataType, parametro, modificador }
 }
 
 export function montarTipo(
@@ -130,8 +188,6 @@ export function validarTipo(base: string, parametro: string): string | null {
   const valor = (parametro ?? '').trim()
 
   if (COM_TAMANHO.has(nome)) {
-    // `char` aceita tamanho opcional no MySQL, mas o padrão é 1; exige para
-    // deixar explícito no DDL.
     if (!/^\d{1,5}$/.test(valor)) {
       return `${nome} precisa de um tamanho inteiro (ex.: 120).`
     }
@@ -146,9 +202,7 @@ export function validarTipo(base: string, parametro: string): string | null {
     }
     if (nome === 'decimal' && valor.includes(',')) {
       const [precisao, escala] = valor.split(',').map((item) => Number(item.trim()))
-      if (escala > precisao) {
-        return 'A escala não pode ser maior que a precisão.'
-      }
+      if (escala > precisao) return 'A escala não pode ser maior que a precisão.'
     }
     return null
   }
@@ -166,7 +220,6 @@ export function validarTipo(base: string, parametro: string): string | null {
     return null
   }
 
-  // Tipos sem parâmetro: se o usuário digitou algo, avisa em vez de ignorar.
   if (valor) return `${nome} não aceita parâmetro.`
   return null
 }
@@ -179,7 +232,9 @@ export function tiposDisponiveis(versao: string | null | undefined): string[] {
   const maior = Number(encontrado[1])
   const menor = Number(encontrado[2])
   const maria = /mariadb/i.test(texto)
-  const temJson = maria ? maior > 10 || (maior === 10 && menor >= 2) : maior > 5 || (maior === 5 && menor >= 7)
+  const temJson = maria
+    ? maior > 10 || (maior === 10 && menor >= 2)
+    : maior > 5 || (maior === 5 && menor >= 7)
   if (temJson) return [...TIPOS_COLUNA]
   return TIPOS_COLUNA.filter((tipo) => tipo !== 'json')
 }

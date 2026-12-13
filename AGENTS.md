@@ -642,8 +642,10 @@ src/renderer/    React + Tailwind
   Opções/SQL e aplica via `consulta.executar`, atualizando a árvore. A aba
   O tipo da coluna usa `select` (tipos do servidor, com `unsigned` para
   numéricos) + campo de tamanho/precisão validado antes de aplicar
-  (`shared/designer-tipo.ts`: `separarTipo`, `montarTipo`, `validarTipo`,
-  `tiposDisponiveis`). Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
+  (`shared/designer-tipo.ts`: `separarTipo`, `separarInfoColuna`, `montarTipo`,
+  `validarTipo`, `tiposDisponiveis`). O trio base/parâmetro/modificador vem do
+  `information_schema.COLUMNS` (`DATA_TYPE` + tamanho/precisão/escala), não de
+  parsear `SHOW FULL FIELDS.Type`; `tipo` continua canônico para o DDL. Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
   linha em foco durante a edição (`indiceFocado`) e preserva o índice original
   para editar/remover a coluna certa; `Ctrl+F` foca a busca e adicionar coluna
   limpa o filtro.

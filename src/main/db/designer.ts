@@ -1,5 +1,6 @@
 import { obterMeta } from './sessoes'
 import { traduzir } from '../../shared/i18n'
+import { separarInfoColuna, separarTipo } from '../../shared/designer-tipo'
 import { idiomaAtual } from '../config'
 import type {
   AcaoReferencial,
@@ -59,6 +60,7 @@ export async function estruturaTabela(
     indicesResposta,
     statusResposta,
     chavesResposta,
+    infoResposta,
     regrasResposta
   ] = await Promise.all([
     meta.query({ sql: `SHOW FULL FIELDS FROM ${alvo}` }),
@@ -78,6 +80,17 @@ export async function estruturaTabela(
       values: [banco, tabela]
     }),
     meta.query({
+      // Tipo estruturado da coluna: DATA_TYPE já é o base e o tamanho/precisão
+      // vêm em colunas próprias (o designer não precisa parsear Type).
+      sql: `SELECT COLUMN_NAME AS nome, DATA_TYPE AS tipo,
+                   COLUMN_TYPE AS tipoCompleto,
+                   CHARACTER_MAXIMUM_LENGTH AS tamanho,
+                   NUMERIC_PRECISION AS precisao, NUMERIC_SCALE AS escala
+              FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`,
+      values: [banco, tabela]
+    }),
+    meta.query({
       sql: `SELECT CONSTRAINT_NAME AS nome, DELETE_RULE AS aoDeletar,
                    UPDATE_RULE AS aoAtualizar
               FROM information_schema.REFERENTIAL_CONSTRAINTS
@@ -94,12 +107,43 @@ export async function estruturaTabela(
     })
   }
 
+  // information_schema.COLUMNS por nome: fonte estruturada do tipo.
+  const infoPorColuna = new Map<
+    string,
+    { dataType: unknown; columnType: unknown; tamanho: unknown; precisao: unknown; escala: unknown }
+  >()
+  for (const linha of infoResposta[0] as Array<Record<string, unknown>>) {
+    infoPorColuna.set(String(linha.nome ?? '').toLowerCase(), {
+      dataType: linha.tipo,
+      columnType: linha.tipoCompleto,
+      tamanho: linha.tamanho,
+      precisao: linha.precisao,
+      escala: linha.escala
+    })
+  }
+
   const colunas: ColunaDesign[] = (
     camposResposta[0] as Array<Record<string, unknown>>
-  ).map((linha) => ({
-    nome: String(campo(linha, 'Field', 'field') ?? ''),
-    original: String(campo(linha, 'Field', 'field') ?? ''),
-    tipo: String(campo(linha, 'Type', 'type') ?? ''),
+  ).map((linha) => {
+    const nome = String(campo(linha, 'Field', 'field') ?? '')
+    const tipo = String(campo(linha, 'Type', 'type') ?? '')
+    const info = infoPorColuna.get(nome.toLowerCase())
+    const separado = info
+      ? separarInfoColuna({
+          dataType: info.dataType as string,
+          columnType: info.columnType as string,
+          tamanho: info.tamanho as number,
+          precisao: info.precisao as number,
+          escala: info.escala as number
+        })
+      : separarTipo(tipo)
+    return {
+      nome,
+      original: nome,
+      tipo,
+      tipoBase: separado.base,
+      tipoParametro: separado.parametro,
+      tipoModificador: separado.modificador,
     nulo: String(campo(linha, 'Null', 'null') ?? '').toUpperCase() === 'YES',
     padrao: (() => {
       const valor = campo(linha, 'Default', 'default')
@@ -107,8 +151,9 @@ export async function estruturaTabela(
     })(),
     autoIncremento: /auto_increment/i.test(String(campo(linha, 'Extra', 'extra') ?? '')),
     comentario: String(campo(linha, 'Comment', 'comment') ?? ''),
-    chavePrimaria: String(campo(linha, 'Key', 'key') ?? '').toUpperCase() === 'PRI'
-  }))
+      chavePrimaria: String(campo(linha, 'Key', 'key') ?? '').toUpperCase() === 'PRI'
+    }
+  })
 
   if (colunas.length === 0) {
     throw new Error(

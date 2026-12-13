@@ -137,15 +137,25 @@ const entrada =
 /** Tipo da coluna: seletor do tipo base + campo de tamanho/precisão. */
 function CampoTipo({
   valor,
+  base,
+  parametro,
+  modificador,
   versao,
   aoMudar
 }: {
   valor: string
+  base?: string
+  parametro?: string
+  modificador?: string
   versao?: string
   aoMudar: (tipo: string) => void
 }): JSX.Element {
   const { t } = useI18n()
-  const separado = separarTipo(valor)
+  // O designer carrega o tipo estruturado do information_schema; o parse de
+  // `valor` é apenas fallback (coluna nova digitada à mão).
+  const separado = base
+    ? { base, parametro: parametro ?? '', modificador: modificador ?? '' }
+    : separarTipo(valor)
   const tipos = tiposDisponiveis(versao)
   const baseComModificador = separado.modificador
     ? `${separado.base} ${separado.modificador}`
@@ -683,8 +693,19 @@ export default function DialogoDesignerTabela({
                     />
                     <CampoTipo
                       valor={coluna.tipo}
+                      base={coluna.tipoBase}
+                      parametro={coluna.tipoParametro}
+                      modificador={coluna.tipoModificador}
                       versao={versaoServidor}
-                      aoMudar={(tipo) => mudarColuna(indice, { tipo })}
+                      aoMudar={(tipo) => {
+                        const partes = separarTipo(tipo)
+                        mudarColuna(indice, {
+                          tipo,
+                          tipoBase: partes.base,
+                          tipoParametro: partes.parametro,
+                          tipoModificador: partes.modificador
+                        })
+                      }}
                     />
                     <input
                       type="checkbox"
