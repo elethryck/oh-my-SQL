@@ -118,7 +118,9 @@ function criarJanela(): void {
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      // O preload só usa `electron` (contextBridge/ipcRenderer), então o
+      // sandbox do Chromium pode ficar ligado como na splash.
+      sandbox: true,
       contextIsolation: true,
       nodeIntegration: false
     }

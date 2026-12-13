@@ -97,6 +97,17 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Confiança e integridade dos releases** (2026-12-13): as releases passam a
+  publicar **SHA-256** (`SHA256SUMS.txt`) e **atestação de proveniência**
+  (build provenance) dos binários e do arquivo de hashes, verificáveis com
+  `sha256sum -c` e `gh attestation verify`; as notas ganham a seção de
+  verificação. Documentação nova: `docs/verificacao.md` (como conferir e o que
+  fazer com o SmartScreen) e `docs/assinatura-windows.md` (opções e decisão de
+  não pagar por certificado), além de `SECURITY.md` com relato privado.
+  Endurecimento: janelas com `sandbox: true` e **CSP** injetada no build de
+  produção (`electron.vite.config.ts`), sem afetar o dev. CI ganhou **CodeQL**
+  (security-and-quality) e **Dependabot** (npm e actions). README e AGENTS
+  atualizados.
 - **Paginação opcional de resultados** (2026-12-13): o rodapé da grade ganhou
   **Páginas**: com a opção ligada, a consulta vira `LIMIT n OFFSET m` e o
   rodapé mostra **‹ Página N ›** (o campo **Linhas** passa a ser

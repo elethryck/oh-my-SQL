@@ -942,6 +942,17 @@ src/renderer/    React + Tailwind
   pela `TelaConexoes` (duplo clique) recria a sessão. Conexões de aba e
   auxiliares levam um ouvinte `error` vazio para não derrubar o processo com
   evento sem tratamento.
+- **Integridade e confiança do release**: o workflow de release gera
+  `SHA256SUMS.txt` (todos os `.exe`/`.AppImage`/`.deb`/`.rpm`/`latest*.yml`) e
+  **atesta proveniência** (`actions/attest-build-provenance@v2`) dos binários e
+  do próprio arquivo de hashes; as notas da release ganham a seção de
+  verificação. `README` e `docs/verificacao.md` explicam `sha256sum -c` e
+  `gh attestation verify`; `docs/assinatura-windows.md` registra as opções
+  (SignPath Foundation grátis, Certum Open Source, Azure Artifact Signing,
+  Store, OV/EV) e a decisão de não pagar. Janelas usam `sandbox: true` e o build
+  injeta CSP (`csp-producao` em `electron.vite.config.ts`, só em produção). Há
+  `SECURITY.md`, CodeQL (`.github/workflows/codeql.yml`) e Dependabot
+  (`.github/dependabot.yml`, Electron atualizado manualmente).
 - **Atualizações**: `src/main/atualizacoes.ts` usa `electron-updater` com
   `publish: github` (`elethryck/oh-my-SQL`) e `autoDownload = false`. O app
   verifica no arranque (15 s) e a cada 24 h; builds com `-` na versão usam

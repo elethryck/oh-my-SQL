@@ -7,6 +7,9 @@ on:
 
 permissions:
   contents: write
+  # Atestação de proveniência (build provenance) dos binários.
+  id-token: write
+  attestations: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -144,6 +147,23 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
+      - name: Atestar proveniência (Windows)
+        if: matrix.artifact == 'windows'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.exe
+            dist/*.blockmap
+
+      - name: Atestar proveniência (Linux)
+        if: matrix.artifact == 'linux'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+
       - name: Guardar artefatos
         uses: actions/upload-artifact@v7
         with:
@@ -196,6 +216,41 @@ jobs:
           print(f'Notas de {versao}: {len(corpo)} caracteres')
           PY
 
+      - name: Gerar SHA-256 dos artefatos
+        working-directory: artifacts
+        run: |
+          find . -maxdepth 1 -type f \
+            \( -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \
+               -o -name '*.rpm' -o -name 'latest*.yml' \) \
+            -printf '%f\n' | sort | while read -r arquivo; do
+              sha256sum "$arquivo"
+            done > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Anexar verificação às notas
+        run: |
+          cat >> body.md <<'EOF'
+
+          ## Verificação do download
+
+          - **SHA-256**: `SHA256SUMS.txt` (anexo) — rode `sha256sum -c SHA256SUMS.txt`
+            na pasta dos arquivos. O Windows pode usar
+            `Get-FileHash .\arquivo.exe -Algorithm SHA256`.
+          - **Proveniência**: os binários são gerados pelo GitHub Actions a partir deste
+            repositório e vêm com uma atestação
+            ([build provenance](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations)):
+            `gh attestation verify <arquivo> --repo elethryck/oh-my-SQL`.
+          - **Windows**: o instalador ainda **não tem assinatura de código** (projeto open
+            source sem certificado). O SmartScreen pode mostrar "O Windows protegeu o
+            computador"; confira o SHA-256/proveniência e use **Mais informações →
+            Executar assim mesmo**. Detalhes em `docs/verificacao.md`.
+          EOF
+
+      - name: Atestar o SHA256SUMS
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: artifacts/SHA256SUMS.txt
+
       - name: Criar release
         uses: softprops/action-gh-release@v3
         with:
@@ -213,5 +268,6 @@ jobs:
             artifacts/*.deb
             artifacts/*.rpm
             artifacts/latest-linux.yml
+            artifacts/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -52,7 +52,8 @@ compatível com MySQL 5.1.
 
 - Windows 10/11 (x64) e Linux (x64): AppImage, `.deb` e `.rpm`; no Windows,
   instalador NSIS ou portable.
-- MySQL 5.1+ e MariaDB 5.5+; conexão com SSL/TLS liga/desliga.
+- MySQL 5.1+ e MariaDB 5.5+; conexão com **TLS** (CA, mTLS e verificação de
+  identidade) e túnel SSH com **known_hosts**.
 
 Limitações e próximos passos em [Limitações e roadmap](docs/limitacoes.md).
 
@@ -70,6 +71,23 @@ MariaDB 5.5+. Para desenvolver, use Node.js 22.12+ e npm 10+.
 
 Instruções completas, geração de instaladores e atualização em
 [Instalação](docs/instalacao.md).
+
+### Verificação do download
+
+Cada release publica **SHA-256** (`SHA256SUMS.txt`) e uma **atestação de
+proveniência** assinada pelo GitHub Actions:
+
+```bash
+sha256sum -c SHA256SUMS.txt                      # Linux
+gh attestation verify <arquivo> --repo elethryck/oh-my-SQL
+```
+
+No Windows, o instalador **ainda não tem assinatura de código**: o SmartScreen
+pode avisar. Confira o hash/proveniência e use **Mais informações → Executar
+assim mesmo**. O passo a passo e a decisão sobre assinatura estão em
+[Verificação](docs/verificacao.md) e
+[Assinatura no Windows](docs/assinatura-windows.md). Falhas de segurança:
+[SECURITY.md](SECURITY.md).
 
 ## Primeiros passos
 
@@ -90,6 +108,9 @@ O guia completo está em [Guia de uso](docs/guia-uso.md).
 - [Guia de uso](docs/guia-uso.md)
 - [Recursos e diferenciais](docs/recursos.md)
 - [Limitações e roadmap](docs/limitacoes.md)
+- [Verificação do download](docs/verificacao.md)
+- [Assinatura no Windows](docs/assinatura-windows.md)
+- [Política de segurança](SECURITY.md)
 - [Arquitetura e identidade](docs/arquitetura.md)
 - [Release](docs/release.md)
 - [Debugger](docs/README.md#debugger)
