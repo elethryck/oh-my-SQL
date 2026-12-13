@@ -19,9 +19,26 @@
   backup). O popover lista as cores salvas para aplicar, substituir pela cor
   atual ou excluir. `SeletorCor.tsx`, `shared/cores.ts`, `ModalPerfil.tsx`,
   `TelaConexoes.tsx`, `DialogoEditorTema.tsx`, `main/config.ts` e `App.tsx`.
+- **Salvar sem conectar no cadastro de conexão** (2026-12-12): o formulário
+  ganhou o botão **Salvar** ao lado do Conectar — persiste e fecha, atualizando
+  cor/pasta/marca de produção nas abas já abertas sem reconectar nem abrir
+  sessão nova. O Conectar continua direto quando o perfil já está salvo sem
+  alterações e perguntando salvar/conectar-sem-salvar quando novo ou alterado.
+  `ModalPerfil.tsx`, `App.tsx` (`salvarPerfil(perfil, conectar)`).
 
 ### Correções
 
+- **Dump/backup lento e Cancelar sem efeito** (2026-12-13): o dump de banco
+  e a cópia entre bancos liam os dados na conexão principal da sessão
+  (consultas da UI enfileiravam atrás do streaming e destruir o stream no
+  cancelamento podia derrubar a sessão). Agora usam conexão dedicada por
+  operação: cancelar emite `KILL QUERY` na thread do dump (via pool de
+  metadados) e encerra na hora, sem tocar na sessão; as linhas vêm como
+  array (`rowsAsArray`), o progresso é limitado a um evento por 200ms e o
+  escritor usa buffer de 1MB. O botão Cancelar mostra “Cancelando…”
+  enquanto a operação encerra. O backup `.ohmysql` trocou `scryptSync`/
+  `gzipSync` por versões assíncronas (formato do envelope inalterado).
+  `dump/banco.ts`, `dump/copiar.ts`, `backup.ts` e os diálogos.
 - **Fatiador de scripts cortava rotina no meio** (2026-12-12): um `IF` como
   primeira instrução do corpo de `REPEAT`/`LOOP`/`WHILE` não era contado
   como abertura de bloco, mas o `END IF` dele decrementava a profundidade —
@@ -74,14 +91,13 @@
   `?` da barra abre a tela atual, e Conexões/Favoritos/Configurações/Debugger
   têm um `?` próprio. `DialogoAjuda.tsx`, `ajuda-telas.tsx`, `App.tsx` e i18n.
 
-### Conexões
+### Manutenção
 
-- **Salvar sem conectar no cadastro de conexão** (2026-12-12): o formulário
-  ganhou o botão **Salvar** ao lado do Conectar — persiste e fecha, atualizando
-  cor/pasta/marca de produção nas abas já abertas sem reconectar nem abrir
-  sessão nova. O Conectar continua direto quando o perfil já está salvo sem
-  alterações e perguntando salvar/conectar-sem-salvar quando novo ou alterado.
-  `ModalPerfil.tsx`, `App.tsx` (`salvarPerfil(perfil, conectar)`).
+- **Limpeza mensal de releases antigas** (2026-12-12): o workflow
+  `.github/workflows/limpar-releases.yml` roda no dia 1 de cada mês (e pode ser
+  disparado manualmente, com simulação) e mantém apenas as 3 releases mais
+  recentes, apagando as demais junto com as tags. A limpeza única inicial já
+  foi executada manualmente.
 
 ### Segurança
 
@@ -359,8 +375,9 @@
   será binlogado/replicado. `db/binlog.ts`, `db/sessoes.ts`, `db/debug.ts`,
   i18n e testes unitários.
 - **Menos escritas no control** (2026-12-12): o incremento de `event_count`
-  passou a ir junto da atualização de linha do checkpoint; eventos continuam um
-  insert por checkpoint. `ENGINE_VERSION` 15 em `debug-sql.ts`; testes de engine.
+  passou a ir junto da atualização de linha do checkpoint; eventos continuavam
+  um insert por checkpoint (depois agrupados em lote pelo batching da v16,
+  abaixo). `ENGINE_VERSION` 15 em `debug-sql.ts` à época; testes de engine.
 - **Time travel de inspeção (P2)** (2026-12-12): clicar num evento da timeline
   mostra o snapshot daquele instante — código na linha/módulo, variáveis no
   **Locals** e selo **Historical** — com navegação anterior/próximo e **Back to
@@ -379,7 +396,7 @@
   emite mais `SET @ohmy_dbg_v_<nome>` antes de cada checkpoint. O checkpoint
   chama `mirror_vars(p_vars)` somente ao pausar ou avaliar uma condição,
   montando o espelho a partir do snapshot; em free-run o custo por variável
-  desaparece. `debug-sql.ts` (`ENGINE_VERSION` 14), `debug.ts` e
+  desaparece. `debug-sql.ts` (`ENGINE_VERSION` 14 à época), `debug.ts` e
   `instrumentador-procedure.ts`; testes de engine e E2E do debugger.
 - **Múltiplas expressões no console** (2026-12-12): a janela imediata aceita
   várias expressões por envio, uma por linha ou separadas por `;`, avaliadas em

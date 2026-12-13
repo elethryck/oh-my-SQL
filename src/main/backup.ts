@@ -1,8 +1,9 @@
 import { app, dialog } from 'electron'
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
+import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto'
+import { promisify } from 'node:util'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
-import { gunzipSync, gzipSync } from 'node:zlib'
+import { gzip, gunzip } from 'node:zlib'
 import type {
   Favorito,
   PastaConexao,
@@ -77,8 +78,19 @@ function remover(nome: string): void {
   rmSync(caminho(nome), { force: true })
 }
 
-function derivar(senha: string, salt: Buffer): Buffer {
-  return scryptSync(senha.normalize('NFKC'), salt, 32, {
+const scryptAsync = promisify(scrypt) as (
+  senha: string,
+  salt: Buffer,
+  keylen: number,
+  opcoes: { N: number; r: number; p: number; maxmem: number }
+) => Promise<Buffer>
+const gzipAsync = promisify(gzip) as (dados: Buffer) => Promise<Buffer>
+const gunzipAsync = promisify(gunzip) as (dados: Buffer) => Promise<Buffer>
+
+// Assíncronos: scrypt/gzip síncronos travavam a thread do processo
+// principal durante a exportação/importação.
+async function derivar(senha: string, salt: Buffer): Promise<Buffer> {
+  return scryptAsync(senha.normalize('NFKC'), salt, 32, {
     N: 32768,
     r: 8,
     p: 1,
@@ -146,10 +158,12 @@ export async function exportar(
   let destino = resultado.filePath
   if (!extname(destino)) destino += '.ohmysql'
 
-  const dados = gzipSync(Buffer.from(JSON.stringify(await coletarDados()), 'utf8'))
+  const dados = await gzipAsync(
+    Buffer.from(JSON.stringify(await coletarDados()), 'utf8')
+  )
   const salt = randomBytes(16)
   const iv = randomBytes(12)
-  const chave = derivar(senha, salt)
+  const chave = await derivar(senha, salt)
   const cipher = createCipheriv('aes-256-gcm', chave, iv)
   const cifrado = Buffer.concat([cipher.update(dados), cipher.final()])
 
@@ -194,14 +208,14 @@ export async function importar(senha: string): Promise<ResumoBackup | null> {
     const salt = Buffer.from(envelope.salt, 'base64')
     const iv = Buffer.from(envelope.iv, 'base64')
     const tag = Buffer.from(envelope.tag, 'base64')
-    const chave = derivar(senha, salt)
+    const chave = await derivar(senha, salt)
     const decipher = createDecipheriv('aes-256-gcm', chave, iv)
     decipher.setAuthTag(tag)
     const texto = Buffer.concat([
       decipher.update(Buffer.from(envelope.dados, 'base64')),
       decipher.final()
     ])
-    dados = JSON.parse(gunzipSync(texto).toString('utf8')) as DadosBackup
+    dados = JSON.parse((await gunzipAsync(texto)).toString('utf8')) as DadosBackup
   } catch {
     throw new Error(t('backup.invalid'))
   }

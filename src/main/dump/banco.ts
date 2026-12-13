@@ -1,5 +1,7 @@
 import { app, dialog } from 'electron'
+import { randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
+import type { Connection } from 'mysql2/promise'
 import { mkdir, rename, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { once } from 'node:events'
@@ -10,7 +12,7 @@ import type {
   ResultadoDump,
   TipoObjeto
 } from '../../shared/tipos'
-import { obter } from '../db/sessoes'
+import { conexaoDaAba, fecharConexaoAba, obterMeta } from '../db/sessoes'
 import { listarObjetos, obterDefinicao } from '../db/metadados'
 import {
   comDelimiter,
@@ -26,10 +28,35 @@ import {
 
 class DumpCancelado extends Error {}
 
-let cancelado = false
+// O dump roda numa conexão dedicada (não na sessão principal): cancelar
+// pode matar a query — e até destruir a conexão — sem derrubar a sessão.
+// O KILL QUERY via pool de metadados aborta o SELECT no servidor na hora,
+// mesmo com o stream parado esperando linhas.
+interface DumpAtivo {
+  cancelado: boolean
+  threadId: number | null
+  perfilId: string
+}
+
+let dumpAtivo: DumpAtivo | null = null
+
+function estaCancelado(): boolean {
+  return dumpAtivo?.cancelado === true
+}
 
 export function cancelarDump(): void {
-  cancelado = true
+  if (!dumpAtivo) return
+  dumpAtivo.cancelado = true
+  const { threadId, perfilId } = dumpAtivo
+  if (threadId) {
+    try {
+      obterMeta(perfilId)
+        .query(`KILL QUERY ${Number(threadId)}`)
+        .catch(() => undefined)
+    } catch {
+      // Sessão já fechada: nada a matar.
+    }
+  }
 }
 
 const ORDEM: TipoObjeto[] = ['tabela', 'view', 'procedimento', 'funcao', 'trigger', 'evento']
@@ -51,7 +78,10 @@ interface Escritor {
 }
 
 function criarEscritor(caminho: string): Escritor {
-  const fluxo = createWriteStream(caminho, { encoding: 'utf8' })
+  const fluxo = createWriteStream(caminho, {
+    encoding: 'utf8',
+    highWaterMark: 1024 * 1024
+  })
   let falha: Error | null = null
 
   fluxo.on('error', (erro) => {
@@ -61,7 +91,7 @@ function criarEscritor(caminho: string): Escritor {
   return {
     async escrever(texto: string): Promise<void> {
       if (falha) throw falha
-      if (cancelado) throw new DumpCancelado()
+      if (estaCancelado()) throw new DumpCancelado()
       if (!fluxo.write(texto)) await once(fluxo, 'drain')
       if (falha) throw falha
     },
@@ -78,7 +108,7 @@ function criarEscritor(caminho: string): Escritor {
 
 interface ConsultaStream {
   on: (evento: string, ouvinte: (valor: unknown) => void) => void
-  stream: () => AsyncIterable<Record<string, unknown>> & { destroy?: () => void }
+  stream: () => AsyncIterable<unknown[]> & { destroy?: () => void }
 }
 
 interface LinhaObjeto extends ObjetosDumpSelecionados {
@@ -91,9 +121,7 @@ export async function exportarBanco(
   pedido: PedidoDumpBanco,
   aoProgresso: (progresso: ProgressoDump) => void
 ): Promise<ResultadoDump> {
-  cancelado = false
   const avisos: string[] = []
-  const { conexao } = obter(pedido.perfilId)
 
   const todos = await listarObjetos(pedido.perfilId, pedido.banco)
   const alvo = new Set(
@@ -122,6 +150,13 @@ export async function exportarBanco(
   if (canceled || !filePath) return { caminho: null, avisos: [] }
 
   await mkdir(dirname(filePath), { recursive: true })
+  const conexaoIdDump = `dump-${randomUUID()}`
+  const conexao = await conexaoDaAba(pedido.perfilId, conexaoIdDump, pedido.banco)
+  dumpAtivo = {
+    cancelado: false,
+    threadId: conexao.threadId ?? null,
+    perfilId: pedido.perfilId
+  }
   const temporario = `${filePath}.tmp`
   const escritor = criarEscritor(temporario)
 
@@ -130,8 +165,16 @@ export async function exportarBanco(
   const total = objetos.length
   let indice = 0
 
+  let ultimoEnvio = 0
+  let ultimaChave = ''
   const progresso = (extra: Partial<ProgressoDump>): void => {
-    aoProgresso({ etapa: 'objeto', indice, total, ...extra })
+    const chave = `${extra.etapa ?? ''}:${extra.objeto ?? ''}:${extra.tipo ?? ''}`
+    const agora = Date.now()
+    if (chave !== ultimaChave || agora - ultimoEnvio >= 200) {
+      ultimaChave = chave
+      ultimoEnvio = agora
+      aoProgresso({ etapa: 'objeto', indice, total, ...extra })
+    }
   }
 
   try {
@@ -196,7 +239,7 @@ export async function exportarBanco(
     await escritor.escrever('\n')
 
     for (const objeto of objetos) {
-      if (cancelado) throw new DumpCancelado()
+      if (estaCancelado()) throw new DumpCancelado()
       indice += 1
       progresso({ objeto: objeto.nome, tipo: objeto.tipo })
 
@@ -221,6 +264,7 @@ export async function exportarBanco(
             await escreverDados(
               escritor,
               pedido,
+              conexao,
               objeto.nome,
               tabela,
               progresso,
@@ -260,7 +304,9 @@ export async function exportarBanco(
           await escritor.escrever('\n')
         }
       } catch (erro) {
-        if (erro instanceof DumpCancelado) throw erro
+        if (erro instanceof DumpCancelado || estaCancelado()) {
+          throw new DumpCancelado()
+        }
         avisos.push(
           `Falha ao exportar ${objeto.tipo} ${pedido.banco}.${objeto.nome}: ${
             erro instanceof Error ? erro.message : String(erro)
@@ -288,31 +334,36 @@ export async function exportarBanco(
     escritor.destruir()
     await unlink(temporario).catch(() => undefined)
 
-    if (erro instanceof DumpCancelado || cancelado) {
+    if (erro instanceof DumpCancelado || estaCancelado()) {
       aoProgresso({ etapa: 'cancelado' })
       return { caminho: null, avisos, cancelado: true }
     }
 
     throw erro
+  } finally {
+    dumpAtivo = null
+    await fecharConexaoAba(pedido.perfilId, conexaoIdDump).catch(
+      () => undefined
+    )
   }
 }
 
 async function escreverDados(
   escritor: Escritor,
   pedido: PedidoDumpBanco,
+  conexao: Connection,
   nomeTabela: string,
   tabelaSql: string,
   progresso: (extra: Partial<ProgressoDump>) => void,
   avisos: string[]
 ): Promise<void> {
-  const { conexao } = obter(pedido.perfilId)
   const core = (
     conexao as unknown as {
-      connection: { query: (sql: string) => ConsultaStream }
+      connection: { query: (opcoes: { sql: string; rowsAsArray: boolean }) => ConsultaStream }
     }
   ).connection
 
-  const consulta = core.query(`SELECT * FROM ${tabelaSql}`)
+  const consulta = core.query({ sql: `SELECT * FROM ${tabelaSql}`, rowsAsArray: true })
   let colunas: string[] = []
   let linhas = 0
 
@@ -341,13 +392,13 @@ async function escreverDados(
 
     try {
       for await (const registro of fluxo) {
-        if (cancelado) {
+        if (estaCancelado()) {
           fluxo.destroy?.()
           throw new DumpCancelado()
         }
 
-        const valores = colunas.map((coluna) =>
-          valorSql(registro[coluna], pedido.opcoes.converterBlobHex)
+        const valores = (registro as unknown[]).map((valor) =>
+          valorSql(valor, pedido.opcoes.converterBlobHex)
         )
         lote.push(valores)
         tamanho += valores.join(', ').length + 1
@@ -359,7 +410,9 @@ async function escreverDados(
 
       await despejar()
     } catch (erro) {
-      if (erro instanceof DumpCancelado) throw erro
+      if (erro instanceof DumpCancelado || estaCancelado()) {
+        throw new DumpCancelado()
+      }
       avisos.push(
         `Falha ao ler os dados de ${pedido.banco}.${nomeTabela}: ${
           erro instanceof Error ? erro.message : String(erro)
@@ -371,13 +424,13 @@ async function escreverDados(
 
   try {
     for await (const registro of fluxo) {
-      if (cancelado) {
+      if (estaCancelado()) {
         fluxo.destroy?.()
         throw new DumpCancelado()
       }
 
-      const valores = colunas.map((coluna) =>
-        valorSql(registro[coluna], pedido.opcoes.converterBlobHex)
+      const valores = (registro as unknown[]).map((valor) =>
+        valorSql(valor, pedido.opcoes.converterBlobHex)
       )
       await escritor.escrever(insertLinha(tabelaSql, colunas, valores))
       linhas += 1
@@ -385,7 +438,9 @@ async function escreverDados(
       if (linhas % 1000 === 0) progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
     }
   } catch (erro) {
-    if (erro instanceof DumpCancelado) throw erro
+    if (erro instanceof DumpCancelado || estaCancelado()) {
+      throw new DumpCancelado()
+    }
     avisos.push(
       `Falha ao ler os dados de ${pedido.banco}.${nomeTabela}: ${
         erro instanceof Error ? erro.message : String(erro)

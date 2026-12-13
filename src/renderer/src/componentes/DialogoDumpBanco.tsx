@@ -86,6 +86,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
   const [maxPacketMb, setMaxPacketMb] = useState('64')
 
   const [exportando, setExportando] = useState(false)
+  const [cancelando, setCancelando] = useState(false)
   const [progresso, setProgresso] = useState<ProgressoDump | null>(null)
   const [resultado, setResultado] = useState<ResultadoDump | null>(null)
 
@@ -232,11 +233,13 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
       setErro(mensagemDe(falha))
     } finally {
       setExportando(false)
+      setCancelando(false)
       setProgresso(null)
     }
   }
 
   async function cancelar(): Promise<void> {
+    setCancelando(true)
     await window.ohMySql.dump.cancelar()
   }
 
@@ -597,9 +600,10 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                 </span>
                 <button
                   onClick={() => void cancelar()}
-                  className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-erro hover:text-erro"
+                  disabled={cancelando}
+                  className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-erro hover:text-erro disabled:opacity-50"
                 >
-                  {t('dump.cancelDump')}
+                  {cancelando ? t('dump.canceling') : t('dump.cancelDump')}
                 </button>
               </div>
             )}

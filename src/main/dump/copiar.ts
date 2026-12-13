@@ -1,4 +1,6 @@
-import { obter } from '../db/sessoes'
+import { randomUUID } from 'node:crypto'
+import type { Connection } from 'mysql2/promise'
+import { conexaoDaAba, fecharConexaoAba, obter, obterMeta } from '../db/sessoes'
 import { listarObjetos, obterDefinicao } from '../db/metadados'
 import type {
   ObjetosDumpSelecionados,
@@ -17,17 +19,38 @@ import {
 
 class CopiaCancelada extends Error {}
 
-let cancelado = false
+interface CopiaAtiva {
+  cancelado: boolean
+  threadId: number | null
+  perfilOrigem: string
+}
+
+let copiaAtiva: CopiaAtiva | null = null
+
+function estaCancelado(): boolean {
+  return copiaAtiva?.cancelado === true
+}
 
 export function cancelarCopia(): void {
-  cancelado = true
+  if (!copiaAtiva) return
+  copiaAtiva.cancelado = true
+  const { threadId, perfilOrigem } = copiaAtiva
+  if (threadId) {
+    try {
+      obterMeta(perfilOrigem)
+        .query(`KILL QUERY ${Number(threadId)}`)
+        .catch(() => undefined)
+    } catch {
+      // Sessão já fechada: nada a matar.
+    }
+  }
 }
 
 const ORDEM: TipoObjeto[] = ['tabela', 'view', 'procedimento', 'funcao', 'trigger', 'evento']
 
 interface ConsultaStream {
   on: (evento: string, ouvinte: (valor: unknown) => void) => void
-  stream: () => AsyncIterable<Record<string, unknown>> & { destroy?: () => void }
+  stream: () => AsyncIterable<unknown[]> & { destroy?: () => void }
 }
 
 function reescreverBanco(sql: string, origem: string, destino: string): string {
@@ -46,8 +69,6 @@ export async function copiarBanco(
   pedido: PedidoCopiarBanco,
   aoProgresso: (progresso: ProgressoDump) => void
 ): Promise<ResultadoCopiaBanco> {
-  cancelado = false
-
   if (
     pedido.perfilOrigem === pedido.perfilDestino &&
     pedido.bancoOrigem === pedido.bancoDestino
@@ -57,7 +78,18 @@ export async function copiarBanco(
 
   const avisos: string[] = []
   let linhasCopiadas = 0
-  const origem = obter(pedido.perfilOrigem)
+  // Leitura da origem numa conexão dedicada: cancelar mata só ela.
+  const conexaoIdCopia = `copia-${randomUUID()}`
+  const conexaoOrigem = await conexaoDaAba(
+    pedido.perfilOrigem,
+    conexaoIdCopia,
+    pedido.bancoOrigem
+  )
+  copiaAtiva = {
+    cancelado: false,
+    threadId: conexaoOrigem.threadId ?? null,
+    perfilOrigem: pedido.perfilOrigem
+  }
   const destino = obter(pedido.perfilDestino)
 
   const todos = await listarObjetos(pedido.perfilOrigem, pedido.bancoOrigem)
@@ -67,7 +99,7 @@ export async function copiarBanco(
     .map((objeto) => ({ tipo: objeto.tipo, nome: objeto.nome }))
 
   if (pedido.copiarTriggers) {
-    const [triggers] = await origem.conexao.query({
+    const [triggers] = await conexaoOrigem.query({
       sql: `SELECT TRIGGER_NAME AS nome, EVENT_OBJECT_TABLE AS tabela
               FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = ?`,
       values: [pedido.bancoOrigem]
@@ -99,7 +131,7 @@ export async function copiarBanco(
   const total = objetos.length
   let indice = 0
 
-  const [esquemaOrigem] = await origem.conexao.query({
+  const [esquemaOrigem] = await conexaoOrigem.query({
     sql: `SELECT DEFAULT_CHARACTER_SET_NAME AS charset, DEFAULT_COLLATION_NAME AS collation
             FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?`,
     values: [pedido.bancoOrigem]
@@ -162,7 +194,7 @@ export async function copiarBanco(
     }
 
     for (const objeto of objetos) {
-      if (cancelado) throw new CopiaCancelada()
+      if (estaCancelado()) throw new CopiaCancelada()
       indice += 1
       aoProgresso({ etapa: 'objeto', indice, total, objeto: objeto.nome, tipo: objeto.tipo })
 
@@ -181,6 +213,7 @@ export async function copiarBanco(
           if (dados) {
             const copiadas = await copiarDados(
               pedido,
+              conexaoOrigem,
               objeto.nome,
               aoProgresso,
               avisos,
@@ -208,7 +241,7 @@ export async function copiarBanco(
           await executarDestino(definicao)
         }
       } catch (erro) {
-        if (erro instanceof CopiaCancelada) throw erro
+        if (erro instanceof CopiaCancelada || estaCancelado()) throw new CopiaCancelada()
         avisos.push(
           `Falha ao copiar ${objeto.tipo} ${pedido.bancoOrigem}.${objeto.nome}: ${
             erro instanceof Error ? erro.message : String(erro)
@@ -220,7 +253,7 @@ export async function copiarBanco(
     aoProgresso({ etapa: 'finalizando', indice, total })
     return { objetos: objetos.length, linhas: linhasCopiadas, avisos }
   } catch (erro) {
-    if (erro instanceof CopiaCancelada || cancelado) {
+    if (erro instanceof CopiaCancelada || estaCancelado()) {
       aoProgresso({ etapa: 'cancelado' })
       return {
         objetos: indice,
@@ -231,6 +264,10 @@ export async function copiarBanco(
     }
     throw erro
   } finally {
+    copiaAtiva = null
+    await fecharConexaoAba(pedido.perfilOrigem, conexaoIdCopia).catch(
+      () => undefined
+    )
     await destino.conexao
       .query('SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS')
       .catch(() => undefined)
@@ -245,21 +282,24 @@ export async function copiarBanco(
 
 async function copiarDados(
   pedido: PedidoCopiarBanco,
+  conexaoOrigem: Connection,
   tabela: string,
   aoProgresso: (progresso: ProgressoDump) => void,
   avisos: string[],
   indice: number,
   total: number
 ): Promise<number> {
-  const origem = obter(pedido.perfilOrigem)
   const destino = obter(pedido.perfilDestino)
   const core = (
-    origem.conexao as unknown as {
-      connection: { query: (sql: string) => ConsultaStream }
+    conexaoOrigem as unknown as {
+      connection: { query: (opcoes: { sql: string; rowsAsArray: boolean }) => ConsultaStream }
     }
   ).connection
 
-  const consulta = core.query(`SELECT * FROM ${qualificado(pedido.bancoOrigem, tabela)}`)
+  const consulta = core.query({
+    sql: `SELECT * FROM ${qualificado(pedido.bancoOrigem, tabela)}`,
+    rowsAsArray: true
+  })
   let colunas: string[] = []
   let linhas = 0
 
@@ -282,12 +322,12 @@ async function copiarDados(
 
     try {
       for await (const registro of fluxo) {
-        if (cancelado) {
+        if (estaCancelado()) {
           fluxo.destroy?.()
           throw new CopiaCancelada()
         }
 
-        lote.push(colunas.map((coluna) => registro[coluna]))
+        lote.push(registro as unknown[])
         linhas += 1
 
         if (lote.length >= 500) await enviar()
@@ -298,7 +338,7 @@ async function copiarDados(
 
       await enviar()
     } catch (erro) {
-      if (erro instanceof CopiaCancelada) throw erro
+      if (erro instanceof CopiaCancelada || estaCancelado()) throw new CopiaCancelada()
       avisos.push(
         `Falha ao copiar dados de ${pedido.bancoOrigem}.${tabela}: ${
           erro instanceof Error ? erro.message : String(erro)
@@ -312,7 +352,7 @@ async function copiarDados(
 
   try {
     for await (const registro of fluxo) {
-      if (cancelado) {
+      if (estaCancelado()) {
         fluxo.destroy?.()
         throw new CopiaCancelada()
       }
@@ -324,7 +364,7 @@ async function copiarDados(
           .join(', ')})`
       }
 
-      await destino.conexao.query(sqlLinha, colunas.map((coluna) => registro[coluna]))
+      await destino.conexao.query(sqlLinha, registro as unknown[])
       linhas += 1
 
       if (linhas % 1000 === 0) {

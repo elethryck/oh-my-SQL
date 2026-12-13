@@ -97,6 +97,7 @@ export default function DialogoCopiarBanco({
   const [copiarTriggers, setCopiarTriggers] = useState(false)
 
   const [copiando, setCopiando] = useState(false)
+  const [cancelando, setCancelando] = useState(false)
   const [progresso, setProgresso] = useState<ProgressoDump | null>(null)
   const [resultado, setResultado] = useState<ResultadoCopiaBanco | null>(null)
 
@@ -271,11 +272,13 @@ export default function DialogoCopiarBanco({
       setErro(mensagemDe(falha))
     } finally {
       setCopiando(false)
+      setCancelando(false)
       setProgresso(null)
     }
   }
 
   async function cancelar(): Promise<void> {
+    setCancelando(true)
     await window.ohMySql.copiar.cancelar()
   }
 
@@ -641,9 +644,10 @@ export default function DialogoCopiarBanco({
                 </span>
                 <button
                   onClick={() => void cancelar()}
-                  className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-erro hover:text-erro"
+                  disabled={cancelando}
+                  className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-erro hover:text-erro disabled:opacity-50"
                 >
-                  {t('copy.cancelCopy')}
+                  {cancelando ? t('dump.canceling') : t('copy.cancelCopy')}
                 </button>
               </div>
             )}
