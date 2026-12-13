@@ -38,6 +38,7 @@ import {
 } from 'lucide-react'
 import {
   Fragment,
+  type ReactNode,
   memo,
   useCallback,
   useEffect,
@@ -2428,6 +2429,132 @@ export default function DialogoDebug({
     if (caixa) caixa.scrollTop = caixa.scrollHeight
   }, [eventos.length])
 
+  const barraDebug = (
+    <>
+          <IconeBarra
+            rotulo={t('debug.restart')}
+            ativo={Boolean(sessaoId) && !reiniciando}
+            onClick={() => void reiniciar()}
+          >
+            {reiniciando ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <RefreshCw size={13} />
+            )}
+          </IconeBarra>
+
+          <IconeBarra
+            rotulo={t('debug.stop')}
+            atalho={atalhos.stop}
+            ativo={ativo && !parando && !reiniciando}
+            onClick={() => void enviar('stop')}
+          >
+            <Square size={12} className="fill-erro text-erro" />
+          </IconeBarra>
+
+          <span className="mx-0.5 h-4 w-px bg-borda" />
+
+          <IconeBarra
+            rotulo={sessaoId ? t('debug.continue') : t('debug.start')}
+            atalho={sessaoId ? atalhos.continue : undefined}
+            ativo={playAtivo && !parando && !reiniciando}
+            onClick={() => void iniciarOuContinuar()}
+          >
+            {iniciando ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Play size={13} className="fill-ok text-ok" />
+            )}
+          </IconeBarra>
+
+          <IconeBarra
+            rotulo={t('debug.pause')}
+            ativo={
+              estado?.status === 'running' &&
+              ativo &&
+              !semPausa &&
+              !parando &&
+              !reiniciando
+            }
+            onClick={() => void pausear()}
+          >
+            <Pause size={13} />
+          </IconeBarra>
+
+          <span className="mx-0.5 h-4 w-px bg-borda" />
+
+          <IconeBarra
+            rotulo={t('debug.stepOver')}
+            atalho={atalhos.stepOver}
+            ativo={pausado && !parando && !reiniciando}
+            onClick={() => void enviar('step_over')}
+          >
+            <Redo2 size={13} />
+          </IconeBarra>
+
+          <IconeBarra
+            rotulo={t('debug.stepIn')}
+            atalho={atalhos.stepIn}
+            ativo={pausado && !parando && !reiniciando}
+            onClick={() => void enviar('step')}
+          >
+            <ArrowDownToLine size={13} />
+          </IconeBarra>
+
+          <IconeBarra
+            rotulo={t('debug.stepOut')}
+            atalho={atalhos.stepOut}
+            ativo={pausado && !parando && !reiniciando}
+            onClick={() => void enviar('step_out')}
+          >
+            <ArrowUpFromLine size={13} />
+          </IconeBarra>
+
+          <span className="mx-0.5 h-4 w-px bg-borda" />
+
+          <IconeBarra
+            rotulo={
+              pontoCursor
+                ? t('debug.runToLine', { n: pontoCursor.linha })
+                : t('debug.runCursor')
+            }
+            atalho={atalhos.runCursor}
+            ativo={
+              pausado && !parando && !reiniciando && Boolean(pontoCursor)
+            }
+            onClick={() => void enviar('run_cursor')}
+          >
+            <MousePointer2 size={13} />
+          </IconeBarra>
+
+          <IconeBarra
+            rotulo={
+              breakpointsMudos
+                ? t('debug.unmuteBreakpoints')
+                : t('debug.muteBreakpoints')
+            }
+            ativo={
+              Boolean(instrumentada) && !preparando && !reiniciando
+            }
+            onClick={() => void alternarMudoBreakpoints()}
+            className={breakpointsMudos ? 'text-erro' : ''}
+          >
+            <CircleSlash2 size={13} />
+          </IconeBarra>
+
+          <span className="mx-0.5 h-4 w-px bg-borda" />
+
+          <IconeBarra
+            rotulo={t('debug.focusMain')}
+            ativo
+            onClick={() => window.ohMySql.debug.focarPrincipal()}
+          >
+            <Monitor size={13} />
+          </IconeBarra>
+        
+    </>
+  )
+
   const secaoCodigo = (
     <PainelCodigo
       rotuloModulo={rotuloModulo}
@@ -2460,6 +2587,7 @@ export default function DialogoDebug({
       aoInspecionar={(titulo, contexto, valor) =>
         setValorInspecionado({ titulo, contexto, valor })
       }
+      barraDebug={barraDebug}
       aoEditarFonte={
         tipo === 'trigger'
           ? undefined
@@ -2781,6 +2909,13 @@ export default function DialogoDebug({
     />
   )
 
+
+  const temAvisosRodape = Boolean(
+    mensagemRestauracao ||
+      estado?.erroRestauracao ||
+      (encerrado && estado && !estado.restaurada) ||
+      estado?.erro
+  )
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-fundo">
@@ -3127,130 +3262,8 @@ export default function DialogoDebug({
           )}
         </div>
 
+        {temAvisosRodape && (
         <footer className="flex flex-wrap items-center gap-2 border-t border-borda bg-painel2/50 px-4 py-2.5">
-          <div className="flex items-center gap-0.5 rounded-md border border-borda bg-painel/60 px-1 py-0.5">
-            <IconeBarra
-              rotulo={t('debug.restart')}
-              ativo={Boolean(sessaoId) && !reiniciando}
-              onClick={() => void reiniciar()}
-            >
-              {reiniciando ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <RefreshCw size={13} />
-              )}
-            </IconeBarra>
-
-            <IconeBarra
-              rotulo={t('debug.stop')}
-              atalho={atalhos.stop}
-              ativo={ativo && !parando && !reiniciando}
-              onClick={() => void enviar('stop')}
-            >
-              <Square size={12} className="fill-erro text-erro" />
-            </IconeBarra>
-
-            <span className="mx-0.5 h-4 w-px bg-borda" />
-
-            <IconeBarra
-              rotulo={sessaoId ? t('debug.continue') : t('debug.start')}
-              atalho={sessaoId ? atalhos.continue : undefined}
-              ativo={playAtivo && !parando && !reiniciando}
-              onClick={() => void iniciarOuContinuar()}
-            >
-              {iniciando ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <Play size={13} className="fill-ok text-ok" />
-              )}
-            </IconeBarra>
-
-            <IconeBarra
-              rotulo={t('debug.pause')}
-              ativo={
-                estado?.status === 'running' &&
-                ativo &&
-                !semPausa &&
-                !parando &&
-                !reiniciando
-              }
-              onClick={() => void pausear()}
-            >
-              <Pause size={13} />
-            </IconeBarra>
-
-            <span className="mx-0.5 h-4 w-px bg-borda" />
-
-            <IconeBarra
-              rotulo={t('debug.stepOver')}
-              atalho={atalhos.stepOver}
-              ativo={pausado && !parando && !reiniciando}
-              onClick={() => void enviar('step_over')}
-            >
-              <Redo2 size={13} />
-            </IconeBarra>
-
-            <IconeBarra
-              rotulo={t('debug.stepIn')}
-              atalho={atalhos.stepIn}
-              ativo={pausado && !parando && !reiniciando}
-              onClick={() => void enviar('step')}
-            >
-              <ArrowDownToLine size={13} />
-            </IconeBarra>
-
-            <IconeBarra
-              rotulo={t('debug.stepOut')}
-              atalho={atalhos.stepOut}
-              ativo={pausado && !parando && !reiniciando}
-              onClick={() => void enviar('step_out')}
-            >
-              <ArrowUpFromLine size={13} />
-            </IconeBarra>
-
-            <span className="mx-0.5 h-4 w-px bg-borda" />
-
-            <IconeBarra
-              rotulo={
-                pontoCursor
-                  ? t('debug.runToLine', { n: pontoCursor.linha })
-                  : t('debug.runCursor')
-              }
-              atalho={atalhos.runCursor}
-              ativo={
-                pausado && !parando && !reiniciando && Boolean(pontoCursor)
-              }
-              onClick={() => void enviar('run_cursor')}
-            >
-              <MousePointer2 size={13} />
-            </IconeBarra>
-
-            <IconeBarra
-              rotulo={
-                breakpointsMudos
-                  ? t('debug.unmuteBreakpoints')
-                  : t('debug.muteBreakpoints')
-              }
-              ativo={
-                Boolean(instrumentada) && !preparando && !reiniciando
-              }
-              onClick={() => void alternarMudoBreakpoints()}
-              className={breakpointsMudos ? 'text-erro' : ''}
-            >
-              <CircleSlash2 size={13} />
-            </IconeBarra>
-
-            <span className="mx-0.5 h-4 w-px bg-borda" />
-
-            <IconeBarra
-              rotulo={t('debug.focusMain')}
-              ativo
-              onClick={() => window.ohMySql.debug.focarPrincipal()}
-            >
-              <Monitor size={13} />
-            </IconeBarra>
-          </div>
-
           {mensagemRestauracao && (
             <span className="text-[10px] text-ok">{mensagemRestauracao}</span>
           )}
@@ -3301,6 +3314,7 @@ export default function DialogoDebug({
           )}
 
         </footer>
+        )}
       </div>
 
       {ajudaAberta && (
@@ -5384,7 +5398,8 @@ function PainelCodigo({
   variaveisVisiveis,
   valoresInline,
   aoInspecionar,
-  aoEditarFonte
+  aoEditarFonte,
+  barraDebug
 }: {
   rotuloModulo: (modulo: string) => string
   moduloVisivel: string
@@ -5415,6 +5430,7 @@ function PainelCodigo({
   valoresInline: Array<{ nome: string; rotulo: string; valor: string | null }>
   aoInspecionar: (titulo: string, contexto: string, valor: string) => void
   aoEditarFonte?: () => void
+  barraDebug?: ReactNode
 }): JSX.Element {
   const { t } = useI18n()
   return (
@@ -5666,6 +5682,13 @@ function PainelCodigo({
             )}
           </div>
           )}
+            {barraDebug && (
+              <div className="flex shrink-0 justify-center p-2">
+                <div className="flex items-center gap-0.5 rounded-lg border border-borda bg-painel px-1 py-0.5 shadow-sm">
+                  {barraDebug}
+                </div>
+              </div>
+            )}
         </section>
   )
 }

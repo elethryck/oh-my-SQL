@@ -273,7 +273,10 @@
   clicável (cobertura no topo, timeline embaixo), a outra assumindo a
   coluna; ambas expandidas dividem meio a meio. O toggle interno de
   mostrar/ocultar eventos da timeline foi removido (redundante com o
-  retrair da seção). `DialogoDebug.tsx`.
+  retrair da seção). A barra de controles do debug (restart/stop/play/
+  passos/monitor) saiu do rodapé da janela para um card centralizado no
+  rodapé do painel de código; o rodapé da janela só aparece com
+  avisos/erros. `DialogoDebug.tsx`.
 - **Poll da janela de debug sem re-render ocioso** (2026-12-12): o estado
   recebido a cada 150 ms só entra via `setEstado` quando muda de fato
   (`estadoDebugIgual` compara status/linha/frame/frames/resultados/avaliação/
