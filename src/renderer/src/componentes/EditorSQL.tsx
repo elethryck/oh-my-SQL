@@ -34,7 +34,11 @@ import type { ChaveI18n } from '@shared/i18n'
 import type { EsquemaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import { declaracaoComIntervalo, intervaloDaDeclaracao } from '@shared/sql'
-import { formatarSql, maiusculaPalavraSql } from '@shared/formatador-sql'
+import {
+  formatarSql,
+  maiusculaPalavraSql,
+  separadorLinhasIniciais
+} from '@shared/formatador-sql'
 import type { ContextoEditor } from '../tipos-ui'
 import {
   declaracoes,
@@ -479,9 +483,9 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       const formatado = formatarSql(trecho)
       if (!formatado) return
 
-      // Mantém a linha em branco antes da instrução e garante que a próxima
+      // Preserva as linhas em branco antes da instrução e garante que a próxima
       // instrução (se houver) comece em uma linha nova.
-      const brancos = (trecho.match(/^\s*/)?.[0].match(/\n/g) ?? []).length
+      const separador = separadorLinhasIniciais(trecho)
       const restante = doc.slice(fim)
       const precisaQuebra = restante.length > 0 && !/^\s*\n/.test(restante)
 
@@ -492,7 +496,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         while (fimInsercao < doc.length && /[ \t]/.test(doc[fimInsercao])) fimInsercao++
       }
 
-      const inserir = (brancos >= 2 ? '\n' : '') + formatado + (precisaQuebra ? '\n' : '')
+      const inserir =
+        separador + formatado + (precisaQuebra ? '\n' : '')
 
       vm.dispatch({
         changes: { from: inicio, to: fimInsercao, insert: inserir },

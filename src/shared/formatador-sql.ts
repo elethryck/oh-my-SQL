@@ -1114,6 +1114,17 @@ function formatarRotina(texto: string): string {
 }
 
 /**
+ * Quebras de linha iniciais a preservar ao formatar um trecho. O formatter
+ * remove o espaço em branco das pontas; sem devolvê-lo, formatar a segunda
+ * instrução a cola na anterior.
+ */
+export function separadorLinhasIniciais(trecho: string): string {
+  const prefixo = /^\s*/.exec(trecho)?.[0] ?? ''
+  const quebras = prefixo.split('\n').length - 1
+  return quebras > 0 ? '\n'.repeat(quebras) : ''
+}
+
+/**
  * Separa scripts de topo, formata rotinas com indentação de blocos e garante
  * exatamente uma linha em branco entre scripts.
  */

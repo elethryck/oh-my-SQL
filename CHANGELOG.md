@@ -413,6 +413,10 @@
 
 ### Formatação SQL
 
+- **F12 preserva linhas em branco** (2026-12-13): ao formatar a instrução do
+  cursor, as quebras de linha iniciais do trecho são repostas; uma instrução
+  separada por linha em branco não cola na anterior. `separadorLinhasIniciais`
+  em `shared/formatador-sql.ts`, uso em `EditorSQL.tsx` e teste.
 - **CREATE TABLE formata de verdade** (2026-12-12): a regra de não quebrar
   dentro de parênteses mantinha o `CREATE TABLE` inteiro numa linha só. Agora
   a lista de colunas, `PRIMARY KEY`/`KEY`/constraints quebram uma por linha
