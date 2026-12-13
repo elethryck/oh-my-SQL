@@ -850,9 +850,11 @@ src/renderer/    React + Tailwind
   substituir pela cor atual ou excluir. A variante `campo` é usada nos 26 campos
   de cor do editor de temas e preserva o alfa existente. Usado na cor da conexão,
   nas pastas (`ModalPerfil`/`TelaConexoes`) e no editor de temas.
-- **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH**;
-  os campos de SSH, exposição e jump ficam na seção SSH. A seção Conexão tem o
-  seletor de **pasta** (`PastaConexao`) com criação inline (nome + cor,
+- **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH/SSL-TLS**;
+  os campos de SSH, exposição e jump ficam na seção SSH e o TLS na seção
+  **SSL/TLS** (`CamposTls`: modo, CA, certificado/chave do cliente, SNI e
+  **Testar TLS**; a seção Conexão mostra o modo atual e um atalho para ela). A
+  seção Conexão tem o seletor de **pasta** (`PastaConexao`) com criação inline (nome + cor,
   `aoSalvarPasta` retorna a pasta) e `pastaInicial` quando a nova conexão é
   aberta a partir de uma pasta na `TelaConexoes`. `montarPerfil` inclui
   `pastaId` e `perfilMudou` compara a pasta.

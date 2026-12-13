@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Check, Database, Folder, Loader2, Plug, Plus, Search, Terminal, X } from 'lucide-react'
+import { Check, Database, Folder, Loader2, Plug, Plus, Search, ShieldCheck, Terminal, X } from 'lucide-react'
 import type {
   PastaConexao,
   Perfil,
@@ -30,7 +30,7 @@ interface Props {
   aoFechar: () => void
 }
 
-type SecaoPerfil = 'conexao' | 'ssh'
+type SecaoPerfil = 'conexao' | 'ssh' | 'tls'
 
 type EstadoTeste =
   | { tipo: 'ocioso' }
@@ -246,6 +246,14 @@ export default function ModalPerfil({
       if (jumpAtivo) {
         const problemaJump = validarHop(jump)
         if (problemaJump) return { erro: problemaJump, secao: 'ssh' }
+      }
+    }
+
+    if (tls.modo === 'verificar_identidade' && !(tls.nomeServidor ?? '').trim()) {
+      const alvo = host.trim()
+      const pareceIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(alvo) || alvo.includes(':')
+      if (pareceIp) {
+        return { erro: t('form.err.tlsServerName'), secao: 'tls' }
       }
     }
 
@@ -479,6 +487,29 @@ export default function ModalPerfil({
                 </span>
               </span>
               {sshAtivo && <span className="mt-1 size-1.5 shrink-0 rounded-full bg-ok" />}
+            </button>
+
+            <button
+              onClick={() => setSecao('tls')}
+              className={`flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left text-xs transition ${
+                secao === 'tls'
+                  ? 'bg-marca/10 font-medium text-texto'
+                  : 'text-suave hover:bg-painel2 hover:text-texto'
+              }`}
+            >
+              <ShieldCheck
+                size={14}
+                className={secao === 'tls' ? 'mt-0.5 text-marca' : 'mt-0.5 text-suave/70'}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block">{t('form.section.tls')}</span>
+                <span className="mt-0.5 block text-[9px] font-normal leading-snug text-suave/70">
+                  {t(`tls.mode.${tls.modo}` as Parameters<typeof t>[0])}
+                </span>
+              </span>
+              {tls.modo !== 'desligado' && (
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-ok" />
+              )}
             </button>
           </aside>
 
@@ -741,21 +772,21 @@ export default function ModalPerfil({
                   />
                 </div>
 
-                <div className="col-span-2 border-t border-borda/60 pt-3">
-                  <CamposTls
-                    tls={tls}
-                    aoMudar={(mudanca) =>
-                      setTls((atual) => ({ ...atual, ...mudanca }))
-                    }
-                    aoTestar={() =>
-                      desembrulhar(
-                        window.ohMySql.conexoes.diagnosticoTls(montarPerfil())
-                      )
-                    }
-                  />
+                <div className="col-span-2 flex items-center gap-2 border-t border-borda/60 pt-3 text-[11px] text-suave">
+                  <ShieldCheck size={12} className="text-suave/70" />
+                  <span>
+                    {t('form.section.tls')}: {t(`tls.mode.${tls.modo}` as Parameters<typeof t>[0])}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSecao('tls')}
+                    className="ml-auto rounded-md border border-borda px-2 py-0.5 text-[10px] text-suave transition hover:border-marca hover:text-texto"
+                  >
+                    {t('form.tlsConfigure')}
+                  </button>
                 </div>
               </div>
-            ) : (
+            ) : secao === 'ssh' ? (
               <div className="space-y-3">
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
                   <input
@@ -845,6 +876,23 @@ export default function ModalPerfil({
                     {t('form.sshDisabledHint')}
                   </p>
                 )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-[10px] leading-relaxed text-suave/80">
+                  {t('form.tlsHint')}
+                </p>
+                <CamposTls
+                  tls={tls}
+                  aoMudar={(mudanca) =>
+                    setTls((atual) => ({ ...atual, ...mudanca }))
+                  }
+                  aoTestar={() =>
+                    desembrulhar(
+                      window.ohMySql.conexoes.diagnosticoTls(montarPerfil())
+                    )
+                  }
+                />
               </div>
             )}
           </div>

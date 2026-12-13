@@ -370,6 +370,13 @@ const en = {
   'form.applySavedColor': 'Apply saved color',
   'form.replaceSavedColor': 'Replace with current color',
   'form.deleteSavedColor': 'Delete saved color',
+  'form.section.tls': 'SSL/TLS',
+  'form.section.tlsHint': 'Encryption and certificate.',
+  'form.tlsHint':
+    'Choose how the MySQL connection is encrypted and whether the server certificate is validated. "Test TLS" shows the negotiated version, cipher and certificate.',
+  'form.tlsConfigure': 'Configure',
+  'form.err.tlsServerName':
+    'Inform the server name (SNI): with an IP or SSH tunnel, identity verification needs the name on the certificate.',
   'form.section.connection': 'Connection',
   'form.section.connectionHint': 'Server, credentials and defaults.',
   'form.section.ssh': 'SSH',
@@ -1863,6 +1870,13 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.applySavedColor': 'Aplicar cor salva',
   'form.replaceSavedColor': 'Substituir pela cor atual',
   'form.deleteSavedColor': 'Excluir cor salva',
+  'form.section.tls': 'SSL/TLS',
+  'form.section.tlsHint': 'Criptografia e certificado.',
+  'form.tlsHint':
+    'Escolha como a conexão MySQL é criptografada e se o certificado do servidor é validado. O "Testar TLS" mostra a versão, a cifra e o certificado negociados.',
+  'form.tlsConfigure': 'Configurar',
+  'form.err.tlsServerName':
+    'Informe o nome do servidor (SNI): com IP ou túnel SSH, a verificação de identidade precisa do nome que está no certificado.',
   'form.section.connection': 'Conexão',
   'form.section.connectionHint': 'Servidor, credenciais e padrões.',
   'form.section.ssh': 'SSH',
