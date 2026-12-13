@@ -640,7 +640,10 @@ src/renderer/    React + Tailwind
   novo, com CHANGE em renomeações). Tabela nova usa o charset da sessão
   (`utf8` no 5.1, `utf8mb4` nos demais) e o seletor de charset inclui `utf8`. O diálogo tem abas Colunas/Índices/FKs/
   Opções/SQL e aplica via `consulta.executar`, atualizando a árvore. A aba
-  Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
+  O tipo da coluna usa `select` (tipos do servidor, com `unsigned` para
+  numéricos) + campo de tamanho/precisão validado antes de aplicar
+  (`shared/designer-tipo.ts`: `separarTipo`, `montarTipo`, `validarTipo`,
+  `tiposDisponiveis`). Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
   linha em foco durante a edição (`indiceFocado`) e preserva o índice original
   para editar/remover a coluna certa; `Ctrl+F` foca a busca e adicionar coluna
   limpa o filtro.

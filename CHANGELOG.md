@@ -79,6 +79,16 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Designer: tipo de coluna com seletor e tamanho separado** (2026-12-13): o
+  campo de tipo era um texto com cara de dropdown. Agora é um `select` com os
+  tipos do servidor conectado (`json` só em 5.7+/MariaDB 10.2+, via
+  `tiposDisponiveis`) mais um campo de **tamanho/precisão** (`120`, `10,2`,
+  `'a','b'` para `enum`/`set`), desabilitado em tipos sem parâmetro, e um
+  seletor de `unsigned` para tipos numéricos. Antes de aplicar, os tipos são
+  validados (`validarTipo`): tamanho obrigatório, escala ≤ precisão, literais
+  entre aspas, tipo desconhecido — o erro vai para o rodapé com o nome da
+  coluna. `shared/designer-tipo.ts`, `DialogoDesignerTabela.tsx` e
+  `tests/designer-tipo.test.ts`.
 - **Workspace não é mais apagado por gravação vazia** (2026-12-13): um
   snapshot sem conexões (restauração em andamento, reload do Vite ou queda)
   podia sobrescrever o `workspace.json` e perder as abas. Agora o renderer só

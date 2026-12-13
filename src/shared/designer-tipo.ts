@@ -1,0 +1,185 @@
+/**
+ * Tipo de coluna do designer: separa o tipo base do parâmetro entre parênteses
+ * (`varchar(120)` → `varchar` + `120`, `decimal(10,2)` → `decimal` + `10,2`) e
+ * valida antes de gerar o DDL.
+ */
+
+/** Tipos oferecidos no seletor (MySQL 5.1+ e MariaDB). */
+export const TIPOS_COLUNA = [
+  'tinyint',
+  'smallint',
+  'mediumint',
+  'int',
+  'bigint',
+  'decimal',
+  'float',
+  'double',
+  'bit',
+  'char',
+  'varchar',
+  'tinytext',
+  'text',
+  'mediumtext',
+  'longtext',
+  'binary',
+  'varbinary',
+  'tinyblob',
+  'blob',
+  'mediumblob',
+  'longblob',
+  'enum',
+  'set',
+  'json',
+  'date',
+  'datetime',
+  'timestamp',
+  'time',
+  'year'
+] as const
+
+export type TipoColuna = (typeof TIPOS_COLUNA)[number]
+
+/** Modificadores aceitos depois do tipo (`INT UNSIGNED`). */
+export const MODIFICADORES = ['', 'unsigned', 'zerofill', 'unsigned zerofill'] as const
+
+/** Tipos cujo parâmetro de tamanho é obrigatório/útil. */
+const COM_TAMANHO = new Set<string>([
+  'char',
+  'varchar',
+  'binary',
+  'varbinary',
+  'bit'
+])
+
+/** Tipos com precisão/escala (`decimal(10,2)`) ou lista simples (`float(10)`). */
+const COM_PRECISAO = new Set<string>(['decimal', 'float', 'double'])
+
+function semModificador(valor: string): string {
+  return valor.replace(/\b(unsigned|zerofill|signed)\b/gi, ' ').replace(/\s+/g, ' ').trim()
+}
+
+export interface TipoSeparado {
+  /** Tipo base em minúsculas (ex.: `varchar`). */
+  base: string
+  /** Conteúdo entre parênteses, sem os parênteses (ex.: `120`, `10,2`). */
+  parametro: string
+  /** Modificador (`unsigned`, `zerofill`, `unsigned zerofill`). */
+  modificador: string
+}
+
+export function separarTipo(valor: string): TipoSeparado {
+  const bruto = (valor ?? '').trim()
+  const achado = /^([A-Za-z][A-Za-z0-9_ ]*?)\s*\(([^)]*)\)\s*([A-Za-z ]*)$/.exec(bruto)
+  const resto = bruto.match(/\b(unsigned|zerofill)\b/gi) ?? []
+  const modificador = resto
+    .map((item) => item.toLowerCase())
+    .sort()
+    .join(' ')
+
+  if (achado) {
+    // `int(10) unsigned` → base `int`, parâmetro `10`, modificador `unsigned`.
+    return {
+      base: semModificador(achado[1]).toLowerCase(),
+      parametro: achado[2].trim(),
+      modificador
+    }
+  }
+
+  return {
+    base: semModificador(bruto).toLowerCase(),
+    parametro: '',
+    modificador
+  }
+}
+
+export function montarTipo(
+  base: string,
+  parametro: string,
+  modificador = ''
+): string {
+  const nome = (base ?? '').trim().toLowerCase()
+  if (!nome) return ''
+  const valor = (parametro ?? '').trim()
+  const partes = [`${nome}${valor ? `(${valor})` : ''}`]
+  const mod = (modificador ?? '').trim().toLowerCase()
+  if (mod) partes.push(mod)
+  return partes.join(' ')
+}
+
+/** O tipo usa parâmetro entre parênteses? (habilita o campo de tamanho) */
+export function aceitaParametro(base: string): boolean {
+  const nome = (base ?? '').trim().toLowerCase()
+  return (
+    COM_TAMANHO.has(nome) ||
+    COM_PRECISAO.has(nome) ||
+    nome === 'enum' ||
+    nome === 'set' ||
+    nome === 'bit'
+  )
+}
+
+/** Valida o par de tipo + parâmetro antes de gerar o DDL. */
+export function validarTipo(base: string, parametro: string): string | null {
+  const nome = (base ?? '').trim().toLowerCase()
+  if (!nome) return 'Informe o tipo da coluna.'
+
+  if (!(TIPOS_COLUNA as readonly string[]).includes(nome)) {
+    return `Tipo não suportado: ${nome}`
+  }
+
+  const valor = (parametro ?? '').trim()
+
+  if (COM_TAMANHO.has(nome)) {
+    // `char` aceita tamanho opcional no MySQL, mas o padrão é 1; exige para
+    // deixar explícito no DDL.
+    if (!/^\d{1,5}$/.test(valor)) {
+      return `${nome} precisa de um tamanho inteiro (ex.: 120).`
+    }
+    if (Number(valor) <= 0) return 'O tamanho precisa ser maior que zero.'
+    return null
+  }
+
+  if (COM_PRECISAO.has(nome)) {
+    if (!valor) return null
+    if (!/^\d{1,4}(,\s*\d{1,4})?$/.test(valor)) {
+      return `Use precisão no formato 10 ou 10,2 em ${nome}.`
+    }
+    if (nome === 'decimal' && valor.includes(',')) {
+      const [precisao, escala] = valor.split(',').map((item) => Number(item.trim()))
+      if (escala > precisao) {
+        return 'A escala não pode ser maior que a precisão.'
+      }
+    }
+    return null
+  }
+
+  if (nome === 'enum' || nome === 'set') {
+    if (!valor) return `Informe os valores de ${nome} (ex.: 'a','b').`
+    if (!/^\s*'([^']|'')*'(\s*,\s*'([^']|'')*')+\s*$/.test(valor)) {
+      return `Valores de ${nome} devem ser literais entre aspas separados por vírgula.`
+    }
+    return null
+  }
+
+  if (nome === 'bit') {
+    if (valor && !/^\d{1,2}$/.test(valor)) return 'bit aceita tamanho entre 1 e 64.'
+    return null
+  }
+
+  // Tipos sem parâmetro: se o usuário digitou algo, avisa em vez de ignorar.
+  if (valor) return `${nome} não aceita parâmetro.`
+  return null
+}
+
+/** JSON só existe no MySQL 5.7+/MariaDB 10.2+; fora disso não é oferecido. */
+export function tiposDisponiveis(versao: string | null | undefined): string[] {
+  const texto = String(versao ?? '')
+  const encontrado = /(\d+)\.(\d+)\.(\d+)/.exec(texto)
+  if (!encontrado) return [...TIPOS_COLUNA]
+  const maior = Number(encontrado[1])
+  const menor = Number(encontrado[2])
+  const maria = /mariadb/i.test(texto)
+  const temJson = maria ? maior > 10 || (maior === 10 && menor >= 2) : maior > 5 || (maior === 5 && menor >= 7)
+  if (temJson) return [...TIPOS_COLUNA]
+  return TIPOS_COLUNA.filter((tipo) => tipo !== 'json')
+}

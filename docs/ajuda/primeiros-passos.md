@@ -43,6 +43,15 @@ A lateral esquerda é só de objetos — as conexões ficam em abas no topo.
   o cabeçalho do grupo mostra o estado global do `event_scheduler`.
 - `Ctrl+F` filtra o que está focado; `Ctrl+C` copia o nome do nó.
 
+### Designer de tabelas (`F6`)
+
+Na aba **Colunas**, o tipo tem um seletor com os tipos do MySQL/MariaDB
+conectado (`json` só aparece em 5.7+/MariaDB 10.2+) e um campo separado para
+**tamanho/precisão**: `120` em `varchar`, `10,2` em `decimal`, `'a','b'` em
+`enum`/`set`. O campo fica desabilitado em tipos sem parâmetro. Os tipos são
+**validados antes de aplicar** (tamanho obrigatório, escala ≤ precisão,
+literais de `enum` etc.), e o erro aparece no rodapé apontando a coluna.
+
 ## Editor
 
 - `F9` executa a seleção, senão a instrução sob o cursor, senão o documento.

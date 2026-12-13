@@ -32,6 +32,8 @@ interface Props {
   tabela?: string
   opcoes?: OpcoesDesignerTabela
   charsetPadrao?: string
+  /** Versão do servidor, para filtrar tipos (json em 5.5/MariaDB antigo). */
+  versaoServidor?: string
   aoConcluir: (tabela: string) => void
   aoFechar: () => void
 }
@@ -51,32 +53,6 @@ function criarIndicePadrao(
     unico: false
   }
 }
-
-const TIPOS = [
-  'int',
-  'int unsigned',
-  'bigint',
-  'smallint',
-  'tinyint',
-  'mediumint',
-  'decimal(10,2)',
-  'float',
-  'double',
-  'varchar(120)',
-  'varchar(255)',
-  'char(1)',
-  'text',
-  'longtext',
-  'date',
-  'datetime',
-  'timestamp',
-  'time',
-  'year',
-  'json',
-  'blob',
-  'longblob',
-  'boolean'
-]
 
 const ERROS: Record<string, ChaveI18n> = {
   tableName: 'designer.err.tableName',
@@ -136,12 +112,101 @@ function novaEstrutura(
   }
 }
 
+import {
+  aceitaParametro,
+  montarTipo,
+  separarTipo,
+  tiposDisponiveis,
+  validarTipo
+} from '@shared/designer-tipo'
+
+const INTEIROS = new Set([
+  'tinyint',
+  'smallint',
+  'mediumint',
+  'int',
+  'bigint',
+  'decimal',
+  'float',
+  'double'
+])
+
+const entrada =
+  'h-7 w-full min-w-0 rounded border border-borda bg-fundo px-1.5 text-[11px] text-texto outline-none transition focus:border-marca'
+
+/** Tipo da coluna: seletor do tipo base + campo de tamanho/precisão. */
+function CampoTipo({
+  valor,
+  versao,
+  aoMudar
+}: {
+  valor: string
+  versao?: string
+  aoMudar: (tipo: string) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  const separado = separarTipo(valor)
+  const tipos = tiposDisponiveis(versao)
+  const baseComModificador = separado.modificador
+    ? `${separado.base} ${separado.modificador}`
+    : separado.base
+
+  const opcoes: string[] = []
+  for (const tipo of tipos) {
+    opcoes.push(tipo)
+    if (INTEIROS.has(tipo)) opcoes.push(`${tipo} unsigned`)
+  }
+  // Tipo fora da lista (ex.: legado `double precision`) continua editável.
+  if (baseComModificador && !opcoes.includes(baseComModificador)) {
+    opcoes.unshift(baseComModificador)
+  }
+
+  return (
+    <div className="flex min-w-[190px] gap-1">
+      <select
+        value={baseComModificador}
+        onChange={(evento) => {
+          const escolhido = evento.target.value
+          const [base, ...resto] = escolhido.split(' ')
+          aoMudar(
+            montarTipo(base, aceitaParametro(base) ? separado.parametro : '', resto.join(' '))
+          )
+        }}
+        className="h-7 min-w-0 flex-1 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
+      >
+        {opcoes.map((tipo) => (
+          <option key={tipo} value={tipo}>
+            {tipo}
+          </option>
+        ))}
+      </select>
+      <input
+        value={separado.parametro}
+        onChange={(evento) =>
+          aoMudar(montarTipo(separado.base, evento.target.value, separado.modificador))
+        }
+        disabled={!aceitaParametro(separado.base)}
+        placeholder={
+          aceitaParametro(separado.base)
+            ? separado.base === 'decimal'
+              ? '10,2'
+              : '10'
+            : ''
+        }
+        title={t('designer.tipoParametro')}
+        className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca disabled:opacity-40"
+      />
+    </div>
+  )
+}
+
 export default function DialogoDesignerTabela({
   perfilId,
   banco,
   tabela,
   opcoes,
   charsetPadrao,
+  versaoServidor,
   aoConcluir,
   aoFechar
 }: Props): JSX.Element {
@@ -416,6 +481,18 @@ export default function DialogoDesignerTabela({
       return
     }
 
+    // Pré-validação dos tipos: evita mandar DDL inválido ao servidor.
+    for (const coluna of estrutura.colunas) {
+      if (!coluna.nome.trim()) continue
+      const { base, parametro } = separarTipo(coluna.tipo)
+      const problema = validarTipo(base, parametro)
+      if (problema) {
+        setErro(`${coluna.nome}: ${problema}`)
+        setAba('colunas')
+        return
+      }
+    }
+
     const script = original ? gerarAlter(original, estrutura) : gerarCreate(estrutura)
     if (!script) {
       setErro(t('designer.err.noChanges'))
@@ -449,8 +526,6 @@ export default function DialogoDesignerTabela({
     { id: 'sql', rotulo: 'designer.tabSql', icone: Code2 }
   ]
 
-  const entrada =
-    'h-7 w-full min-w-0 rounded border border-borda bg-fundo px-1.5 text-[11px] text-texto outline-none transition focus:border-marca'
   const cabecalho = 'text-[9px] font-semibold uppercase tracking-wide text-suave/70'
 
   if (carregando) {
@@ -582,7 +657,7 @@ export default function DialogoDesignerTabela({
                 )}
               </div>
 
-              <div className="mb-1 grid grid-cols-[1.6fr_1.5fr_0.5fr_1.3fr_0.5fr_0.5fr_1.4fr_2rem] gap-1.5 px-1">
+              <div className="mb-1 grid grid-cols-[1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_2rem] gap-1.5 px-1">
                 <span className={cabecalho}>{t('designer.colName')}</span>
                 <span className={cabecalho}>{t('designer.colType')}</span>
                 <span className={cabecalho}>{t('designer.colNull')}</span>
@@ -599,18 +674,17 @@ export default function DialogoDesignerTabela({
                     key={indice}
                     data-coluna={indice}
                     onFocus={() => setIndiceFocado(indice)}
-                    className="grid grid-cols-[1.6fr_1.5fr_0.5fr_1.3fr_0.5fr_0.5fr_1.4fr_2rem] items-center gap-1.5"
+                    className="grid grid-cols-[1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_2rem] items-center gap-1.5"
                   >
                     <input
                       value={coluna.nome}
                       onChange={(evento) => mudarColuna(indice, { nome: evento.target.value })}
                       className={entrada}
                     />
-                    <input
-                      value={coluna.tipo}
-                      list="tipos-coluna"
-                      onChange={(evento) => mudarColuna(indice, { tipo: evento.target.value })}
-                      className={`${entrada} font-mono`}
+                    <CampoTipo
+                      valor={coluna.tipo}
+                      versao={versaoServidor}
+                      aoMudar={(tipo) => mudarColuna(indice, { tipo })}
                     />
                     <input
                       type="checkbox"
@@ -664,12 +738,6 @@ export default function DialogoDesignerTabela({
                   <p className="px-1 py-2 text-[11px] text-suave">{t('tree.noColumns')}</p>
                 )}
               </div>
-
-              <datalist id="tipos-coluna">
-                {TIPOS.map((tipo) => (
-                  <option key={tipo} value={tipo} />
-                ))}
-              </datalist>
 
               <button
                 onClick={adicionarColuna}

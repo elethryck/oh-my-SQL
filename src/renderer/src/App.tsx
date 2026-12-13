@@ -4008,6 +4008,11 @@ export default function App(): JSX.Element {
           tabela={designerTabela.tabela}
           opcoes={designerTabela.opcoes}
           charsetPadrao={designerTabela.charsetPadrao}
+          versaoServidor={
+            conexoes.find(
+              (conexao) => conexao.perfil.id === designerTabela.perfilId
+            )?.sessao?.versao
+          }
           aoConcluir={(tabela) =>
             tabelaAplicada(designerTabela.perfilId, designerTabela.banco, tabela)
           }

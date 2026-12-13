@@ -1,0 +1,70 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  montarTipo,
+  separarTipo,
+  tiposDisponiveis,
+  validarTipo
+} from '../src/shared/designer-tipo.ts'
+
+test('separa tipo base, parâmetro e modificador', () => {
+  assert.deepEqual(separarTipo('varchar(120)'), {
+    base: 'varchar',
+    parametro: '120',
+    modificador: ''
+  })
+  assert.deepEqual(separarTipo('decimal(10,2)'), {
+    base: 'decimal',
+    parametro: '10,2',
+    modificador: ''
+  })
+  assert.deepEqual(separarTipo('int(10) unsigned'), {
+    base: 'int',
+    parametro: '10',
+    modificador: 'unsigned'
+  })
+  assert.deepEqual(separarTipo('bigint unsigned'), {
+    base: 'bigint',
+    parametro: '',
+    modificador: 'unsigned'
+  })
+  assert.deepEqual(separarTipo('text'), {
+    base: 'text',
+    parametro: '',
+    modificador: ''
+  })
+})
+
+test('monta de volta o tipo', () => {
+  assert.equal(montarTipo('varchar', '120'), 'varchar(120)')
+  assert.equal(montarTipo('decimal', '10,2'), 'decimal(10,2)')
+  assert.equal(montarTipo('int', '', 'unsigned'), 'int unsigned')
+  assert.equal(montarTipo('', '10'), '')
+})
+
+test('valida tamanho e precisão', () => {
+  assert.equal(validarTipo('varchar', '120'), null)
+  assert.match(validarTipo('varchar', '') ?? '', /tamanho inteiro/)
+  assert.match(validarTipo('varchar', 'abc') ?? '', /tamanho inteiro/)
+  assert.equal(validarTipo('decimal', '10,2'), null)
+  assert.equal(validarTipo('decimal', '10'), null)
+  assert.match(validarTipo('decimal', '10,2,3') ?? '', /10 ou 10,2/)
+  assert.match(validarTipo('decimal', '2,10') ?? '', /escala/)
+  assert.equal(validarTipo('date', ''), null)
+  assert.match(validarTipo('date', '10') ?? '', /não aceita parâmetro/)
+})
+
+test('valida enum/set e tipo desconhecido', () => {
+  assert.equal(validarTipo('enum', "'a','b'"), null)
+  assert.match(validarTipo('enum', 'a,b') ?? '', /entre aspas/)
+  assert.match(validarTipo('qualquer', '') ?? '', /não suportado/)
+})
+
+test('json só aparece quando o servidor suporta', () => {
+  assert.ok(tiposDisponiveis('5.5.62').includes('json') === false)
+  assert.ok(tiposDisponiveis('5.7.44').includes('json'))
+  assert.ok(tiposDisponiveis('8.0.36').includes('json'))
+  assert.ok(tiposDisponiveis('10.1.48-MariaDB').includes('json') === false)
+  assert.ok(tiposDisponiveis('10.11.8-MariaDB').includes('json'))
+  assert.ok(tiposDisponiveis(null).includes('json'))
+})
