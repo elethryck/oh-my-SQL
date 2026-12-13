@@ -79,6 +79,19 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Editor de índices com prefixo e expressão** (2026-12-13): a aba **Índices**
+  do designer deixou de ser um campo de colunas separadas por vírgula e virou
+  um editor por partes: cada parte é uma coluna (com **Prefix** opcional em
+  caracteres, para `TEXT`/`BLOB` e `VARCHAR` longos) ou uma **expressão**
+  (`lower(email)`), com adicionar/remover e ordem preservada. O DDL sai como
+  `` `col`(50) `` e `((expr))`; o designer lê `Sub_part`/`Expression` do
+  `SHOW KEYS`. A validação bloqueia prefixo em coluna não textual, expressão
+  com prefixo e expressão fora do MySQL 8.0.13+ (no MariaDB orienta coluna
+  gerada). Corrigido de tabela: `validarTipo` recusava `INT(11)` legado e
+  travava o **Aplicar** em tabelas antigas; a largura de exibição agora é
+  aceita (o campo continua desabilitado). `shared/designer-sql.ts`,
+  `main/db/designer.ts`, `DialogoDesignerTabela.tsx`, `shared/designer-tipo.ts`
+  e `tests/designer-indice.test.ts`.
 - **Formulário de conexão mais compacto** (2026-12-13): o checkbox **Senha
   antiga (pré-4.1)** saiu da linha própria e divide a linha do caption
   **DATABASE(S)**, à direita do rótulo (alinhado ao campo, sem empurrar o

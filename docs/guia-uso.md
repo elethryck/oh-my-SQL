@@ -391,10 +391,18 @@ No menu do banco, **New table (designer)…**; no menu de uma tabela,
 **Design table…**. Abas:
 
 - **Colunas** — nome, tipo, NULL, default, AUTO_INCREMENT, PK e comentário;
-- **Índices** — nome, colunas e UNIQUE;
+- **Índices** — nome, UNIQUE e partes do índice: coluna (com **prefixo**
+  opcional em caracteres, ex.: `texto(100)`) ou **expressão** (ex.:
+  `lower(email)`);
 - **Chaves estrangeiras** — colunas, tabela/colunas referenciadas e ações;
 - **Opções** — engine, charset, collation e comentário;
 - **SQL** — o DDL gerado, com cópia.
+
+Prefixo serve para indexar colunas `TEXT`/`BLOB` (que exigem tamanho) e para
+economizar espaço em `VARCHAR` longos; só vale em colunas de texto/binário.
+Índice por expressão usa a sintaxe `((expr))` do **MySQL 8.0.13+**; no MariaDB
+o designer bloqueia e orienta a criar uma coluna gerada (`AS (expressão)`) e
+indexar a coluna.
 
 Novas tabelas geram `CREATE TABLE`; existentes geram `ALTER TABLE` comparando
 com a estrutura atual. A validação bloqueia nomes duplicados, PK inexistente,

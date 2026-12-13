@@ -18,6 +18,7 @@ import type {
   ColunaDesign,
   EstruturaDesign,
   IndiceDesign,
+  ParteIndice,
   ChaveEstrangeiraDesign
 } from '@shared/tipos'
 import type { ChaveI18n } from '@shared/i18n'
@@ -49,7 +50,7 @@ function criarIndicePadrao(
 
   return {
     nome: `idx_${numero}`,
-    colunas: colunas[0] ? [colunas[0].nome] : [],
+    partes: colunas[0] ? [{ coluna: colunas[0].nome }] : [],
     unico: false
   }
 }
@@ -67,6 +68,12 @@ const ERROS: Record<string, ChaveI18n> = {
   duplicateIndex: 'designer.err.duplicateIndex',
   indexNoColumns: 'designer.err.indexNoColumns',
   indexColumnMissing: 'designer.err.indexColumnMissing',
+  indexExpression: 'designer.err.indexExpression',
+  indexPrefix: 'designer.err.indexPrefix',
+  indexPrefixType: 'designer.err.indexPrefixType',
+  indexPrefixExpression: 'designer.err.indexPrefixExpression',
+  indexExpressionVersion: 'designer.err.indexExpressionVersion',
+  indexExpressionMariaDb: 'designer.err.indexExpressionMariaDb',
   foreignKeyName: 'designer.err.foreignKeyName',
   duplicateForeignKey: 'designer.err.duplicateForeignKey',
   foreignKeyNoColumns: 'designer.err.foreignKeyNoColumns',
@@ -320,8 +327,11 @@ export default function DialogoDesignerTabela({
   }, [aoFechar, aplicando, aba])
 
   const problemas = useMemo(
-    () => validarDesign(original, estrutura).map((codigo) => t(ERROS[codigo] ?? 'designer.err.noColumns')),
-    [estrutura, original, t]
+    () =>
+      validarDesign(original, estrutura, versaoServidor).map((codigo) =>
+        t(ERROS[codigo] ?? 'designer.err.noColumns')
+      ),
+    [estrutura, original, t, versaoServidor]
   )
 
   const sql = useMemo(() => {
@@ -363,8 +373,8 @@ export default function DialogoDesignerTabela({
       const indices = renomeou
         ? atual.indices.map((item) => ({
             ...item,
-            colunas: item.colunas.map((coluna) =>
-              coluna === nomeAntigo ? nomeNovo : coluna
+            partes: item.partes.map((parte) =>
+              parte.coluna === nomeAntigo ? { ...parte, coluna: nomeNovo } : parte
             )
           }))
         : atual.indices
@@ -420,9 +430,9 @@ export default function DialogoDesignerTabela({
       const indices = atual.indices
         .map((item) => ({
           ...item,
-          colunas: item.colunas.filter((nome) => nome !== coluna.nome)
+          partes: item.partes.filter((parte) => parte.coluna !== coluna.nome)
         }))
-        .filter((item) => item.colunas.length > 0)
+        .filter((item) => item.partes.length > 0)
 
       const chaves = atual.chaves
         .map((item) => ({
@@ -444,6 +454,59 @@ export default function DialogoDesignerTabela({
       ...atual,
       indices: atual.indices.map((item, posicao) =>
         posicao === indice ? { ...item, ...mudanca } : item
+      )
+    }))
+  }
+
+  function mudarParteIndice(
+    indice: number,
+    parte: number,
+    mudanca: Partial<ParteIndice>
+  ): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      indices: atual.indices.map((item, posicao) =>
+        posicao === indice
+          ? {
+              ...item,
+              partes: item.partes.map((antiga, posicaoParte) =>
+                posicaoParte === parte ? { ...antiga, ...mudanca } : antiga
+              )
+            }
+          : item
+      )
+    }))
+  }
+
+  function adicionarParteIndice(indice: number, expressao: boolean): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      indices: atual.indices.map((item, posicao) =>
+        posicao === indice
+          ? {
+              ...item,
+              partes: [
+                ...item.partes,
+                expressao
+                  ? { expressao: '' }
+                  : { coluna: nomesColunas[0] ?? '' }
+              ]
+            }
+          : item
+      )
+    }))
+  }
+
+  function removerParteIndice(indice: number, parte: number): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      indices: atual.indices.map((item, posicao) =>
+        posicao === indice
+          ? {
+              ...item,
+              partes: item.partes.filter((_, posicaoParte) => posicaoParte !== parte)
+            }
+          : item
       )
     }))
   }
@@ -484,7 +547,7 @@ export default function DialogoDesignerTabela({
   async function aplicar(): Promise<void> {
     if (aplicando) return
 
-    const codigos = validarDesign(original, estrutura)
+    const codigos = validarDesign(original, estrutura, versaoServidor)
     if (codigos.length > 0) {
       setErro(codigos.map((codigo) => t(ERROS[codigo] ?? 'designer.err.noColumns')).join(' '))
       setAba('sql')
@@ -770,78 +833,166 @@ export default function DialogoDesignerTabela({
           )}
 
           {aba === 'indices' && (
-            <div className="min-w-[620px]">
-              <div className="mb-1 grid grid-cols-[1.6fr_2.2fr_0.5fr_2rem] gap-1.5 px-1">
-                <span className={cabecalho}>{t('designer.indexName')}</span>
-                <span className={cabecalho}>{t('designer.indexColumns')}</span>
-                <span className={cabecalho}>{t('designer.indexUnique')}</span>
-                <span />
-              </div>
+            <div className="min-w-[640px] space-y-2">
+              <p className="text-[10px] leading-relaxed text-suave/70">
+                {t('designer.indexPartsHint')}
+              </p>
 
-              <div className="space-y-1">
-                {estrutura.indices.map((indice, posicao) => (
-                  <div
-                    key={posicao}
-                    className={`grid grid-cols-[1.6fr_2.2fr_0.5fr_2rem] items-center gap-1.5 ${
-                      indice.nome === opcoes?.indiceFoco
-                        ? 'rounded ring-1 ring-marca/60'
-                        : ''
-                    }`}
-                  >
+              {estrutura.indices.map((indice, posicao) => (
+                <div
+                  key={posicao}
+                  data-indice={posicao}
+                  className={`rounded-md border border-borda bg-painel/40 p-2 ${
+                    indice.nome === opcoes?.indiceFoco
+                      ? 'ring-1 ring-marca/60'
+                      : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
                     <input
                       value={indice.nome}
                       onChange={(evento) =>
                         mudarIndice(posicao, { nome: evento.target.value })
                       }
-                      className={entrada}
+                      className={`${entrada} max-w-[18rem] font-mono`}
+                      aria-label={t('designer.indexName')}
                     />
-                    <input
-                      value={indice.colunas.join(', ')}
-                      list="colunas-tabela"
-                      onChange={(evento) =>
-                        mudarIndice(posicao, {
-                          colunas: evento.target.value
-                            .split(',')
-                            .map((coluna) => coluna.trim())
-                            .filter(Boolean)
-                        })
-                      }
-                      className={`${entrada} font-mono`}
-                    />
-                    <input
-                      type="checkbox"
-                      checked={indice.unico}
-                      onChange={(evento) =>
-                        mudarIndice(posicao, { unico: evento.target.checked })
-                      }
-                      className="mx-auto size-3.5 accent-[var(--marca)]"
-                      title={t('designer.indexUnique')}
-                    />
+                    <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-suave">
+                      <input
+                        type="checkbox"
+                        checked={indice.unico}
+                        onChange={(evento) =>
+                          mudarIndice(posicao, { unico: evento.target.checked })
+                        }
+                        className="size-3.5 accent-[var(--marca)]"
+                      />
+                      {t('designer.indexUnique')}
+                    </label>
                     <button
                       onClick={() =>
                         setEstrutura((atual) => ({
                           ...atual,
-                          indices: atual.indices.filter((_, item) => item !== posicao)
+                          indices: atual.indices.filter(
+                            (_, item) => item !== posicao
+                          )
                         }))
                       }
-                      className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                      className="ml-auto grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
                       title={t('designer.removeIndex')}
                     >
                       <Trash2 size={12} />
                     </button>
                   </div>
-                ))}
-              </div>
 
-              <datalist id="colunas-tabela">
-                {nomesColunas.map((nome) => (
-                  <option key={nome} value={nome} />
-                ))}
-              </datalist>
+                  <div className="mt-1.5 space-y-1">
+                    {indice.partes.map((parte, posicaoParte) => {
+                      const expressao = parte.expressao !== undefined
+                      return (
+                        <div
+                          key={posicaoParte}
+                          data-parte={posicaoParte}
+                          className="flex items-center gap-1.5"
+                        >
+                          <select
+                            value={expressao ? '__expressao__' : (parte.coluna ?? '')}
+                            onChange={(evento) => {
+                              const valor = evento.target.value
+                              mudarParteIndice(posicao, posicaoParte, {
+                                coluna:
+                                  valor === '__expressao__' || !valor
+                                    ? undefined
+                                    : valor,
+                                expressao:
+                                  valor === '__expressao__' ? '' : undefined,
+                                prefixo: undefined
+                              })
+                            }}
+                            className={`${entrada} max-w-[16rem]`}
+                            aria-label={t('designer.indexColumn')}
+                          >
+                            <option value="">—</option>
+                            {nomesColunas.map((nome) => (
+                              <option key={nome} value={nome}>
+                                {nome}
+                              </option>
+                            ))}
+                            <option value="__expressao__">
+                              {t('designer.indexExpression')}
+                            </option>
+                          </select>
+
+                          {expressao ? (
+                            <input
+                              value={parte.expressao ?? ''}
+                              onChange={(evento) =>
+                                mudarParteIndice(posicao, posicaoParte, {
+                                  expressao: evento.target.value
+                                })
+                              }
+                              placeholder={t('designer.indexExpressionPlaceholder')}
+                              className={`${entrada} flex-1 font-mono`}
+                              aria-label={t('designer.indexExpression')}
+                            />
+                          ) : (
+                            <label className="flex items-center gap-1.5 text-[10px] text-suave/80">
+                              {t('designer.indexPrefix')}
+                              <input
+                                type="number"
+                                min={1}
+                                value={parte.prefixo ?? ''}
+                                onChange={(evento) => {
+                                  const valor = evento.target.value.trim()
+                                  mudarParteIndice(posicao, posicaoParte, {
+                                    prefixo: valor ? Math.max(1, Number(valor)) : undefined
+                                  })
+                                }}
+                                placeholder="—"
+                                className={`${entrada} w-16 text-center`}
+                                aria-label={t('designer.indexPrefix')}
+                              />
+                            </label>
+                          )}
+
+                          <button
+                            onClick={() => removerParteIndice(posicao, posicaoParte)}
+                            className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                            title={t('designer.indexRemovePart')}
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  <div className="mt-1.5 flex gap-1.5">
+                    <button
+                      onClick={() =>
+                        adicionarParteIndice(posicao, false)
+                      }
+                      className="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-[10px] text-suave transition hover:border-marca hover:text-texto"
+                    >
+                      <Plus size={10} /> {t('designer.indexAddColumn')}
+                    </button>
+                    <button
+                      onClick={() => adicionarParteIndice(posicao, true)}
+                      className="flex items-center gap-1 rounded border border-borda px-2 py-0.5 text-[10px] text-suave transition hover:border-marca hover:text-texto"
+                    >
+                      <Plus size={10} /> {t('designer.indexAddExpression')}
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {estrutura.indices.length === 0 && (
+                <p className="text-[11px] text-suave/70">
+                  {t('designer.indexEmpty')}
+                </p>
+              )}
 
               <button
                 onClick={adicionarIndice}
-                className="mt-2 flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+                className="mt-1 flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
               >
                 <Plus size={12} /> {t('designer.addIndex')}
               </button>

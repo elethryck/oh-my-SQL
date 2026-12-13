@@ -107,6 +107,11 @@ test('usa information_schema.COLUMNS como fonte estruturada', () => {
     separarInfoColuna({ dataType: 'date', columnType: 'date' }),
     { base: 'date', parametro: '', modificador: '' }
   )
+  // Largura de exibição legada de INT (MySQL ≤5.7/MariaDB) não bloqueia.
+  assert.equal(validarTipo('int', '11'), null)
+  assert.equal(validarTipo('bigint', '20'), null)
+  assert.equal(validarTipo('int', 'abc'), 'int só aceita largura de exibição numérica (ex.: 11).')
+
   // Precisão E escala em FLOAT/DOUBLE (o campo de precisão perdia a escala).
   assert.deepEqual(
     separarInfoColuna({

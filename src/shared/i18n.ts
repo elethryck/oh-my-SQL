@@ -185,7 +185,7 @@ const en = {
     'Fix a few cells, review pending changes and export only the checked rows to CSV.',
   'help.screen.designer.title': 'Table designer',
   'help.screen.designer.desc':
-    'Creates and edits columns, indexes, foreign keys and table options, previewing the generated SQL.',
+    'Creates and edits columns, indexes (with column prefixes or expressions), foreign keys and table options, previewing the generated SQL.',
   'help.screen.designer.use':
     'Create a customers table with a primary key, a unique email index and a foreign key to cities.',
   'help.screen.importar.title': 'Import SQL and CSV',
@@ -1253,6 +1253,26 @@ const en = {
   'designer.tipoParametro': 'Size or precision (e.g. 120, 10,2)',
   'designer.filterColumns': 'Filter columns…',
   'designer.indexName': 'Index',
+  'designer.indexPartsHint':
+    'Each part is a column (optional prefix in characters, e.g. text(100)) or an expression (e.g. lower(email)). Expression indexes need MySQL 8.0.13+; on MariaDB create a generated column and index it.',
+  'designer.indexColumn': 'Column',
+  'designer.indexExpression': 'Expression',
+  'designer.indexExpressionPlaceholder': 'lower(email)',
+  'designer.indexPrefix': 'Prefix',
+  'designer.indexRemovePart': 'Remove part',
+  'designer.indexAddColumn': 'Column',
+  'designer.indexAddExpression': 'Expression',
+  'designer.indexEmpty': 'No indexes yet.',
+  'designer.err.indexExpression': 'Invalid index expression.',
+  'designer.err.indexPrefix': 'The prefix must be a whole number greater than zero.',
+  'designer.err.indexPrefixType':
+    'Prefixes only apply to text or binary columns (CHAR, VARCHAR, BINARY, VARBINARY, TEXT, BLOB).',
+  'designer.err.indexExpressionVersion':
+    'Expression indexes need MySQL 8.0.13 or newer.',
+  'designer.err.indexExpressionMariaDb':
+    'MariaDB does not accept expression indexes: create a generated column (AS (expression)) and index that column.',
+  'designer.err.indexPrefixExpression':
+    'An expression part cannot have a prefix.',
   'designer.indexColumns': 'Columns (comma separated)',
   'designer.indexUnique': 'Unique',
   'designer.removeIndex': 'Remove index',
@@ -1685,7 +1705,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Corrija algumas células, revise as alterações pendentes e exporte só as linhas marcadas para CSV.',
   'help.screen.designer.title': 'Designer de tabelas',
   'help.screen.designer.desc':
-    'Cria e edita colunas, índices, chaves estrangeiras e opções da tabela, com prévia do SQL gerado.',
+    'Cria e edita colunas, índices (com prefixo de coluna ou expressão), chaves estrangeiras e opções da tabela, com prévia do SQL gerado.',
   'help.screen.designer.use':
     'Crie a tabela de clientes com PK, índice único de e-mail e FK para cidades.',
   'help.screen.importar.title': 'Importar SQL e CSV',
@@ -2753,6 +2773,26 @@ const ptBR: Record<ChaveI18n, string> = {
   'designer.tipoParametro': 'Tamanho ou precisão (ex.: 120, 10,2)',
   'designer.filterColumns': 'Filtrar colunas…',
   'designer.indexName': 'Índice',
+  'designer.indexPartsHint':
+    'Cada parte é uma coluna (prefixo opcional em caracteres, ex.: texto(100)) ou uma expressão (ex.: lower(email)). Índices por expressão exigem MySQL 8.0.13+; no MariaDB crie uma coluna gerada e indexe a coluna.',
+  'designer.indexColumn': 'Coluna',
+  'designer.indexExpression': 'Expressão',
+  'designer.indexExpressionPlaceholder': 'lower(email)',
+  'designer.indexPrefix': 'Prefixo',
+  'designer.indexRemovePart': 'Remover parte',
+  'designer.indexAddColumn': 'Coluna',
+  'designer.indexAddExpression': 'Expressão',
+  'designer.indexEmpty': 'Nenhum índice ainda.',
+  'designer.err.indexExpression': 'Expressão de índice inválida.',
+  'designer.err.indexPrefix': 'O prefixo deve ser um número inteiro maior que zero.',
+  'designer.err.indexPrefixType':
+    'Prefixo só vale em colunas de texto/binário (CHAR, VARCHAR, BINARY, VARBINARY, TEXT, BLOB).',
+  'designer.err.indexExpressionVersion':
+    'Índice por expressão exige MySQL 8.0.13 ou superior.',
+  'designer.err.indexExpressionMariaDb':
+    'O MariaDB não aceita índice por expressão: crie uma coluna gerada (AS (expressão)) e indexe a coluna.',
+  'designer.err.indexPrefixExpression':
+    'Uma parte de expressão não pode ter prefixo.',
   'designer.indexColumns': 'Colunas (separadas por vírgula)',
   'designer.indexUnique': 'Único',
   'designer.removeIndex': 'Remover índice',

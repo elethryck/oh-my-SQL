@@ -168,17 +168,39 @@ export async function estruturaTabela(
     if (!nome || nome === 'PRIMARY') continue
 
     const coluna = campo(linha, 'Column_name', 'column_name')
-    if (coluna === null || coluna === undefined) continue
+    // MySQL 8.0.13+ devolve `Expression` para índices funcionais (MariaDB
+    // esconde a expressão numa coluna virtual, então fica sem ela).
+    const expressao = campo(linha, 'Expression', 'expression')
+    const subParte = campo(linha, 'Sub_part', 'sub_part')
+
+    if (
+      (coluna === null || coluna === undefined) &&
+      (expressao === null || expressao === undefined)
+    ) {
+      continue
+    }
 
     const atual =
       mapaIndices.get(nome) ??
       ({
         nome,
-        colunas: [],
+        partes: [],
         unico: Number(campo(linha, 'Non_unique', 'non_unique') ?? 1) === 0
       } as IndiceDesign)
 
-    atual.colunas.push(String(coluna))
+    if (expressao !== null && expressao !== undefined && String(expressao)) {
+      const texto = String(expressao).trim()
+      atual.partes.push({
+        expressao: texto.replace(/^\((.*)\)$/s, '$1').trim()
+      })
+    } else {
+      const prefixo = Number(subParte)
+      atual.partes.push({
+        coluna: String(coluna),
+        prefixo: Number.isFinite(prefixo) && prefixo > 0 ? prefixo : undefined
+      })
+    }
+
     mapaIndices.set(nome, atual)
   }
 

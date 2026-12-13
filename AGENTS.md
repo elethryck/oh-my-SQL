@@ -662,8 +662,15 @@ src/renderer/    React + Tailwind
   abrir a aba de chaves estrangeiras. O diálogo mantém
   tamanho fixo (`h-[min(94vh,760px)]` × `w-[min(96vw,72rem)]`) ao trocar de aba.
   `shared/designer-sql.ts` valida e gera CREATE/ALTER (comparando original e
-  novo, com CHANGE em renomeações). Tabela nova usa o charset da sessão
-  (`utf8` no 5.1, `utf8mb4` nos demais) e o seletor de charset inclui `utf8`. O diálogo tem abas Colunas/Índices/FKs/
+  novo, com CHANGE em renomeações). Índices usam `IndiceDesign.partes`
+  (`ParteIndice`: coluna + `prefixo` opcional ou `expressao`) e viram
+  `` `col`(50) `` / `((lower(col)))` no DDL; `main/db/designer.ts` lê `Sub_part`
+  e `Expression` do `SHOW KEYS`. A validação bloqueia prefixo em coluna não
+  textual e expressão fora de MySQL 8.0.13+ (`suportaIndiceExpressao`; MariaDB
+  não aceita a sintaxe — orienta coluna gerada). `validarTipo` aceita a largura
+  de exibição legada de inteiros (`INT(11)`) para não travar tabelas antigas.
+  Tabela nova usa o charset da sessão (`utf8` no 5.1, `utf8mb4` nos demais) e o
+  seletor de charset inclui `utf8`. O diálogo tem abas Colunas/Índices/FKs/
   Opções/SQL e aplica via `consulta.executar`, atualizando a árvore. A aba
   O tipo da coluna usa `select` (tipos do servidor, com `unsigned` para
   numéricos) + campo de tamanho/precisão validado antes de aplicar

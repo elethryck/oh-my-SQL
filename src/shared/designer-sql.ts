@@ -56,9 +56,23 @@ function definicaoColuna(coluna: ColunaDesign): string {
   return `${id(coluna.nome)} ${atributosColuna(coluna)}`
 }
 
+/** Texto de uma parte do índice: `coluna`, `coluna(prefixo)` ou `(expressão)`. */
+function parteIndice(parte: {
+  coluna?: string
+  expressao?: string
+  prefixo?: number
+}): string {
+  const expressao = parte.expressao?.trim()
+  if (expressao) return `(${expressao})`
+  const nome = id(parte.coluna ?? '')
+  return parte.prefixo && parte.prefixo > 0
+    ? `${nome}(${Math.trunc(parte.prefixo)})`
+    : nome
+}
+
 function definicaoIndice(indice: IndiceDesign): string {
-  const colunas = indice.colunas.map((coluna) => id(coluna)).join(', ')
-  return `${indice.unico ? 'UNIQUE ' : ''}INDEX ${id(indice.nome)} (${colunas})`
+  const partes = indice.partes.map(parteIndice).join(', ')
+  return `${indice.unico ? 'UNIQUE ' : ''}INDEX ${id(indice.nome)} (${partes})`
 }
 
 function sqlChave(
@@ -77,9 +91,25 @@ function colunasPrimarias(estrutura: EstruturaDesign): string[] {
     .map((coluna) => coluna.nome)
 }
 
+/**
+ * Índice por expressão usa a sintaxe `((expr))` do MySQL 8.0.13+. O MariaDB
+ * não aceita essa sintaxe (funciona com coluna gerada + índice na coluna).
+ */
+export function suportaIndiceExpressao(versao?: string): boolean {
+  if (!versao?.trim()) return true
+  if (/mariadb/i.test(versao)) return false
+  const encontrado = /(\d+)\.(\d+)\.(\d+)/.exec(versao)
+  if (!encontrado) return true
+  const maior = Number(encontrado[1])
+  const menor = Number(encontrado[2])
+  const patch = Number(encontrado[3])
+  return maior > 8 || (maior === 8 && (menor > 0 || patch >= 13))
+}
+
 export function validarDesign(
   original: EstruturaDesign | null,
-  novo: EstruturaDesign
+  novo: EstruturaDesign,
+  versaoServidor?: string
 ): string[] {
   const erros: string[] = []
   const nomeTabela = novo.tabela.trim()
@@ -108,7 +138,11 @@ export function validarDesign(
 
   if (auto.length === 1) {
     const nome = auto[0].nome
-    const emIndice = novo.indices.some((indice) => indice.colunas.includes(nome))
+    const emIndice = novo.indices.some((indice) =>
+      indice.partes.some(
+        (parte) => parte.coluna?.toLowerCase() === nome.toLowerCase() && !parte.prefixo
+      )
+    )
     if (!auto[0].chavePrimaria && !emIndice) erros.push('autoIncrementNeedsKey')
   }
 
@@ -125,9 +159,45 @@ export function validarDesign(
     if (nomesIndices.has(nome.toLowerCase())) erros.push('duplicateIndex')
     nomesIndices.add(nome.toLowerCase())
 
-    if (indice.colunas.length === 0) erros.push('indexNoColumns')
-    for (const coluna of indice.colunas) {
-      if (!nomesColunas.has(coluna.toLowerCase())) erros.push('indexColumnMissing')
+    if (indice.partes.length === 0) erros.push('indexNoColumns')
+
+    for (const parte of indice.partes) {
+      const expressao = parte.expressao?.trim()
+      if (expressao !== undefined && expressao !== '') {
+        if (!suportaIndiceExpressao(versaoServidor)) {
+          erros.push(
+            /mariadb/i.test(versaoServidor ?? '')
+              ? 'indexExpressionMariaDb'
+              : 'indexExpressionVersion'
+          )
+        }
+        if (
+          /[;\u0000-\u001f]/.test(expressao) ||
+          /^\s*\(.*\)\s*$/.test(expressao)
+        ) {
+          erros.push('indexExpression')
+        }
+        if (parte.prefixo) erros.push('indexPrefixExpression')
+        continue
+      }
+
+      const coluna = parte.coluna?.trim() ?? ''
+      if (!coluna || !nomesColunas.has(coluna.toLowerCase())) {
+        erros.push('indexColumnMissing')
+        continue
+      }
+
+      if (parte.prefixo !== undefined && parte.prefixo !== null) {
+        const tipo =
+          novo.colunas.find(
+            (item) => item.nome.toLowerCase() === coluna.toLowerCase()
+          )?.tipo ?? ''
+        if (!/char|text|binary|blob/i.test(tipo)) {
+          erros.push('indexPrefixType')
+        } else if (!Number.isInteger(parte.prefixo) || parte.prefixo <= 0) {
+          erros.push('indexPrefix')
+        }
+      }
     }
   }
 
@@ -193,10 +263,19 @@ function mesmoIndice(
   mapa: Map<string, string>
 ): boolean {
   if (original.unico !== novo.unico) return false
-  if (original.colunas.length !== novo.colunas.length) return false
-  return original.colunas.every(
-    (coluna, indice) => (mapa.get(coluna) ?? coluna) === novo.colunas[indice]
-  )
+  if (original.partes.length !== novo.partes.length) return false
+  return original.partes.every((parte, indice) => {
+    const atual = novo.partes[indice]
+    if (!atual) return false
+    if (parte.prefixo !== atual.prefixo) return false
+    const expressaoOriginal = parte.expressao?.trim() ?? ''
+    const expressaoAtual = atual.expressao?.trim() ?? ''
+    if (expressaoOriginal || expressaoAtual) {
+      return expressaoOriginal === expressaoAtual
+    }
+    const colunaOriginal = parte.coluna ?? ''
+    return (mapa.get(colunaOriginal) ?? colunaOriginal) === (atual.coluna ?? '')
+  })
 }
 
 export function gerarAlter(original: EstruturaDesign, novo: EstruturaDesign): string {

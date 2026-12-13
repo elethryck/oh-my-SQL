@@ -599,9 +599,22 @@ export interface ColunaDesign {
   chavePrimaria: boolean
 }
 
+/**
+ * Parte de um índice: coluna (com prefixo opcional em caracteres) ou
+ * expressão SQL (MySQL 8.0.13+/MariaDB 10.2+).
+ */
+export interface ParteIndice {
+  /** Nome da coluna; ausente quando a parte é expressão. */
+  coluna?: string
+  /** Expressão sem os parênteses externos, ex.: `lower(email)`. */
+  expressao?: string
+  /** Prefixo em caracteres (colunas CHAR/VARCHAR/BINARY/TEXT/BLOB). */
+  prefixo?: number
+}
+
 export interface IndiceDesign {
   nome: string
-  colunas: string[]
+  partes: ParteIndice[]
   unico: boolean
 }
 

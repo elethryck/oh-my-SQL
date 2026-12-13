@@ -226,6 +226,18 @@ export function validarTipo(base: string, parametro: string): string | null {
     return null
   }
 
+  // Largura de exibição de tipos inteiros (`INT(11)` em MySQL ≤5.7/MariaDB):
+  // depreciada e ignorada no MySQL 8, mas existe em tabelas antigas. O campo
+  // fica desabilitado no formulário; validar não pode bloquear a tabela.
+  if (
+    ['tinyint', 'smallint', 'mediumint', 'int', 'bigint'].includes(nome)
+  ) {
+    if (!valor) return null
+    return /^\d{1,3}$/.test(valor)
+      ? null
+      : `${nome} só aceita largura de exibição numérica (ex.: 11).`
+  }
+
   if (valor) return `${nome} não aceita parâmetro.`
   return null
 }
