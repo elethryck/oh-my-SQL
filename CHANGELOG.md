@@ -79,6 +79,9 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Formulário de conexão mais compacto** (2026-12-13): o checkbox **Senha
+  antiga (pré-4.1)** saiu da linha própria e fica logo abaixo do campo de senha,
+  liberando uma linha na seção Conexão. `ModalPerfil.tsx`.
 - **TLS do MySQL configurável** (2026-12-13): o checkbox **SSL/TLS** virou uma
   seção com modos **Desligado**, **Preferir TLS**, **Exigir TLS** (aceita
   qualquer certificado — comportamento antigo), **Exigir e verificar CA** e

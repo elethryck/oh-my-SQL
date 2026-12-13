@@ -579,6 +579,15 @@ export default function ModalPerfil({
                     onChange={(evento) => setSenha(evento.target.value)}
                     placeholder={perfil?.temSenha ? t('form.passwordKeep') : ''}
                   />
+                  <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-[11px] text-suave">
+                    <input
+                      type="checkbox"
+                      checked={senhaAntiga}
+                      onChange={(evento) => setSenhaAntiga(evento.target.checked)}
+                      className="size-3.5 accent-[var(--marca)]"
+                    />
+                    {t('form.oldPassword')}
+                  </label>
                 </div>
 
                 <div className="col-span-2">
@@ -745,18 +754,6 @@ export default function ModalPerfil({
                         {t('form.productionHint')}
                       </span>
                     </span>
-                  </label>
-                </div>
-
-                <div className="flex items-end pb-1">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-suave">
-                    <input
-                      type="checkbox"
-                      checked={senhaAntiga}
-                      onChange={(evento) => setSenhaAntiga(evento.target.checked)}
-                      className="size-3.5 accent-[var(--marca)]"
-                    />
-                    {t('form.oldPassword')}
                   </label>
                 </div>
 
