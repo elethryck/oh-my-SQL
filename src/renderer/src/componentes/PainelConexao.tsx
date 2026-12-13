@@ -333,8 +333,14 @@ export default function PainelConexao({
     setRenomeando(null)
   }
 
+  function alternarEditorExpandido(): void {
+    setEditorExpandido((valor) => !valor)
+    window.requestAnimationFrame(() => editorRef.current?.focar())
+  }
+
   return (
     <section
+      data-editor-expandido={editorExpandido}
       className={
         editorExpandido
           ? 'fixed inset-0 z-40 flex min-h-0 min-w-0 flex-col bg-fundo'
@@ -557,7 +563,22 @@ export default function PainelConexao({
             />
           </div>
 
-          <div className="flex h-8 shrink-0 items-center gap-0.5 border-t border-borda bg-painel px-1.5">
+          <div
+            data-rodape-editor="true"
+            className="flex h-8 shrink-0 items-center gap-0.5 border-t border-borda bg-painel px-1.5"
+            onDoubleClick={(evento) => {
+              const alvo = evento.target as HTMLElement
+              if (
+                alvo.closest(
+                  'button, input, select, textarea, a, [role="button"]'
+                )
+              ) {
+                return
+              }
+              evento.preventDefault()
+              alternarEditorExpandido()
+            }}
+          >
             <button
               onClick={aoFavoritar}
               disabled={!aba.sql.trim()}
@@ -610,10 +631,7 @@ export default function PainelConexao({
             </button>
 
             <button
-              onClick={() => {
-                setEditorExpandido((valor) => !valor)
-                window.requestAnimationFrame(() => editorRef.current?.focar())
-              }}
+              onClick={alternarEditorExpandido}
               className={`${botaoRodape} ml-auto`}
               data-tip={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}
               aria-label={t(editorExpandido ? 'query.restoreEditor' : 'query.expandEditor')}

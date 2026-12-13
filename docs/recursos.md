@@ -280,7 +280,7 @@ está em `## Não lançado`:
 - Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema, execução
   por seleção/instrução/script, formatação Oracle, palavras-chave em maiúsculas
   ao digitar e busca/substituição localizada (`Ctrl+F`/`Ctrl+H`), inclusive em
-  tela cheia.
+  tela cheia (botão do rodapé ou duplo clique no espaço vazio dele).
 - **Múltiplos result sets em abas**: cada instrução com linhas ganha sua própria
   grade, com a origem correta no `L<n>`/prévia; resultados múltiplos ficam
   somente leitura.

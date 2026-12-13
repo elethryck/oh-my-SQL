@@ -250,7 +250,8 @@ direita) coloca o editor sobre toda a janela, escondendo temporariamente a barra
 superior, a barra lateral e a grade de resultados. O editor continua o mesmo:
 texto, cursor, seleção e histórico de undo são preservados. Use o botão de
 restaurar (o mesmo ícone, agora de minimizar) para voltar à divisão
-editor/grade.
+editor/grade. **Duplo clique no espaço vazio do rodapé** (fora dos botões) faz
+o mesmo, sem precisar acertar o ícone.
 
 ## Busca e substituição no editor
 

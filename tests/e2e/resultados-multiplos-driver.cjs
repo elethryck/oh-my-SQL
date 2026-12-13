@@ -140,6 +140,33 @@ async function executar() {
   await verificar(3, 3, 3, 'c')
   await verificar(1, 1, 1, 'a')
 
+  // Duplo clique no rodapé do editor alterna a tela cheia.
+  const duploRodape = () =>
+    js(
+      `(() => {
+        const el = document.querySelector('[data-rodape-editor]');
+        el?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+        return Boolean(el);
+      })()`
+    )
+
+  await duploRodape()
+  if (
+    !(await esperar(
+      `document.querySelector('[data-editor-expandido="true"]')`
+    ))
+  ) {
+    falhar('duplo clique no rodapé não expandiu o editor')
+  }
+  await duploRodape()
+  if (
+    !(await esperar(
+      `document.querySelector('[data-editor-expandido="false"]')`
+    ))
+  ) {
+    falhar('segundo duplo clique não recolheu o editor')
+  }
+
   console.log('E2E_RESULTADOS_OK')
   app.exit(0)
 }

@@ -319,6 +319,10 @@
 
 ### Interface
 
+- **Duplo clique no rodapé do editor** (2026-12-13): o espaço vazio do rodapé
+  alterna a tela cheia do editor, usando a mesma função do botão de expandir;
+  cliques sobre botões/campos são ignorados. `PainelConexao.tsx`; E2E de
+  múltiplos resultados cobre expandir/recolher.
 - **Abrir arquivo segue a regra do favorito + arrastar para a janela**
   (2026-12-12): abrir `.sql` pelo diálogo reutiliza a aba de consulta vazia ou
   abre nova aba ocupada/histórico, sem perguntar — destino unificado em

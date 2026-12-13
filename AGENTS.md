@@ -228,7 +228,10 @@ src/renderer/    React + Tailwind
 - **Editor em tela cheia**: `PainelConexao` guarda `editorExpandido`; a seção
   vira `fixed inset-0` (z-40), a grade/resizer somem e o editor ocupa
   `flex-1`, com a barra de ações no rodapé. O botão fica alinhado à direita do
-  rodapé e devolve o foco ao CodeMirror; o documento não é remontado.
+  rodapé e devolve o foco ao CodeMirror; o documento não é remontado. Duplo
+  clique no espaço vazio do rodapé (fora de `button`/`input`/`select`/`textarea`)
+  chama a mesma função `alternarEditorExpandido`; `data-rodape-editor` e
+  `data-editor-expandido` apoiam o E2E.
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
   `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
   CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`),
