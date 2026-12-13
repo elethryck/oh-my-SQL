@@ -418,6 +418,10 @@ opcional — use quando o script não tiver `USE`/`CREATE DATABASE`.
 A barra superior ganhou também **criar banco**, **backup** e **copiar banco**
 para a conexão/banco ativo.
 
+Executar `USE nome_do_banco` no editor troca o banco da conexão: a árvore passa
+a destacar a base, o rodapé mostra o novo banco e as próximas consultas da aba
+já rodam nele (não é preciso mudar o seletor na mão).
+
 ## Importar CSV/TSV
 
 **Importar → CSV/TSV file…** insere as linhas de um arquivo de texto numa

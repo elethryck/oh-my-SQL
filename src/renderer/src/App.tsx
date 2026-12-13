@@ -50,6 +50,7 @@ import {
   adicionarLimite,
   alteraEventScheduler,
   bancoDoDdl,
+  bancoDoUse,
   contemDdl,
   ehDefinicao,
   instrucoesDestrutivas,
@@ -1737,6 +1738,25 @@ export default function App(): JSX.Element {
           // Nas demais execuções mantém a escolha da aba (grade por padrão).
           modoResultado: ehDefinicao(sql) ? 'texto' : aba?.modoResultado
         })
+
+        // `USE banco` muda o contexto da conexão: a árvore e a aba acompanham
+        // (antes o banco executado mudava no servidor e a árvore ficava no
+        // anterior; a próxima consulta voltava para o banco velho).
+        const bancoUso = bancoDoUse(sql)
+        if (bancoUso && podeSelecionarBanco(perfilId, bancoUso)) {
+          const atual = conexoesRef.current.find((item) => item.id === perfilId)
+          const nomeReal = atual?.bancos.find(
+            (nome) => nome.toLowerCase() === bancoUso.toLowerCase()
+          )
+          if (nomeReal) {
+            atualizarAba(perfilId, abaId, { banco: nomeReal })
+            atualizarConexao(perfilId, (item) =>
+              item.bancoSelecionado === nomeReal
+                ? item
+                : { ...item, bancoSelecionado: nomeReal }
+            )
+          }
+        }
 
         if (mexeScheduler) {
           setRevisaoEventScheduler((atual) => ({

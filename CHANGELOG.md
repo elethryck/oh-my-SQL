@@ -79,6 +79,14 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **`USE banco` atualiza a árvore e a aba** (2026-12-13): executar
+  `USE backoffice181` mudava o banco só na conexão do servidor; a árvore
+  continuava na base anterior e a próxima consulta voltava para ela (o app
+  reenvia `USE` antes de cada instrução). Agora `bancoDoUse`
+  (`shared/sql.ts`) reconhece a primeira instrução como `USE` (com comentários
+  iniciais, backticks e caso misto) e `executarAba` atualiza
+  `bancoSelecionado` e o banco da aba, respeitando a lista de bancos do perfil
+  e o lock do debug. `App.tsx`, `shared/sql.ts` e `tests/use.test.ts`.
 - **Correção: workspace podia ficar com 0 bytes** (2026-12-13): o caminho
   síncrono do `beforeunload` (`workspace:salvarAgora`) escrevia direto em
   `workspace.json`; um kill entre o truncate e o write deixava o arquivo vazio,

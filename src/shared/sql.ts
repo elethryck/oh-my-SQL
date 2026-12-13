@@ -775,6 +775,42 @@ export function alteraEventScheduler(texto: string): boolean {
 }
 
 /**
+ * Banco de um `USE` no início do SQL (primeira instrução). O app executa cada
+ * aba numa conexão própria e refaz o `USE` antes de cada consulta, então o
+ * `USE` digitado precisa atualizar o contexto da árvore/aba, não só o servidor.
+ */
+export function bancoDoUse(texto: string): string | null {
+  let limpo = texto.replace(/^\uFEFF/, '')
+
+  // Comentários iniciais não impedem o `USE` de ser a primeira instrução.
+  for (;;) {
+    const antes = limpo
+    limpo = limpo.replace(/^\s+/, '')
+    if (limpo.startsWith('--') || limpo.startsWith('#')) {
+      const fim = limpo.indexOf('\n')
+      limpo = fim === -1 ? '' : limpo.slice(fim + 1)
+      continue
+    }
+    if (limpo.startsWith('/*')) {
+      const fim = limpo.indexOf('*/')
+      limpo = fim === -1 ? '' : limpo.slice(fim + 2)
+      continue
+    }
+    if (limpo === antes) break
+  }
+
+  const encontrado = /^use\s+(?:`((?:``|[^`])*)`|([^\s;]+))\s*(?:;|$)/i.exec(
+    limpo
+  )
+  if (!encontrado) return null
+  const nome =
+    encontrado[1] !== undefined
+      ? encontrado[1].replace(/``/g, '`')
+      : encontrado[2]
+  return nome?.trim() || null
+}
+
+/**
  * `SHOW CREATE ...` (tabela, view, rotina, trigger, evento): o resultado é a
  * definição em texto, exibida assim por padrão em vez da grade de uma linha.
  */

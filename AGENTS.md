@@ -826,6 +826,12 @@ src/renderer/    React + Tailwind
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de
   execução. `executarAba` envia `banco` (aba ou conexão) e o processo principal
   roda `USE` antes da instrução. Abrir tabela/definição também seleciona a base.
+  Um `USE banco` na **primeira instrução** do SQL executado (`bancoDoUse` em
+  `shared/sql.ts`, tolera comentários iniciais e backticks) atualiza o
+  `bancoSelecionado` da conexão e o `banco` da aba — a árvore acompanha e a
+  próxima consulta não volta ao banco antigo. Só troca se o nome estiver na
+  lista exibida do perfil e a conexão não estiver travada pelo debug
+  (`podeSelecionarBanco`).
 - **Vários bancos**: `Perfil.base` aceita nomes separados por `;`
   (`basesDoPerfil`/`normalizarBases` em `shared/bancos.ts`). Com lista, o
   `conexoes.abrir` usa o primeiro como database inicial e o App filtra
