@@ -84,7 +84,11 @@
   podia sobrescrever o `workspace.json` e perder as abas. Agora o renderer só
   grava vazio se a sessão já teve conexões (usuário fechou tudo de fato) e o
   main **recusa** substituir um workspace com conexões por um vazio. O
-  `carregarWorkspace` também limpa `.tmp` órfãos de gravações interrompidas.
+  `carregarWorkspace` também limpa `.tmp` órfãos de gravações interrompidas
+  (depois de tentar recuperar deles). A gravação síncrona do `beforeunload`
+  passou a ser atômica (`tmp` + rename): um kill no meio da escrita deixava
+  JSON truncado; agora, se o arquivo principal estiver inválido, o app tenta
+  o `.tmp` válido mais recente e restaura sozinho.
   `App.tsx` e `main/workspace.ts`.
 - **Renomear variável com F2** (2026-12-13): no editor, `F2` sobre uma
   variável ou parâmetro **declarado na aba** abre um campo inline e renomeia

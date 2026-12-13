@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync
@@ -103,8 +104,12 @@ export function gravarAgora(): void {
 
   try {
     const caminho = arquivo()
+    const temporario = `${caminho}.${process.pid}.tmp`
     mkdirSync(dirname(caminho), { recursive: true })
-    writeFileSync(caminho, ultimoConteudo, 'utf8')
+    // Atômico: um kill no meio da escrita deixava o JSON truncado e o app
+    // "perdia" o workspace na abertura seguinte.
+    writeFileSync(temporario, ultimoConteudo, 'utf8')
+    renameSync(temporario, caminho)
     ultimoGravado = ultimoConteudo
     pendente = null
   } catch (erro) {
@@ -156,6 +161,51 @@ export function limparWorkspace(): Promise<void> {
   return fila
 }
 
+/**
+ * JSON inválido (escrita interrompida em versão antiga) não pode simplesmente
+ * virar "sem workspace": tenta o `.tmp` válido mais recente e, achando,
+ * restaura o arquivo principal com ele.
+ */
+function recuperarDeTemporarios(): WorkspaceSalvo | null {
+  let candidatos: Array<{ caminho: string; mtime: number }> = []
+  try {
+    const pasta = dirname(arquivo())
+    candidatos = readdirSync(pasta)
+      .filter((nome) => /^workspace\.json\.\d+\.tmp$/.test(nome))
+      .map((nome) => {
+        const caminho = join(pasta, nome)
+        return { caminho, mtime: statSync(caminho).mtimeMs }
+      })
+      .sort((a, b) => b.mtime - a.mtime)
+      .slice(0, 5)
+  } catch {
+    return null
+  }
+
+  for (const candidato of candidatos) {
+    try {
+      const conteudo = readFileSync(candidato.caminho, 'utf8')
+      const dados = JSON.parse(conteudo) as WorkspaceSalvo
+      if (!Array.isArray(dados?.conexoes)) continue
+      if (dados.conexoes.length === 0) continue
+      try {
+        const temporario = `${arquivo()}.${process.pid}.tmp`
+        writeFileSync(temporario, conteudo, 'utf8')
+        renameSync(temporario, arquivo())
+      } catch {
+        // Recuperação em memória já basta para esta sessão.
+      }
+      console.warn(
+        `Workspace recuperado de ${candidato.caminho} (arquivo principal estava inválido).`
+      )
+      return dados
+    } catch {
+      continue
+    }
+  }
+  return null
+}
+
 function ler(): WorkspaceSalvo | null {
   try {
     const caminho = arquivo()
@@ -167,7 +217,7 @@ function ler(): WorkspaceSalvo | null {
     return bruto
   } catch (erro) {
     console.error('Falha ao ler o workspace:', erro)
-    return null
+    return recuperarDeTemporarios()
   }
 }
 
@@ -192,8 +242,11 @@ function limparTemporarios(): void {
 }
 
 export function carregarWorkspace(): WorkspaceCarregado {
+  // Lê (e tenta recuperar) antes de limpar: a limpeza apaga `.tmp` antigos,
+  // que são justamente os candidatos de recuperação.
+  const workspace = ler()
   limparTemporarios()
-  return { workspace: ler(), fechamentoAbrupto }
+  return { workspace, fechamentoAbrupto }
 }
 
 /**
