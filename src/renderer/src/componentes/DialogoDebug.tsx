@@ -19,6 +19,7 @@ import {
   EyeOff,
   History,
   Layers,
+  List,
   Loader2,
   Monitor,
   MousePointer2,
@@ -3023,8 +3024,40 @@ export default function DialogoDebug({
 
                 <aside
                     className="flex min-h-0 shrink-0 flex-col"
-                    style={{ width: larguraTimeline }}
+                    style={{
+                      width:
+                        coberturaRecolhida && timelineRecolhida
+                          ? 44
+                          : larguraTimeline
+                    }}
                   >
+                    {coberturaRecolhida && timelineRecolhida ? (
+                      <div
+                        className="flex flex-col items-center gap-1.5 pt-2"
+                        data-coluna-recolhida="true"
+                      >
+                        <button
+                          type="button"
+                          data-coluna-cobertura="true"
+                          onClick={() => setCoberturaRecolhida(false)}
+                          title={t('debug.expandCoverage')}
+                          aria-label={t('debug.expandCoverage')}
+                          className="grid size-7 place-items-center rounded-lg border border-borda bg-painel text-suave transition hover:border-marca hover:text-texto"
+                        >
+                          <Target size={10} />
+                        </button>
+                        <button
+                          type="button"
+                          data-coluna-timeline="true"
+                          onClick={() => setTimelineRecolhida(false)}
+                          title={t('debug.expandTimeline')}
+                          aria-label={t('debug.expandTimeline')}
+                          className="grid size-7 place-items-center rounded-lg border border-borda bg-painel text-suave transition hover:border-marca hover:text-texto"
+                        >
+                          <List size={10} />
+                        </button>
+                      </div>
+                    ) : (
                     <div
                       className={`relative flex min-h-0 flex-1 flex-col ${
                         redimensionandoTimeline ? 'select-none' : ''
@@ -3051,7 +3084,7 @@ export default function DialogoDebug({
                           title={t('debug.expandCoverage')}
                           aria-label={t('debug.expandCoverage')}
                         >
-                          <ChevronDown size={11} className="text-marca" />
+                          <ChevronLeft size={11} className="text-marca" />
                           {t('debug.coverage')}
                           {totalPontos > 0 && (
                             <span className="font-mono text-[8px] font-normal normal-case opacity-70">
@@ -3085,6 +3118,7 @@ export default function DialogoDebug({
                         </div>
                       )}
                     </div>
+                    )}
                   </aside>
               </div>
             </div>
