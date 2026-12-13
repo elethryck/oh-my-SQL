@@ -52,7 +52,7 @@ decifradas), pastas/cores, favoritos, workspace, configurações e temas.
 - A importação **substitui** os dados atuais e pede reinício.
 - É o caminho para levar tudo para outra máquina.
 
-![Atualização](prints/tela-atualizacao.png)
+![Atualização](../prints/tela-atualizacao.png)
 
 ## Importar SQL
 

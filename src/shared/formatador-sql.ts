@@ -1135,7 +1135,10 @@ export function separadorEntreInstrucoes(
 ): string {
   const separador = separadorLinhasIniciais(trecho)
   if (separador) return separador
-  return anterior.trimEnd().endsWith(';') ? '\n' : ''
+  // Só sintetiza a quebra quando o `;` está imediatamente antes (mesma linha).
+  // Se já há uma quebra entre eles, o espaço em branco pertence ao documento e
+  // não deve ganhar outra linha (caso típico de formatar uma seleção).
+  return /[;][ \t]*$/.test(anterior) ? '\n' : ''
 }
 
 /**

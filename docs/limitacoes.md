@@ -73,12 +73,10 @@ e [debugger-pendencias.md](debugger-pendencias.md).
 
 ## Próximas implementações previstas
 
-1. **Túnel SSH e TLS configurável** — CA/cliente e verificação de identidade,
-   além do liga/desliga atual.
-2. **Editor de índices** com prefixo e expressões, e suporte à sintaxe de temas
+1. **Editor de índices** com prefixo e expressões, e suporte à sintaxe de temas
    `.tmTheme`.
-3. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
+2. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
    anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
-4. **Release e assinatura** — workflow de build/publicação já preparado; definir
+3. **Release e assinatura** — workflow de build/publicação já preparado; definir
    SignPath.io ou outro certificado para o Windows.
-5. **SSH: mais de um jump host** — o `known_hosts`/fingerprint já é verificado.
+4. **SSH: mais de um jump host** — o `known_hosts`/fingerprint já é verificado.

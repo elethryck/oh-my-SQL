@@ -23,7 +23,7 @@ edições não salvas).
   debugger clássico). **Continue** (`F9`) segue até o próximo breakpoint ou até
   o fim.
 
-![Linha pausada](prints/tela-editor-maiusculas.png)
+![Linha pausada](../prints/tela-editor-maiusculas.png)
 
 ## Passos e inspeção
 
@@ -151,5 +151,5 @@ de outra conexão) podem divergir do original.
 - O replay depende de a rotina ser determinística para repetir o mesmo
   caminho.
 
-Detalhes técnicos: [janela do depurador](debugger-ui.md) ·
-[limites](debugger-limites-e-melhorias.md) · [pendências](debugger-pendencias.md).
+Detalhes técnicos: [janela do depurador](../debugger-ui.md) ·
+[limites](../debugger-limites-e-melhorias.md) · [pendências](../debugger-pendencias.md).

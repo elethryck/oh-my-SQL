@@ -18,7 +18,7 @@ usuário, bases e — se você marcar — a senha no cofre do sistema
 - **Salvar sem conectar**: o diálogo tem *Salvar* (só grava) e *Connect*
   (grava e conecta). Se nada mudou, *Connect* conecta direto.
 
-![Conexão com túnel SSH](prints/tela-ssh-perfil.png)
+![Conexão com túnel SSH](../prints/tela-ssh-perfil.png)
 
 ### Túnel SSH
 
@@ -27,7 +27,7 @@ senha, chave (com passphrase) ou agente, e um jump host opcional. Dá para
 expor a porta localmente ao conectar (`0.0.0.0:13306` por padrão) para o ERP
 ou outra ferramenta usar o mesmo túnel.
 
-![Túnel exposto](prints/tela-ssh-tunel.png)
+![Túnel exposto](../prints/tela-ssh-tunel.png)
 
 ## Árvore de objetos
 
@@ -84,4 +84,4 @@ literais de `enum` etc.), e o erro aparece no rodapé apontando a coluna.
   *Compare* entre linhas marcadas.
 - Exporta CSV, XLSX, XML, TXT e `INSERTs` (com estrutura opcional).
 
-![Comparação de linhas](prints/comparacao-linhas.png)
+![Comparação de linhas](../prints/comparacao-linhas.png)
