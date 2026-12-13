@@ -266,6 +266,12 @@
 
 ### Debug
 
+- **Cobertura na coluna da timeline** (2026-12-13): no layout em colunas, o
+  card de cobertura saiu do fim da pilha de Locals/Watches (onde ficava
+  inutilizável com a lista cheia) para a coluna da timeline, comutável
+  Timeline/Cobertura no topo; recolhida, a coluna vira uma faixa vertical
+  clicável na borda direita (estilo review do OpenCode) em vez do botão
+  flutuante. `DialogoDebug.tsx`.
 - **Poll da janela de debug sem re-render ocioso** (2026-12-12): o estado
   recebido a cada 150 ms só entra via `setEstado` quando muda de fato
   (`estadoDebugIgual` compara status/linha/frame/frames/resultados/avaliação/

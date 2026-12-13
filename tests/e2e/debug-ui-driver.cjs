@@ -714,7 +714,7 @@ async function executar() {
   // No layout em abas (janela estreita, como sob xvfb) a timeline fica atrás
   // da aba Trace do dock; em colunas ela já está visível.
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim().startsWith('Trace')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim().startsWith('Trace') || (x.textContent || '').trim().startsWith('Timeline')); b?.click(); return Boolean(b) })()`
   )
   if (!(await esperarDebug(`document.querySelector('[data-evento]')`))) {
     falhar('timeline sem eventos para o time travel')
@@ -730,7 +730,7 @@ async function executar() {
   // Clicar no evento força a aba Locais; no layout em abas a timeline (e o
   // botão de voltar) só remonta ao reabrir a aba Trace.
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim().startsWith('Trace')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim().startsWith('Trace') || (x.textContent || '').trim().startsWith('Timeline')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(
@@ -755,7 +755,7 @@ async function executar() {
   await jsDebug(`document.querySelectorAll('[data-evento]')[1]?.click()`)
   await ESPERA(400)
   await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim().startsWith('Trace')); b?.click(); return Boolean(b) })()`
+    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.dataset.tip || x.getAttribute('aria-label') || x.getAttribute('title') || x.textContent || '').trim().startsWith('Trace') || (x.textContent || '').trim().startsWith('Timeline')); b?.click(); return Boolean(b) })()`
   )
   if (
     !(await esperarDebug(

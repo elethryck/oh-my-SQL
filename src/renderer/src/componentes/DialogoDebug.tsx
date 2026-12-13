@@ -770,6 +770,9 @@ export default function DialogoDebug({
   const [timelineRecolhida, setTimelineRecolhida] = useState(
     carregarTimelineRecolhida
   )
+  const [colunaDireita, setColunaDireita] = useState<'trace' | 'cobertura'>(
+    'trace'
+  )
   const [redimensionandoTimeline, setRedimensionandoTimeline] = useState(false)
 
   const breakpointsRef = useRef(breakpoints)
@@ -3019,7 +3022,6 @@ export default function DialogoDebug({
                   {secaoWatches}
                   {secaoAvaliacao}
                   {secaoPilha}
-                  {secaoCobertura}
                 </aside>
 
                 {!timelineRecolhida && (
@@ -3044,7 +3046,41 @@ export default function DialogoDebug({
                       >
                         <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-borda transition group-hover:bg-marca/60" />
                       </div>
-                      {secaoTrace}
+                      <div className="mb-2 flex shrink-0 items-center gap-0.5 rounded border border-borda bg-painel/60 p-0.5">
+                        <button
+                          type="button"
+                          data-coluna-trace="true"
+                          onClick={() => setColunaDireita('trace')}
+                          className={`flex-1 rounded px-1.5 py-1 text-[9px] font-semibold uppercase tracking-wide transition ${
+                            colunaDireita === 'trace'
+                              ? 'bg-painel text-texto shadow-sm'
+                              : 'text-suave hover:text-texto'
+                          }`}
+                        >
+                          {t('debug.events')}
+                          <span className="ml-1 font-mono text-[8px] opacity-70">
+                            {eventosVisiveis.length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          data-coluna-cobertura="true"
+                          onClick={() => setColunaDireita('cobertura')}
+                          className={`flex-1 rounded px-1.5 py-1 text-[9px] font-semibold uppercase tracking-wide transition ${
+                            colunaDireita === 'cobertura'
+                              ? 'bg-painel text-texto shadow-sm'
+                              : 'text-suave hover:text-texto'
+                          }`}
+                        >
+                          {t('debug.coverage')}
+                          {totalPontos > 0 && (
+                            <span className="ml-1 font-mono text-[8px] opacity-70">
+                              {pontosExecutados}/{totalPontos}
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                      {colunaDireita === 'trace' ? secaoTrace : secaoCobertura}
                     </div>
                   </aside>
                 )}
@@ -3057,13 +3093,15 @@ export default function DialogoDebug({
           <button
             type="button"
             onClick={() => setTimelineRecolhida(false)}
-            className="fixed bottom-16 right-4 z-20 flex items-center gap-1.5 rounded-full border border-borda bg-painel px-3 py-2 text-[10px] font-semibold text-suave shadow-lg transition hover:border-marca hover:text-texto"
+            className="fixed right-0 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 rounded-l-lg border border-r-0 border-borda bg-painel py-3 text-suave shadow-lg transition hover:text-texto"
             title={t('debug.expandTimeline')}
             aria-label={t('debug.expandTimeline')}
           >
             <List size={14} />
-            {t('debug.events')}
-            <span className="rounded bg-painel2 px-1.5 py-px font-mono text-[9px]">
+            <span className="text-[9px] font-semibold uppercase tracking-widest [writing-mode:vertical-rl]">
+              {t('debug.events')}
+            </span>
+            <span className="rounded bg-painel2 px-1 py-px font-mono text-[8px]">
               {eventos.length}
             </span>
           </button>
@@ -5529,7 +5567,7 @@ function PainelCodigo({
                             height: 0,
                             borderTop: '6px solid transparent',
                             borderBottom: '6px solid transparent',
-                            borderLeft: '9px solid var(--alerta)'
+                            borderLeft: '9px solid #FFCC00'
                           }}
                         />
                       )}
