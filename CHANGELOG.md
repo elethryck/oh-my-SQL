@@ -49,7 +49,10 @@
   (menos syscalls; a tela atualiza a cada 500 ms sem tocar no arquivo) e o
   túnel SSH agora negocia **compressão zlib** (`zlib@openssh.com`/`zlib`),
   que reduz bastante o tráfego de dumps/resultados texto — o protocolo
-  MySQL do mysql2 não comprime. Com cabeçalho do INSERT
+  MySQL do mysql2 não comprime — mas, na verdade, **comprime**: conexões
+  com host remoto agora usam `compress: true` (protocolo comprimido do
+  mysql2), o que vale para dump, cópia, resultados grandes e metadados; em
+  loopback fica desligado (medição local: 187 ms sem × 416 ms com). Com cabeçalho do INSERT
   pré-computado por tabela e escape rápido para texto simples; o progresso conta
   objetos concluídos sobre o total selecionado (começa em 0/total) e as
   checkboxes são desabilitadas durante a exportação. O backup `.ohmysql`

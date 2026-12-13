@@ -107,6 +107,17 @@ function destruirConexoesDaSessao(conexaoId: string): void {
   }
 }
 
+/** Hosts que não ganham compressão (loopback e túnel local). */
+function ehHostLocal(host: string): boolean {
+  const limpo = host.replace(/^\[|\]$/g, '').toLowerCase()
+  return (
+    limpo === 'localhost' ||
+    limpo === '127.0.0.1' ||
+    limpo === '::1' ||
+    limpo.endsWith('.local')
+  )
+}
+
 export function opcoesDeConexao(
   perfil: Perfil,
   destino?: { host: string; porta: number },
@@ -131,6 +142,10 @@ export function opcoesDeConexao(
     database: bases[0],
     charset,
     connectTimeout: 10_000,
+    // Protocolo MySQL comprimido em hosts remotos: dumps, resultados grandes
+    // e metadados trafegam bem menos (o SQLyog faz o mesmo). Em loopback a
+    // compressão só gasta CPU.
+    compress: !ehHostLocal(host),
     multipleStatements: true,
     dateStrings: true,
     supportBigNumbers: true,
