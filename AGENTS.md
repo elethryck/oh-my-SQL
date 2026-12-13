@@ -475,11 +475,11 @@ src/renderer/    React + Tailwind
   IPC `backup:exportar/importar`; UI em
   Configurações → Backup (`DialogoBackup`).
 - **Workspace**: `src/main/workspace.ts` grava `workspace.json` em `userData`
-  com `main/fs-atomico.ts` em **todos** os caminhos (fila assíncrona,
-  `workspace:salvarAgora` e encerramento): `.tmp` + rename, porque o caminho
-  síncrono escrevia direto e um kill deixava o arquivo com 0 bytes; um arquivo
-  inválido sem `.tmp` válido é renomeado para `workspace.json.invalido-<ts>`
-  com conexões, banco selecionado e abas (título, SQL, tipo). O renderer salva
+  com conexões, banco selecionado e abas (título, SQL, tipo), sempre por
+  `main/fs-atomico.ts` (`.tmp` + rename) — fila assíncrona,
+  `workspace:salvarAgora` e encerramento; o caminho síncrono escrevia direto e
+  um kill deixava o arquivo com 0 bytes. Arquivo inválido sem `.tmp` válido é
+  renomeado para `workspace.json.invalido-<ts>`. O renderer salva
   com debounce de 700 ms e no `beforeunload` (que usa
   `workspace:salvarAgora`/`sendSync` para garantir a conexão e a aba ativas),
   e restaura após carregar os perfis. Resultados não são persistidos. **Toda execução** chama
