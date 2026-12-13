@@ -6,6 +6,7 @@ import {
   Braces,
   Bug,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronUp,
   Circle,
@@ -18,7 +19,6 @@ import {
   EyeOff,
   History,
   Layers,
-  List,
   Loader2,
   Monitor,
   MousePointer2,
@@ -769,9 +769,6 @@ export default function DialogoDebug({
   const [larguraTimeline, setLarguraTimeline] = useState(carregarLarguraTimeline)
   const [timelineRecolhida, setTimelineRecolhida] = useState(
     carregarTimelineRecolhida
-  )
-  const [colunaDireita, setColunaDireita] = useState<'trace' | 'cobertura'>(
-    'trace'
   )
   const [redimensionandoTimeline, setRedimensionandoTimeline] = useState(false)
 
@@ -3046,41 +3043,29 @@ export default function DialogoDebug({
                       >
                         <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-borda transition group-hover:bg-marca/60" />
                       </div>
-                      <div className="mb-2 flex shrink-0 items-center gap-0.5 rounded border border-borda bg-painel/60 p-0.5">
+                      <div className="flex min-h-0 flex-[1.15] flex-col">
+                        {secaoCobertura}
+                      </div>
+                      {timelineRecolhida ? (
                         <button
                           type="button"
-                          data-coluna-trace="true"
-                          onClick={() => setColunaDireita('trace')}
-                          className={`flex-1 rounded px-1.5 py-1 text-[9px] font-semibold uppercase tracking-wide transition ${
-                            colunaDireita === 'trace'
-                              ? 'bg-painel text-texto shadow-sm'
-                              : 'text-suave hover:text-texto'
-                          }`}
+                          data-timeline-recolhida="true"
+                          onClick={() => setTimelineRecolhida(false)}
+                          className="mt-2 flex shrink-0 items-center gap-1.5 rounded-lg border border-borda bg-fundo/40 px-2.5 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wider text-suave/80 transition hover:text-texto"
+                          title={t('debug.expandTimeline')}
+                          aria-label={t('debug.expandTimeline')}
                         >
+                          <ChevronLeft size={11} className="text-marca" />
                           {t('debug.events')}
-                          <span className="ml-1 font-mono text-[8px] opacity-70">
-                            {eventosVisiveis.length}
+                          <span className="font-mono text-[8px] font-normal normal-case opacity-70">
+                            {eventos.length}
                           </span>
                         </button>
-                        <button
-                          type="button"
-                          data-coluna-cobertura="true"
-                          onClick={() => setColunaDireita('cobertura')}
-                          className={`flex-1 rounded px-1.5 py-1 text-[9px] font-semibold uppercase tracking-wide transition ${
-                            colunaDireita === 'cobertura'
-                              ? 'bg-painel text-texto shadow-sm'
-                              : 'text-suave hover:text-texto'
-                          }`}
-                        >
-                          {t('debug.coverage')}
-                          {totalPontos > 0 && (
-                            <span className="ml-1 font-mono text-[8px] opacity-70">
-                              {pontosExecutados}/{totalPontos}
-                            </span>
-                          )}
-                        </button>
-                      </div>
-                      {colunaDireita === 'trace' ? secaoTrace : secaoCobertura}
+                      ) : (
+                        <div className="flex min-h-0 flex-1 flex-col">
+                          {secaoTrace}
+                        </div>
+                      )}
                     </div>
                   </aside>
                 )}
@@ -3088,24 +3073,6 @@ export default function DialogoDebug({
             </div>
           )}
         </div>
-
-        {layoutDebug === 'colunas' && timelineRecolhida && (
-          <button
-            type="button"
-            onClick={() => setTimelineRecolhida(false)}
-            className="fixed right-0 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 rounded-l-lg border border-r-0 border-borda bg-painel py-3 text-suave shadow-lg transition hover:text-texto"
-            title={t('debug.expandTimeline')}
-            aria-label={t('debug.expandTimeline')}
-          >
-            <List size={14} />
-            <span className="text-[9px] font-semibold uppercase tracking-widest [writing-mode:vertical-rl]">
-              {t('debug.events')}
-            </span>
-            <span className="rounded bg-painel2 px-1 py-px font-mono text-[8px]">
-              {eventos.length}
-            </span>
-          </button>
-        )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-borda bg-painel2/50 px-4 py-2.5">
           <div className="flex items-center gap-0.5 rounded-md border border-borda bg-painel/60 px-1 py-0.5">
