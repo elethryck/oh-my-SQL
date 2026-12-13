@@ -178,7 +178,9 @@ aba é encerrada e recriada na próxima execução.
 - No editor, `Ctrl+F` abre a busca e `Ctrl+H` a substituição; o painel usa o
   idioma da interface e vira um cartão compacto no rodapé do editor.
 - `F12` formata a seleção/instrução no layout Oracle (`CREATE TABLE` quebra
-  colunas/chaves uma por linha, com parâmetros de tipo colados).
+  colunas/chaves uma por linha, com parâmetros de tipo colados), preservando as
+  linhas em branco antes da instrução e separando instruções na mesma linha
+  terminadas em `;`.
 
 ## Configurações com busca
 
