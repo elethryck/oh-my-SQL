@@ -28,6 +28,13 @@ import {
 
 class DumpCancelado extends Error {}
 
+/**
+ * Tamanho do lote em memória antes de descarregar no arquivo. Num dump o
+ * custo por descarga é desprezível frente ao volume: 8 MB elimina praticamente
+ * todo o overhead de escrita (e o escritor usa o mesmo valor de buffer).
+ */
+const TAMANHO_BUFFER = 8 * 1024 * 1024
+
 // O dump roda numa conexão dedicada (não na sessão principal): cancelar
 // pode matar a query — e até destruir a conexão — sem derrubar a sessão.
 // O KILL QUERY via pool de metadados aborta o SELECT no servidor na hora,
@@ -80,7 +87,7 @@ interface Escritor {
 function criarEscritor(caminho: string): Escritor {
   const fluxo = createWriteStream(caminho, {
     encoding: 'utf8',
-    highWaterMark: 1024 * 1024
+    highWaterMark: TAMANHO_BUFFER
   })
   let falha: Error | null = null
 
@@ -405,7 +412,7 @@ async function escreverDados(
         tamanho += valores.join(', ').length + 1
         linhas += 1
 
-        if (lote.length >= 500 || tamanho >= 1_000_000) await despejar()
+        if (lote.length >= 500 || tamanho >= TAMANHO_BUFFER) await despejar()
         if (linhas % 1000 === 0) progresso({ linhas, objeto: nomeTabela, tipo: 'tabela' })
       }
 
@@ -442,7 +449,7 @@ async function escreverDados(
       buffer += `${cabecalho} (${valores.join(', ')});\n`
       linhas += 1
 
-      if (buffer.length >= 262_144) {
+      if (buffer.length >= TAMANHO_BUFFER) {
         await escritor.escrever(buffer)
         buffer = ''
       }

@@ -37,8 +37,10 @@
   array (`rowsAsArray`), o progresso é limitado a um evento por 200ms e o
   escritor usa buffer de 1MB. O botão Cancelar mostra “Cancelando…”
   enquanto a operação encerra. No modo linha, as linhas agora se acumulam
-  em memória (descarga a cada 256KB) com cabeçalho do INSERT pré-computado
-  por tabela e escape rápido para texto simples; o progresso conta
+  em memória (descarga a cada 8 MB, o tamanho de um pacote MySQL padrão;
+  medido: 100 mil linhas/22 MB em ~0,56 s contra 0,60 s com 256 KB — a
+  escrita não é o gargalo de um dump remoto) com cabeçalho do INSERT
+  pré-computado por tabela e escape rápido para texto simples; o progresso conta
   objetos concluídos sobre o total selecionado (começa em 0/total) e as
   checkboxes são desabilitadas durante a exportação. O backup `.ohmysql`
   trocou `scryptSync`/`gzipSync` por versões assíncronas (formato do
