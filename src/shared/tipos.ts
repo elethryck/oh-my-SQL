@@ -999,6 +999,27 @@ export interface WorkspaceCarregado {
   fechamentoAbrupto: boolean
 }
 
+/**
+ * Abas guardadas **por conexão** (snapshot explícito, pedido pelo usuário ao
+ * fechar ou pelo menu da aba): separadas do workspace, para poder descartar/
+ * desativar o workspace sem perder os scripts daquela conexão. Ao reabrir o
+ * perfil (sem outra instância dele aberta), as abas voltam como estavam.
+ */
+export interface AbasConexaoSalvas {
+  bancoSelecionado: string | null
+  /** Índice da aba ativa dentro de `abas`. */
+  abaAtiva: number
+  abas: AbaSalva[]
+  /** ISO da gravação. */
+  salvoEm: string
+}
+
+/** Arquivo `abas-conexao.json`: perfilId → snapshot das abas da conexão. */
+export interface ArquivoAbasConexao {
+  versao: 1
+  porPerfil: Record<string, AbasConexaoSalvas>
+}
+
 /** Canal exposto pelo preload em `window.ohMySql`. */
 export interface PedidoEncaminhamento {
   host: string
@@ -1290,6 +1311,18 @@ export interface ApiOhMySql {
     salvarAgora: (estado: WorkspaceSalvo) => void
     carregar: () => Promise<Resposta<WorkspaceCarregado>>
     limpar: () => Promise<Resposta<void>>
+  }
+  abasConexao: {
+    /** Snapshot salvo do perfil, ou null quando nunca salvou. */
+    obter: (perfilId: string) => Promise<Resposta<AbasConexaoSalvas | null>>
+    salvar: (
+      perfilId: string,
+      dados: Omit<AbasConexaoSalvas, 'salvoEm'>
+    ) => Promise<Resposta<AbasConexaoSalvas>>
+    /** Esquece as abas salvas do perfil (as abertas não são afetadas). */
+    limpar: (perfilId: string) => Promise<Resposta<void>>
+    /** Mapa perfilId → `salvoEm`, para marcar as abas com snapshot guardado. */
+    resumo: () => Promise<Resposta<Record<string, string>>>
   }
   idioma: {
     obter: () => Promise<Resposta<string>>

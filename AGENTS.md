@@ -506,6 +506,24 @@ src/renderer/    React + Tailwind
   renderer, remove `workspace.json` e o marcador `sessao-ativa`. A remoção é
   enfileirada depois das gravações pendentes; a próxima gravação (workspace
   vazio) ou o fechamento sem salvar não restaura abas.
+- **Abas salvas na conexão**: `main/abas-conexao.ts` grava `abas-conexao.json`
+  (atômico, via `fs-atomico.ts`) com um snapshot por perfil — abas (exceto
+  `historico`), banco selecionado, aba ativa e `salvoEm` — montado por
+  `shared/abas-conexao.ts` (`montarAbasSalvas`/`sanearAbasConexao`, com teste
+  em `tests/abas-conexao.test.ts`). É **separado do workspace**: sobrevive a
+  `workspace:limpar`/preferências desligadas e entra no backup (importação
+  saneia e limpa `arquivo` inexistente, como o workspace). Duas vias de
+  gravar: o item **Salvar abas nesta conexão** do menu de contexto da aba de
+  conexão (`BarraConexoes`, com **Esquecer as abas salvas** quando há
+  snapshot e um selo `BookmarkCheck`) e a opção **Salvar abas nesta conexão e
+  fechar** do `DialogoFecharAbas` quando o fechamento é da conexão inteira
+  (`concluirFechamentoNaConexao` no `App` — guarda também as abas sujas, sem
+  passar pelo save em arquivo/favorito). Ao abrir uma conexão nova
+  (`conectarSessao`), o snapshot é restaurado no lugar da aba vazia **somente
+  se nenhuma outra instância do mesmo perfil estiver aberta**; a restauração
+  do workspace usa `conectarPerfil` e não passa por aqui, então não duplica.
+  Remover o perfil apaga o snapshot (`perfis:remover`). IPC `abasConexao:*`
+  (`obter`/`salvar`/`limpar`/`resumo`); o `resumo` alimenta o selo.
 - **Cópia e colagem de célula**: a grade copia o valor da célula ativa com
   `Ctrl+C` (célula recebe foco no clique), inclusive em resultados somente
   leitura. `Ctrl+V` lê o clipboard do sistema (`area:lerTexto` → `clipboard` no
@@ -1169,4 +1187,8 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
   para o botão **Testar TLS**. A chave do cliente e a passphrase ficam cifradas
   em `perfis.json` (`tlsArmazenado`); a CA/certificado vão como conteúdo no
   perfil (entram no backup). Legado: `Perfil.ssl: true` equivale a `exigir`.
-- Temas `.tmTheme` (plist) importam a interface, não a sintaxe.
+- Temas `.tmTheme` (TextMate/Sublime) importam a **interface e a sintaxe**:
+  `shared/plist.ts` lê o XML, `shared/tmtheme.ts` traduz cores globais e
+  `scope` para o formato do VS Code e o conversor existente faz o resto.
+  `escopos` genéricos (`string`) também valem para os específicos
+  (`string.quoted.double`) em `corDoToken`.

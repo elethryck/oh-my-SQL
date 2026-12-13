@@ -1,7 +1,8 @@
 import { useState, type JSX } from 'react'
-import { Bug, Cable, Loader2, Plus, Unlink, X } from 'lucide-react'
+import { BookMarked, BookmarkCheck, Bug, Cable, Loader2, Plus, Unlink, X } from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
 import { useI18n } from '../i18n'
+import MenuContexto, { type ItemMenu } from './MenuContexto'
 
 interface Props {
   conexoes: ConexaoAberta[]
@@ -13,6 +14,12 @@ interface Props {
   aoFechar: (perfilId: string) => void
   aoAbrirTela: () => void
   aoAbrirTunel: (conexaoId: string) => void
+  /** Grava as abas atuais da conexão para reabri-las com ela. */
+  aoSalvarAbas: (conexaoId: string) => void
+  /** Esquece as abas gravadas da conexão (não mexe nas abertas). */
+  aoEsquecerAbas: (conexaoId: string) => void
+  /** perfilId → data em que as abas foram salvas (selo na aba). */
+  abasSalvas: Record<string, string>
   tuneis: Record<string, { host: string; porta: number }>
   tuneisErros: Record<string, string>
   debugConexaoId?: string | null
@@ -28,6 +35,9 @@ export default function BarraConexoes({
   aoFechar,
   aoAbrirTela,
   aoAbrirTunel,
+  aoSalvarAbas,
+  aoEsquecerAbas,
+  abasSalvas,
   tuneis,
   tuneisErros,
   debugConexaoId,
@@ -36,6 +46,38 @@ export default function BarraConexoes({
   const { t } = useI18n()
   const [arrastando, setArrastando] = useState<string | null>(null)
   const [sobre, setSobre] = useState<string | null>(null)
+  const [menu, setMenu] = useState<{ conexaoId: string; x: number; y: number } | null>(null)
+
+  function itensDoMenu(conexao: ConexaoAberta): ItemMenu[] {
+    const temAbas = conexao.abas.some((aba) => aba.tipo !== 'historico')
+    const itens: ItemMenu[] = [
+      {
+        rotulo: t('tab.saveToConnection'),
+        icone: BookmarkCheck,
+        dica: t('tab.saveToConnectionHint'),
+        desabilitado: !temAbas,
+        aoClicar: () => aoSalvarAbas(conexao.id)
+      }
+    ]
+    if (abasSalvas[conexao.perfil.id]) {
+      itens.push({
+        rotulo: t('tab.forgetSaved'),
+        icone: BookMarked,
+        aoClicar: () => aoEsquecerAbas(conexao.id)
+      })
+    }
+    itens.push({
+      rotulo: t('tab.closeConnection'),
+      icone: X,
+      separadorAntes: true,
+      aoClicar: () => aoFechar(conexao.id)
+    })
+    return itens
+  }
+
+  const conexaoMenu = menu
+    ? (conexoes.find((conexao) => conexao.id === menu.conexaoId) ?? null)
+    : null
 
   function soltar(evento: React.DragEvent<HTMLDivElement>, destinoId: string): void {
     evento.preventDefault()
@@ -90,6 +132,10 @@ export default function BarraConexoes({
               setArrastando(null)
               setSobre(null)
             }}
+            onContextMenu={(evento) => {
+              evento.preventDefault()
+              setMenu({ conexaoId: conexao.id, x: evento.clientX, y: evento.clientY })
+            }}
             // Área clicável = aba inteira (o hover acende o div todo), exceto
             // os botões de túnel/fechar; o duplo clique no padding edita o
             // perfil como o duplo clique no texto.
@@ -140,6 +186,14 @@ export default function BarraConexoes({
               >
                 {nome}
               </span>
+              {abasSalvas[conexao.perfil.id] && (
+                <BookmarkCheck
+                  size={11}
+                  className="shrink-0 text-marca"
+                  data-tip={t('tab.savedTabsBadge')}
+                  aria-label={t('tab.savedTabsBadge')}
+                />
+              )}
               {emDebug && (
                 <Bug
                   size={10}
@@ -198,6 +252,15 @@ export default function BarraConexoes({
       >
         <Plus size={13} />
       </button>
+
+      {menu && conexaoMenu && (
+        <MenuContexto
+          x={menu.x}
+          y={menu.y}
+          itens={itensDoMenu(conexaoMenu)}
+          aoFechar={() => setMenu(null)}
+        />
+      )}
     </div>
   )
 }

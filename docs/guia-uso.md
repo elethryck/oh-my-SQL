@@ -1064,12 +1064,15 @@ Além dos nativos, o seletor de temas (canto superior da barra lateral):
   lendo `contributes.themes` das extensões e resolvendo os rótulos traduzidos
   (`package.nls*.json`). Funciona com as 12+ extensões de tema que o VSCodium
   já traz.
-- **Importa arquivos** `.json` (color theme) e `.vsix` (extensão completa), com
-  suporte a JSONC, `include` (herança entre temas) e cores com transparência
-  (`#rrggbbaa`), que são achatadas sobre o fundo.
-- Traduz o tema do VS Code para a paleta da aplicação **e** para a sintaxe do
-  editor: `colors` do workbench (barra lateral, bordas, botões, seleção) e
-  `tokenColors` (palavras-chave, strings, números, comentários, funções).
+- **Importa arquivos** `.json` (color theme), `.vsix` (extensão completa) e
+  `.tmTheme` (TextMate/Sublime), com suporte a JSONC, `include` (herança entre
+  temas) e cores com transparência (`#rrggbbaa`), que são achatadas sobre o
+  fundo.
+- Traduz o tema do VS Code/TextMate para a paleta da aplicação **e** para a
+  sintaxe do editor: `colors`/`settings` globais (barra lateral, bordas,
+  botões, seleção, fundo, texto) e `tokenColors`/`scope` (palavras-chave,
+  strings, números, comentários, funções). No `.tmTheme`, escopos genéricos
+  (`string`) cobrem os específicos (`string.quoted.double`).
 - Os temas importados ficam em `temas.json` na pasta de dados do usuário.
 
 ### Editor de tema

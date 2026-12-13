@@ -311,6 +311,13 @@ const api: ApiOhMySql = {
     escreverTexto: (texto: string) =>
       ipcRenderer.invoke('area:escreverTexto', texto)
   },
+  abasConexao: {
+    obter: (perfilId: string) => ipcRenderer.invoke('abasConexao:obter', perfilId),
+    salvar: (perfilId: string, dados) =>
+      ipcRenderer.invoke('abasConexao:salvar', perfilId, dados),
+    limpar: (perfilId: string) => ipcRenderer.invoke('abasConexao:limpar', perfilId),
+    resumo: () => ipcRenderer.invoke('abasConexao:resumo')
+  },
   workspace: {
     salvar: (estado: WorkspaceSalvo) => ipcRenderer.send('workspace:salvar', estado),
     salvarAgora: (estado: WorkspaceSalvo) =>

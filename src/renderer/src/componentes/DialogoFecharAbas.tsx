@@ -1,5 +1,5 @@
 import { useEffect, type JSX } from 'react'
-import { AlertTriangle, Loader2, Save, X } from 'lucide-react'
+import { AlertTriangle, BookmarkCheck, Loader2, Save, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -8,6 +8,11 @@ interface Props {
   aoCancelar: () => void
   aoDescartar: () => void
   aoSalvar: () => void
+  /**
+   * Salvar todas as abas da conexão (inclusive as sujas, sem gravar arquivo)
+   * para reabri-las com ela. Só quando o fechamento é da conexão inteira.
+   */
+  aoSalvarNaConexao?: () => void
 }
 
 export default function DialogoFecharAbas({
@@ -15,7 +20,8 @@ export default function DialogoFecharAbas({
   salvando,
   aoCancelar,
   aoDescartar,
-  aoSalvar
+  aoSalvar,
+  aoSalvarNaConexao
 }: Props): JSX.Element {
   const { t } = useI18n()
   const uma = titulos.length === 1
@@ -65,6 +71,25 @@ export default function DialogoFecharAbas({
                 </li>
               ))}
             </ul>
+          )}
+
+          {aoSalvarNaConexao && (
+            <div className="flex items-center gap-3 rounded-md border border-borda bg-fundo px-2.5 py-2">
+              <BookmarkCheck size={15} className="shrink-0 text-marca" />
+              <p className="flex-1">{t('tab.saveToConnectionHint')}</p>
+              <button
+                onClick={aoSalvarNaConexao}
+                disabled={salvando}
+                className="flex shrink-0 items-center gap-1.5 rounded-md border border-marca/60 px-2.5 py-1.5 text-xs font-medium text-texto transition hover:bg-marca/10 disabled:opacity-60"
+              >
+                {salvando ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <BookmarkCheck size={12} />
+                )}
+                {t('tab.saveToConnectionAndClose')}
+              </button>
+            </div>
           )}
         </div>
 

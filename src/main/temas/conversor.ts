@@ -52,12 +52,27 @@ function corDoToken(tokens: Token[], candidatos: string[]): string | null {
     if (exato) return exato.cor
   }
 
+  // Token mais específico que o candidato (`string.quoted` para `string`).
   for (const candidato of candidatos) {
     const aproximados = tokens
       .filter((token) => token.escopo.startsWith(`${candidato}.`) || token.escopo.startsWith(`${candidato} `))
       .sort((a, b) => a.escopo.length - b.escopo.length)
 
     if (aproximados.length > 0) return aproximados[0].cor
+  }
+
+  // Token mais genérico que o candidato (`string` para `string.quoted.double`),
+  // comum nos temas TextMate/.tmTheme.
+  for (const candidato of candidatos) {
+    const genericos = tokens
+      .filter(
+        (token) =>
+          candidato.startsWith(`${token.escopo}.`) ||
+          candidato.startsWith(`${token.escopo} `)
+      )
+      .sort((a, b) => b.escopo.length - a.escopo.length)
+
+    if (genericos.length > 0) return genericos[0].cor
   }
 
   return null

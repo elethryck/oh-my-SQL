@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, extname, join } from 'node:path'
 import { gzip, gunzip } from 'node:zlib'
 import type {
+  AbasConexaoSalvas,
   Favorito,
   PastaConexao,
   PastaFavorito,
@@ -13,6 +14,11 @@ import type {
   ResumoBackup,
   WorkspaceSalvo
 } from '../shared/tipos'
+import { sanearAbasConexao } from '../shared/abas-conexao'
+import {
+  lerAbasConexaoParaBackup,
+  substituirAbasConexao
+} from './abas-conexao'
 import type { ChaveI18n } from '../shared/i18n'
 import { traduzir } from '../shared/i18n'
 import { idiomaAtual } from './config'
@@ -36,6 +42,8 @@ interface DadosBackup {
   favoritos: Favorito[]
   pastas: PastaFavorito[]
   workspace: WorkspaceSalvo | null
+  /** Abas salvas por conexão; ausente em backups antigos. */
+  abasConexao?: { versao: number; porPerfil: Record<string, AbasConexaoSalvas> }
   config: unknown
   temas: unknown
 }
@@ -136,6 +144,7 @@ async function coletarDados(): Promise<DadosBackup> {
     favoritos: favoritos.listar(),
     pastas: favoritos.listarPastas(),
     workspace: lerJson<WorkspaceSalvo>('workspace.json'),
+    abasConexao: lerAbasConexaoParaBackup(),
     config: lerJson<Record<string, unknown>>('config.json'),
     temas: lerJson<Record<string, unknown>>('temas.json')
   }
@@ -256,6 +265,21 @@ export async function importar(senha: string): Promise<ResumoBackup | null> {
   } else {
     remover('workspace.json')
   }
+
+  // Abas por conexão: como o workspace, um arquivo .sql que não existe no
+  // destino sai do vínculo (o SQL guardado continua). Backup antigo sem o
+  // campo limpa o arquivo, acompanhando a substituição total da restauração.
+  const abasSaneadas = sanearAbasConexao(dados.abasConexao)
+  const abasSemArquivosMortos: Record<string, AbasConexaoSalvas> = {}
+  for (const [perfilId, entrada] of Object.entries(abasSaneadas)) {
+    abasSemArquivosMortos[perfilId] = {
+      ...entrada,
+      abas: entrada.abas.map((aba) =>
+        aba.arquivo && !existsSync(aba.arquivo) ? { ...aba, arquivo: undefined } : aba
+      )
+    }
+  }
+  await substituirAbasConexao(abasSemArquivosMortos)
 
   // A importação substitui a sessão; não deixa o marcador de queda abrupta.
   remover('sessao-ativa')

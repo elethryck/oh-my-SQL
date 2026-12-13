@@ -30,6 +30,12 @@ import {
   limparWorkspace,
   salvarWorkspace
 } from './workspace'
+import {
+  limparAbasConexao,
+  obterAbasConexao,
+  resumoAbasConexao,
+  salvarAbasConexao
+} from './abas-conexao'
 import { montarMenu } from './menu'
 import { traduzir, type Idioma } from '../shared/i18n'
 import type { Tema } from '../shared/temas'
@@ -61,7 +67,8 @@ import type {
   SessaoInfo,
   Preferencias,
   TipoObjeto,
-  WorkspaceSalvo
+  WorkspaceSalvo,
+  AbasConexaoSalvas
 } from '../shared/tipos'
 
 /** Executa o handler e transforma exceções em resposta de erro legível pela UI. */
@@ -89,6 +96,7 @@ export function registrarIpc(): void {
   ipcMain.handle('perfis:remover', (_evento, id: string) =>
     responder(async () => {
       await sessoes.fechar(id)
+      await limparAbasConexao(id)
       perfis.remover(id)
     })
   )
@@ -660,6 +668,22 @@ export function registrarIpc(): void {
   ipcMain.handle('workspace:carregar', () => responder(() => carregarWorkspace()))
 
   ipcMain.handle('workspace:limpar', () => responder(() => limparWorkspace()))
+
+  ipcMain.handle('abasConexao:obter', (_evento, perfilId: string) =>
+    responder(() => obterAbasConexao(perfilId))
+  )
+
+  ipcMain.handle(
+    'abasConexao:salvar',
+    (_evento, perfilId: string, dados: Omit<AbasConexaoSalvas, 'salvoEm'>) =>
+      responder(() => salvarAbasConexao(perfilId, dados))
+  )
+
+  ipcMain.handle('abasConexao:limpar', (_evento, perfilId: string) =>
+    responder(() => limparAbasConexao(perfilId))
+  )
+
+  ipcMain.handle('abasConexao:resumo', () => responder(() => resumoAbasConexao()))
 
   ipcMain.handle('config:obter', () => responder(() => preferencias()))
 

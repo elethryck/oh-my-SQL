@@ -205,7 +205,7 @@ const en = {
     'A pricing procedure returns a wrong total only on weekend sales: break inside the parcels loop, pin the date variable and evaluate DAYOFWEEK for it before and after the adjustment.',
   'help.screen.tema.title': 'Theme editor',
   'help.screen.tema.desc':
-    'Duplicates a theme and edits the 13 interface and 13 syntax tokens with live preview.',
+    'Duplicates a theme and edits the 13 interface and 13 syntax tokens with live preview; imports VS Code, VSCodium and TextMate (.tmTheme) themes, including syntax colors.',
   'help.screen.tema.use':
     'Create a light theme with the company brand color and keep it for the whole team.',
   'help.screen.historico.title': 'History',
@@ -493,7 +493,7 @@ const en = {
   'settings.restoreOnStartHint': 'Reconnects and recreates the tabs from the last session.',
   'settings.clearWorkspace': 'Saved workspace',
   'settings.clearWorkspaceHint':
-    'Closes the current connections and tabs and discards the saved workspace.',
+    'Closes the current connections and tabs and discards the saved workspace. Tabs saved to a connection (right-click its tab) are kept.',
   'settings.clearWorkspaceAction': 'Discard and close',
   'settings.clearWorkspaceConfirm':
     'Close all connections and tabs and discard the saved workspace? Unsaved scripts will be lost.',
@@ -1017,6 +1017,16 @@ const en = {
   'tab.discard': "Don't save",
   'tab.save': 'Save',
   'tab.saving': 'Saving…',
+  'tab.saveToConnection': 'Save tabs to this connection',
+  'tab.saveToConnectionAndClose': 'Save tabs to this connection and close',
+  'tab.saveToConnectionHint':
+    'The tabs are stored with this connection and reopen with it — even if you clear the workspace.',
+  'tab.savedToConnection':
+    'Tabs saved to this connection. They will reopen when you open it again.',
+  'tab.forgetSaved': 'Forget saved tabs for this connection',
+  'tab.forgotSaved': 'Saved tabs forgotten for this connection.',
+  'tab.noTabsToSave': 'This connection has no tabs to save.',
+  'tab.savedTabsBadge': 'Tabs saved to this connection',
   'favorites.title': 'Favorites',
   'favorites.save': 'Save to favorites',
   'favorites.edit': 'Edit favorite',
@@ -1725,7 +1735,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Uma procedure de preços retorna total errado só em vendas de fim de semana: pare dentro do loop de parcelas, fixe a variável de data e avalie DAYOFWEEK antes e depois do ajuste.',
   'help.screen.tema.title': 'Editor de tema',
   'help.screen.tema.desc':
-    'Duplica um tema e edita os 13 tokens da interface e os 13 da sintaxe com prévia ao vivo.',
+    'Duplica um tema e edita os 13 tokens da interface e os 13 da sintaxe com prévia ao vivo; importa temas do VS Code, VSCodium e TextMate (.tmTheme), inclusive as cores da sintaxe.',
   'help.screen.tema.use':
     'Crie um tema claro com a cor da marca da empresa e mantenha-o para toda a equipe.',
   'help.screen.historico.title': 'Histórico',
@@ -2013,7 +2023,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.restoreOnStartHint': 'Reconecta e recria as abas da última sessão.',
   'settings.clearWorkspace': 'Workspace salvo',
   'settings.clearWorkspaceHint':
-    'Fecha as conexões e abas atuais e descarta o workspace salvo.',
+    'Fecha as conexões e abas atuais e descarta o workspace salvo. As abas salvas numa conexão (botão direito na aba dela) são mantidas.',
   'settings.clearWorkspaceAction': 'Descartar e fechar',
   'settings.clearWorkspaceConfirm':
     'Fechar todas as conexões e abas e descartar o workspace salvo? Scripts não salvos serão perdidos.',
@@ -2536,6 +2546,16 @@ const ptBR: Record<ChaveI18n, string> = {
   'tab.discard': 'Não salvar',
   'tab.save': 'Salvar',
   'tab.saving': 'Salvando…',
+  'tab.saveToConnection': 'Salvar abas nesta conexão',
+  'tab.saveToConnectionAndClose': 'Salvar abas nesta conexão e fechar',
+  'tab.saveToConnectionHint':
+    'As abas ficam guardadas com esta conexão e reabrem com ela — mesmo se você descartar o workspace.',
+  'tab.savedToConnection':
+    'Abas salvas nesta conexão. Elas reabrem quando você abrir a conexão de novo.',
+  'tab.forgetSaved': 'Esquecer as abas salvas desta conexão',
+  'tab.forgotSaved': 'Abas salvas esquecidas para esta conexão.',
+  'tab.noTabsToSave': 'Esta conexão não tem abas para salvar.',
+  'tab.savedTabsBadge': 'Abas salvas nesta conexão',
   'favorites.title': 'Favoritos',
   'favorites.save': 'Salvar nos favoritos',
   'favorites.edit': 'Editar favorito',

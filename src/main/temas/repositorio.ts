@@ -9,6 +9,8 @@ import type { Paleta, PaletaEditor, Tema, TemaEncontrado, TemasDisponiveis } fro
 import { converterTemaVSCode, mesclarTemas, type TemaVSCodeBruto } from './conversor'
 import { luminancia } from './cores'
 import { parseJsonc } from './jsonc'
+import { tmThemeParaVSCode } from '../../shared/tmtheme'
+import { lerPlist } from '../../shared/plist'
 import { idiomaAtual } from '../config'
 import { traduzir } from '../../shared/i18n'
 
@@ -260,6 +262,22 @@ export function importarDeArquivo(caminho: string, nomeSugerido?: string): Tema 
     })
   }
 
+  const texto = readFileSync(caminho, 'utf8')
+  const ehPlist = /^\s*(?:<\?xml|<!DOCTYPE\s+plist|<plist)/i.test(texto)
+
+  if (ehPlist || /^(tmtheme|plist)$/i.test(extensao ?? '')) {
+    const dados = lerPlist(texto) as Parameters<typeof tmThemeParaVSCode>[0]
+    const json = tmThemeParaVSCode(dados ?? {})
+    const nome =
+      nomeSugerido ??
+      json.name?.trim() ??
+      basename(caminho).replace(/\.(tmtheme|plist|xml)$/i, '')
+    return registrar({ ...json, name: json.name ?? nome }, nome, {
+      origem: 'Tema TextMate (.tmTheme)',
+      origemArquivo: caminho
+    })
+  }
+
   const json = carregarJsonFS(caminho)
   const nome = nomeSugerido ?? json.name ?? basename(caminho).replace(/\.json$/i, '')
 
@@ -271,12 +289,15 @@ export function importarDeArquivo(caminho: string, nomeSugerido?: string): Tema 
 
 export async function importarComDialogo(): Promise<Tema | null> {
   const { canceled, filePaths } = await abrirDialogoNativo({
-    title: 'Importar tema do VS Code / VSCodium',
+    title: 'Importar tema (VS Code, VSCodium, TextMate)',
     buttonLabel: 'Importar',
     defaultPath: pastaInicial('tema'),
     properties: ['openFile'],
     filters: [
-      { name: 'Temas do VS Code', extensions: ['json', 'vsix'] },
+      {
+        name: 'Temas (VS Code, VSCodium, TextMate)',
+        extensions: ['json', 'vsix', 'tmtheme', 'plist']
+      },
       { name: 'Todos os arquivos', extensions: ['*'] }
     ]
   })

@@ -31,8 +31,6 @@
 - Exportar o resultado como INSERTs usa os valores exibidos na grade; colunas
   BLOB são exportadas pela representação textual do grid, não pelo binário
   original (para binários, use o dump do banco).
-- Temas com sintaxe em `.tmTheme` (plist) não são lidos: a interface é importada,
-  a sintaxe cai no padrão do tema.
 
 ## Debugger
 
@@ -73,10 +71,8 @@ e [debugger-pendencias.md](debugger-pendencias.md).
 
 ## Próximas implementações previstas
 
-1. **Editor de índices** com prefixo e expressões, e suporte à sintaxe de temas
-   `.tmTheme`.
-2. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
+1. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
    anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
-3. **Release e assinatura** — workflow de build/publicação já preparado; definir
+2. **Release e assinatura** — workflow de build/publicação já preparado; definir
    SignPath.io ou outro certificado para o Windows.
 4. **SSH: mais de um jump host** — o `known_hosts`/fingerprint já é verificado.

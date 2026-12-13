@@ -64,6 +64,7 @@ import { opcoesTunel } from '@shared/tunel'
 import { avaliarGuardaDebug } from '@shared/debug-guard'
 import { suportaSignal } from '@shared/sql-versao'
 import { moverItem } from '@shared/lista'
+import { montarAbasSalvas } from '@shared/abas-conexao'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import {
@@ -460,6 +461,8 @@ export default function App(): JSX.Element {
     fecharConexao: boolean
   } | null>(null)
   const [salvandoFechamento, setSalvandoFechamento] = useState(false)
+  /** perfilId → data das abas guardadas com a conexão (selo na aba). */
+  const [abasSalvasResumo, setAbasSalvasResumo] = useState<Record<string, string>>({})
   const [pronto, setPronto] = useState(false)
   const [arrastandoArquivo, setArrastandoArquivo] = useState(false)
   const [contexto, setContexto] = useState<ContextoEditor>({
@@ -879,6 +882,11 @@ export default function App(): JSX.Element {
       if (config) setPreferencias(config)
       setPrefsCarregadas(true)
 
+      const resumoAbas = await desembrulhar(window.ohMySql.abasConexao.resumo()).catch(
+        () => null
+      )
+      if (resumoAbas) setAbasSalvasResumo(resumoAbas)
+
       if (!jaRestaurou.current) {
         jaRestaurou.current = true
 
@@ -981,13 +989,49 @@ export default function App(): JSX.Element {
       const todos = await desembrulhar(window.ohMySql.schema.bancos(conexaoId))
       const bancos = bancosDoPerfilVisiveis(perfil, todos)
       const inicial = bancoInicialDoPerfil(perfil, bancos)
-      const aba: AbaConsulta = {
-        id: novoId(),
-        tipo: 'consulta',
-        titulo: t('query.name', { n: 1 }),
-        sql: '',
-        sqlSalvo: '',
-        executando: false
+
+      // Abas guardadas com esta conexão voltam quando ela é aberta de novo —
+      // a menos que outra instância do mesmo perfil já esteja aberta (aí o
+      // snapshot é dela, não desta abertura). A restauração do workspace não
+      // passa por aqui, então não há duplicação com ela.
+      const jaAberta = conexoesRef.current.some(
+        (conexao) => conexao.perfil.id === perfil.id
+      )
+      const guardadas = jaAberta
+        ? null
+        : await desembrulhar(window.ohMySql.abasConexao.obter(perfil.id)).catch(() => null)
+
+      let abas: AbaConsulta[]
+      let abaAtiva: string
+      let bancoSelecionado = inicial
+      if (guardadas && guardadas.abas.length > 0) {
+        abas = guardadas.abas.map((aba) => ({
+          id: novoId(),
+          tipo: aba.tipo,
+          titulo: aba.titulo,
+          sql: aba.sql,
+          sqlSalvo: aba.sql,
+          banco: aba.banco,
+          tabela: aba.tabela,
+          arquivo: aba.arquivo,
+          favoritoId: aba.favoritoId,
+          executando: false
+        }))
+        abaAtiva = abas[guardadas.abaAtiva]?.id ?? abas[0].id
+        if (guardadas.bancoSelecionado && bancos.includes(guardadas.bancoSelecionado)) {
+          bancoSelecionado = guardadas.bancoSelecionado
+        }
+      } else {
+        const aba: AbaConsulta = {
+          id: novoId(),
+          tipo: 'consulta',
+          titulo: t('query.name', { n: 1 }),
+          sql: '',
+          sqlSalvo: '',
+          executando: false
+        }
+        abas = [aba]
+        abaAtiva = aba.id
       }
 
       setConexoes((lista) => [
@@ -998,9 +1042,9 @@ export default function App(): JSX.Element {
           sessao,
           estado: 'conectada',
           bancos,
-          bancoSelecionado: inicial,
-          abas: [aba],
-          abaAtiva: aba.id
+          bancoSelecionado,
+          abas,
+          abaAtiva
         }
       ])
       setConexaoAtivaId(conexaoId)
@@ -1084,6 +1128,60 @@ export default function App(): JSX.Element {
       fecharConexaoAgora,
       t
     ]
+  )
+
+  /**
+   * Grava as abas atuais da conexão com o perfil, fora do workspace: ao
+   * reabrir o perfil elas voltam, mesmo com o workspace descartado. Devolve
+   * false quando não há o que guardar (só histórico/vazio).
+   */
+  const salvarAbasDaConexao = useCallback(
+    async (conexaoId: string): Promise<boolean> => {
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      if (!conexao) return false
+
+      const snapshot = montarAbasSalvas(
+        conexao.abas,
+        conexao.bancoSelecionado,
+        conexao.abaAtiva
+      )
+      if (!snapshot || snapshot.abas.length === 0) {
+        avisar('alerta', t('tab.noTabsToSave'))
+        return false
+      }
+
+      try {
+        const salvo = await desembrulhar(
+          window.ohMySql.abasConexao.salvar(conexao.perfil.id, snapshot)
+        )
+        setAbasSalvasResumo((atual) => ({ ...atual, [conexao.perfil.id]: salvo.salvoEm }))
+        return true
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+        return false
+      }
+    },
+    [avisar, t]
+  )
+
+  const esquecerAbasDaConexao = useCallback(
+    async (conexaoId: string): Promise<void> => {
+      const conexao = conexoesRef.current.find((item) => item.id === conexaoId)
+      if (!conexao) return
+
+      try {
+        await desembrulhar(window.ohMySql.abasConexao.limpar(conexao.perfil.id))
+        setAbasSalvasResumo((atual) => {
+          const proximo = { ...atual }
+          delete proximo[conexao.perfil.id]
+          return proximo
+        })
+        avisar('info', t('tab.forgotSaved'))
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [avisar, t]
   )
 
   const abrirHistorico = useCallback(() => {
@@ -1543,6 +1641,31 @@ export default function App(): JSX.Element {
       salvandoFechamento
     ]
   )
+
+  /** Salva as abas na conexão (sem gravar arquivo) e fecha a conexão. */
+  const concluirFechamentoNaConexao = useCallback(async (): Promise<void> => {
+    const pendente = fechamentoPendente
+    if (!pendente?.fecharConexao || salvandoFechamento) return
+
+    setSalvandoFechamento(true)
+    try {
+      const salvou = await salvarAbasDaConexao(pendente.conexaoId)
+      if (!salvou) return
+    } finally {
+      setSalvandoFechamento(false)
+    }
+
+    setFechamentoPendente(null)
+    avisar('info', t('tab.savedToConnection'))
+    await fecharConexaoAgora(pendente.conexaoId)
+  }, [
+    avisar,
+    fechamentoPendente,
+    fecharConexaoAgora,
+    salvarAbasDaConexao,
+    salvandoFechamento,
+    t
+  ])
 
   /** A sessão já teve alguma conexão aberta? (ver guarda de workspace vazio) */
   const jaTeveConexao = useRef(false)
@@ -3843,6 +3966,13 @@ export default function App(): JSX.Element {
               aoFechar={(perfilId) => void fecharConexao(perfilId)}
               aoAbrirTela={() => setTelaConexoes(true)}
               aoAbrirTunel={abrirTunel}
+              aoSalvarAbas={(conexaoId) =>
+                void salvarAbasDaConexao(conexaoId).then((salvou) => {
+                  if (salvou) avisar('info', t('tab.savedToConnection'))
+                })
+              }
+              aoEsquecerAbas={(conexaoId) => void esquecerAbasDaConexao(conexaoId)}
+              abasSalvas={abasSalvasResumo}
               tuneis={tuneisAtivos}
               tuneisErros={tuneisErros}
               debugConexaoId={debugConexaoId}
@@ -3935,6 +4065,11 @@ export default function App(): JSX.Element {
           }}
           aoDescartar={() => void concluirFechamento(false)}
           aoSalvar={() => void concluirFechamento(true)}
+          aoSalvarNaConexao={
+            fechamentoPendente.fecharConexao
+              ? () => void concluirFechamentoNaConexao()
+              : undefined
+          }
         />
       )}
 

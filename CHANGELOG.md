@@ -4,6 +4,19 @@
 
 ### Conexões
 
+- **Abas salvas na conexão** (2026-12-13): as abas de uma conexão podem ser
+  guardadas com o perfil dela, fora do workspace — pelo botão direito na aba
+  da conexão (**Salvar abas nesta conexão**) ou, ao fechar a conexão com
+  alterações, pela opção **Salvar abas nesta conexão e fechar** do diálogo
+  (guarda até as abas sujas, sem gravar arquivo). O snapshot (`abas-conexao.json`,
+  com banco selecionado e aba ativa) volta ao abrir o perfil de novo, desde
+  que nenhuma outra instância dele esteja aberta — e sobrevive a descartar/
+  desativar o workspace e entra no backup. A aba ganha um selo quando tem
+  snapshot, e o menu permite **esquecer** as abas guardadas. Novo
+  `main/abas-conexao.ts` + `shared/abas-conexao.ts` (IPC `abasConexao:*`),
+  `DialogoFecharAbas.tsx`, `BarraConexoes.tsx`, `App.tsx` e `i18n.ts`; teste
+  unitário em `tests/abas-conexao.test.ts`.
+
 - **Formulário de conexão em abas** (2026-12-11): o cadastro ganhou a sidebar
   **Conexão/SSH** no padrão das configurações; os campos de túnel, jump host e
   porta local ficam na seção SSH. A seção Conexão ganhou o seletor de **pasta**,
@@ -84,6 +97,18 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Sintaxe dos temas `.tmTheme` importada** (2026-12-13): temas TextMate/
+  Sublime (plist XML) agora entram com **interface e sintaxe**, não só a
+  paleta. `shared/plist.ts` lê o XML (`dict`, `array`, `string`, `integer`,
+  `real`, boolean, entidades e CDATA); `shared/tmtheme.ts` traduz as cores
+  globais (`background`, `foreground`, `caret`, `selection`, `lineHighlight`,
+  gutter, guias) e os `scope` com `foreground` para o formato do VS Code, que o
+  conversor existente já entende. `corDoToken` passou a aceitar escopo genérico
+  como prefixo do candidato (`string` → `string.quoted.double`), o que também
+  melhora temas do VS Code com escopos curtos. O seletor de arquivo aceita
+  `.tmTheme`/`.plist` e o nome do tema vem do `name` do plist. Validado
+  importando um `.tmTheme` real: fundo `#282c34`, comentário `#5c6370`,
+  palavra-chave `#c678dd` e string `#98c379` aplicados.
 - **Editor de índices com prefixo e expressão** (2026-12-13): a aba **Índices**
   do designer deixou de ser um campo de colunas separadas por vírgula e virou
   um editor por partes: cada parte é uma coluna (com **Prefix** opcional em
