@@ -39,12 +39,12 @@
   enquanto a operação encerra. No modo linha, as linhas agora se acumulam
   em memória (descarga a cada 8 MB, o tamanho de um pacote MySQL padrão;
   medido: 100 mil linhas/22 MB em ~0,56 s contra 0,60 s com 256 KB — a
-  escrita não é o gargalo de um dump remoto). As tabelas com chave
-  primária agora são lidas **paginadas por chave** (2.000 linhas por lote,
-  `WHERE pk > último ORDER BY pk`): o link respira, o progresso aparece a
-  cada lote e a leitura não depende de um `SELECT *` único — medição local
-  de 100 mil linhas: 281 ms paginado contra 539 ms em streaming. Tabelas
-  sem PK continuam em streaming. Inclui log de diagnóstico opcional
+  escrita não é o gargalo de um dump remoto). A leitura é um `SELECT *`
+  puro em streaming, **sem `ORDER BY`**: ordenar pela PK fazia o servidor
+  montar a tabela inteira (filesort) antes da primeira linha — num caso real
+  remoto foram 111 s para as primeiras 2.000 linhas. O SQLyog lê do mesmo
+  jeito. Tabelas com e sem chave primária seguem o mesmo caminho; o
+  progresso vem por descarga (linhas e MB) e há log opcional
   (`OHMY_DUMP_DEBUG=1`). Com cabeçalho do INSERT
   pré-computado por tabela e escape rápido para texto simples; o progresso conta
   objetos concluídos sobre o total selecionado (começa em 0/total) e as
