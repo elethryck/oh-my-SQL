@@ -1,8 +1,8 @@
-import { app, dialog } from 'electron'
+import { dialog } from 'electron'
 import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import * as XLSX from 'xlsx'
 import type { FormatoExportacao, PedidoExportacao, ValorCelula } from '../../shared/tipos'
+import { caminhoInicial, lembrarPasta } from '../pastas'
 
 const EXTENSAO: Record<FormatoExportacao, string> = {
   csv: 'csv',
@@ -79,12 +79,13 @@ export async function exportarGrade(pedido: PedidoExportacao): Promise<string | 
 
   const { canceled, filePath } = await dialog.showSaveDialog({
     title: `Exportar como ${FILTRO[pedido.formato].name}`,
-    defaultPath: join(app.getPath('documents'), `${nome}.${EXTENSAO[pedido.formato]}`),
+    defaultPath: caminhoInicial('grade', `${nome}.${EXTENSAO[pedido.formato]}`),
     filters: [FILTRO[pedido.formato]]
   })
 
   if (canceled || !filePath) return null
 
+  lembrarPasta('grade', filePath)
   await writeFile(filePath, gerarConteudo(pedido))
   return filePath
 }

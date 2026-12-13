@@ -66,6 +66,19 @@
   `exportarBanco` unem `listarObjetos` com `listarComplementos`, e o dump
   exporta os seis tipos (verificado com banco de teste contendo um de cada).
   `DialogoDumpBanco.tsx` e `dump/banco.ts`.
+- **Dump: opções lembradas, parcial ao cancelar e última pasta** (2026-12-13):
+  o diálogo do dump guarda modo, estilo de INSERT, todas as opções e o
+  `max_allowed_packet` em `config.json` (`Preferencias.dumpOpcoes`, validado
+  na leitura) e os restaura na próxima abertura. Ao cancelar, o app pergunta
+  se mantém a parte já gravada (padrão **Manter arquivo parcial**, com
+  trailer avisando que foi interrompido) ou descarta e apaga; o resultado
+  mostra o caminho do parcial. E todos os diálogos de arquivo (dump, backup
+  exportar/importar, exportação da grade, INSERTs, abrir/salvar `.sql`,
+  importar SQL e temas) passam a abrir na **última pasta usada** naquela
+  operação (`Preferencias.ultimasPastas`), em vez de cair em Documentos —
+  que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
+  `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
+  `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
 - **Fatiador de scripts cortava rotina no meio** (2026-12-12): um `IF` como
   primeira instrução do corpo de `REPEAT`/`LOOP`/`WHILE` não era contado
   como abertura de bloco, mas o `END IF` dele decrementava a profundidade —

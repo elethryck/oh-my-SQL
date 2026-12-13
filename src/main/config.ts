@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from '../shared/i18n'
 import { normalizarListaCores } from '../shared/cores'
-import type { Preferencias } from '../shared/tipos'
+import type { Preferencias, PreferenciasDump } from '../shared/tipos'
 import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '../shared/fontes'
 
 interface Config extends Preferencias {
@@ -21,7 +21,62 @@ const PADRAO: Preferencias = {
   tamanhoEditor: TAMANHO_EDITOR.padrao,
   limiteResultados: 500,
   atalhosDebug: 'classico',
-  coresPersonalizadas: []
+  coresPersonalizadas: [],
+  dumpOpcoes: {
+    modo: 'ambos',
+    insercoes: 'bulk',
+    incluirCreateDatabase: true,
+    incluirUse: true,
+    incluirDrop: true,
+    fkChecks: true,
+    ignorarDefiner: false,
+    converterBlobHex: false,
+    incluirVersao: true,
+    usarMaxPacket: true,
+    maxPacketMb: '64'
+  },
+  ultimasPastas: {}
+}
+
+/** Aceita só o que o diálogo de dump sabe usar; o resto volta ao padrão. */
+function normalizarDump(
+  entrada: Partial<PreferenciasDump> | undefined,
+  atual: PreferenciasDump
+): PreferenciasDump {
+  const base = { ...atual, ...entrada }
+  const modo = base.modo
+  const insercoes = base.insercoes
+  const mb = String(base.maxPacketMb ?? '').trim()
+  return {
+    modo:
+      modo === 'estrutura' || modo === 'dados' || modo === 'ambos'
+        ? modo
+        : atual.modo,
+    insercoes: insercoes === 'linha' || insercoes === 'bulk' ? insercoes : atual.insercoes,
+    incluirCreateDatabase: base.incluirCreateDatabase !== false,
+    incluirUse: base.incluirUse !== false,
+    incluirDrop: base.incluirDrop !== false,
+    fkChecks: base.fkChecks !== false,
+    ignorarDefiner: base.ignorarDefiner === true,
+    converterBlobHex: base.converterBlobHex === true,
+    incluirVersao: base.incluirVersao !== false,
+    usarMaxPacket: base.usarMaxPacket !== false,
+    maxPacketMb: /^\d{1,6}$/.test(mb) ? mb : atual.maxPacketMb
+  }
+}
+
+/** Só guarda pares operação → caminho absoluto em texto. */
+function normalizarPastas(valor: unknown): Record<string, string> {
+  const saida: Record<string, string> = {}
+  if (!valor || typeof valor !== 'object') return saida
+  for (const [chave, caminho] of Object.entries(
+    valor as Record<string, unknown>
+  )) {
+    if (typeof chave !== 'string' || typeof caminho !== 'string') continue
+    if (!chave || !caminho.trim()) continue
+    saida[chave] = caminho
+  }
+  return saida
 }
 
 function numero(valor: unknown, padrao: number, minimo: number, maximo: number): number {
@@ -62,6 +117,8 @@ export function lerConfig(): Config {
         limiteResultados: numero(bruto.limiteResultados, PADRAO.limiteResultados, 0, 10_000_000),
         atalhosDebug: bruto.atalhosDebug === 'vs' ? 'vs' : 'classico',
         coresPersonalizadas: normalizarListaCores(bruto.coresPersonalizadas),
+        dumpOpcoes: normalizarDump(bruto.dumpOpcoes, PADRAO.dumpOpcoes),
+        ultimasPastas: normalizarPastas(bruto.ultimasPastas),
         versaoIgnorada:
           typeof bruto.versaoIgnorada === 'string' ? bruto.versaoIgnorada : undefined
       }
@@ -129,7 +186,9 @@ export function preferencias(): Preferencias {
     tamanhoEditor: atual.tamanhoEditor,
     limiteResultados: atual.limiteResultados,
     atalhosDebug: atual.atalhosDebug,
-    coresPersonalizadas: atual.coresPersonalizadas
+    coresPersonalizadas: atual.coresPersonalizadas,
+    dumpOpcoes: atual.dumpOpcoes,
+    ultimasPastas: atual.ultimasPastas ?? {}
   }
 }
 
@@ -176,6 +235,10 @@ export function definirPreferencias(parcial: Partial<Preferencias>): void {
           : atual.atalhosDebug,
     coresPersonalizadas: normalizarListaCores(
       parcial.coresPersonalizadas ?? atual.coresPersonalizadas
+    ),
+    dumpOpcoes: normalizarDump(parcial.dumpOpcoes, atual.dumpOpcoes),
+    ultimasPastas: normalizarPastas(
+      parcial.ultimasPastas ?? atual.ultimasPastas
     )
   }
   gravar()

@@ -129,6 +129,53 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
 
   useEffect(() => window.ohMySql.dump.aoProgresso(setProgresso), [])
 
+  // Opções lembradas da última execução (config.json).
+  useEffect(() => {
+    let ativo = true
+    desembrulhar(window.ohMySql.config.obter())
+      .then((config) => {
+        if (!ativo) return
+        const salvas = config?.dumpOpcoes
+        if (!salvas) return
+        setModo(salvas.modo)
+        setInsercoes(salvas.insercoes)
+        setIncluirCreateDatabase(salvas.incluirCreateDatabase)
+        setIncluirUse(salvas.incluirUse)
+        setIncluirDrop(salvas.incluirDrop)
+        setFkChecks(salvas.fkChecks)
+        setIgnorarDefiner(salvas.ignorarDefiner)
+        setConverterBlobHex(salvas.converterBlobHex)
+        setIncluirVersao(salvas.incluirVersao)
+        setUsarMaxPacket(salvas.usarMaxPacket)
+        setMaxPacketMb(salvas.maxPacketMb)
+      })
+      .catch(() => undefined)
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  // Persiste as opções atuais (chamado ao iniciar uma exportação).
+  function lembrarOpcoes(): void {
+    void window.ohMySql.config
+      .definir({
+        dumpOpcoes: {
+          modo,
+          insercoes,
+          incluirCreateDatabase,
+          incluirUse,
+          incluirDrop,
+          fkChecks,
+          ignorarDefiner,
+          converterBlobHex,
+          incluirVersao,
+          usarMaxPacket,
+          maxPacketMb
+        }
+      })
+      .catch(() => undefined)
+  }
+
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key === 'Escape' && !exportando) aoFechar()
@@ -218,6 +265,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
       return
     }
 
+    lembrarOpcoes()
     setExportando(true)
     setProgresso({ etapa: 'preparando' })
 
@@ -657,7 +705,11 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
             )}
 
             {resultado?.cancelado && !erro && (
-              <p className="text-[11px] text-suave">{t('dump.canceled')}</p>
+              <p className="text-[11px] text-suave">
+                {resultado.parcial && resultado.caminho
+                  ? t('dump.canceledKept', { path: resultado.caminho })
+                  : t('dump.canceled')}
+              </p>
             )}
           </div>
         )}

@@ -1,4 +1,5 @@
 import { app, dialog } from 'electron'
+import { lembrarPasta, pastaInicial } from '../pastas'
 import AdmZip from 'adm-zip'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -271,6 +272,7 @@ export async function importarComDialogo(): Promise<Tema | null> {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     title: 'Importar tema do VS Code / VSCodium',
     buttonLabel: 'Importar',
+    defaultPath: pastaInicial('tema'),
     properties: ['openFile'],
     filters: [
       { name: 'Temas do VS Code', extensions: ['json', 'vsix'] },
@@ -279,6 +281,7 @@ export async function importarComDialogo(): Promise<Tema | null> {
   })
 
   if (canceled || !filePaths[0]) return null
+  lembrarPasta('tema', filePaths[0])
   return importarDeArquivo(filePaths[0])
 }
 

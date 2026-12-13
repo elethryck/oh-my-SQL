@@ -5,6 +5,7 @@ import * as metadados from './db/metadados'
 import * as edicao from './db/edicao'
 import * as designer from './db/designer'
 import { cancelarDump, exportarBanco } from './dump/banco'
+import { lembrarPasta, pastaInicial } from './pastas'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
 import { cancelarImportacao, importarSql } from './importar/sql'
 import { exportarInserts } from './exportar/insercoes'
@@ -421,6 +422,7 @@ export function registrarIpc(): void {
     responder<ArquivoImportacao | null>(async () => {
       const { canceled, filePaths } = await dialog.showOpenDialog({
         title: 'Import SQL',
+        defaultPath: pastaInicial('importarSql'),
         properties: ['openFile'],
         filters: [{ name: 'SQL', extensions: ['sql', 'txt'] }]
       })
@@ -428,6 +430,7 @@ export function registrarIpc(): void {
       if (canceled || filePaths.length === 0) return null
 
       const caminho = filePaths[0]
+      lembrarPasta('importarSql', caminho)
       const informacao = await stat(caminho)
       return { caminho, nome: basename(caminho), tamanho: informacao.size }
     })

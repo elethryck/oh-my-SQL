@@ -253,7 +253,21 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   tamanhoEditor: TAMANHO_EDITOR.padrao,
   limiteResultados: 500,
   atalhosDebug: 'classico',
-  coresPersonalizadas: []
+  coresPersonalizadas: [],
+  dumpOpcoes: {
+    modo: 'ambos',
+    insercoes: 'bulk',
+    incluirCreateDatabase: true,
+    incluirUse: true,
+    incluirDrop: true,
+    fkChecks: true,
+    ignorarDefiner: false,
+    converterBlobHex: false,
+    incluirVersao: true,
+    usarMaxPacket: true,
+    maxPacketMb: '64'
+  },
+  ultimasPastas: {}
 }
 
 const CHAVE_BREAKPOINTS = 'oh-my-sql:debug-breakpoints'

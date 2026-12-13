@@ -15,6 +15,7 @@ import type {
 import type { ChaveI18n } from '../shared/i18n'
 import { traduzir } from '../shared/i18n'
 import { idiomaAtual } from './config'
+import { caminhoInicial, lembrarPasta, pastaInicial } from './pastas'
 import * as favoritos from './favoritos'
 import * as perfis from './perfis'
 
@@ -149,12 +150,13 @@ export async function exportar(
   const data = new Date().toISOString().slice(0, 10)
   const resultado = await dialog.showSaveDialog({
     title: t('backup.saveTitle'),
-    defaultPath: `oh-my-sql-backup-${data}.ohmysql`,
+    defaultPath: caminhoInicial('backup', `oh-my-sql-backup-${data}.ohmysql`),
     filters: [{ name: t('backup.filter'), extensions: ['ohmysql'] }]
   })
 
   if (resultado.canceled || !resultado.filePath) return null
 
+  lembrarPasta('backup', resultado.filePath)
   let destino = resultado.filePath
   if (!extname(destino)) destino += '.ohmysql'
 
@@ -186,12 +188,14 @@ export async function exportar(
 export async function importar(senha: string): Promise<ResumoBackup | null> {
   const resultado = await dialog.showOpenDialog({
     title: t('backup.openTitle'),
+    defaultPath: pastaInicial('backup'),
     properties: ['openFile'],
     filters: [{ name: t('backup.filter'), extensions: ['ohmysql'] }]
   })
 
   const origem = resultado.canceled ? undefined : resultado.filePaths[0]
   if (!origem) return null
+  lembrarPasta('backup', origem)
 
   let dados: DadosBackup
 

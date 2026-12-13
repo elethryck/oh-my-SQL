@@ -1,8 +1,8 @@
-import { app, dialog } from 'electron'
+import { dialog } from 'electron'
 import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import type { PedidoInsertsResultado } from '../../shared/tipos'
 import { listarColunas, obterDefinicao } from '../db/metadados'
+import { caminhoInicial, lembrarPasta } from '../pastas'
 import {
   dropIfExists,
   insertsDeLinhas,
@@ -49,12 +49,13 @@ export async function exportarInserts(
   const nome = (pedido.nomeSugerido || pedido.tabela).replace(/[\\/:*?"<>|]/g, '_')
   const { canceled, filePath } = await dialog.showSaveDialog({
     title: 'Exportar INSERTs',
-    defaultPath: join(app.getPath('documents'), `${nome}-inserts.sql`),
+    defaultPath: caminhoInicial('insercoes', `${nome}-inserts.sql`),
     filters: [{ name: 'SQL', extensions: ['sql'] }]
   })
 
   if (canceled || !filePath) return null
 
+  lembrarPasta('insercoes', filePath)
   await writeFile(filePath, conteudo, 'utf8')
   return filePath
 }

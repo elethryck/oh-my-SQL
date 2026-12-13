@@ -507,6 +507,8 @@ export interface ResultadoDump {
   caminho: string | null
   avisos: string[]
   cancelado?: boolean
+  /** Cancelado, mas o usuário pediu para manter o arquivo parcial. */
+  parcial?: boolean
 }
 
 export type AcaoReferencial = 'RESTRICT' | 'CASCADE' | 'SET NULL' | 'NO ACTION'
@@ -751,6 +753,21 @@ export interface EntradaFavorito {
 }
 
 /** Preferências do usuário, guardadas no config.json do processo principal. */
+/** Opções do diálogo de dump lembradas entre execuções. */
+export interface PreferenciasDump {
+  modo: ModoDump
+  insercoes: EstiloInsercao
+  incluirCreateDatabase: boolean
+  incluirUse: boolean
+  incluirDrop: boolean
+  fkChecks: boolean
+  ignorarDefiner: boolean
+  converterBlobHex: boolean
+  incluirVersao: boolean
+  usarMaxPacket: boolean
+  maxPacketMb: string
+}
+
 export interface Preferencias {
   salvarWorkspace: boolean
   restaurarWorkspace: boolean
@@ -764,6 +781,10 @@ export interface Preferencias {
   atalhosDebug: 'classico' | 'vs'
   /** Cores personalizadas reutilizáveis nos seletores (hex). */
   coresPersonalizadas: string[]
+  /** Última configuração usada no diálogo de dump. */
+  dumpOpcoes: PreferenciasDump
+  /** Última pasta usada por tipo de operação de arquivo (dump, backup, …). */
+  ultimasPastas: Record<string, string>
 }
 
 /** Workspace salvo ao fechar o app: conexões, abas e scripts. */

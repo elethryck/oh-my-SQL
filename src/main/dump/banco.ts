@@ -1,9 +1,10 @@
-import { app, dialog } from 'electron'
+import { dialog } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
+import { appendFile } from 'node:fs/promises'
 import type { Connection } from 'mysql2/promise'
 import { mkdir, rename, unlink } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname } from 'node:path'
 import { once } from 'node:events'
 import type {
   ObjetosDumpSelecionados,
@@ -13,6 +14,9 @@ import type {
   TipoObjeto
 } from '../../shared/tipos'
 import { conexaoDaAba, fecharConexaoAba, obterMeta } from '../db/sessoes'
+import { traduzir } from '../../shared/i18n'
+import { idiomaAtual } from '../config'
+import { caminhoInicial, lembrarPasta } from '../pastas'
 import {
   listarComplementos,
   listarObjetos,
@@ -177,11 +181,12 @@ export async function exportarBanco(
   const nomeArquivo = `${pedido.banco}-${carimbo()}.sql`
   const { canceled, filePath } = await dialog.showSaveDialog({
     title: 'SQL dump',
-    defaultPath: join(app.getPath('documents'), nomeArquivo),
+    defaultPath: caminhoInicial('dump', nomeArquivo),
     filters: [{ name: 'SQL', extensions: ['sql'] }]
   })
 
   if (canceled || !filePath) return { caminho: null, avisos: [] }
+  lembrarPasta('dump', filePath)
 
   await mkdir(dirname(filePath), { recursive: true })
   const conexaoIdDump = `dump-${randomUUID()}`
@@ -366,10 +371,34 @@ export async function exportarBanco(
     await rename(temporario, filePath)
     return { caminho: filePath, avisos }
   } catch (erro) {
+    const cancelada = erro instanceof DumpCancelado || estaCancelado()
+
+    if (cancelada) {
+      // Fecha o arquivo antes de perguntar: dá para manter o que já foi
+      // gravado (com um trailer avisando que o dump foi interrompido).
+      try {
+        await escritor.fechar()
+      } catch {
+        escritor.destruir()
+      }
+
+      const manter = await confirmarParcial(filePath)
+      if (manter) {
+        await appendFile(
+          temporario,
+          '\n-- Dump interrompido pelo usuário (arquivo parcial)\n-- Fim do dump\n',
+          'utf8'
+        ).catch(() => undefined)
+        await rename(temporario, filePath).catch(() => undefined)
+        aoProgresso({ etapa: 'cancelado' })
+        return { caminho: filePath, avisos, cancelado: true, parcial: true }
+      }
+    }
+
     escritor.destruir()
     await unlink(temporario).catch(() => undefined)
 
-    if (erro instanceof DumpCancelado || estaCancelado()) {
+    if (cancelada) {
       aoProgresso({ etapa: 'cancelado' })
       return { caminho: null, avisos, cancelado: true }
     }
@@ -381,6 +410,25 @@ export async function exportarBanco(
       () => undefined
     )
   }
+}
+
+/** Pergunta se mantém o arquivo parcial; padrão é manter. */
+async function confirmarParcial(destino: string): Promise<boolean> {
+  const idioma = idiomaAtual()
+  const resposta = await dialog.showMessageBox({
+    type: 'question',
+    title: traduzir(idioma, 'dump.partialTitle'),
+    message: traduzir(idioma, 'dump.partialMessage'),
+    detail: destino,
+    buttons: [
+      traduzir(idioma, 'dump.partialKeep'),
+      traduzir(idioma, 'dump.partialDiscard')
+    ],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true
+  })
+  return resposta.response === 0
 }
 
 async function escreverDados(

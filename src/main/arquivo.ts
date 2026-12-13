@@ -17,9 +17,12 @@ function filtros(): Electron.FileFilter[] {
   ]
 }
 
+import { caminhoInicial, lembrarPasta, pastaInicial } from './pastas'
+
 export async function abrirArquivo(): Promise<ArquivoSql | null> {
   const resultado = await dialog.showOpenDialog({
     title: t('file.openDialog'),
+    defaultPath: pastaInicial('sql'),
     properties: ['openFile'],
     filters: filtros()
   })
@@ -27,6 +30,7 @@ export async function abrirArquivo(): Promise<ArquivoSql | null> {
   const caminho = resultado.canceled ? undefined : resultado.filePaths[0]
   if (!caminho) return null
 
+  lembrarPasta('sql', caminho)
   const conteudo = (await readFile(caminho, 'utf8')).replace(/^\uFEFF/, '')
   return { caminho, nome: basename(caminho), conteudo }
 }
@@ -39,7 +43,10 @@ export async function salvarArquivo(
   if (!caminho) {
     const resultado = await dialog.showSaveDialog({
       title: t('file.saveDialog'),
-      defaultPath: pedido.nomeSugerido?.trim() || 'consulta.sql',
+      defaultPath: caminhoInicial(
+        'sql',
+        pedido.nomeSugerido?.trim() || 'consulta.sql'
+      ),
       filters: [{ name: t('file.filterSql'), extensions: ['sql'] }]
     })
 
@@ -49,6 +56,7 @@ export async function salvarArquivo(
 
   if (!extname(caminho)) caminho = `${caminho}.sql`
 
+  lembrarPasta('sql', caminho)
   await writeFile(caminho, String(pedido.conteudo ?? ''), 'utf8')
   return { caminho, nome: basename(caminho) }
 }
