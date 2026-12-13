@@ -1,4 +1,5 @@
-import { app, dialog } from 'electron'
+import { app } from 'electron'
+import { abrirDialogoNativo, salvarDialogoNativo } from './dialogo-nativo-electron'
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto'
 import { promisify } from 'node:util'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -148,7 +149,7 @@ export async function exportar(
   }
 
   const data = new Date().toISOString().slice(0, 10)
-  const resultado = await dialog.showSaveDialog({
+  const resultado = await salvarDialogoNativo({
     title: t('backup.saveTitle'),
     defaultPath: caminhoInicial('backup', `oh-my-sql-backup-${data}.ohmysql`),
     filters: [{ name: t('backup.filter'), extensions: ['ohmysql'] }]
@@ -186,7 +187,7 @@ export async function exportar(
 }
 
 export async function importar(senha: string): Promise<ResumoBackup | null> {
-  const resultado = await dialog.showOpenDialog({
+  const resultado = await abrirDialogoNativo({
     title: t('backup.openTitle'),
     defaultPath: pastaInicial('backup'),
     properties: ['openFile'],

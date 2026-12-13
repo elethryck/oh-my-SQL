@@ -1,4 +1,4 @@
-import { dialog } from 'electron'
+import { abrirDialogoNativo, salvarDialogoNativo } from './dialogo-nativo-electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, extname } from 'node:path'
 import type { ChaveI18n } from '../shared/i18n'
@@ -20,7 +20,7 @@ function filtros(): Electron.FileFilter[] {
 import { caminhoInicial, lembrarPasta, pastaInicial } from './pastas'
 
 export async function abrirArquivo(): Promise<ArquivoSql | null> {
-  const resultado = await dialog.showOpenDialog({
+  const resultado = await abrirDialogoNativo({
     title: t('file.openDialog'),
     defaultPath: pastaInicial('sql'),
     properties: ['openFile'],
@@ -41,7 +41,7 @@ export async function salvarArquivo(
   let caminho = typeof pedido.caminho === 'string' ? pedido.caminho.trim() : ''
 
   if (!caminho) {
-    const resultado = await dialog.showSaveDialog({
+    const resultado = await salvarDialogoNativo({
       title: t('file.saveDialog'),
       defaultPath: caminhoInicial(
         'sql',

@@ -1,4 +1,4 @@
-import { dialog } from 'electron'
+import { salvarDialogoNativo } from '../dialogo-nativo-electron'
 import { writeFile } from 'node:fs/promises'
 import type { PedidoInsertsResultado } from '../../shared/tipos'
 import { listarColunas, obterDefinicao } from '../db/metadados'
@@ -47,7 +47,7 @@ export async function exportarInserts(
   conteudo += insertsDeLinhas(tabela, pedido.colunas, pedido.linhas, pedido.insercoes)
 
   const nome = (pedido.nomeSugerido || pedido.tabela).replace(/[\\/:*?"<>|]/g, '_')
-  const { canceled, filePath } = await dialog.showSaveDialog({
+  const { canceled, filePath } = await salvarDialogoNativo({
     title: 'Exportar INSERTs',
     defaultPath: caminhoInicial('insercoes', `${nome}-inserts.sql`),
     filters: [{ name: 'SQL', extensions: ['sql'] }]

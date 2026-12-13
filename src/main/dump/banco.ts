@@ -1,4 +1,5 @@
 import { dialog } from 'electron'
+import { salvarDialogoNativo } from '../dialogo-nativo-electron'
 import { randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { appendFile } from 'node:fs/promises'
@@ -179,7 +180,7 @@ export async function exportarBanco(
   }
 
   const nomeArquivo = `${pedido.banco}-${carimbo()}.sql`
-  const { canceled, filePath } = await dialog.showSaveDialog({
+  const { canceled, filePath } = await salvarDialogoNativo({
     title: 'SQL dump',
     defaultPath: caminhoInicial('dump', nomeArquivo),
     filters: [{ name: 'SQL', extensions: ['sql'] }]

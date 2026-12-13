@@ -85,7 +85,12 @@ src/renderer/    React + Tailwind
   com permissão, abre a aba de edição via `abrirEdicao`. Sem permissão mostra
   `editor.noRoutinePermission`; papéis que ocultam privilégios do `SHOW GRANTS`
   podem gerar falso negativo.
-- **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via `dialog` (IPC
+- **Diálogos nativos**: `src/main/dialogo-nativo.ts` mantém uma trava global e
+  `dialogo-nativo-electron.ts` envolve `showOpenDialog`/`showSaveDialog`.
+  Abrir/salvar/importar/backup/tema/TLS/SSH usam os wrappers; chamadas
+  concorrentes recebem `canceled` e não abrem outra janela do SO.
+- **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via
+  `abrirDialogoNativo`/`salvarDialogoNativo` (IPC
   `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do
   arquivo e `arquivo` = caminho — ou reutiliza a aba ativa se ela for de
   consulta e estiver vazia (`abrirTextoEmAba`, mesma regra do favorito);

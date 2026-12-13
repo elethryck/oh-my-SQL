@@ -1,4 +1,5 @@
-import { app, dialog } from 'electron'
+import { app } from 'electron'
+import { abrirDialogoNativo } from '../dialogo-nativo-electron'
 import { lembrarPasta, pastaInicial } from '../pastas'
 import AdmZip from 'adm-zip'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -269,7 +270,7 @@ export function importarDeArquivo(caminho: string, nomeSugerido?: string): Tema 
 }
 
 export async function importarComDialogo(): Promise<Tema | null> {
-  const { canceled, filePaths } = await dialog.showOpenDialog({
+  const { canceled, filePaths } = await abrirDialogoNativo({
     title: 'Importar tema do VS Code / VSCodium',
     buttonLabel: 'Importar',
     defaultPath: pastaInicial('tema'),

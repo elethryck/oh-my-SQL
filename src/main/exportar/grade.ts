@@ -1,4 +1,4 @@
-import { dialog } from 'electron'
+import { salvarDialogoNativo } from '../dialogo-nativo-electron'
 import { writeFile } from 'node:fs/promises'
 import * as XLSX from 'xlsx'
 import type { FormatoExportacao, PedidoExportacao, ValorCelula } from '../../shared/tipos'
@@ -77,7 +77,7 @@ export function gerarConteudo(pedido: PedidoExportacao): string | Buffer {
 export async function exportarGrade(pedido: PedidoExportacao): Promise<string | null> {
   const nome = (pedido.nomeSugerido || 'resultado').replace(/[\\/:*?"<>|]/g, '_')
 
-  const { canceled, filePath } = await dialog.showSaveDialog({
+  const { canceled, filePath } = await salvarDialogoNativo({
     title: `Exportar como ${FILTRO[pedido.formato].name}`,
     defaultPath: caminhoInicial('grade', `${nome}.${EXTENSAO[pedido.formato]}`),
     filters: [FILTRO[pedido.formato]]

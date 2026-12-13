@@ -1,4 +1,5 @@
-import { app, clipboard, dialog, ipcMain } from 'electron'
+import { app, clipboard, ipcMain } from 'electron'
+import { abrirDialogoNativo } from './dialogo-nativo-electron'
 import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
@@ -121,7 +122,7 @@ export function registrarIpc(): void {
 
   ipcMain.handle('conexoes:escolherPem', () =>
     responder<{ caminho: string; nome: string } | null>(async () => {
-      const { canceled, filePaths } = await dialog.showOpenDialog({
+      const { canceled, filePaths } = await abrirDialogoNativo({
         title: 'TLS (PEM)',
         defaultPath: pastaInicial('tls'),
         properties: ['openFile'],
@@ -516,7 +517,7 @@ export function registrarIpc(): void {
 
   ipcMain.handle('importar:escolherArquivo', () =>
     responder<ArquivoImportacao | null>(async () => {
-      const { canceled, filePaths } = await dialog.showOpenDialog({
+      const { canceled, filePaths } = await abrirDialogoNativo({
         title: 'Import SQL',
         defaultPath: pastaInicial('importarSql'),
         properties: ['openFile'],
@@ -549,7 +550,7 @@ export function registrarIpc(): void {
 
   ipcMain.handle('importar:escolherArquivoCsv', () =>
     responder<ArquivoCsv | null>(async () => {
-      const { canceled, filePaths } = await dialog.showOpenDialog({
+      const { canceled, filePaths } = await abrirDialogoNativo({
         title: 'Import CSV',
         defaultPath: pastaInicial('importarCsv'),
         properties: ['openFile'],
@@ -668,7 +669,7 @@ export function registrarIpc(): void {
 
   ipcMain.handle('ssh:escolherChave', () =>
     responder(async () => {
-      const resultado = await dialog.showOpenDialog({
+      const resultado = await abrirDialogoNativo({
         title: traduzir(idiomaAtual(), 'form.sshKeyDialog'),
         properties: ['openFile'],
         filters: [
