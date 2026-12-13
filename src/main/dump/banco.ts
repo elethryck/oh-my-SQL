@@ -40,7 +40,10 @@ class DumpCancelado extends Error {}
  * contra 0,56 s de 8 MB — a diferença de escrita é irrelevante.
  */
 const TAMANHO_BUFFER = 1024 * 1024
-const INTERVALO_DESCARGA_MS = 250
+/** Descarga no arquivo: por tamanho ou a cada 5 s (menos syscalls). */
+const INTERVALO_DESCARGA_MS = 5000
+/** Progresso na tela: independe da descarga, para o contador não congelar. */
+const INTERVALO_PROGRESSO_MS = 500
 
 
 /** Diagnóstico opcional (OHMY_DUMP_DEBUG=1): taxa de leitura/escrita. */
@@ -412,6 +415,7 @@ async function escreverDados(
   const inicioTabela = Date.now()
   let linhas = 0
   let ultimaDescarga = Date.now()
+  let ultimoProgresso = inicioTabela
   let ultimoLog = inicioTabela
   let buffer = ''
   let cabecalho: string | null = null
@@ -478,6 +482,17 @@ async function escreverDados(
       acumular(registro as unknown[])
 
       const agora = Date.now()
+      // Feedback na tela independe da descarga (que agora é a cada 5 s):
+      // bytes = já gravado + o que está no buffer.
+      if (agora - ultimoProgresso >= INTERVALO_PROGRESSO_MS) {
+        ultimoProgresso = agora
+        progresso({
+          linhas,
+          bytes: escritor.bytes() + buffer.length + tamanhoBulk,
+          objeto: nomeTabela,
+          tipo: 'tabela'
+        })
+      }
       if (DEPURAR_DUMP && agora - ultimoLog >= 2000) {
         console.log(
           `[dump] ${nomeTabela} rows=${linhas} bytes=${escritor.bytes()} ` +

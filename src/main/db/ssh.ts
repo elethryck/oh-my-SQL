@@ -44,7 +44,12 @@ function opcoes(ssh: SshConfig): ConnectConfig {
     username: ssh.usuario.trim(),
     readyTimeout: 20_000,
     keepaliveInterval: 10_000,
-    keepaliveCountMax: 3
+    keepaliveCountMax: 3,
+    // Compressão zlib do canal SSH: em dumps e resultados grandes (texto)
+    // reduz bastante o tráfego — o protocolo MySQL do mysql2 não comprime.
+    algorithms: {
+      compress: ['zlib@openssh.com', 'zlib', 'none']
+    }
   }
 
   if (ssh.autenticacao === 'agente') {

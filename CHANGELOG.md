@@ -45,7 +45,11 @@
   remoto foram 111 s para as primeiras 2.000 linhas. O SQLyog lê do mesmo
   jeito. Tabelas com e sem chave primária seguem o mesmo caminho; o
   progresso vem por descarga (linhas e MB) e há log opcional
-  (`OHMY_DUMP_DEBUG=1`). Com cabeçalho do INSERT
+  (`OHMY_DUMP_DEBUG=1`). A descarga no arquivo passou a ocorrer a cada 5 s
+  (menos syscalls; a tela atualiza a cada 500 ms sem tocar no arquivo) e o
+  túnel SSH agora negocia **compressão zlib** (`zlib@openssh.com`/`zlib`),
+  que reduz bastante o tráfego de dumps/resultados texto — o protocolo
+  MySQL do mysql2 não comprime. Com cabeçalho do INSERT
   pré-computado por tabela e escape rápido para texto simples; o progresso conta
   objetos concluídos sobre o total selecionado (começa em 0/total) e as
   checkboxes são desabilitadas durante a exportação. O backup `.ohmysql`
