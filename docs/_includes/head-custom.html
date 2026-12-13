@@ -1,0 +1,121 @@
+<style>
+  .main-content img {
+    cursor: zoom-in;
+  }
+
+  body.ohmy-lightbox-open {
+    overflow: hidden;
+  }
+
+  .ohmy-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    overflow: auto;
+    padding: 2.5rem 1.25rem;
+    background: rgba(0, 0, 0, 0.86);
+    text-align: center;
+  }
+
+  .ohmy-lightbox img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0 auto;
+    background: #fff;
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5);
+  }
+
+  .ohmy-lightbox__close {
+    position: fixed;
+    top: 0.75rem;
+    right: 1rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .ohmy-lightbox__close:hover,
+  .ohmy-lightbox__close:focus {
+    background: rgba(255, 255, 255, 0.16);
+    outline: none;
+  }
+</style>
+<script>
+  (function () {
+    'use strict';
+
+    var overlay = null;
+    var focoAnterior = null;
+
+    function fechar() {
+      if (!overlay) return;
+      overlay.remove();
+      overlay = null;
+      document.body.classList.remove('ohmy-lightbox-open');
+      if (focoAnterior && typeof focoAnterior.focus === 'function') {
+        focoAnterior.focus();
+      }
+      focoAnterior = null;
+    }
+
+    function ampliar(imagem) {
+      var link = imagem.closest('a');
+      var href = link ? link.getAttribute('href') : null;
+      var src = href && /\.(png|jpe?g|gif|webp|svg)(\?|#|$)/i.test(href)
+        ? link.href
+        : (imagem.currentSrc || imagem.src);
+
+      focoAnterior = document.activeElement;
+
+      overlay = document.createElement('div');
+      overlay.className = 'ohmy-lightbox';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', imagem.alt || 'Imagem ampliada');
+
+      var ampliada = document.createElement('img');
+      ampliada.src = src;
+      ampliada.alt = imagem.alt || '';
+      ampliada.decoding = 'async';
+
+      var fecharBtn = document.createElement('button');
+      fecharBtn.type = 'button';
+      fecharBtn.className = 'ohmy-lightbox__close';
+      fecharBtn.setAttribute('aria-label', 'Fechar imagem');
+      fecharBtn.title = 'Fechar imagem';
+      fecharBtn.textContent = '×';
+
+      overlay.appendChild(ampliada);
+      overlay.appendChild(fecharBtn);
+      document.body.appendChild(overlay);
+      document.body.classList.add('ohmy-lightbox-open');
+      fecharBtn.focus();
+
+      overlay.addEventListener('click', function (evento) {
+        if (evento.target === overlay || evento.target === fecharBtn) {
+          fechar();
+        }
+      });
+    }
+
+    document.addEventListener('click', function (evento) {
+      var imagem = evento.target.closest('.main-content img');
+      if (!imagem) return;
+      evento.preventDefault();
+      ampliar(imagem);
+    });
+
+    document.addEventListener('keydown', function (evento) {
+      if (evento.key === 'Escape') fechar();
+    });
+  })();
+</script>

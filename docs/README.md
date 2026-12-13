@@ -26,6 +26,12 @@ entrada; cada assunto tem um lar canônico aqui.
   agentes.
 - [CHANGELOG.md](../CHANGELOG.md) — histórico de versões.
 
+## Imagens no site
+
+No GitHub Pages, clicar em uma imagem de conteúdo abre um **lightbox** na
+própria página, no tamanho real (com rolagem quando necessário). `Esc`, o
+botão **×** ou o fundo escuro fecham; nada abre em outra janela.
+
 ## Debugger
 
 - [Janela e layout](debugger-ui.md) — interface da janela separada e integração

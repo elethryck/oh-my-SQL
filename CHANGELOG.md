@@ -407,6 +407,11 @@
 
 ### Manutenção
 
+- **Imagens do site em lightbox** (2026-12-13): as imagens do GitHub Pages
+  ampliam na própria página, no tamanho real e com rolagem, via
+  `docs/_includes/head-custom.html` (tema Cayman); `Esc`, botão **×** ou fundo
+  fecham. Nada abre em outra janela.
+
 - **Limpeza mensal de releases antigas** (2026-12-12): o workflow
   `.github/workflows/limpar-releases.yml` roda no dia 1 de cada mês (e pode ser
   disparado manualmente, com simulação) e mantém apenas as 3 releases mais
