@@ -184,7 +184,8 @@ O botão de layout fica no cabeçalho, ao lado de fechar. A escolha é salva no
   encerra a sessão e reexecuta a rotina do início, restaurando parâmetros e
   variáveis locais do snapshot daquele evento (locais injetados logo após os
   `DECLARE`s) e pausando na N-ésima ocorrência da instrução (`run_cursor` com
-  `cursor_occurrence`/`cursor_seen` no engine v17).
+  `cursor_occurrence`/`cursor_seen` no engine v17; v18 endureceu o engine contra
+tabelas removidas).
 - Não é rewind do ponteiro da sessão anterior: é uma nova execução a partir do
   início. Efeitos não determinísticos (`NOW()`, `RAND()`, escritas de outras
   conexões) podem divergir do replay — o diálogo avisa antes.

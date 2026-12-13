@@ -2252,6 +2252,107 @@ END`
   }
 )
 
+
+test(
+  'apagar a tabela de eventos não derruba a rotina em execução',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_sem_events()
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  SET v = 1;
+  SET @ohmy_dbg_sem_events = v;
+END`
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_sem_events',
+        ddl
+      )
+      await conexao.query(instrumentada.ddl)
+
+      // Alguém apagou a tabela de eventos enquanto o debug estava aberto.
+      await conexao.query(`DROP TABLE ${SCHEMA}.events`)
+
+      const sessao = await criarSessao(conexao, sessoes, 'continue', {
+        rotina: 'probe_sem_events',
+        chamada: `CALL ${SCHEMA}.probe_sem_events()`
+      })
+      assert.equal(await esperarConclusao(sessao), 'ok')
+
+      const [valor] = await sessao.executor.query(
+        'SELECT @ohmy_dbg_sem_events AS v'
+      )
+      assert.equal(Number((valor as Array<{ v: number }>)[0]?.v), 1)
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
+test(
+  'apagar control durante a pausa aborta rápido em vez do timeout',
+  { skip: pular, timeout: 60_000 },
+  async () => {
+    const conexao = await abrirExecutor()
+    const sessoes: Sessao[] = []
+
+    try {
+      await prepararEngine(conexao)
+      const ddl = `CREATE PROCEDURE ${SCHEMA}.probe_sem_control()
+BEGIN
+  DECLARE v INT DEFAULT 0;
+  SET v = 1;
+  SET @ohmy_dbg_sem_control = v;
+END`
+      const instrumentada = instrumentarProcedure(
+        SCHEMA,
+        'probe_sem_control',
+        ddl
+      )
+      await conexao.query(instrumentada.ddl)
+
+      const sessao = await criarSessao(conexao, sessoes, 'step_in', {
+        rotina: 'probe_sem_control',
+        chamada: `CALL ${SCHEMA}.probe_sem_control()`
+      })
+      await esperarPausa(conexao, sessao, instrumentada.pontos[0]?.linha)
+
+      // Sem control, o laço de pausa não tem como ler ação: deve abortar.
+      await conexao.query(`DROP TABLE ${SCHEMA}.control`)
+
+      const inicio = Date.now()
+      const resultado = await esperarConclusao(sessao)
+      const decorrido = Date.now() - inicio
+      assert.match(resultado, /^erro:/)
+      assert.ok(
+        decorrido < 25_000,
+        `abortou só depois de ${decorrido}ms (pause_timeout é 5 min)`
+      )
+    } finally {
+      try {
+        await pararTudo(conexao, sessoes)
+      } finally {
+        await conexao
+          .query(`DROP DATABASE IF EXISTS ${SCHEMA}`)
+          .catch(() => undefined)
+        await conexao.end().catch(() => undefined)
+      }
+    }
+  }
+)
+
 test('result sets são publicados antes do fim do CALL', async () => {
   if (pular) return
 

@@ -7,8 +7,8 @@ condicionais/hit count/logpoint) no editor e no painel, **breakpoints de dados**
 step in/over/out sob demanda, run to cursor, watcher, watches de variável ou
 expressão, avaliação e edição de variáveis, Immediate Window com histórico,
 `errno`/`SQLSTATE` nos erros, locais por frame, result sets publicados durante a
-pausa e recuperação/restauração. Engine v17: batching de eventos (v16) e
-`run_cursor` por ocorrência para o replay (v17); **Edit code & restart** e
+pausa e recuperação/restauração. Engine v18: batching de eventos (v16), `run_cursor` por ocorrência para o
+replay (v17) e tolerância a engine removido/perdido (v18); **Edit code & restart** e
 **replay** por reexecução na timeline.
 **Data:** 2026-12-12.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.

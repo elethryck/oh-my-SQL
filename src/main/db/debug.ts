@@ -1285,6 +1285,39 @@ async function rodarSessao(sessao: SessaoInterativa): Promise<void> {
   }
 }
 
+/** Falha típica de quem apagou o schema/tabelas do engine no meio da sessão. */
+function ehEngineAusente(erro: unknown): boolean {
+  const mensagem = mensagemDe(erro)
+  return /doesn't exist|does not exist|no such table|unknown table|ER_NO_SUCH_TABLE|1146/i.test(
+    mensagem
+  )
+}
+
+/**
+ * Recria o schema/procedures do engine sem tocar na conexão que está pausada
+ * (ela está ocupada dentro do checkpoint). Usa uma conexão auxiliar.
+ */
+async function recuperarEngine(sessao: SessaoInterativa): Promise<boolean> {
+  try {
+    const conexaoId = `debug-recuperar-${randomUUID()}`
+    const aux = await conexaoDaAba(
+      sessao.pedido.perfilId,
+      conexaoId,
+      sessao.pedido.banco
+    )
+    try {
+      await garantirAmbiente(aux)
+    } finally {
+      await fecharConexaoAba(sessao.pedido.perfilId, conexaoId).catch(
+        () => undefined
+      )
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function gravarBreakpoints(
   sessao: SessaoInterativa,
   breakpoints: BreakpointDebug[]
@@ -2039,8 +2072,8 @@ export async function estadoTrace(
   // Leituras independentes entre si (só a cadeia de frames e o snapshot do
   // frame atual derivam do control): em paralelo no pool meta, o poll
   // custa ~1 RTT em vez de 6 sequenciais.
-  const [[controle], eventos, [quadros], [porFrame], [dadosBrutos]] =
-    await Promise.all([
+  const lerEstado = () =>
+    Promise.all([
       meta.query(
         `SELECT status, action, current_stmt, current_line, current_module,
                 current_frame, cursor_stmt, cursor_line, cursor_module,
@@ -2079,6 +2112,26 @@ export async function estadoTrace(
         [sessaoId]
       )
     ])
+
+  // Alguém pode apagar o schema/tabelas com a sessão viva. Tenta recriar uma
+  // vez (sem tocar na conexão pausada) e, se não der, encerra a sessão com
+  // restore e uma mensagem clara — sem repetir erro a cada poll.
+  let leitura: Awaited<ReturnType<typeof lerEstado>>
+  try {
+    leitura = await lerEstado()
+  } catch (falha) {
+    if (!ehEngineAusente(falha) || sessao.semPausa) throw falha
+    const recuperado = await recuperarEngine(sessao)
+    if (!recuperado) {
+      await encerrarTrace(sessaoId).catch(() => undefined)
+      throw new Error(
+        'O schema de debug foi removido ou está inacessível. A sessão foi encerrada e a rotina original será restaurada.'
+      )
+    }
+    leitura = await lerEstado()
+  }
+
+  const [[controle], eventos, [quadros], [porFrame], [dadosBrutos]] = leitura
   const linha = (controle as Array<Record<string, unknown>>)[0]
 
   const todosFrames: FrameDebug[] = (

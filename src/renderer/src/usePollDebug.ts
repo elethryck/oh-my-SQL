@@ -92,6 +92,9 @@ export function usePollDebug(
 
     let ativo = true
     let timer = 0
+    // Uma falha persistente (ex.: engine apagado) não vira uma mensagem por
+    // poll: só avisa quando o texto muda.
+    let ultimoErro = ''
 
     async function poll(): Promise<void> {
       try {
@@ -119,12 +122,17 @@ export function usePollDebug(
           ultimoEstadoRef.current = dados
           cb.aoEstado(dados)
         }
+        ultimoErro = ''
         if (finalizado(dados.status)) {
           cb.aoFinalizado(sessaoId!)
           return
         }
       } catch (falha) {
-        if (ativo) callbacksRef.current.aoErro(mensagemDe(falha))
+        const mensagem = mensagemDe(falha)
+        if (ativo && mensagem !== ultimoErro) {
+          ultimoErro = mensagem
+          callbacksRef.current.aoErro(mensagem)
+        }
       }
       if (ativo) timer = window.setTimeout(() => void poll(), 150)
     }

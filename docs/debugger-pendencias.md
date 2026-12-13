@@ -9,10 +9,12 @@ quando mexermos no editor inline. O estado da UI está em
 
 ## Estado atual
 
-- Engine `ohmy_dbg` v17 (constante `ENGINE_VERSION` em `debug-sql.ts`): v16 =
+- Engine `ohmy_dbg` v18 (constante `ENGINE_VERSION` em `debug-sql.ts`): v16 =
   batching de eventos (`buffer_evento`/`flush_events`, com flush na pausa,
   logpoint, teto de ~60 KB, saída da raiz e encerramento; `checkpoint_fn`
-  segue sem SQL dinâmico); v17 = `run_cursor` por ocorrência para o replay.
+  segue sem SQL dinâmico); v17 = `run_cursor` por ocorrência para o replay;
+  v18 = engine tolerante a tabelas/schema removidos (coleta degrada, pausa
+  aborta em vez de esperar o timeout, poll recria o ambiente uma vez).
   Compatível com MySQL 5.1+ (validado em 5.1.37 real,
   5.5.62, 8.0.46 e MariaDB 12.3.4).
 - Debugger em **janela separada**, maximizada. A janela principal continua

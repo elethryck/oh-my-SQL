@@ -2,7 +2,7 @@ import type { BreakpointDebug } from '../../shared/tipos'
 
 /** SQL do engine de debug, sem dependencias do Electron para testes. */
 export const SCHEMA = 'ohmy_dbg'
-export const ENGINE_VERSION = '17'
+export const ENGINE_VERSION = '18'
 export const MAX_MODULOS = 24
 export const RETENCAO_DIAS = 7
 
@@ -223,6 +223,8 @@ export const CRIAR_FLUSH_EVENTS = `
 CREATE PROCEDURE ${SCHEMA}.flush_events()
 SQL SECURITY DEFINER
 BEGIN
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+
   IF @ohmy_dbg_session IS NOT NULL
      AND IFNULL(@ohmy_dbg_buffer_n, 0) > 0
      AND @ohmy_dbg_buffer_sql IS NOT NULL THEN
@@ -262,6 +264,8 @@ BEGIN
   DECLARE v_max_events  INT      DEFAULT 100000;
 
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  -- Tabelas ausentes/renomeadas: sem evento em vez de erro na rotina.
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
 
   SET @ohmy_dbg_evento_ok = 0;
   SET @ohmy_dbg_evento_id = NULL;
@@ -355,6 +359,9 @@ BEGIN
   -- SELECT ... INTO sem linha gera NOT FOUND; não pode vazar para o handler
   -- do usuário (cursor) que estiver no bloco instrumentado.
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  -- Engine sem tabelas (alguém apagou o schema): perde o evento, não a
+  -- execução da rotina do usuário.
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
 
   CALL ${SCHEMA}.buffer_evento(
     p_event, p_module, p_stmt, p_line, p_row_count, p_vars,
@@ -426,6 +433,10 @@ BEGIN
   DECLARE v_data_ini      INT          DEFAULT 0;
   DECLARE v_data_todos    LONGTEXT     DEFAULT NULL;
   DECLARE v_mirror_feito  INT          DEFAULT 0;
+  -- Robustez: o engine pode perder tabelas (alguém apagou o schema). A coleta
+  -- degrada em silêncio; o controle de pausa aborta a rotina em vez de
+  -- continuar às cegas.
+  DECLARE v_engine_erro   INT          DEFAULT 0;
   DECLARE cur_dados CURSOR FOR
     SELECT var_name, ultimo_valor
       FROM ${SCHEMA}.data_breakpoints
@@ -437,6 +448,9 @@ BEGIN
 
   IF v_session IS NOT NULL THEN
     -- __INICIO_BUFFER__
+    BEGIN
+      DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+
     IF IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
       IF IFNULL(@ohmy_dbg_event_count, 0)
          < IFNULL(@ohmy_dbg_max_events, 100000) THEN
@@ -472,28 +486,46 @@ BEGIN
          SET event_count = event_count + 1
        WHERE session_id = v_session;
     END IF;
+    END;
     -- __FIM_BUFFER__
 
     IF p_event = 'before' THEN
-      UPDATE ${SCHEMA}.control
-         SET event_count = event_count + IF(
-           IFNULL(@ohmy_dbg_buffer_on, 0) = 1, 0,
-           IF(v_evento_inserido = 1, 1, 0)),
-             current_stmt = p_stmt, current_line = p_line,
-             current_module = p_module, current_frame = @ohmy_dbg_frame,
-             updated_at = NOW()
-       WHERE session_id = v_session;
+      -- Sonda: se control sumiu, encerra a rotina em vez de seguir sem
+      -- estado (evita a "pausa fantasma" até o timeout).
+      BEGIN
+        DECLARE EXIT HANDLER FOR SQLEXCEPTION SET v_engine_erro = 1;
+        SET v_not_found = 0;
+        SELECT action, cursor_stmt, cursor_module, start_depth,
+               cursor_occurrence
+          INTO v_action, v_cursor_stmt, v_cursor_module, v_start_depth,
+               v_cursor_occurrence
+          FROM ${SCHEMA}.control
+         WHERE session_id = v_session;
+        IF v_not_found = 1 THEN
+          SET v_engine_erro = 1;
+        END IF;
+      END;
 
-      SELECT action, cursor_stmt, cursor_module, start_depth,
-             cursor_occurrence
-        INTO v_action, v_cursor_stmt, v_cursor_module, v_start_depth,
-             v_cursor_occurrence
-        FROM ${SCHEMA}.control
-       WHERE session_id = v_session;
+      IF v_engine_erro = 1 THEN
+        CALL ${SCHEMA}.abortar('Debug engine unavailable');
+      END IF;
 
-      SELECT depth INTO v_depth
-        FROM ${SCHEMA}.frames
-       WHERE id = @ohmy_dbg_frame;
+      BEGIN
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+        UPDATE ${SCHEMA}.control
+           SET event_count = event_count + IF(
+             IFNULL(@ohmy_dbg_buffer_on, 0) = 1, 0,
+             IF(v_evento_inserido = 1, 1, 0)),
+               current_stmt = p_stmt, current_line = p_line,
+               current_module = p_module, current_frame = @ohmy_dbg_frame,
+               updated_at = NOW()
+         WHERE session_id = v_session;
+
+        SET v_not_found = 0;
+        SELECT depth INTO v_depth
+          FROM ${SCHEMA}.frames
+         WHERE id = @ohmy_dbg_frame;
+      END;
 
       IF v_action IN ('step', 'step_in') THEN
         SET v_pausar = 1;
@@ -531,21 +563,27 @@ BEGIN
         SET v_bp_hits = 0;
         SET v_bp_temp = 0;
 
-        SELECT condicao, ignorar_ate, log_message, enabled, hits, temporary
-          INTO v_bp_cond, v_bp_ignore, v_bp_log, v_bp_enabled, v_bp_hits,
-               v_bp_temp
-          FROM ${SCHEMA}.breakpoints
-         WHERE session_id = v_session
-           AND module_name = p_module
-           AND line_no = p_line;
-
-        IF v_bp_enabled = 1 THEN
-          SET v_bp_hits = v_bp_hits + 1;
-          UPDATE ${SCHEMA}.breakpoints
-             SET hits = v_bp_hits
+        BEGIN
+          DECLARE EXIT HANDLER FOR SQLEXCEPTION SET v_bp_enabled = 0;
+          SELECT condicao, ignorar_ate, log_message, enabled, hits, temporary
+            INTO v_bp_cond, v_bp_ignore, v_bp_log, v_bp_enabled, v_bp_hits,
+                 v_bp_temp
+            FROM ${SCHEMA}.breakpoints
            WHERE session_id = v_session
              AND module_name = p_module
              AND line_no = p_line;
+        END;
+
+        IF v_bp_enabled = 1 THEN
+          SET v_bp_hits = v_bp_hits + 1;
+          BEGIN
+            DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+            UPDATE ${SCHEMA}.breakpoints
+               SET hits = v_bp_hits
+             WHERE session_id = v_session
+               AND module_name = p_module
+               AND line_no = p_line;
+          END;
 
           IF v_bp_log IS NOT NULL AND v_bp_log <> '' THEN
             IF IFNULL(@ohmy_dbg_buffer_on, 0) = 1 THEN
@@ -559,10 +597,13 @@ BEGIN
             END IF;
 
             IF v_bp_temp = 1 THEN
-              DELETE FROM ${SCHEMA}.breakpoints
-               WHERE session_id = v_session
-                 AND module_name = p_module
-                 AND line_no = p_line;
+              BEGIN
+                DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+                DELETE FROM ${SCHEMA}.breakpoints
+                 WHERE session_id = v_session
+                   AND module_name = p_module
+                   AND line_no = p_line;
+              END;
             END IF;
 
             -- __INICIO_LOGFLUSH__
@@ -629,6 +670,8 @@ BEGIN
       -- Breakpoint de dados: compara o valor serializado (HEX) da variável
       -- observada com o último snapshot. A primeira observação só semeia.
       IF @ohmy_dbg_session IS NOT NULL THEN
+        BEGIN
+          DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
         SET v_data_todos = CONCAT(';', p_vars);
         OPEN cur_dados;
         dados: LOOP
@@ -666,6 +709,7 @@ BEGIN
           END IF;
         END LOOP;
         CLOSE cur_dados;
+        END;
       END IF;
       -- __FIM_DADOS__
 
@@ -704,10 +748,13 @@ BEGIN
         END IF;
 
         IF v_bp_temp = 1 THEN
-          DELETE FROM ${SCHEMA}.breakpoints
-           WHERE session_id = v_session
-             AND module_name = p_module
-             AND line_no = p_line;
+          BEGIN
+            DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+            DELETE FROM ${SCHEMA}.breakpoints
+             WHERE session_id = v_session
+               AND module_name = p_module
+               AND line_no = p_line;
+          END;
         END IF;
 
         UPDATE ${SCHEMA}.control
@@ -719,12 +766,26 @@ BEGIN
 
         SET v_inicio = NOW();
         pausa: WHILE v_pausar = 1 DO
-          SELECT eval_id, eval_expr, eval_status,
-                 edit_id, edit_name, edit_expr, edit_status
-            INTO v_eval_id, v_eval_expr, v_eval_status,
-                 v_edit_id, v_edit_nome, v_edit_expr, v_edit_status
-            FROM ${SCHEMA}.control
-           WHERE session_id = v_session;
+          -- Se control sumiu durante a pausa, sair do laço em vez de dormir
+          -- até o timeout: o estado do debug não existe mais.
+          SET v_engine_erro = 0;
+          BEGIN
+            DECLARE EXIT HANDLER FOR SQLEXCEPTION SET v_engine_erro = 1;
+            SET v_not_found = 0;
+            SELECT eval_id, eval_expr, eval_status,
+                   edit_id, edit_name, edit_expr, edit_status
+              INTO v_eval_id, v_eval_expr, v_eval_status,
+                   v_edit_id, v_edit_nome, v_edit_expr, v_edit_status
+              FROM ${SCHEMA}.control
+             WHERE session_id = v_session;
+            IF v_not_found = 1 THEN
+              SET v_engine_erro = 1;
+            END IF;
+          END;
+
+          IF v_engine_erro = 1 THEN
+            LEAVE pausa;
+          END IF;
 
           IF v_eval_id > v_ultimo_eval THEN
             SET v_ultimo_eval = v_eval_id;
@@ -832,9 +893,18 @@ BEGIN
           END IF;
         END WHILE pausa;
 
-        UPDATE ${SCHEMA}.control
-           SET status = 'running', updated_at = NOW()
-         WHERE session_id = v_session;
+        IF v_engine_erro = 1 THEN
+          -- abortar grava o motivo (se ainda houver control) e força o erro,
+          -- encerrando a rotina em vez de continuar sem estado de debug.
+          CALL ${SCHEMA}.abortar('Debug engine unavailable');
+        END IF;
+
+        BEGIN
+          DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
+          UPDATE ${SCHEMA}.control
+             SET status = 'running', updated_at = NOW()
+           WHERE session_id = v_session;
+        END;
       END IF;
       -- __FIM_PAUSA__
     END IF;
@@ -856,6 +926,7 @@ BEGIN
   DECLARE v_depth   INT DEFAULT 0;
 
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
 
   SET v_session = @ohmy_dbg_session;
 
@@ -889,6 +960,7 @@ BEGIN
   DECLARE v_pai CHAR(36) DEFAULT NULL;
 
   DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION BEGIN END;
 
   IF @ohmy_dbg_session IS NOT NULL THEN
     SELECT parent_id INTO v_pai

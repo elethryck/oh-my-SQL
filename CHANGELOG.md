@@ -79,6 +79,19 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Engine de debug resistente a schema/tabelas removidos (v18)** (2026-12-13):
+  apagar objetos do `ohmy_dbg` durante uma sessão podia abortar a rotina do
+  usuário com erro do engine e deixar o debug “pausado fantasma” até o timeout
+  de 5 min. Agora: (1) todas as DMLs do engine (`trace`, `buffer_evento`,
+  `checkpoint`, `enter_frame`/`leave_frame`, `flush_events`) têm handler de
+  `SQLEXCEPTION` e a coleta degrada — perde-se evento, não a execução; (2) a
+  pausa sonda `control` a cada iteração e, se ele sumiu, aborta na hora com
+  “Debug engine unavailable”; (3) o poll tenta `garantirAmbiente` **uma vez**
+  numa conexão auxiliar e, se não recuperar, encerra a sessão com restore e
+  mensagem clara; (4) o poll não repete a mesma mensagem de erro a cada
+  150 ms. Dois testes de engine novos (drop de `events` durante a execução e
+  de `control` durante a pausa). `debug-sql.ts` (`ENGINE_VERSION = '18'`),
+  `debug.ts`, `usePollDebug.ts`, docs e `tests/debug-engine.test.ts`.
 - **Diálogo de atualização maior e notas formatadas** (2026-12-13): a janela
   passou de `max-w-lg` para `max-w-4xl` com altura máxima de 90vh e área de
   leitura própria (mín. 35vh, rolável); as notas deixam de ser texto achatado

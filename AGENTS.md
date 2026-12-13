@@ -427,6 +427,9 @@ src/renderer/    React + Tailwind
   `finally`; `garantirAmbiente` reexecuta a recuperação de sessões órfãs
   (processo morto) a partir de `routines`. A versão do engine fica em
   `ohmy_dbg.meta`; mudanças nas procedures exigem incrementar `ENGINE_VERSION`
+  (v18: DML do engine com handler de `SQLEXCEPTION`, pausa aborta se `control`
+  sumir e poll recria o ambiente uma vez — apagar o schema no meio da sessão
+  não pode derrubar a rotina nem prender a pausa)
   em `debug-sql.ts`. IPC `debug:preparar`, `debug:iniciar`, `debug:estado`,
   `debug:comando`, `debug:breakpoints`, `debug:avaliar`, `debug:editar` e
   `debug:encerrar`. O debug adquire `GET_LOCK` por `banco.rotina` para impedir

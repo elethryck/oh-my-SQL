@@ -1,6 +1,6 @@
 # Trace de rotinas MySQL/MariaDB — especificação e histórico do POC
 
-**Estado:** implementado e em manutenção. Engine **v17**
+**Estado:** implementado e em manutenção. Engine **v18**
 (`ENGINE_VERSION` em `src/main/db/debug-sql.ts`), janela separada de debug
 (`DialogoDebug`), testes unitários + integração real + E2E.
 **Última revisão deste documento:** 2026-12-13.
@@ -363,4 +363,7 @@ outra conexão) podem divergir. O diálogo avisa isso antes de rodar.
   **v16** batching de eventos, **v17** `run_cursor` por ocorrência + replay e
   Edit code & restart.
 - **2026-12-13** — documentação consolidada; guia público publicado em
-  `docs/ajuda/debugger.md`.
+  `docs/ajuda/debugger.md`. **v18**: engine tolerante a schema/tabelas
+  removidos (DML do engine degrada em silêncio, a pausa aborta com mensagem em
+  vez de esperar o timeout, o poll tenta recriar o ambiente uma vez e encerra
+  com restore se não conseguir).
