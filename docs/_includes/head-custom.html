@@ -1,4 +1,38 @@
 <style>
+  /* Cabeçalho compacto: o padrão do Cayman é alto demais para a documentação. */
+  .page-header {
+    padding: 1.75rem 1rem;
+  }
+
+  .project-name {
+    font-size: 2.25rem;
+  }
+
+  .project-tagline {
+    margin-bottom: 1rem;
+    font-size: 1.05rem;
+  }
+
+  .page-header .btn {
+    margin-bottom: 0;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.9rem;
+  }
+
+  @media screen and (max-width: 42rem) {
+    .page-header {
+      padding: 1.25rem 1rem;
+    }
+
+    .project-name {
+      font-size: 1.75rem;
+    }
+
+    .project-tagline {
+      font-size: 0.95rem;
+    }
+  }
+
   .main-content img {
     cursor: zoom-in;
   }

@@ -420,6 +420,10 @@
 
 ### Manutenção
 
+- **Cabeçalho do site mais compacto** (2026-12-13): o `.page-header` do tema
+  Cayman perdeu o padding exagerado e teve título/tagline/botão reduzidos;
+  a altura caiu de ~380 px para ~206 px no desktop, com ajuste extra no mobile.
+  `docs/_includes/head-custom.html`.
 - **Imagens do site em lightbox** (2026-12-13): as imagens do GitHub Pages
   ampliam na própria página, no tamanho real e com rolagem, via
   `docs/_includes/head-custom.html` (tema Cayman); `Esc`, botão **×** ou fundo
