@@ -1285,6 +1285,14 @@ export interface ApiOhMySql {
     ) => Promise<Resposta<EstruturaEdicao>>
     aplicar: (pedido: PedidoEdicao) => Promise<Resposta<ResultadoEdicao>>
     previa: (pedido: PedidoEdicao) => Promise<Resposta<PreviaEdicao>>
+    /** Hex completo de uma célula BLOB localizada pela chave primária. */
+    valorCelula: (
+      perfilId: string,
+      banco: string,
+      tabela: string,
+      coluna: string,
+      chave: LinhaChave
+    ) => Promise<Resposta<{ hex: string | null } | null>>
   }
   favoritos: {
     listar: () => Promise<Resposta<Favorito[]>>

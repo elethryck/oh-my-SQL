@@ -38,6 +38,7 @@ import { adicionarLimite, limiteDaConsulta } from '@shared/sql'
 import { dividirColar } from '@shared/grade-colar'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
+import DialogoConteudoCelula from './DialogoConteudoCelula'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
 import AlternarModoResultado from './AlternarModoResultado'
@@ -244,6 +245,13 @@ function GradeResultado({
   }>({ condicoes: [], combinacao: 'e' })
   const [dialogoFiltro, setDialogoFiltro] = useState(false)
   const [editando, setEditando] = useState(false)
+  const [dialogoConteudo, setDialogoConteudo] = useState<{
+    posicao: number
+    coluna: number
+    inicial?: string
+    hex: string | null
+    buscandoHex: boolean
+  } | null>(null)
   const [textoEdicao, setTextoEdicao] = useState('')
   const [ehNullEdicao, setEhNullEdicao] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -639,8 +647,102 @@ function GradeResultado({
     return podeEditar && indicesAlvoSet.has(indice)
   }
 
+  function tipoDaColuna(indice: number): string {
+    const nome = nomeReal(resultado.colunas[indice])
+    const definicao = estrutura?.colunas.find((item) => item.nome === nome)
+    return definicao?.tipo ?? resultado.colunas[indice]?.tipo ?? ''
+  }
+
+  /** Coluna longa (TEXT/BLOB/JSON): editar na grade (uma linha) não serve. */
+  function ehColunaLonga(indice: number): boolean {
+    return /text|blob|json/i.test(tipoDaColuna(indice))
+  }
+
+  function ehColunaBlob(indice: number): boolean {
+    return /blob/i.test(tipoDaColuna(indice))
+  }
+
+  function colunaPermiteNull(indice: number): boolean {
+    const nome = nomeReal(resultado.colunas[indice])
+    const definicao = estrutura?.colunas.find((item) => item.nome === nome)
+    // Sem estrutura (ex.: seleção de junção), não dá para saber: permite,
+    // e o banco rejeita no salvar se a coluna for NOT NULL.
+    return definicao ? definicao.nulo : true
+  }
+
+  function celulaDoMenu(): { posicao: number; coluna: number } | null {
+    if (menuContexto?.posicao !== null && menuContexto?.posicao !== undefined && menuContexto.coluna !== null && menuContexto.coluna !== undefined) {
+      return { posicao: menuContexto.posicao, coluna: menuContexto.coluna }
+    }
+    return celula
+  }
+
+  function abrirConteudo(posicao: number, coluna: number, inicial?: string): void {
+    setCelula({ posicao, coluna })
+    const binario = ehColunaBlob(coluna)
+    setDialogoConteudo({
+      posicao,
+      coluna,
+      inicial,
+      hex: null,
+      buscandoHex: binario
+    })
+
+    if (!binario) return
+    const referencia = ordem[posicao]
+    if (!referencia || referencia.tipo !== 'existente' || !estrutura || !tabelaEdicao) {
+      setDialogoConteudo((atual) =>
+        atual && atual.posicao === posicao && atual.coluna === coluna
+          ? { ...atual, buscandoHex: false }
+          : atual
+      )
+      return
+    }
+    void window.ohMySql.edicao
+      .valorCelula(perfilId, bancoEdicao, tabelaEdicao, nomeReal(resultado.colunas[coluna]), chaveDaLinha(referencia.indice))
+      .then((resposta) => {
+        setDialogoConteudo((atual) =>
+          atual && atual.posicao === posicao && atual.coluna === coluna
+            ? { ...atual, hex: resposta.ok ? resposta.dados?.hex ?? null : null, buscandoHex: false }
+            : atual
+        )
+      })
+      .catch(() => {
+        setDialogoConteudo((atual) =>
+          atual && atual.posicao === posicao && atual.coluna === coluna
+            ? { ...atual, buscandoHex: false }
+            : atual
+        )
+      })
+  }
+
+  function confirmarConteudo(texto: string): void {
+    if (!dialogoConteudo) return
+    const { posicao, coluna } = dialogoConteudo
+    const referencia = ordem[posicao]
+    if (referencia) definirValor(referencia, coluna, converter(texto, coluna))
+    setDialogoConteudo(null)
+    window.setTimeout(() => focarCelula(posicao, coluna), 0)
+  }
+
+  function definirNullDoDialogo(): void {
+    if (!dialogoConteudo) return
+    const { posicao, coluna } = dialogoConteudo
+    const referencia = ordem[posicao]
+    if (referencia) definirValor(referencia, coluna, null)
+    setDialogoConteudo(null)
+    window.setTimeout(() => focarCelula(posicao, coluna), 0)
+  }
+
   function iniciarEdicao(posicao: number, coluna: number, inicial?: string): void {
     if (previa || !colunaEditavel(coluna)) return
+
+    // Texto/BLOB/JSON: a edição abre a janela de conteúdo em vez do input
+    // de uma linha da grade.
+    if (ehColunaLonga(coluna)) {
+      abrirConteudo(posicao, coluna, inicial)
+      return
+    }
 
     const referencia = ordem[posicao]
     if (!referencia) return
@@ -1456,6 +1558,40 @@ function GradeResultado({
       aoClicar: () => copiarCelulaAtiva(menuContexto?.posicao ?? null, menuContexto?.coluna ?? null)
     },
     {
+      rotulo: t('grid.viewContent'),
+      desabilitado: !celulaDoMenu(),
+      aoClicar: () => {
+        const alvo = celulaDoMenu()
+        if (alvo) abrirConteudo(alvo.posicao, alvo.coluna)
+      }
+    },
+    {
+      rotulo: t('grid.setNull'),
+      separadorAntes: true,
+      desabilitado: (() => {
+        const alvo = celulaDoMenu()
+        return (
+          !alvo ||
+          !colunaEditavel(alvo.coluna) ||
+          !colunaPermiteNull(alvo.coluna) ||
+          ordem[alvo.posicao]?.tipo === 'existente' &&
+            excluidas.has(ordem[alvo.posicao].indice)
+        )
+      })(),
+      aoClicar: () => {
+        const alvo = celulaDoMenu()
+        if (!alvo) return
+        if (editando && celula?.posicao === alvo.posicao && celula?.coluna === alvo.coluna) {
+          cancelarEdicao()
+        }
+        const referencia = ordem[alvo.posicao]
+        if (referencia) {
+          definirValor(referencia, alvo.coluna, null)
+          window.setTimeout(() => focarCelula(alvo.posicao, alvo.coluna), 0)
+        }
+      }
+    },
+    {
       rotulo: t('resultMenu.copySelectedRows'),
       icone: Copy,
       desabilitado: selecionadas.size === 0,
@@ -1627,6 +1763,20 @@ function GradeResultado({
       </div>
     )
   }
+
+  const valorDialogoConteudo = (() => {
+    if (!dialogoConteudo) return null
+    const referencia = ordem[dialogoConteudo.posicao]
+    const atual = referencia
+      ? valorAtual(referencia, dialogoConteudo.coluna)
+      : null
+    return {
+      valor:
+        dialogoConteudo.inicial ??
+        (atual === null ? '' : String(atual)),
+      valorNulo: atual === null && dialogoConteudo.inicial === undefined
+    }
+  })()
 
   return (
     <div className="flex h-full flex-col" onContextMenu={abrirMenuContexto}>
@@ -2205,6 +2355,28 @@ function GradeResultado({
           y={menuContexto.y}
           itens={itensMenuContexto}
           aoFechar={() => setMenuContexto(null)}
+        />
+      )}
+
+      {dialogoConteudo && valorDialogoConteudo && (
+        <DialogoConteudoCelula
+          coluna={resultado.colunas[dialogoConteudo.coluna]?.nome ?? ''}
+          tipo={tipoDaColuna(dialogoConteudo.coluna) || undefined}
+          valor={valorDialogoConteudo.valor}
+          valorNulo={valorDialogoConteudo.valorNulo}
+          editavel={colunaEditavel(dialogoConteudo.coluna)}
+          binario={ehColunaBlob(dialogoConteudo.coluna)}
+          hexCompleto={dialogoConteudo.hex}
+          buscandoHex={dialogoConteudo.buscandoHex}
+          permiteNull={colunaPermiteNull(dialogoConteudo.coluna)}
+          aoFechar={() => {
+            const posicao = dialogoConteudo.posicao
+            const coluna = dialogoConteudo.coluna
+            setDialogoConteudo(null)
+            window.setTimeout(() => focarCelula(posicao, coluna), 0)
+          }}
+          aoConfirmar={confirmarConteudo}
+          aoDefinirNull={definirNullDoDialogo}
         />
       )}
 

@@ -20,6 +20,7 @@ import type {
   PedidoInicioDebug,
   AcaoDebug,
   BreakpointDebug,
+  LinhaChave,
   PedidoEdicao,
   PedidoExportacao,
   PedidoSalvarArquivo,
@@ -286,7 +287,15 @@ const api: ApiOhMySql = {
     estrutura: (perfilId: string, banco: string, tabela: string) =>
       ipcRenderer.invoke('edicao:estrutura', perfilId, banco, tabela),
     aplicar: (pedido: PedidoEdicao) => ipcRenderer.invoke('edicao:aplicar', pedido),
-    previa: (pedido: PedidoEdicao) => ipcRenderer.invoke('edicao:previa', pedido)
+    previa: (pedido: PedidoEdicao) => ipcRenderer.invoke('edicao:previa', pedido),
+    valorCelula: (
+      perfilId: string,
+      banco: string,
+      tabela: string,
+      coluna: string,
+      chave: LinhaChave
+    ) =>
+      ipcRenderer.invoke('edicao:valorCelula', perfilId, banco, tabela, coluna, chave)
   },
   favoritos: {
     listar: () => ipcRenderer.invoke('favoritos:listar'),

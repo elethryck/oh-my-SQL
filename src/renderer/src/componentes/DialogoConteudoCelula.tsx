@@ -1,0 +1,176 @@
+import { useEffect, useState, type JSX } from 'react'
+import { Copy, Loader2, X } from 'lucide-react'
+import { formatarHexDump } from '@shared/hex-dump'
+import { useI18n } from '../i18n'
+
+interface Props {
+  /** Nome da coluna (título). */
+  coluna: string
+  /** Tipo MySQL da coluna, quando conhecido. */
+  tipo?: string
+  /** Valor atual como texto (prévia do BLOB binário quando `binario`). */
+  valor: string
+  /** O valor atual é NULL (a caixa vem vazia com este aviso). */
+  valorNulo?: boolean
+  editavel: boolean
+  /** Coluna BLOB: mostra dump hexadecimal em vez de área de texto editável. */
+  binario?: boolean
+  /** Hex completo buscado no banco; `null` enquanto busca ou sem linhas. */
+  hexCompleto?: string | null
+  buscandoHex?: boolean
+  /** A coluna aceita NULL (botão Definir como NULL no rodapé). */
+  permiteNull?: boolean
+  aoFechar: () => void
+  aoConfirmar?: (texto: string) => void
+  aoDefinirNull?: () => void
+}
+
+/**
+ * Janela de conteúdo de uma célula memo/texto/blob: texto longo com quebras
+ * de linha não cabe no editor de uma linha da grade. BLOB binário abre em
+ * dump hexadecimal (somente leitura); o texto é editável quando a coluna é.
+ */
+export default function DialogoConteudoCelula({
+  coluna,
+  tipo,
+  valor,
+  valorNulo = false,
+  editavel,
+  binario = false,
+  hexCompleto,
+  buscandoHex = false,
+  permiteNull = false,
+  aoFechar,
+  aoConfirmar,
+  aoDefinirNull
+}: Props): JSX.Element {
+  const { t } = useI18n()
+  const [texto, setTexto] = useState(valor)
+
+  useEffect(() => {
+    setTexto(valor)
+  }, [valor])
+
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key === 'Escape') aoFechar()
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [aoFechar])
+
+  const hex = hexCompleto ?? valor.replace(/^0x/i, '').replace(/…$/, '')
+  const bytes = Math.floor(hex.replace(/[^0-9a-fA-F]/g, '').length / 2)
+
+  async function copiarHex(): Promise<void> {
+    await window.ohMySql.areaTransferencia
+      .escreverTexto(hex)
+      .catch(() => undefined)
+  }
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={coluna}
+        className="flex max-h-[min(90vh,860px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
+      >
+        <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
+          <div className="min-w-0">
+            <h3 className="truncate font-mono text-sm font-semibold">{coluna}</h3>
+            <p className="text-[10px] text-suave/80">
+              {tipo ? `${tipo} · ` : ''}
+              {valorNulo
+                ? t('cellContent.nullValue')
+                : binario
+                  ? buscandoHex
+                    ? t('cellContent.loading')
+                    : t('cellContent.bytes', { n: bytes })
+                  : t('cellContent.chars', { n: texto.length })}
+            </p>
+          </div>
+          <button
+            onClick={aoFechar}
+            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            aria-label={t('form.cancel')}
+          >
+            <X size={15} />
+          </button>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-auto p-4">
+          {binario ? (
+            buscandoHex ? (
+              <p className="flex items-center gap-2 text-[11px] text-suave">
+                <Loader2 size={13} className="animate-spin text-marca" />
+                {t('cellContent.loading')}
+              </p>
+            ) : valorNulo ? (
+              <p className="text-[11px] text-suave">{t('cellContent.nullValue')}</p>
+            ) : (
+              <>
+                <pre className="whitespace-pre overflow-auto rounded-lg border border-borda bg-fundo/60 p-3 font-mono text-[11px] leading-relaxed text-texto">
+                  {formatarHexDump(hex)}
+                </pre>
+                <p className="mt-2 text-[10px] leading-relaxed text-suave/80">
+                  {t('cellContent.binaryHint')}
+                </p>
+              </>
+            )
+          ) : (
+            <textarea
+              autoFocus
+              value={texto}
+              disabled={!editavel}
+              onChange={(evento) => setTexto(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) {
+                  evento.preventDefault()
+                  aoConfirmar?.(texto)
+                }
+              }}
+              className="h-full min-h-[40vh] w-full resize-y rounded-lg border border-borda bg-fundo/60 p-3 font-mono text-[12px] leading-relaxed text-texto outline-none focus:border-marca disabled:text-suave"
+              wrap="soft"
+            />
+          )}
+        </div>
+
+        <footer className="flex shrink-0 items-center gap-2 border-t border-borda px-4 py-2.5">
+          {binario && !valorNulo && (
+            <button
+              onClick={() => void copiarHex()}
+              className="flex items-center gap-1.5 rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto"
+            >
+              <Copy size={12} /> {t('cellContent.copyHex')}
+            </button>
+          )}
+          {editavel && permiteNull && !binario && (
+            <button
+              onClick={aoDefinirNull}
+              className="rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-erro hover:text-erro"
+            >
+              {t('grid.setNull')}
+            </button>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={aoFechar}
+              className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
+            >
+              {editavel && !binario ? t('form.cancel') : t('update.close')}
+            </button>
+            {editavel && !binario && (
+              <button
+                onClick={() => aoConfirmar?.(texto)}
+                className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
+              >
+                {t('cellContent.confirm')}
+              </button>
+            )}
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}

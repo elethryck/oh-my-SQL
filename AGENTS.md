@@ -690,7 +690,14 @@ src/renderer/    React + Tailwind
   `edicaoAutomatica`, que seleciona a primeira tabela da consulta; abrir tabela
   pela árvore também liga essa flag. Edições ficam pendentes até o botão Salvar;
   cancelar ou trocar de tabela não pedem confirmação, e só a prévia de lotes com
-  mais de uma linha (`edicao:previa`) interrompe o salvamento.
+  mais de uma linha (`edicao:previa`) interrompe o salvamento. Colunas
+  TEXT/BLOB/JSON abrem o `DialogoConteudoCelula` em vez do input de uma
+  linha (Enter/F2/digitar ou *Ver conteúdo…* do menu): texto multilinha é
+  editável com Ctrl+Enter para confirmar; BLOB binário é somente leitura em
+  dump hexadecimal (`shared/hex-dump.ts`) com o hex completo buscado por
+  `edicao:valorCelula` (localizado pela PK) — a grade só guarda prévia de
+  24 bytes dos binários. O menu de contexto da grade tem **Definir como
+  NULL** (respeita o `nulo` da estrutura quando conhecida).
   Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL
   legível e o `EXPLAIN`; a interface mostra um diálogo de confirmação antes de
   gravar. Se uma operação retorna `warningStatus`, `edicao.aplicar` roda

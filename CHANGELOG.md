@@ -22,6 +22,16 @@
 
 ### Novidades
 
+- **Conteúdo de célula em janela própria** (2026-12-14): editar coluna
+  TEXT/BLOB/JSON (Enter, F2, duplo clique ou *Ver conteúdo…* no menu) abre
+  uma janela com o texto completo e quebras de linha, em vez do input de
+  uma linha da grade; BLOB binário aparece como dump hexadecimal com o
+  conteúdo completo buscado no banco (a grade guarda só prévia de 24
+  bytes). O menu de contexto da grade ganhou **Definir como NULL**.
+  `DialogoConteudoCelula.tsx`, `GradeResultado.tsx`, `db/edicao.ts`
+  (`valorCelulaGrande`), `shared/hex-dump.ts`; testes em
+  `tests/hex-dump.test.ts`.
+
 - **Autocomplete de rotinas no editor** (2026-12-14): `CALL <prefixo>`
   completa procedures do banco da aba (inclusive com `Ctrl+Espaço` logo
   após o `CALL`), nome de function completa em expressões e, com prioridade

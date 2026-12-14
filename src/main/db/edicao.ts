@@ -159,6 +159,38 @@ function montarOperacoes(ctx: ContextoEdicao, pedido: PedidoEdicao): Operacao[] 
   return operacoes
 }
 
+/** Valor completo (hex) de uma célula BLOB localizada pela chave primária. */
+export async function valorCelulaGrande(
+  perfilId: string,
+  banco: string,
+  tabela: string,
+  coluna: string,
+  chave: LinhaChave
+): Promise<{ hex: string | null } | null> {
+  const ctx = await contexto({
+    perfilId,
+    banco,
+    tabela,
+    atualizacoes: [],
+    insercoes: [],
+    exclusoes: []
+  })
+  if (!ctx.colunas.has(coluna)) {
+    throw erro('edition.errNoTable', { name: `${banco}.${tabela}` })
+  }
+
+  const { conexao } = obter(perfilId)
+  const [linhas] = await conexao.query({
+    sql: `SELECT HEX(${identificar(coluna)}) FROM ${alvo(banco, tabela)} WHERE ${filtroChave(ctx)} LIMIT 1`,
+    values: chaveDa(ctx, chave),
+    rowsAsArray: true
+  })
+
+  const linha = (linhas as unknown as Array<[string | null]>)[0]
+  if (!linha) return null
+  return { hex: linha[0] }
+}
+
 /**
  * Aplica atualizações, inserções e exclusões pendentes em uma única transação.
  * Toda linha é localizada pela chave primária original; a função nunca aceita
