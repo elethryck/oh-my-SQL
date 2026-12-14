@@ -155,7 +155,8 @@ aba é encerrada e recriada na próxima execução.
   `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
 - Alternador **Grade/Texto** no início do rodapé: o texto mostra o result set
   como TSV e `SHOW CREATE` em parágrafo rolável, com **Copiar texto**; a grade
-  fica desmontada no modo texto.
+  fica desmontada no modo texto. O rodapé também expande a grade para tela
+  cheia (botão ou duplo clique).
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
   em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
 - No **rodapé do editor**, os botões de arquivo abrem um `.sql` do disco

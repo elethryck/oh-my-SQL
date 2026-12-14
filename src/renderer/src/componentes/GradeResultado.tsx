@@ -18,6 +18,8 @@ import {
   Copy,
   GitCompare,
   Loader2,
+  Maximize2,
+  Minimize2,
   Square
 } from 'lucide-react'
 import type {
@@ -83,6 +85,9 @@ interface Props {
   aoMudarModo: (modo: 'grade' | 'texto') => void
   /** Paginação (LIMIT/OFFSET): ausente = página única (modo antigo). */
   paginacao?: { pagina: number; tamanho: number; temProxima?: boolean }
+  /** Tela cheia da área de resultados. */
+  expandido?: boolean
+  aoAlternarExpandir?: () => void
   /** A instrução aceita paginação (SELECT simples sem LIMIT próprio). */
   paginavel: boolean
   aoMudarPaginacao: (ativa: boolean) => void
@@ -149,7 +154,9 @@ function GradeResultado({
   paginacao,
   paginavel,
   aoMudarPaginacao,
-  aoMudarPagina
+  aoMudarPagina,
+  expandido,
+  aoAlternarExpandir
 }: Props): JSX.Element {
   const { t } = useI18n()
   const rolagem = useRef<HTMLDivElement>(null)
@@ -1846,7 +1853,20 @@ function GradeResultado({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3 border-t border-borda px-3 py-1 text-[11px] text-suave">
+      <div
+        data-barra-status-resultado="true"
+        onDoubleClick={(evento) => {
+          const alvo = evento.target as HTMLElement
+          if (
+            alvo.closest('button, input, select, textarea, a, [role="button"]')
+          ) {
+            return
+          }
+          evento.preventDefault()
+          aoAlternarExpandir?.()
+        }}
+        className="flex shrink-0 items-center gap-3 border-t border-borda px-3 py-1 text-[11px] text-suave"
+      >
         <AlternarModoResultado
           modo={modo}
           aoMudar={aoMudarModo}
@@ -2059,6 +2079,22 @@ function GradeResultado({
             </div>
           )}
         </div>
+
+        {aoAlternarExpandir && (
+          <button
+            type="button"
+            data-resultado-expandir="true"
+            aria-pressed={Boolean(expandido)}
+            onClick={aoAlternarExpandir}
+            title={t(expandido ? 'query.restoreResults' : 'query.expandResults')}
+            aria-label={t(expandido ? 'query.restoreResults' : 'query.expandResults')}
+            className={`ml-1 grid size-5 shrink-0 place-items-center rounded border border-borda transition hover:border-marca hover:text-texto ${
+              expandido ? 'text-marca' : 'text-suave'
+            }`}
+          >
+            {expandido ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+          </button>
+        )}
       </div>
 
       {alvoExportacao && (

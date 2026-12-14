@@ -404,6 +404,10 @@
 
 ### Interface
 
+- **Grade de resultados em tela cheia** (2026-12-13): o rodapé da grade ganhou
+  botão de expandir/recolher e duplo clique no espaço vazio, com a mesma
+  funcionalidade do editor; expandir um recolhe o outro. E2E cobre botão e
+  duplo clique.
 - **Duplo clique no rodapé do editor** (2026-12-13): o espaço vazio do rodapé
   alterna a tela cheia do editor, usando a mesma função do botão de expandir;
   cliques sobre botões/campos são ignorados. `PainelConexao.tsx`; E2E de

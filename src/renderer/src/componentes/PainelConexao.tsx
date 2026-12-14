@@ -155,6 +155,7 @@ export default function PainelConexao({
   const editorRef = useRef<EditorSQLHandle>(null)
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
   const [editorExpandido, setEditorExpandido] = useState(false)
+  const [resultadoExpandido, setResultadoExpandido] = useState(false)
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [tituloEdicao, setTituloEdicao] = useState('')
   const [abaArrastando, setAbaArrastando] = useState<string | null>(null)
@@ -339,8 +340,14 @@ export default function PainelConexao({
   }
 
   function alternarEditorExpandido(): void {
+    setResultadoExpandido(false)
     setEditorExpandido((valor) => !valor)
     window.requestAnimationFrame(() => editorRef.current?.focar())
+  }
+
+  function alternarResultadoExpandido(): void {
+    setEditorExpandido(false)
+    setResultadoExpandido((valor) => !valor)
   }
 
   return (
@@ -540,7 +547,9 @@ export default function PainelConexao({
       {aba && aba.tipo !== 'historico' && (
         <>
           <div
-            className={editorExpandido ? 'min-h-0 flex-1' : 'min-h-0 shrink-0'}
+            className={`${resultadoExpandido ? 'hidden ' : ''}${
+              editorExpandido ? 'min-h-0 flex-1' : 'min-h-0 shrink-0'
+            }`}
             style={editorExpandido ? undefined : { height: alturaEditor }}
           >
             <EditorSQL
@@ -570,8 +579,9 @@ export default function PainelConexao({
 
           <div
             data-rodape-editor="true"
-            className="flex h-8 shrink-0 items-center gap-0.5 border-t border-borda bg-painel px-1.5"
+            className={`${resultadoExpandido ? 'hidden ' : ''}flex h-8 shrink-0 items-center gap-0.5 border-t border-borda bg-painel px-1.5`}
             onDoubleClick={(evento) => {
+              if (resultadoExpandido) return
               const alvo = evento.target as HTMLElement
               if (
                 alvo.closest(
@@ -646,7 +656,7 @@ export default function PainelConexao({
             </button>
           </div>
 
-          {!editorExpandido && (
+          {!editorExpandido && !resultadoExpandido && (
             <div
               onMouseDown={(evento) => {
                 inicio.current = { y: evento.clientY, altura: alturaEditor }
@@ -658,8 +668,15 @@ export default function PainelConexao({
             />
           )}
 
-          {!editorExpandido && (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {(!editorExpandido || resultadoExpandido) && (
+            <div
+              data-resultado-expandido={resultadoExpandido}
+              className={
+                resultadoExpandido
+                  ? 'fixed inset-0 z-40 flex min-h-0 flex-col bg-fundo'
+                  : 'flex min-h-0 flex-1 flex-col overflow-hidden'
+              }
+            >
             {multiplos && !aba.erro && (
               <div
                 className="flex h-8 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2"
@@ -749,6 +766,8 @@ export default function PainelConexao({
                 }
                 aoMudarPaginacao={(ativa) => aoMudarPaginacao(aba.id, ativa)}
                 aoMudarPagina={(pagina) => aoMudarPagina(aba.id, pagina)}
+                expandido={resultadoExpandido}
+                aoAlternarExpandir={alternarResultadoExpandido}
               />
             )}
 

@@ -125,7 +125,9 @@ forma estável, ordene por uma coluna (normalmente a chave primária).
 
 No início do rodapé do resultado, o alternador **Grade/Texto** mostra o mesmo
 conjunto de duas formas: a grade (edição, ordenação, cópia) ou texto (TSV com
-cabeçalho), com **Copiar texto** na ponta direita.
+cabeçalho), com **Copiar texto** na ponta direita. O botão de expandir coloca a
+grade em **tela cheia**; **duplo clique no espaço vazio do rodapé** faz o mesmo
+para expandir/recolher, como no editor.
 Definições abertas por **Ver definição** (`SHOW CREATE`) já caem em **Texto**,
 com o corpo da rotina/view legível e o botão **Copiar texto** — a grade de uma
 linha só não ajuda a ler. Com edições pendentes, o modo texto fica desabilitado

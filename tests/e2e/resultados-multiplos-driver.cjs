@@ -167,6 +167,34 @@ async function executar() {
     falhar('segundo duplo clique não recolheu o editor')
   }
 
+  // Botão e duplo clique na barra de status da grade expandem os resultados.
+  const expandirResultado = () =>
+    js(
+      `document.querySelector('[data-resultado-expandir]')?.click()`
+    )
+  await expandirResultado()
+  if (
+    !(await esperar(
+      `document.querySelector('[data-resultado-expandido="true"]')`
+    ))
+  ) {
+    falhar('botão não expandiu os resultados')
+  }
+  await js(
+    `(() => {
+      const el = document.querySelector('[data-barra-status-resultado]');
+      el?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      return Boolean(el);
+    })()`
+  )
+  if (
+    !(await esperar(
+      `document.querySelector('[data-resultado-expandido="false"]')`
+    ))
+  ) {
+    falhar('duplo clique não recolheu os resultados')
+  }
+
   console.log('E2E_RESULTADOS_OK')
   app.exit(0)
 }
