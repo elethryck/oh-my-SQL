@@ -1208,14 +1208,19 @@ async function executar() {
   ) {
     falhar('Start do proc_caller (caixa-preta) não ficou disponível')
   }
-  await jsDebug(
-    `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('breaks')); b?.click(); return Boolean(b) })()`
-  )
-  if (
-    !(await esperarDebug(
-      `Boolean(document.querySelector('[data-blackbox]'))`
-    ))
-  ) {
+  // A aba Breaks pode montar devagar no CI: tenta clicar de novo enquanto
+  // espera o editor (um clique perdido no loading não se repete sozinho).
+  let caixaPreta = false
+  for (let tentativa = 0; tentativa < 30 && !caixaPreta; tentativa++) {
+    await jsDebug(
+      `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('breaks')); b?.click(); return Boolean(b) })()`
+    )
+    caixaPreta = await esperarDebug(
+      `Boolean(document.querySelector('[data-blackbox]'))`,
+      2_000
+    )
+  }
+  if (!caixaPreta) {
     falhar('editor de caixa-preta não apareceu')
   }
   await jsDebug(
