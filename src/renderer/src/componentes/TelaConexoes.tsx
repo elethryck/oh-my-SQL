@@ -12,6 +12,7 @@ import {
   CircleHelp,
   Folder,
   Keyboard,
+  List,
   Loader2,
   Pencil,
   Plus,
@@ -26,6 +27,7 @@ import SeletorCor from './SeletorCor'
 import { mensagemDe } from '../lib/api'
 import type { EstadoConexao } from '../tipos-ui'
 import { useI18n } from '../i18n'
+import { useVistaCompacta } from '../lib/vista-compacta'
 
 interface Props {
   perfis: PerfilPublico[]
@@ -76,6 +78,7 @@ export default function TelaConexoes({
 }: Props): JSX.Element {
   const { t } = useI18n()
 
+  const [compacta, alternarCompacta] = useVistaCompacta('oh-my-sql:conexoes-compacta')
   const [filtro, setFiltro] = useState('')
   const [pastaSelecionada, setPastaSelecionada] = useState<string>(TODAS)
   const [selecionado, setSelecionado] = useState(0)
@@ -305,8 +308,21 @@ export default function TelaConexoes({
             <p className="text-[11px] text-suave">{t('conn.subtitle')}</p>
           </div>
           <button
+            type="button"
+            onClick={alternarCompacta}
+            aria-pressed={compacta}
+            data-vista-compacta={compacta ? 'true' : 'false'}
+            className={`ml-auto rounded-md p-1.5 transition hover:bg-painel2 hover:text-texto ${
+              compacta ? 'bg-marca/15 text-marca' : 'text-suave'
+            }`}
+            title={compacta ? t('list.comfortableView') : t('list.compactView')}
+            aria-label={compacta ? t('list.comfortableView') : t('list.compactView')}
+          >
+            <List size={15} />
+          </button>
+          <button
             onClick={aoAjudaTela}
-            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             title={t('help.screenOpen')}
             aria-label={t('help.screenOpen')}
           >
@@ -519,12 +535,12 @@ export default function TelaConexoes({
                     data-selecionado={escolhida}
                     onMouseEnter={() => setSelecionado(indice)}
                     onDoubleClick={() => void abrir(perfil)}
-                    className={`group mx-1 flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 transition ${
-                      escolhida ? 'bg-selecao' : 'hover:bg-painel2'
-                    }`}
+                    className={`group mx-1 flex cursor-pointer items-center rounded-md transition ${
+                      compacta ? 'gap-2 px-2.5 py-1' : 'gap-3 px-3 py-2'
+                    } ${escolhida ? 'bg-selecao' : 'hover:bg-painel2'}`}
                   >
                     <span
-                      className="size-2.5 shrink-0 rounded-full"
+                      className={`${compacta ? 'size-2' : 'size-2.5'} shrink-0 rounded-full`}
                       style={{
                         backgroundColor: ativa
                           ? conectada
@@ -536,9 +552,13 @@ export default function TelaConexoes({
                       }}
                     />
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">
+                    <div className={`min-w-0 flex-1 ${compacta ? 'flex items-center gap-2' : ''}`}>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`truncate font-medium ${
+                            compacta ? 'text-[13px]' : 'text-sm'
+                          }`}
+                        >
                           {perfil.nome}
                         </span>
                         {perfil.producao && (
@@ -567,11 +587,23 @@ export default function TelaConexoes({
                           </span>
                         )}
                       </div>
-                      <p className="truncate text-[11px] text-suave">
+                      <p
+                        className={`truncate text-[11px] text-suave ${
+                          compacta ? 'min-w-0 shrink-[2]' : ''
+                        }`}
+                        title={
+                          compacta && pasta
+                            ? `${perfil.usuario}@${perfil.host}:${perfil.porta}${
+                                perfil.base ? ` · ${perfil.base}` : ''
+                              } · ${pasta.nome}`
+                            : undefined
+                        }
+                      >
                         {perfil.usuario}@{perfil.host}:{perfil.porta}
                         {perfil.base ? ` · ${perfil.base}` : ''}
                       </p>
 
+                      {!compacta && (
                       <div className="mt-1 flex items-center gap-1">
                         <Folder
                           size={10}
@@ -596,32 +628,37 @@ export default function TelaConexoes({
                           ))}
                         </select>
                       </div>
+                      )}
                     </div>
 
                     {abrindo === perfil.id && (
                       <Loader2 size={14} className="animate-spin text-marca" />
                     )}
 
-                    <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                    <div className="flex shrink-0 items-center gap-1 opacity-0 transition group-hover:opacity-100">
                       <button
                         onClick={(evento) => {
                           evento.stopPropagation()
                           aoEditar(perfil)
                         }}
-                        className="rounded p-1.5 text-suave hover:bg-painel hover:text-texto"
+                        className={`rounded text-suave hover:bg-painel hover:text-texto ${
+                          compacta ? 'p-1' : 'p-1.5'
+                        }`}
                         title={t('conn.edit')}
                       >
-                        <Pencil size={13} />
+                        <Pencil size={compacta ? 12 : 13} />
                       </button>
                       <button
                         onClick={(evento) => {
                           evento.stopPropagation()
                           aoRemover(perfil)
                         }}
-                        className="rounded p-1.5 text-suave hover:bg-painel hover:text-erro"
+                        className={`rounded text-suave hover:bg-painel hover:text-erro ${
+                          compacta ? 'p-1' : 'p-1.5'
+                        }`}
                         title={t('conn.remove')}
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={compacta ? 12 : 13} />
                       </button>
                     </div>
                   </div>

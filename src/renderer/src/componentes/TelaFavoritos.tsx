@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { CircleHelp, Folder, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import { CircleHelp, Folder, List, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import type { Favorito, PastaFavorito } from '@shared/tipos'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import { useVistaCompacta } from '../lib/vista-compacta'
 
 interface Props {
   favoritos: Favorito[]
@@ -33,6 +34,7 @@ export default function TelaFavoritos({
   aoFechar
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const [compacta, alternarCompacta] = useVistaCompacta('oh-my-sql:favoritos-compacta')
   const [filtro, setFiltro] = useState('')
   const [pastaSelecionada, setPastaSelecionada] = useState<string>(TODAS)
   const [criandoPasta, setCriandoPasta] = useState(false)
@@ -214,8 +216,21 @@ export default function TelaFavoritos({
           <Star size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">{t('favorites.title')}</h2>
           <button
+            type="button"
+            onClick={alternarCompacta}
+            aria-pressed={compacta}
+            data-vista-compacta={compacta ? 'true' : 'false'}
+            className={`ml-auto rounded-md p-1.5 transition hover:bg-painel2 hover:text-texto ${
+              compacta ? 'bg-marca/15 text-marca' : 'text-suave'
+            }`}
+            title={compacta ? t('list.comfortableView') : t('list.compactView')}
+            aria-label={compacta ? t('list.comfortableView') : t('list.compactView')}
+          >
+            <List size={15} />
+          </button>
+          <button
             onClick={aoAjudaTela}
-            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             title={t('help.screenOpen')}
             aria-label={t('help.screenOpen')}
           >
@@ -395,24 +410,50 @@ export default function TelaFavoritos({
                 <div
                   key={favorito.id}
                   onDoubleClick={() => podeCarregar && aoCarregar(favorito)}
-                  className="group mx-1 flex items-start gap-3 rounded-md px-3 py-2 transition hover:bg-painel2"
+                  className={`group mx-1 flex rounded-md transition hover:bg-painel2 ${
+                    compacta
+                      ? 'items-center gap-2 px-2.5 py-1'
+                      : 'items-start gap-3 px-3 py-2'
+                  }`}
                   title={
                     podeCarregar ? t('favorites.hint') : t('favorites.needConnection')
                   }
                 >
-                  <Star size={13} className="mt-0.5 shrink-0 text-marca/80" />
+                  <Star
+                    size={13}
+                    className={`${compacta ? '' : 'mt-0.5'} shrink-0 text-marca/80`}
+                  />
 
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{favorito.titulo}</p>
-                    {favorito.observacoes && (
+                  <div
+                    className={`min-w-0 flex-1 ${
+                      compacta ? 'flex items-center gap-2' : ''
+                    }`}
+                  >
+                    <p
+                      className={`min-w-0 shrink-0 truncate font-medium ${
+                        compacta ? 'max-w-[45%] text-[13px]' : 'text-sm'
+                      }`}
+                    >
+                      {favorito.titulo}
+                    </p>
+                    {!compacta && favorito.observacoes && (
                       <p className="truncate text-[11px] text-suave">
                         {favorito.observacoes}
                       </p>
                     )}
-                    <p className="truncate font-mono text-[10px] text-suave/60">
-                      {favorito.sql.replace(/\s+/g, ' ').slice(0, 90)}
+                    <p
+                      className={`truncate font-mono text-suave/60 ${
+                        compacta
+                          ? 'min-w-0 flex-1 text-[10.5px]'
+                          : 'text-[10px]'
+                      }`}
+                    >
+                      {favorito.sql
+                        .replace(/\s+/g, ' ')
+                        .slice(0, compacta ? 120 : 90)}
                     </p>
 
+                    {!compacta && (
                     <div className="mt-1 flex items-center gap-1">
                       <Folder size={10} className="shrink-0 text-suave/60" />
                       <select
@@ -433,19 +474,24 @@ export default function TelaFavoritos({
                         ))}
                       </select>
                     </div>
+                    )}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1">
                     <button
                       onClick={() => aoCarregar(favorito)}
                       disabled={!podeCarregar}
-                      className="rounded border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40"
+                      className={`rounded border border-borda text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-40 ${
+                        compacta ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1'
+                      }`}
                     >
                       {t('favorites.load')}
                     </button>
                     <button
                       onClick={() => aoRemover(favorito)}
-                      className="rounded p-1.5 text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100"
+                      className={`rounded text-suave/60 opacity-0 transition hover:text-erro group-hover:opacity-100 ${
+                        compacta ? 'p-1' : 'p-1.5'
+                      }`}
                       title={t('favorites.delete')}
                     >
                       <Trash2 size={12} />

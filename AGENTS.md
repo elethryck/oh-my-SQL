@@ -995,6 +995,11 @@ src/renderer/    React + Tailwind
   guarda `{ perfis, pastas }`; `perfis.listarPastas`/`salvarPasta`/
   `removerPasta`/`mover` são expostos por `perfis:*`. Excluir uma pasta mantém
   os perfis, apenas sem pasta (`pastaId`), e o backup leva `pastasConexoes`.
+  As duas listas têm **modo compacto** (`useVistaCompacta` em
+  `lib/vista-compacta.ts`, chaves `oh-my-sql:conexoes-compacta`/`favoritos-compacta`,
+  botão `data-vista-compacta` no cabeçalho): uma linha por item, sem o seletor
+  de pasta nem o subtítulo — conexão fica com nome + selos + `usuario@host:porta ·
+  banco`; favorito com título + prévia do SQL + Load.
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Queda de conexão**: `sessoes.marcarPerdida` (eventos `error` **e `end`** da

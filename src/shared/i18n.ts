@@ -222,6 +222,8 @@ const en = {
     'Find which UPDATE ran before an error and rerun the exact statement.',
   'help.noMatch': 'No shortcuts found.',
 
+  'list.compactView': 'Compact view',
+  'list.comfortableView': 'Comfortable view',
   'conn.title': 'Connections',
   'conn.subtitle': 'Double-click opens the connection in a tab',
   'conn.search': 'Filter by name, server, user or database…',
@@ -1790,6 +1792,8 @@ const ptBR: Record<ChaveI18n, string> = {
     'Descubra qual UPDATE rodou antes de um erro e reexecute o comando exato.',
   'help.noMatch': 'Nenhum atalho encontrado.',
 
+  'list.compactView': 'Modo compacto',
+  'list.comfortableView': 'Modo confortável',
   'conn.title': 'Conexões',
   'conn.subtitle': 'Duplo clique abre a conexão em uma aba',
   'conn.search': 'Filtrar por nome, servidor, usuário ou banco…',

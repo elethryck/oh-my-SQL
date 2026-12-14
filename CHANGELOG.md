@@ -2,6 +2,17 @@
 
 ## Não lançado
 
+### Novidades
+
+- **Listas de conexões e favoritos em modo compacto** (2026-12-14): as duas
+  telas ganharam um botão de alternância no cabeçalho (ícone de lista, estado
+  salvo no `localStorage`). No modo compacto cada conexão ocupa uma linha
+  (ponto de estado, nome, selos PROD/ABERTA e `usuário@host:porta · banco`,
+  sem o seletor de pasta) e cada favorito também (título, prévia do SQL em uma
+  linha e **Load**, sem observações e pasta). O modo confortável continua
+  igual. `TelaConexoes.tsx`, `TelaFavoritos.tsx`, `lib/vista-compacta.ts`,
+  i18n.
+
 ### Correções
 
 - **Fechar conexão SSH com jump estourava `Invalid Zlib instance`**
