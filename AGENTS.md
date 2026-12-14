@@ -706,7 +706,9 @@ src/renderer/    React + Tailwind
   linha (Enter/F2/digitar ou *Ver conteúdo…* do menu): texto multilinha é
   editável com Ctrl+Enter para confirmar; BLOB binário é somente leitura em
   dump hexadecimal (`shared/hex-dump.ts`) com o hex completo buscado por
-  `edicao:valorCelula` (localizado pela PK) — a grade só guarda prévia de
+  `edicao:valorCelula` (pela PK quando ela está no resultado; sem PK —
+  ex.: `SELECT foto FROM sef` — localiza pelo prefixo da prévia de 24
+  bytes) — a grade só guarda prévia de
   24 bytes dos binários — e a célula BLOB binária exibe o placeholder
   `(Binary/Image)`/`(Binary)` (como no SQLyog) em vez dos bytes crus, com o
   tamanho ao lado quando a prévia não truncou. Janelas modais seguem dois

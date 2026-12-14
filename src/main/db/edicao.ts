@@ -165,26 +165,49 @@ export async function valorCelulaGrande(
   banco: string,
   tabela: string,
   coluna: string,
-  chave: LinhaChave
+  chave: LinhaChave,
+  /**
+   * Hex da prévia (24 bytes) quando a PK não está no resultado (ex.:
+   * `SELECT foto FROM sef`): localiza a linha pelo prefixo do valor.
+   */
+  prefixoHex?: string
 ): Promise<{ hex: string | null } | null> {
-  const ctx = await contexto({
-    perfilId,
-    banco,
-    tabela,
-    atualizacoes: [],
-    insercoes: [],
-    exclusoes: []
-  })
-  if (!ctx.colunas.has(coluna)) {
+  const temChave =
+    chave && Object.keys(chave).length > 0 && Object.values(chave).every((v) => v !== undefined && v !== null)
+  const ctx = temChave
+    ? await contexto({
+        perfilId,
+        banco,
+        tabela,
+        atualizacoes: [],
+        insercoes: [],
+        exclusoes: []
+      })
+    : null
+
+  if (!ctx) {
+    const definicao = await estrutura(perfilId, banco, tabela)
+    if (!definicao.colunas.some((item) => item.nome === coluna)) {
+      throw erro('edition.errNoTable', { name: `${banco}.${tabela}` })
+    }
+  } else if (!ctx.colunas.has(coluna)) {
     throw erro('edition.errNoTable', { name: `${banco}.${tabela}` })
   }
 
   const { conexao } = obter(perfilId)
-  const [linhas] = await conexao.query({
-    sql: `SELECT HEX(${identificar(coluna)}) FROM ${alvo(banco, tabela)} WHERE ${filtroChave(ctx)} LIMIT 1`,
-    values: chaveDa(ctx, chave),
-    rowsAsArray: true
-  })
+  const [linhas] = ctx
+    ? await conexao.query({
+        sql: `SELECT HEX(${identificar(coluna)}) FROM ${alvo(banco, tabela)} WHERE ${filtroChave(ctx)} LIMIT 1`,
+        values: chaveDa(ctx, chave),
+        rowsAsArray: true
+      })
+    : prefixoHex
+      ? await conexao.query({
+          sql: `SELECT HEX(${identificar(coluna)}) FROM ${alvo(banco, tabela)} WHERE LEFT(HEX(${identificar(coluna)}), ?) = ? LIMIT 1`,
+          values: [prefixoHex.length, prefixoHex],
+          rowsAsArray: true
+        })
+      : []
 
   const linha = (linhas as unknown as Array<[string | null]>)[0]
   if (!linha) return null

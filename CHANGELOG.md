@@ -24,6 +24,13 @@
 
 ### Correções
 
+- **Imagem de BLOB não aparecia sem PK no resultado** (2026-12-14):
+  `SELECT foto FROM sef` (sem a chave primária nas colunas) nunca buscava
+  o hex completo — a prévia de 24 bytes não decodifica a imagem e ela
+  sumia. A busca agora localiza a linha pelo prefixo da prévia quando a
+  PK não está no resultado. `db/edicao.ts`, `GradeResultado.tsx`, `ipc.ts`.
+
+
 - **Credencial SSH errada no jump travava em "conectando"** (2026-12-14):
   na falha de autenticação, o `destroy()` do cliente ssh2 rodava antes do
   `reject` e podia lançar do finalize do zlib — a abertura nunca assentava

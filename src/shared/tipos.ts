@@ -1294,7 +1294,8 @@ export interface ApiOhMySql {
       banco: string,
       tabela: string,
       coluna: string,
-      chave: LinhaChave
+      chave: LinhaChave,
+      prefixoHex?: string
     ) => Promise<Resposta<{ hex: string | null } | null>>
   }
   favoritos: {

@@ -623,8 +623,12 @@ export function registrarIpc(): void {
       banco: string,
       tabela: string,
       coluna: string,
-      chave: import('../shared/tipos').LinhaChave
-    ) => responder(() => edicao.valorCelulaGrande(perfilId, banco, tabela, coluna, chave))
+      chave: import('../shared/tipos').LinhaChave,
+      prefixoHex?: string
+    ) =>
+      responder(() =>
+        edicao.valorCelulaGrande(perfilId, banco, tabela, coluna, chave, prefixoHex)
+      )
   )
 
   ipcMain.handle('edicao:previa', (_evento, pedido: PedidoEdicao) =>

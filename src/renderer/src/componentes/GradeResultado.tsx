@@ -678,6 +678,70 @@ function GradeResultado({
     return celula
   }
 
+  /**
+   * Busca o hex completo do BLOB: pela PK quando ela está no resultado
+   * (modo edição) ou pelo prefixo da prévia (ex.: `SELECT foto FROM sef`,
+   * sem PK no resultado — nesse caso a prévia de 24 bytes não decodifica
+   * a imagem sozinha).
+   */
+  async function buscarHexCelula(posicao: number, coluna: number): Promise<void> {
+    const concluir = (hex: string | null): void => {
+      setDialogoConteudo((atual) =>
+        atual && atual.posicao === posicao && atual.coluna === coluna
+          ? { ...atual, hex, buscandoHex: false }
+          : atual
+      )
+    }
+
+    const referencia = ordem[posicao]
+    if (!referencia || referencia.tipo !== 'existente') {
+      concluir(null)
+      return
+    }
+
+    const colunaResultado = resultado.colunas[coluna]
+    const banco = colunaResultado.banco ?? bancoEdicao
+    const tabela = colunaResultado.tabela ?? tabelaEdicao
+    if (!banco || !tabela) {
+      concluir(null)
+      return
+    }
+
+    const valor = valorAtual(referencia, coluna)
+    const prefixo =
+      typeof valor === 'string'
+        ? valor.replace(/^0x/i, '').replace(/…$/, '')
+        : ''
+
+    let chave: LinhaChave = {}
+    if (
+      estrutura &&
+      indicesChave &&
+      estrutura.banco === banco &&
+      estrutura.tabela === tabela
+    ) {
+      try {
+        chave = chaveDaLinha(referencia.indice)
+      } catch {
+        chave = {}
+      }
+    }
+
+    try {
+      const resposta = await window.ohMySql.edicao.valorCelula(
+        perfilId,
+        banco,
+        tabela,
+        nomeReal(colunaResultado),
+        chave,
+        prefixo || undefined
+      )
+      concluir(resposta.ok ? resposta.dados?.hex ?? null : null)
+    } catch {
+      concluir(null)
+    }
+  }
+
   function abrirConteudo(posicao: number, coluna: number, inicial?: string): void {
     setCelula({ posicao, coluna })
     const binario = ehColunaBlob(coluna)
@@ -689,32 +753,7 @@ function GradeResultado({
       buscandoHex: binario
     })
 
-    if (!binario) return
-    const referencia = ordem[posicao]
-    if (!referencia || referencia.tipo !== 'existente' || !estrutura || !tabelaEdicao) {
-      setDialogoConteudo((atual) =>
-        atual && atual.posicao === posicao && atual.coluna === coluna
-          ? { ...atual, buscandoHex: false }
-          : atual
-      )
-      return
-    }
-    void window.ohMySql.edicao
-      .valorCelula(perfilId, bancoEdicao, tabelaEdicao, nomeReal(resultado.colunas[coluna]), chaveDaLinha(referencia.indice))
-      .then((resposta) => {
-        setDialogoConteudo((atual) =>
-          atual && atual.posicao === posicao && atual.coluna === coluna
-            ? { ...atual, hex: resposta.ok ? resposta.dados?.hex ?? null : null, buscandoHex: false }
-            : atual
-        )
-      })
-      .catch(() => {
-        setDialogoConteudo((atual) =>
-          atual && atual.posicao === posicao && atual.coluna === coluna
-            ? { ...atual, buscandoHex: false }
-            : atual
-        )
-      })
+    if (binario) void buscarHexCelula(posicao, coluna)
   }
 
   function confirmarConteudo(texto: string): void {

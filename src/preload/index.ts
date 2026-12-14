@@ -293,9 +293,10 @@ const api: ApiOhMySql = {
       banco: string,
       tabela: string,
       coluna: string,
-      chave: LinhaChave
+      chave: LinhaChave,
+      prefixoHex?: string
     ) =>
-      ipcRenderer.invoke('edicao:valorCelula', perfilId, banco, tabela, coluna, chave)
+      ipcRenderer.invoke('edicao:valorCelula', perfilId, banco, tabela, coluna, chave, prefixoHex)
   },
   favoritos: {
     listar: () => ipcRenderer.invoke('favoritos:listar'),
