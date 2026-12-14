@@ -7,11 +7,20 @@
 - **Listas de conexões e favoritos em modo compacto** (2026-12-14): as duas
   telas ganharam um botão de alternância no cabeçalho (ícone de lista, estado
   salvo no `localStorage`). No modo compacto cada conexão ocupa uma linha
-  (ponto de estado, nome, selos PROD/ABERTA e `usuário@host:porta · banco`,
-  sem o seletor de pasta) e cada favorito também (título, prévia do SQL em uma
-  linha e **Load**, sem observações e pasta). O modo confortável continua
+  (chip da pasta com a cor e largura limitada, ponto de estado, nome, selos
+  PROD/ABERTA e `usuário@host:porta · banco` com largura limitada) e cada
+  favorito também (chip da pasta com a cor, título, prévia do SQL em uma linha
+  e **Load**, sem observações e seletor de pasta). O modo confortável continua
   igual. `TelaConexoes.tsx`, `TelaFavoritos.tsx`, `lib/vista-compacta.ts`,
   i18n.
+
+- **Pastas de favoritos com cor** (2026-12-14): o formulário de criar/editar
+  pasta na tela de Favoritos ganhou o mesmo seletor de cor do formulário de
+  conexões (paleta, cores personalizadas, Hex/Mixer) e a sidebar mostra o
+  ícone na cor da pasta; pastas antigas recebem a cor padrão, a importação de
+  backup normaliza a cor e o caminho de criação rápido no diálogo de favorito
+  usa o padrão. `TelaFavoritos.tsx`, `main/favoritos.ts`, `shared/tipos.ts`,
+  `App.tsx`, i18n.
 
 ### Correções
 

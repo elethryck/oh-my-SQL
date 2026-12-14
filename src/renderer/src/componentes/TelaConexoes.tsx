@@ -539,6 +539,21 @@ export default function TelaConexoes({
                       compacta ? 'gap-2 px-2.5 py-1' : 'gap-3 px-3 py-2'
                     } ${escolhida ? 'bg-selecao' : 'hover:bg-painel2'}`}
                   >
+                    {compacta && pasta && (
+                      <span
+                        className="flex max-w-[130px] shrink-0 items-center gap-1 rounded border border-borda/60 bg-fundo px-1.5 py-px text-[10px] text-suave"
+                        title={pasta.nome}
+                        data-pasta-compacta={pasta.id}
+                      >
+                        <Folder
+                          size={10}
+                          className="shrink-0"
+                          style={{ color: pasta.cor }}
+                        />
+                        <span className="truncate">{pasta.nome}</span>
+                      </span>
+                    )}
+
                     <span
                       className={`${compacta ? 'size-2' : 'size-2.5'} shrink-0 rounded-full`}
                       style={{
@@ -553,7 +568,11 @@ export default function TelaConexoes({
                     />
 
                     <div className={`min-w-0 flex-1 ${compacta ? 'flex items-center gap-2' : ''}`}>
-                      <div className="flex min-w-0 items-center gap-2">
+                      <div
+                        className={`flex min-w-0 items-center gap-2 ${
+                          compacta ? 'shrink-0' : ''
+                        }`}
+                      >
                         <span
                           className={`truncate font-medium ${
                             compacta ? 'text-[13px]' : 'text-sm'
@@ -589,13 +608,13 @@ export default function TelaConexoes({
                       </div>
                       <p
                         className={`truncate text-[11px] text-suave ${
-                          compacta ? 'min-w-0 shrink-[2]' : ''
+                          compacta ? 'min-w-0 max-w-[42%] flex-1' : ''
                         }`}
                         title={
-                          compacta && pasta
+                          compacta
                             ? `${perfil.usuario}@${perfil.host}:${perfil.porta}${
                                 perfil.base ? ` · ${perfil.base}` : ''
-                              } · ${pasta.nome}`
+                              }${pasta ? ` · ${pasta.nome}` : ''}`
                             : undefined
                         }
                       >

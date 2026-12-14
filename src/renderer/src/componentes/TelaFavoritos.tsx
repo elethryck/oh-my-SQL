@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { CircleHelp, Folder, List, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import type { Favorito, PastaFavorito } from '@shared/tipos'
+import { marca } from '../marca'
+import SeletorCor from './SeletorCor'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import { useVistaCompacta } from '../lib/vista-compacta'
@@ -11,15 +13,27 @@ interface Props {
   podeCarregar: boolean
   aoCarregar: (favorito: Favorito) => void
   aoRemover: (favorito: Favorito) => void
-  aoSalvarPasta: (nome: string, id?: string) => Promise<void>
+  aoSalvarPasta: (
+    nome: string,
+    id?: string,
+    cor?: string
+  ) => Promise<void>
   aoRemoverPasta: (id: string) => Promise<void>
   aoMoverFavorito: (favoritoId: string, pastaId: string | null) => Promise<void>
+  coresPersonalizadas: string[]
+  aoMudarCoresPersonalizadas: (cores: string[]) => void
   aoAjudaTela: () => void
   aoFechar: () => void
 }
 
 const TODAS = 'todas'
 const SEM_PASTA = 'sem'
+
+interface FormPasta {
+  id?: string
+  nome: string
+  cor: string
+}
 
 export default function TelaFavoritos({
   favoritos,
@@ -30,6 +44,8 @@ export default function TelaFavoritos({
   aoSalvarPasta,
   aoRemoverPasta,
   aoMoverFavorito,
+  coresPersonalizadas,
+  aoMudarCoresPersonalizadas,
   aoAjudaTela,
   aoFechar
 }: Props): JSX.Element {
@@ -37,9 +53,7 @@ export default function TelaFavoritos({
   const [compacta, alternarCompacta] = useVistaCompacta('oh-my-sql:favoritos-compacta')
   const [filtro, setFiltro] = useState('')
   const [pastaSelecionada, setPastaSelecionada] = useState<string>(TODAS)
-  const [criandoPasta, setCriandoPasta] = useState(false)
-  const [editandoPasta, setEditandoPasta] = useState<string | null>(null)
-  const [nomePasta, setNomePasta] = useState('')
+  const [formPasta, setFormPasta] = useState<FormPasta | null>(null)
   const [erroPasta, setErroPasta] = useState<string | null>(null)
   const campo = useRef<HTMLInputElement>(null)
 
@@ -51,9 +65,9 @@ export default function TelaFavoritos({
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key !== 'Escape') return
 
-      // Com um nome de pasta sendo criado/editado, o Esc cancela só o input.
+      // Com o formulário de pasta aberto, o Esc cancela só ele.
       const alvo = evento.target as HTMLElement | null
-      if ((criandoPasta || editandoPasta) && alvo?.closest('aside')) return
+      if (formPasta && alvo?.closest('aside')) return
 
       evento.preventDefault()
       evento.stopPropagation()
@@ -61,7 +75,7 @@ export default function TelaFavoritos({
     }
     window.addEventListener('keydown', aoTeclar, true)
     return () => window.removeEventListener('keydown', aoTeclar, true)
-  }, [aoFechar, criandoPasta, editandoPasta])
+  }, [aoFechar, formPasta])
 
   useEffect(() => {
     if (
@@ -101,17 +115,26 @@ export default function TelaFavoritos({
     )
   }, [porPasta, termo])
 
+  function proximaCor(): string {
+    return marca.cores[pastas.length % marca.cores.length]
+  }
+
   function iniciarCriacao(): void {
-    setCriandoPasta(true)
-    setEditandoPasta(null)
-    setNomePasta('')
+    setFormPasta({ nome: '', cor: proximaCor() })
     setErroPasta(null)
   }
 
-  function iniciarRenomeio(pasta: PastaFavorito): void {
-    setCriandoPasta(false)
-    setEditandoPasta(pasta.id)
-    setNomePasta(pasta.nome)
+  function iniciarEdicao(pasta: PastaFavorito): void {
+    setFormPasta({
+      id: pasta.id,
+      nome: pasta.nome,
+      cor: pasta.cor ?? marca.cores[0]
+    })
+    setErroPasta(null)
+  }
+
+  function cancelarFormulario(): void {
+    setFormPasta(null)
     setErroPasta(null)
   }
 
@@ -122,45 +145,22 @@ export default function TelaFavoritos({
     )
   }
 
-  async function criarPasta(): Promise<void> {
-    const nome = nomePasta.trim()
+  async function salvarFormulario(): Promise<void> {
+    if (!formPasta) return
+
+    const nome = formPasta.nome.trim()
     if (!nome) {
       setErroPasta(t('favorites.folderNamePlaceholder'))
       return
     }
-    if (nomeDuplicado(nome)) {
+    if (nomeDuplicado(nome, formPasta.id)) {
       setErroPasta(t('favorites.folderDuplicate'))
       return
     }
 
     try {
-      await aoSalvarPasta(nome)
-      setCriandoPasta(false)
-      setNomePasta('')
-      setErroPasta(null)
-    } catch (falha) {
-      setErroPasta(mensagemDe(falha))
-    }
-  }
-
-  async function renomearPasta(): Promise<void> {
-    if (!editandoPasta) return
-
-    const nome = nomePasta.trim()
-    if (!nome) {
-      setErroPasta(t('favorites.folderNamePlaceholder'))
-      return
-    }
-    if (nomeDuplicado(nome, editandoPasta)) {
-      setErroPasta(t('favorites.folderDuplicate'))
-      return
-    }
-
-    try {
-      await aoSalvarPasta(nome, editandoPasta)
-      setEditandoPasta(null)
-      setNomePasta('')
-      setErroPasta(null)
+      await aoSalvarPasta(nome, formPasta.id, formPasta.cor)
+      cancelarFormulario()
     } catch (falha) {
       setErroPasta(mensagemDe(falha))
     }
@@ -262,28 +262,64 @@ export default function TelaFavoritos({
               </button>
             </div>
 
-            {criandoPasta && (
+            {formPasta && (
               <div className="border-b border-borda p-2">
                 <input
                   autoFocus
-                  value={nomePasta}
-                  onChange={(evento) => setNomePasta(evento.target.value)}
+                  value={formPasta.nome}
+                  onChange={(evento) =>
+                    setFormPasta((atual) =>
+                      atual ? { ...atual, nome: evento.target.value } : atual
+                    )
+                  }
                   onKeyDown={(evento) => {
                     if (evento.key === 'Enter') {
                       evento.preventDefault()
-                      void criarPasta()
+                      evento.stopPropagation()
+                      void salvarFormulario()
                     }
                     if (evento.key === 'Escape') {
                       evento.preventDefault()
                       evento.stopPropagation()
-                      setCriandoPasta(false)
-                      setNomePasta('')
-                      setErroPasta(null)
+                      cancelarFormulario()
                     }
                   }}
                   placeholder={t('favorites.folderNamePlaceholder')}
                   className="h-7 w-full rounded border border-marca bg-fundo px-2 text-[11px] outline-none"
                 />
+
+                <div className="mt-1.5 flex items-center gap-1">
+                  <span className="text-[9px] uppercase tracking-wide text-suave/70">
+                    {t('favorites.folderColor')}
+                  </span>
+                  <SeletorCor
+                    valor={formPasta.cor}
+                    aoMudar={(cor) =>
+                      setFormPasta((atual) =>
+                        atual ? { ...atual, cor } : atual
+                      )
+                    }
+                    coresPersonalizadas={coresPersonalizadas}
+                    aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                    rotulo={t('favorites.folderColor')}
+                    tamanho="sm"
+                  />
+                </div>
+
+                <div className="mt-1.5 flex justify-end gap-1">
+                  <button
+                    onClick={cancelarFormulario}
+                    className="rounded px-1.5 py-0.5 text-[10px] text-suave transition hover:text-texto"
+                  >
+                    {t('form.cancel')}
+                  </button>
+                  <button
+                    onClick={() => void salvarFormulario()}
+                    className="rounded bg-marca px-2 py-0.5 text-[10px] font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"
+                  >
+                    {t('form.save')}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -316,7 +352,6 @@ export default function TelaFavoritos({
 
               {pastas.map((pasta) => {
                 const selecionada = pastaSelecionada === pasta.id
-                const editando = editandoPasta === pasta.id
 
                 return (
                   <div
@@ -325,59 +360,39 @@ export default function TelaFavoritos({
                       selecionada ? 'bg-selecao' : ''
                     }`}
                   >
-                    {editando ? (
-                      <input
-                        autoFocus
-                        value={nomePasta}
-                        onChange={(evento) => setNomePasta(evento.target.value)}
-                        onKeyDown={(evento) => {
-                          if (evento.key === 'Enter') {
-                            evento.preventDefault()
-                            void renomearPasta()
-                          }
-                          if (evento.key === 'Escape') {
-                            evento.preventDefault()
-                            evento.stopPropagation()
-                            setEditandoPasta(null)
-                            setNomePasta('')
-                            setErroPasta(null)
-                          }
-                        }}
-                        className="my-1 h-6 min-w-0 flex-1 rounded border border-marca bg-fundo px-1.5 text-[11px] outline-none"
+                    <button
+                      onClick={() => setPastaSelecionada(pasta.id)}
+                      className={`${linhaPasta(selecionada)} min-w-0 flex-1`}
+                    >
+                      <Folder
+                        size={12}
+                        className="shrink-0"
+                        style={{ color: pasta.cor }}
                       />
-                    ) : (
-                      <button
-                        onClick={() => setPastaSelecionada(pasta.id)}
-                        className={`${linhaPasta(selecionada)} min-w-0 flex-1`}
-                      >
-                        <Folder size={12} className="shrink-0" />
-                        <span className="truncate">{pasta.nome}</span>
-                        <span className="ml-auto text-[10px] text-suave/60">
-                          {contagem(pasta.id)}
-                        </span>
-                      </button>
-                    )}
+                      <span className="truncate">{pasta.nome}</span>
+                      <span className="ml-auto text-[10px] text-suave/60">
+                        {contagem(pasta.id)}
+                      </span>
+                    </button>
 
-                    {!editando && (
-                      <div className="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100">
-                        <button
-                          onClick={() => iniciarRenomeio(pasta)}
-                          className="rounded p-0.5 text-suave/60 hover:bg-painel2 hover:text-texto"
-                          title={t('favorites.renameFolder')}
-                          aria-label={t('favorites.renameFolder')}
-                        >
-                          <Pencil size={10} />
-                        </button>
-                        <button
-                          onClick={() => void excluirPasta(pasta)}
-                          className="rounded p-0.5 text-suave/60 hover:bg-painel2 hover:text-erro"
-                          title={t('favorites.deleteFolder')}
-                          aria-label={t('favorites.deleteFolder')}
-                        >
-                          <Trash2 size={10} />
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100">
+                      <button
+                        onClick={() => iniciarEdicao(pasta)}
+                        className="rounded p-0.5 text-suave/60 hover:bg-painel2 hover:text-texto"
+                        title={t('favorites.renameFolder')}
+                        aria-label={t('favorites.renameFolder')}
+                      >
+                        <Pencil size={10} />
+                      </button>
+                      <button
+                        onClick={() => void excluirPasta(pasta)}
+                        className="rounded p-0.5 text-suave/60 hover:bg-painel2 hover:text-erro"
+                        title={t('favorites.deleteFolder')}
+                        aria-label={t('favorites.deleteFolder')}
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </div>
                   </div>
                 )
               })}
@@ -406,7 +421,12 @@ export default function TelaFavoritos({
                 <p className="px-4 py-8 text-center text-xs text-suave">{vazio}</p>
               )}
 
-              {lista.map((favorito) => (
+              {lista.map((favorito) => {
+                const pasta = favorito.pastaId
+                  ? pastas.find((item) => item.id === favorito.pastaId)
+                  : undefined
+
+                return (
                 <div
                   key={favorito.id}
                   onDoubleClick={() => podeCarregar && aoCarregar(favorito)}
@@ -419,6 +439,21 @@ export default function TelaFavoritos({
                     podeCarregar ? t('favorites.hint') : t('favorites.needConnection')
                   }
                 >
+                  {compacta && pasta && (
+                    <span
+                      className="flex max-w-[130px] shrink-0 items-center gap-1 rounded border border-borda/60 bg-fundo px-1.5 py-px text-[10px] text-suave"
+                      title={pasta.nome}
+                      data-pasta-compacta={pasta.id}
+                    >
+                      <Folder
+                        size={10}
+                        className="shrink-0"
+                        style={{ color: pasta.cor }}
+                      />
+                      <span className="truncate">{pasta.nome}</span>
+                    </span>
+                  )}
+
                   <Star
                     size={13}
                     className={`${compacta ? '' : 'mt-0.5'} shrink-0 text-marca/80`}
@@ -431,7 +466,7 @@ export default function TelaFavoritos({
                   >
                     <p
                       className={`min-w-0 shrink-0 truncate font-medium ${
-                        compacta ? 'max-w-[45%] text-[13px]' : 'text-sm'
+                        compacta ? 'max-w-[32%] text-[13px]' : 'text-sm'
                       }`}
                     >
                       {favorito.titulo}
@@ -455,7 +490,11 @@ export default function TelaFavoritos({
 
                     {!compacta && (
                     <div className="mt-1 flex items-center gap-1">
-                      <Folder size={10} className="shrink-0 text-suave/60" />
+                      <Folder
+                        size={10}
+                        className={`shrink-0 ${pasta ? '' : 'text-suave/60'}`}
+                        style={{ color: pasta?.cor }}
+                      />
                       <select
                         value={favorito.pastaId ?? ''}
                         onChange={(evento) =>
@@ -498,7 +537,8 @@ export default function TelaFavoritos({
                     </button>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>

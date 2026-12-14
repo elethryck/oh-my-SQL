@@ -14,6 +14,12 @@ interface DadosFavoritos {
   pastas: PastaFavorito[]
 }
 
+const COR_PADRAO_PASTA = '#61afef'
+
+function corValida(cor: string | undefined): string {
+  return cor && /^#[0-9a-f]{6}$/i.test(cor) ? cor : COR_PADRAO_PASTA
+}
+
 function arquivo(): string {
   return join(app.getPath('userData'), 'favoritos.json')
 }
@@ -33,7 +39,10 @@ function dados(): DadosFavoritos {
     const favoritos = Array.isArray(bruto?.favoritos)
       ? (bruto.favoritos as Favorito[])
       : []
-    const pastas = Array.isArray(bruto?.pastas) ? (bruto.pastas as PastaFavorito[]) : []
+    const pastas = (Array.isArray(bruto?.pastas)
+      ? (bruto.pastas as PastaFavorito[])
+      : []
+    ).map((pasta) => ({ ...pasta, cor: corValida(pasta.cor) }))
 
     // Limpa vínculos com pastas que não existem mais (arquivo editado à mão).
     const ids = new Set(pastas.map((pasta) => pasta.id))
@@ -83,6 +92,10 @@ export function salvarPasta(entrada: EntradaPastaFavorito): PastaFavorito {
   const pasta: PastaFavorito = {
     id: existente?.id ?? randomUUID(),
     nome: entrada.nome.trim() || 'Sem nome',
+    cor:
+      entrada.cor !== undefined
+        ? corValida(entrada.cor)
+        : corValida(existente?.cor),
     criadoEm: existente?.criadoEm ?? agora,
     atualizadoEm: agora
   }
@@ -176,7 +189,10 @@ export function substituir(
         ? { ...favorito, pastaId: undefined }
         : favorito
     ),
-    pastas: Array.isArray(pastas) ? pastas : []
+    pastas: (Array.isArray(pastas) ? pastas : []).map((pasta) => ({
+      ...pasta,
+      cor: corValida(pasta.cor)
+    }))
   }
   gravar()
 }

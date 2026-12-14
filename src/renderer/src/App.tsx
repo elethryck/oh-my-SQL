@@ -3175,8 +3175,10 @@ export default function App(): JSX.Element {
   ])
 
   const salvarPastaFavorito = useCallback(
-    async (nome: string, id?: string): Promise<void> => {
-      await desembrulhar(window.ohMySql.favoritos.salvarPasta({ nome, id }))
+    async (nome: string, id?: string, cor?: string): Promise<void> => {
+      await desembrulhar(
+        window.ohMySql.favoritos.salvarPasta({ nome, id, cor })
+      )
       await recarregarFavoritos()
     },
     [recarregarFavoritos]
@@ -4322,6 +4324,13 @@ export default function App(): JSX.Element {
           aoSalvarPasta={salvarPastaFavorito}
           aoRemoverPasta={removerPastaFavorito}
           aoMoverFavorito={moverFavorito}
+          coresPersonalizadas={preferencias.coresPersonalizadas}
+          aoMudarCoresPersonalizadas={(cores) =>
+            setPreferencias((atual) => ({
+              ...atual,
+              coresPersonalizadas: cores
+            }))
+          }
           aoAjudaTela={() => setTelaAjuda('favoritos')}
           aoFechar={() => setTelaFavoritos(false)}
         />

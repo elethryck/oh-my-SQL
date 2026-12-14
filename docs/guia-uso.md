@@ -888,10 +888,16 @@ preciso fechar e abrir o app.
 O botão de **estrela** no rodapé do editor salva o script da aba ativa, com
 um título e observações opcionais. A estrela da barra superior abre a lista de
 favoritos, com filtro por título, observações ou SQL. O botão de **lista** no
-cabeçalho alterna o **modo compacto** (uma linha por favorito: título, prévia
-do SQL e **Load**, sem observações nem seletor de pasta); a escolha fica salva.
-O mesmo alternador existe na lista de **Conexões** (nome, selos e
-usuário@host:banco em uma linha).
+cabeçalho alterna o **modo compacto** (uma linha por favorito: chip da pasta
+com a cor, título, prévia do SQL e **Load**, sem observações nem seletor de
+pasta); a escolha fica salva. O mesmo alternador existe na lista de
+**Conexões** (chip da pasta com a cor, nome, selos, usuário@host:banco e
+descrição com largura limitada em uma linha).
+
+As pastas de favoritos também têm **cor**: o `+` da sidebar abre o nome e o
+seletor de cor (paleta, cores personalizadas, Hex/Mixer), e o lápis no hover
+edita nome e cor. A cor acompanha o ícone na sidebar, no chip do modo compacto
+e no seletor de pasta do modo confortável.
 
 Na lista, o botão **Load** (ou duplo clique na linha) carrega o script sem
 perguntar o destino: reutiliza a aba de consulta ativa **somente se estiver

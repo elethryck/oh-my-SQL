@@ -1006,8 +1006,12 @@ src/renderer/    React + Tailwind
   As duas listas têm **modo compacto** (`useVistaCompacta` em
   `lib/vista-compacta.ts`, chaves `oh-my-sql:conexoes-compacta`/`favoritos-compacta`,
   botão `data-vista-compacta` no cabeçalho): uma linha por item, sem o seletor
-  de pasta nem o subtítulo — conexão fica com nome + selos + `usuario@host:porta ·
-  banco`; favorito com título + prévia do SQL + Load.
+  de pasta nem o subtítulo — conexão fica com chip da pasta (`data-pasta-compacta`,
+  ícone na cor, nome truncado em `max-w-[130px]`), nome + selos + descrição
+  limitada (`usuario@host:porta · banco`); favorito com chip da pasta, título +
+  prévia do SQL + Load. As pastas de favoritos também têm cor editável
+  (`PastaFavorito.cor`, seletor no formulário da sidebar, normalizada em
+  `main/favoritos.ts` inclusive na importação de backup).
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
 - **Queda de conexão**: `sessoes.marcarPerdida` (eventos `error` **e `end`** da

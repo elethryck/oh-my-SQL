@@ -1092,6 +1092,7 @@ const en = {
   'favorites.deleteFolder': 'Delete folder',
   'favorites.deleteFolderConfirm':
     'Delete the folder "{name}"? Its favorites will move to No folder.',
+  'favorites.folderColor': 'Folder color',
   'favorites.folderNamePlaceholder': 'Folder name',
   'favorites.folderDuplicate': 'A folder with this name already exists.',
   'favorites.emptyFolder': 'No favorites in this folder.',
@@ -2665,6 +2666,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'favorites.deleteFolder': 'Excluir pasta',
   'favorites.deleteFolderConfirm':
     'Excluir a pasta "{name}"? Os favoritos dela vão para Sem pasta.',
+  'favorites.folderColor': 'Cor da pasta',
   'favorites.folderNamePlaceholder': 'Nome da pasta',
   'favorites.folderDuplicate': 'Já existe uma pasta com esse nome.',
   'favorites.emptyFolder': 'Nenhum favorito nesta pasta.',

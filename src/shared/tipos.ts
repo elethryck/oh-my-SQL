@@ -883,6 +883,8 @@ export interface EntradaPastaConexao {
 export interface PastaFavorito {
   id: string
   nome: string
+  /** Cor da pasta (`#rrggbb`); ausente em pastas antigas. */
+  cor?: string
   criadoEm: string
   atualizadoEm: string
 }
@@ -890,6 +892,7 @@ export interface PastaFavorito {
 export interface EntradaPastaFavorito {
   id?: string
   nome: string
+  cor?: string
 }
 
 /** Script salvo nos favoritos. */
