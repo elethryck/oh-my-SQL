@@ -10,8 +10,11 @@
   (marcando-o e mostrando-o no rodapé) continuava executando no antigo
   (`teste.produto não existe`). A seleção na árvore e o `USE <db>`
   executado agora propagam o banco para todas as abas de consulta
-  (`aplicarBancoConexao`); abas de dados/edição de objeto seguem presas ao
-  próprio banco. `App.tsx`.
+  (`aplicarBancoConexao`); abas de edição de objeto são marcadas
+  `bancoFixo` (o `CREATE` delas é sem qualificador e depende do banco da
+  aba) e não propagam — inclusive as restauradas de versões anteriores,
+  detectadas pelo cabeçalho `-- Edit:`. `App.tsx`, `tipos-ui.ts`,
+  `tipos.ts`, `abas-conexao.ts`.
 
 ## 0.80.0 — 2026-12-14
 

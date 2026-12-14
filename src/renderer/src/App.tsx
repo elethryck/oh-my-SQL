@@ -204,6 +204,15 @@ function mesmoSql(a: string, b: string): boolean {
 }
 
 /** Aba de script com conteúdo diferente do último save/abertura. */
+/**
+ * Aba de edição aberta antes de `bancoFixo`: o script começa com o
+ * cabeçalho `-- Edit: banco.objeto` (ou `-- Editar:`) gerado por
+ * `abrirEdicao`. Serve para prender essas abas ao restaurar.
+ */
+function ehAbaDeEdicaoLegada(sql: string): boolean {
+  return /^\s*--\s*(?:edit|editar)\s*:/i.test(sql)
+}
+
 function abaModificada(aba: AbaConsulta): boolean {
   return (
     aba.tipo === 'consulta' &&
@@ -837,6 +846,7 @@ export default function App(): JSX.Element {
             sql: aba.sql,
             sqlSalvo: aba.sql,
             banco: aba.banco,
+            bancoFixo: aba.bancoFixo ?? ehAbaDeEdicaoLegada(aba.sql),
             tabela: aba.tabela,
             arquivo: aba.arquivo,
             favoritoId: aba.favoritoId,
@@ -978,14 +988,17 @@ export default function App(): JSX.Element {
     (conexaoId: string, banco: string): void => {
       atualizarConexao(conexaoId, (conexao) => {
         const abasConsultaNoBanco = conexao.abas.every(
-          (aba) => aba.tipo !== 'consulta' || aba.banco === banco
+          (aba) =>
+            aba.tipo !== 'consulta' || aba.bancoFixo === true || aba.banco === banco
         )
         if (conexao.bancoSelecionado === banco && abasConsultaNoBanco) return conexao
         return {
           ...conexao,
           bancoSelecionado: banco,
           abas: conexao.abas.map((aba) =>
-            aba.tipo === 'consulta' ? { ...aba, banco } : aba
+            aba.tipo === 'consulta' && aba.bancoFixo !== true
+              ? { ...aba, banco }
+              : aba
           )
         }
       })
@@ -1048,6 +1061,7 @@ export default function App(): JSX.Element {
           sql: aba.sql,
           sqlSalvo: aba.sql,
           banco: aba.banco,
+          bancoFixo: aba.bancoFixo ?? ehAbaDeEdicaoLegada(aba.sql),
           tabela: aba.tabela,
           arquivo: aba.arquivo,
           favoritoId: aba.favoritoId,
@@ -1723,6 +1737,7 @@ export default function App(): JSX.Element {
             titulo: aba.titulo,
             sql: aba.sql,
             banco: aba.banco,
+            bancoFixo: aba.bancoFixo,
             tabela: aba.tabela,
             arquivo: aba.arquivo,
             favoritoId: aba.favoritoId
@@ -2407,6 +2422,9 @@ export default function App(): JSX.Element {
           sql: script,
           sqlSalvo: script,
           banco,
+          // O CREATE do script é sem qualificador: trocar de banco na
+          // árvore não pode mover a execução para outro schema.
+          bancoFixo: true,
           executando: false
         }
 

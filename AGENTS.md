@@ -920,8 +920,12 @@ src/renderer/    React + Tailwind
   `selecionarBanco` (clique na árvore) e o `USE` propagam o novo banco para
   todas as abas `tipo: 'consulta'` via `aplicarBancoConexao` no `App` — sem
   isso a árvore marcava o banco novo, o rodapé concordava, mas o script
-  executava no banco antigo. Abas `dados`/edição de objeto ficam presas ao
-  próprio banco. Abrir tabela/definição também seleciona a base.
+  executava no banco antigo. Exceção: abas com `bancoFixo` (edição de objeto
+  de `abrirEdicao`, cujo `CREATE` é sem qualificador e depende do banco da
+  aba como contexto — inclusive o alvo do debug) não propagam; workspace e
+  abas salvas persistem o flag, e restaurações antigas são detectadas pelo
+  cabeçalho `-- Edit:` do script. Abas `dados` também ficam presas.
+  Abrir tabela/definição também seleciona a base.
   Um `USE banco` na **primeira instrução** do SQL executado (`bancoDoUse` em
   `shared/sql.ts`, tolera comentários iniciais e backticks) atualiza o
   `bancoSelecionado` da conexão e o `banco` da aba — a árvore acompanha e a

@@ -11,6 +11,7 @@ export interface AbaParaSalvar {
   titulo: string
   sql: string
   banco?: string
+  bancoFixo?: boolean
   tabela?: string
   arquivo?: string
   favoritoId?: string
@@ -51,6 +52,7 @@ export function montarAbasSalvas(
       titulo: aba.titulo,
       sql: aba.sql,
       banco: aba.banco,
+      bancoFixo: aba.bancoFixo,
       tabela: aba.tabela,
       arquivo: aba.arquivo,
       favoritoId: aba.favoritoId
@@ -72,6 +74,7 @@ function sanearAba(valor: unknown): AbaSalva | null {
     titulo: typeof aba.titulo === 'string' && aba.titulo ? aba.titulo : 'Query 1',
     sql: aba.sql,
     banco: texto(aba.banco),
+    bancoFixo: aba.bancoFixo === true ? true : undefined,
     tabela: texto(aba.tabela),
     arquivo: texto(aba.arquivo),
     favoritoId: texto(aba.favoritoId)

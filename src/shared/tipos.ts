@@ -953,6 +953,8 @@ export interface AbaSalva {
   titulo: string
   sql: string
   banco?: string
+  /** Banco preso à aba (edição de objeto); não segue a seleção da árvore. */
+  bancoFixo?: boolean
   tabela?: string
   /** Arquivo .sql associado (caminho absoluto), quando aberto/salvo no disco. */
   arquivo?: string

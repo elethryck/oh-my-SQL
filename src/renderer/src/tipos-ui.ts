@@ -27,6 +27,12 @@ export interface AbaConsulta {
   titulo: string
   sql: string
   banco?: string
+  /**
+   * Banco preso a esta aba (edição de objeto): a seleção da árvore não
+   * propaga para cá — o CREATE do script é sem qualificador e depende
+   * deste banco como contexto.
+   */
+  bancoFixo?: boolean
   tabela?: string
   /** Arquivo .sql associado (caminho absoluto). */
   arquivo?: string
