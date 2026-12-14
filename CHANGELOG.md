@@ -4,6 +4,13 @@
 
 ### Novidades
 
+- **Autocomplete de rotinas no editor** (2026-12-14): `CALL <prefixo>`
+  completa procedures do banco da aba (inclusive com `Ctrl+Espaço` logo
+  após o `CALL`), nome de function completa em expressões e, com prioridade
+  menor, nos demais contextos — sem perder a completação de
+  tabelas/colunas/palavras-chave do `lang-sql`. `EditorSQL.tsx`
+  (`fonteRotinas`), `PainelConexao.tsx`, `tipos.ts`.
+
 - **Fixtures douradas do formatador** (2026-12-14): modelos SQL reais com a
   formatação esperada em `tests/fixtures/formatacao/` travam o F12 — se uma
   mudança alterar a saída, o teste mostra esperado × atual e a nova

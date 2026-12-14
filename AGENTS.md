@@ -72,7 +72,12 @@ src/renderer/    React + Tailwind
   (`formatador-sql.ts`) para colocar a palavra-chave anterior em maiúsculas;
   `syntaxTree` evita strings, comentários e identificadores entre crases. O
   closeBrackets do `basicSetup` intercepta `(`; um segundo updateListener
-  maiusculiza a função depois do `()` automático. O painel
+  maiusculiza a função depois do `()` automático. O autocomplete combina
+  as fontes do `lang-sql` (schema de tabelas/colunas e palavras-chave) com
+  `fonteRotinas` (`EditorSQL`): após `CALL` sugere só procedures do banco da
+  aba, antes de `(` só functions e no restante com prioridade menor; as
+  rotinas vêm de `schema.complementos` buscados pelo `PainelConexao` (cache
+  de 60 s do processo principal, propagadas como prop `rotinas`). O painel
   de busca do CodeMirror é traduzido via `EditorState.phrases` (`frasesEditor`,
   chaves `editor.search.*`); `Ctrl+H` abre a busca focando o campo de
   substituição. O visual do painel (`.cm-panel.cm-search`) é estilizado em
