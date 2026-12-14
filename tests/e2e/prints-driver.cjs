@@ -189,13 +189,16 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.76.0',
-      data: '2026-12-12',
+      versao: '0.79.0',
+      data: '2026-12-13',
       notas:
-        'Debugger de rotinas com step into sob demanda, edição de variáveis e Immediate Window.\nSQLSTATE/errno nos erros e melhorias na janela de debug.'
+        'Abas salvas na conexão, paginação opcional de resultados e grade em tela cheia.\n' +
+        'TLS do MySQL configurável (modos, CA, mTLS e Testar TLS) e chave do host SSH verificada.\n' +
+        'Importação de CSV/TSV, dump mais rápido com cancelamento imediato e editor de índices com prefixo/expressão.\n' +
+        'Sintaxe dos temas .tmTheme, renomear variável com F2 e preservação de linhas no formatador.'
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.76.0')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.79.0')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');
@@ -218,6 +221,15 @@ async function executar() {
       return Boolean(editar)
     })()`)
     if (await esperarPor(`document.querySelector('input[type="checkbox"]')`, 10_000)) {
+      // O formulário virou sidebar Conexão/SSH/SSL-TLS: abre a seção SSH.
+      await js(`(() => {
+        const botao=[...document.querySelectorAll('aside button')].find(
+          (b)=>(b.innerText||'').trim().startsWith('SSH')
+        );
+        botao?.click();
+        return Boolean(botao)
+      })()`)
+      await ESPERA(600)
       console.log(
         'SSH_SCROLL',
         await js(`(() => {

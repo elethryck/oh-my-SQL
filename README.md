@@ -46,8 +46,8 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.79.0** — atualizada em 13/12/2026 e validada contra MariaDB 12.3.4 e 11.8
-real. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
+**Versão 0.79.0** — atualizada em 13/12/2026 e validada contra MariaDB 12.3.4 e
+11.8 reais. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
 compatível com MySQL 5.1.
 
 - Windows 10/11 (x64) e Linux (x64): AppImage, `.deb` e `.rpm`; no Windows,

@@ -4,9 +4,10 @@ Imagens usadas no README e nos documentos de recursos/instalação. Mantenha os
 nomes fixos; o README referencia as telas principais e o bloco está entre os
 marcadores `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
 
-> **Capturas atualizadas em 11/12/2026**; o print de atualização mostra a versão
-> **0.78.0**. O roteiro abaixo continua valendo para futuras recapturas; a seção
-> **Telas** do README não precisa mudar.
+> **Capturas atualizadas em 13/12/2026**; o print de atualização mostra a versão
+> **0.79.0** e o formulário de conexão já usa a sidebar **Conexão/SSH/SSL-TLS**.
+> O roteiro abaixo continua valendo para futuras recapturas; a seção **Telas**
+> do README não precisa mudar.
 
 ## Arquivos
 
@@ -62,8 +63,10 @@ Para refazer `tela-ssh-tunel.png`, `tela-editor-maiusculas.png`,
 1. Use um banco `ohmy_demo` fictício e um SSH local com jump para o teste.
 2. Abra `SSH Demo (jump)` e `Local Demo` (ambos em `ohmy_demo`), ative a porta
    local `13310` e deixe a dock visível.
-3. No formulário SSH, use hosts genéricos (`bastion.exemplo.com`,
-   `jump.exemplo.com`) e a chave de teste.
+3. No formulário, confira a sidebar **Conexão/SSH/SSL-TLS** e abra a seção
+   **SSH**; use hosts de teste (`127.0.0.1`) ou genéricos
+   (`bastion.exemplo.com`, `jump.exemplo.com`) e a chave de teste.
 4. Simule a atualização para a versão atual do `package.json` (ou a próxima
-   versão) com notas reais do changelog.
+   versão) com notas reais do changelog (`tests/e2e/prints-driver.cjs` envia o
+   evento `atualizacoes:estado` com versão e notas).
 5. Mantenha os nomes dos arquivos; o README e este guia já apontam para eles.

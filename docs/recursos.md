@@ -15,13 +15,12 @@ mudou.
 
 > **Status:** o debugger faz parte do app desde a **0.76.0**. A **0.77.0**
 > adicionou breakpoint de dados, watches de expressão e SQL dinâmico como
-> caixa-preta; a **0.78.0** adiciona a depuração de functions como procedure
-> temporária. As mudanças de `## Não lançado` no CHANGELOG (cores
-> personalizadas no `config.json`, trigger como procedure, result sets
-> incrementais, watch pelo painel Locals, atalhos do debugger, batching de
-> eventos do engine v16, **Edit code & restart** e **replay** de evento da
-> timeline v17 e a tolerância a engine removido/perdido (v18)) saem na
-> **0.79.0**.
+> caixa-preta; a **0.78.0** trouxe a depuração de functions como procedure
+> temporária; a **0.79.0** consolida as cores personalizadas no `config.json`,
+> o trigger como procedure, os result sets incrementais, o watch pelo painel
+> Locals, os atalhos do debugger, o batching de eventos (engine v16), o
+> **Edit code & restart**, o **replay** de evento da timeline (v17) e a
+> tolerância a engine removido/perdido (v18).
 
 O menu de contexto de procedures, functions, triggers e events na árvore tem
 **Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
