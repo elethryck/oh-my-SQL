@@ -205,6 +205,9 @@ export interface RotinaLocalizada {
   permiteEditar: boolean
 }
 
+/** Nome/tipo para completar chamadas no editor (CALL e funções). */
+export type RotinaCompletacao = Pick<RotinaLocalizada, 'nome' | 'tipo'>
+
 export interface ObjetoBanco {
   nome: string
   tipo: TipoObjeto

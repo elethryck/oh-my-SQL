@@ -19,6 +19,7 @@ import type {
   FormatoExportacao,
   PedidoEdicao,
   ResultadoEdicao,
+  RotinaCompletacao,
   ValorCelula
 } from '@shared/tipos'
 import type {
@@ -213,6 +214,40 @@ export default function PainelConexao({
   // `aba.sql`, que muda a cada tecla e invalidaria o memo da grade).
   const abaAtualRef = useRef(aba)
   abaAtualRef.current = aba
+
+  const [rotinas, setRotinas] = useState<RotinaCompletacao[] | undefined>(undefined)
+
+  // Procedures/functions do banco efetivo para completar CALL/chamadas no
+  // editor. Os complementos já têm cache no processo principal (60 s), o
+  // mesmo TTL do esquema de tabelas.
+  const bancoEfetivoRotinas = aba?.banco ?? bancoPadrao
+  useEffect(() => {
+    if (!bancoEfetivoRotinas) {
+      setRotinas(undefined)
+      return
+    }
+    let ativo = true
+    void window.ohMySql.schema
+      .complementos(conexao.id, bancoEfetivoRotinas)
+      .then((resposta) => {
+        if (!ativo || !resposta.ok) return
+        setRotinas(
+          resposta.dados
+            .filter(
+              (objeto) =>
+                objeto.tipo === 'procedimento' || objeto.tipo === 'funcao'
+            )
+            .map((objeto) => ({
+              nome: objeto.nome,
+              tipo: objeto.tipo as 'procedimento' | 'funcao'
+            }))
+        )
+      })
+      .catch(() => undefined)
+    return () => {
+      ativo = false
+    }
+  }, [conexao.id, bancoEfetivoRotinas])
   const [resultadoAtivo, setResultadoAtivo] = useState(0)
   const abaResultadoAnterior = useRef<string | null>(null)
 
@@ -559,6 +594,7 @@ export default function PainelConexao({
               tema={tema}
               banco={aba.banco ?? bancoPadrao}
               esquema={esquema}
+              rotinas={rotinas}
               aoMudar={(texto) => aoMudarSql(aba.id, texto)}
               aoExecutar={(sql, intervalo, edicao) =>
                 aoExecutar(aba.id, sql, intervalo, edicao)

@@ -28,10 +28,11 @@ import {
   type Extension,
   type Text
 } from '@codemirror/state'
-import { MySQL, sql } from '@codemirror/lang-sql'
+import { MySQL, keywordCompletionSource, schemaCompletionSource, sql, type SQLConfig } from '@codemirror/lang-sql'
+import { autocompletion, type CompletionSource } from '@codemirror/autocomplete'
 import { openSearchPanel } from '@codemirror/search'
 import type { ChaveI18n } from '@shared/i18n'
-import type { EsquemaCompletacao } from '@shared/tipos'
+import type { EsquemaCompletacao, RotinaCompletacao } from '@shared/tipos'
 import type { Tema } from '@shared/temas'
 import { declaracaoComIntervalo, intervaloDaDeclaracao } from '@shared/sql'
 import {
@@ -101,6 +102,8 @@ interface Props {
   linhaDebug?: number | null
   /** Editor em tela cheia (menu de contexto). */
   expandido?: boolean
+  /** Procedures/functions do banco para completar CALL e chamadas. */
+  rotinas?: RotinaCompletacao[]
   aoAlternarExpandir?: () => void
 }
 
@@ -127,19 +130,93 @@ function frasesEditor(t: (chave: ChaveI18n) => string): Extension {
   })
 }
 
-function linguagem(banco?: string, esquema?: EsquemaCompletacao | null): Extension {
-  const base = { dialect: MySQL, upperCaseKeywords: true }
+/**
+ * Completa procedures/functions do banco: CALL (só procedures), antes de `(`
+ * (funções) e, com prioridade menor, qualquer palavra — para `SELECT fn_...`
+ * sugerir antes de o usuário digitar o parêntese.
+ */
+function fonteRotinas(
+  rotinas: RotinaCompletacao[],
+  banco?: string
+): CompletionSource {
+  return (contexto) => {
+    const palavra = contexto.matchBefore(/[\w$]+/)
+    if (!palavra && !contexto.explicit) return null
+
+    const de = palavra?.from ?? contexto.pos
+    const ate = contexto.pos
+    const textoDigitado = palavra?.text ?? ''
+    const doc = contexto.state.doc
+    const antes = doc.sliceString(Math.max(0, de - 80), de)
+    const depois = doc.sliceString(ate, ate + 4)
+
+    const chamada = /(?:^|[^\w$`])CALL\s+(?:(`[^`]+`|[\w$]+)\s*\.\s*)?$/i.exec(antes)
+    const qualificador = chamada?.[1]?.replace(/`/g, '')
+
+    let candidatas: RotinaCompletacao[]
+    let boost: number
+    if (chamada && (!qualificador || !banco || qualificador === banco)) {
+      candidatas = rotinas.filter((rotina) => rotina.tipo === 'procedimento')
+      boost = 2
+    } else if (/^\s*\(/.test(depois)) {
+      candidatas = rotinas.filter((rotina) => rotina.tipo === 'funcao')
+      boost = 2
+    } else {
+      candidatas = rotinas
+      boost = -1
+    }
+
+    const prefixo = textoDigitado.toLowerCase()
+    const opcoes = candidatas
+      .filter((rotina) => rotina.nome.toLowerCase().startsWith(prefixo))
+      .map((rotina) => ({
+        label: rotina.nome,
+        type: 'function' as const,
+        detail: rotina.tipo === 'procedimento' ? 'PROCEDURE' : 'FUNCTION',
+        boost
+      }))
+
+    if (opcoes.length === 0) return null
+    return { from: de, options: opcoes, validFor: /^\w*$/ }
+  }
+}
+
+function linguagem(
+  banco?: string,
+  esquema?: EsquemaCompletacao | null,
+  rotinas?: RotinaCompletacao[]
+): Extension {
+  const base: SQLConfig = { dialect: MySQL, upperCaseKeywords: true }
 
   if (!banco || !esquema || Object.keys(esquema).length === 0) {
-    return sql(base)
+    if (!rotinas?.length) return sql(base)
+    return [
+      sql(base),
+      autocompletion({ override: [fonteRotinas(rotinas, banco)] })
+    ]
   }
 
-  return sql({
+  const config: SQLConfig = {
     ...base,
     // Permite completar `banco.tabela.coluna` e também nomes soltos.
     schema: { [banco]: esquema },
     defaultSchema: banco
-  })
+  }
+
+  if (!rotinas?.length) return sql(config)
+
+  // Mesmas fontes que o `sql(config)` registra (schema + palavras-chave),
+  // com as rotinas antes para ranquearem no CALL e nas chamadas.
+  return [
+    sql(config),
+    autocompletion({
+      override: [
+        fonteRotinas(rotinas, banco),
+        schemaCompletionSource(config),
+        keywordCompletionSource(MySQL, true)
+      ]
+    })
+  ]
 }
 
 class MarcadorBreakpoint extends GutterMarker {
@@ -337,7 +414,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     mostrarBreakpoints,
     linhaDebug,
     expandido,
-    aoAlternarExpandir
+    aoAlternarExpandir,
+    rotinas
   },
   ref
 ): JSX.Element {
@@ -1000,9 +1078,11 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     if (!vm) return
 
     vm.dispatch({
-      effects: compartimentoLinguagem.current.reconfigure(linguagem(banco, esquema))
+      effects: compartimentoLinguagem.current.reconfigure(
+        linguagem(banco, esquema, rotinas)
+      )
     })
-  }, [banco, esquema])
+  }, [banco, esquema, rotinas])
 
   useImperativeHandle(
     ref,
