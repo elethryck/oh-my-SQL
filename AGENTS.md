@@ -667,6 +667,12 @@ src/renderer/    React + Tailwind
   O pool de metadados e as conexões de aba usam o charset detectado
   (`Sessao.charset`). Dumps gravam `SET NAMES <charset da sessão>` e o designer
   usa o charset da conexão como padrão de tabela nova.
+- **Fechamento de túnel SSH**: `TunelSsh.fechar()` desconecta os clientes
+  ssh2 **antes** de derrubar os servidores locais (final → jump) — a ordem
+  inversa fazia o canal finalizar pacote com o zlib já encerrado e o ssh2
+  lançar `Invalid Zlib instance` sem captura (diálogo de erro do processo
+  principal). `canal.destroy()` é protegido e o `index.ts` filtra só esse
+  erro (`ehErroZlibSsh2` em `shared/erros-ssh.ts`).
 - **Compressão de protocolo**: `opcoesDeConexao` liga `compress: true` do
   mysql2 em host **remoto** (loopback e host de túnel ficam sem, porque a
   compressão só gasta CPU localmente — medido 187 ms × 416 ms em 100k

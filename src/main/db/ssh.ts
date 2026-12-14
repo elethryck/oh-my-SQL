@@ -23,6 +23,15 @@ export interface TunelSsh {
   fechar: () => Promise<void>
 }
 
+/** `canal.destroy()` pode lançar do finalize do zlib; nunca propaga. */
+function destruirCanal(canal: ClientChannel): void {
+  try {
+    canal.destroy()
+  } catch {
+    // Canal já encerrado (disconnect em curso): nada a fazer.
+  }
+}
+
 /**
  * Caminho do agente SSH do sistema. No Windows usamos o pipe do OpenSSH
  * (o Pageant pode ser configurado no futuro); nos demais, o `ssh-agent`
@@ -189,7 +198,7 @@ function encaminhar(
         aoFalhar(`canal SSH para ${destino.host}:${destino.porta} falhou: ${falha.message}`)
         socket.destroy()
       })
-      socket.on('error', () => canal.destroy())
+      socket.on('error', () => destruirCanal(canal))
       canal.on('close', () => socket.destroy())
     }
   )
@@ -316,8 +325,11 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
     iniciarExposicao,
     pararExposicao,
     async fechar() {
-      await pararExposicao()
-      await fecharServidor(interno).catch(() => undefined)
+      // Clientes primeiro, com o zlib ainda vivo: derrubar os servidores
+      // locais antes destrói os sockets no meio e o canal tenta finalizar
+      // o pacote de close com o zlib já encerrado (`Invalid Zlib instance`
+      // não capturado do ssh2). A ordem inversa (final → jump) fecha os
+      // canais dentro da sessão do cliente antes do disconnect.
       for (const cliente of [...clientes].reverse()) {
         try {
           cliente.end()
@@ -325,6 +337,8 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
           cliente.destroy()
         }
       }
+      await pararExposicao()
+      await fecharServidor(interno).catch(() => undefined)
     }
   }
 }

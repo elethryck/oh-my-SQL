@@ -12,6 +12,22 @@ import {
 } from './db/debug'
 import { iniciarAtualizacoes } from './atualizacoes'
 import { destruirJanelaDebug, registrarJanelaDebug } from './janela-debug'
+import { ehErroZlibSsh2 } from '../shared/erros-ssh'
+
+/**
+ * O ssh2 lança `Invalid Zlib instance` sem captura ao fechar canais depois
+ * do disconnect quando a compressão zlib está ativa (erro conhecido do
+ * pacote). Filtramos só esse erro; qualquer outro segue o comportamento
+ * padrão (log + encerramento).
+ */
+process.on('uncaughtException', (erro) => {
+  if (ehErroZlibSsh2(erro)) {
+    console.error('[ssh] fechamento de canal após disconnect ignorado:', erro.message)
+    return
+  }
+  console.error(erro)
+  app.exit(1)
+})
 
 let janela: BrowserWindow | null = null
 let splash: BrowserWindow | null = null

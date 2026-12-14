@@ -4,6 +4,14 @@
 
 ### Correções
 
+- **Fechar conexão SSH com jump estourava `Invalid Zlib instance`**
+  (2026-12-14): erro não capturado do ssh2 ao finalizar o canal depois do
+  disconnect com compressão ativa. O fechamento do túnel agora desconecta
+  os clientes SSH antes de derrubar os servidores locais, o `destroy()` de
+  canal não propaga, e o processo principal filtra só esse erro conhecido
+  (`ehErroZlibSsh2`). `db/ssh.ts`, `shared/erros-ssh.ts`, `index.ts`; testes
+  em `tests/ssh-zlib.test.ts`.
+
 - **Trocar de banco na árvore não mudava a execução da aba** (2026-12-14):
   abrir um arquivo `.sql` gravava o banco daquele momento na aba e a
   execução o preferia ao selecionado — trocar para outro banco na árvore
@@ -21,6 +29,12 @@
 ## 0.80.0 — 2026-12-14
 
 ### Novidades
+
+- **Prévia de imagem em campo BLOB** (2026-12-14): se os bytes do BLOB forem
+  uma imagem conhecida (PNG, JPEG, GIF, BMP, WEBP, TIFF, ICO), a janela de
+  conteúdo mostra a imagem (com dimensões) acima do dump hexadecimal, como
+  no SQLyog. `shared/imagem-blob.ts`, `DialogoConteudoCelula.tsx`; testes em
+  `tests/imagem-blob.test.ts`.
 
 - **Conteúdo de célula em janela própria** (2026-12-14): editar coluna
   TEXT/BLOB/JSON (Enter, F2, duplo clique ou *Ver conteúdo…* no menu) abre

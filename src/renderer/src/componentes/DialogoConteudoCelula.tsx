@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Copy, Loader2, X } from 'lucide-react'
 import { formatarHexDump } from '@shared/hex-dump'
+import { detectarImagem, hexParaDataUrl } from '@shared/imagem-blob'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -46,6 +47,8 @@ export default function DialogoConteudoCelula({
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [texto, setTexto] = useState(valor)
+  const [dimensoes, setDimensoes] = useState<{ largura: number; altura: number } | null>(null)
+  const [imagemQuebrou, setImagemQuebrou] = useState(false)
 
   useEffect(() => {
     setTexto(valor)
@@ -61,6 +64,18 @@ export default function DialogoConteudoCelula({
 
   const hex = hexCompleto ?? valor.replace(/^0x/i, '').replace(/…$/, '')
   const bytes = Math.floor(hex.replace(/[^0-9a-fA-F]/g, '').length / 2)
+
+  // Pré-visualização quando o BLOB é uma imagem (PNG/JPEG/GIF/...); o dump
+  // hexadecimal continua abaixo. Com a prévia truncada da grade a imagem
+  // pode não decodificar — nesse caso o <img> some no onError.
+  const imagem = binario && !valorNulo ? detectarImagem(hex) : null
+  const fonteImagem =
+    imagem && !imagemQuebrou ? hexParaDataUrl(hex, imagem.mime) : null
+
+  useEffect(() => {
+    setDimensoes(null)
+    setImagemQuebrou(false)
+  }, [fonteImagem])
 
   async function copiarHex(): Promise<void> {
     await window.ohMySql.areaTransferencia
@@ -113,6 +128,29 @@ export default function DialogoConteudoCelula({
                 <pre className="whitespace-pre overflow-auto rounded-lg border border-borda bg-fundo/60 p-3 font-mono text-[11px] leading-relaxed text-texto">
                   {formatarHexDump(hex)}
                 </pre>
+                {fonteImagem && (
+                  <div className="mt-3">
+                    <img
+                      src={fonteImagem}
+                      alt={coluna}
+                      onLoad={(evento) => {
+                        const img = evento.currentTarget
+                        if (img.naturalWidth > 0) {
+                          setDimensoes({
+                            largura: img.naturalWidth,
+                            altura: img.naturalHeight
+                          })
+                        }
+                      }}
+                      onError={() => setImagemQuebrou(true)}
+                      className="max-h-[45vh] w-auto max-w-full rounded-lg border border-borda bg-fundo object-contain"
+                    />
+                    <p className="mt-1 text-[10px] text-suave/80">
+                      {imagem?.mime}
+                      {dimensoes ? ` · ${dimensoes.largura} × ${dimensoes.altura}` : ''}
+                    </p>
+                  </div>
+                )}
                 <p className="mt-2 text-[10px] leading-relaxed text-suave/80">
                   {t('cellContent.binaryHint')}
                 </p>
