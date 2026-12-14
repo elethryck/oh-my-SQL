@@ -58,7 +58,9 @@ for (const arquivo of entradas) {
       return
     }
 
-    const esperado = readFileSync(caminhoEsperado, 'utf8')
+    // No Windows o checkout converte os .sql para CRLF; a saída do
+    // formatador é sempre LF.
+    const esperado = readFileSync(caminhoEsperado, 'utf8').replace(/\r\n?/g, '\n')
     assert.equal(
       atual,
       esperado.trimEnd(),
