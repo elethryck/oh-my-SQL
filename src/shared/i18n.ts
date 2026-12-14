@@ -182,12 +182,12 @@ const en = {
     'Open a table, inspect columns and indexes and press F6 to change its structure.',
   'help.screen.editor.title': 'SQL editor',
   'help.screen.editor.desc':
-    'Tabs, execution by selection/statement/script, multiple result tabs, formatting, favorites, files, breakpoint gutter and routine editing.',
+    'Tabs, execution by selection/statement/script, multiple result tabs, formatting, favorites, files, breakpoint gutter, routine editing and a context menu with the same run/format actions.',
   'help.screen.editor.use':
     'Run a SELECT, refine the WHERE and press F9; then save the final query as a favorite.',
   'help.screen.grade.title': 'Results grid',
   'help.screen.grade.desc':
-    'Displays rows with inline editing (when there is a primary key), sorting, row limit or pages (LIMIT/OFFSET), copy/paste, export and comparison. The Grid/Text switch on the result bar shows the same result as text (TSV); object definitions (SHOW CREATE) open in text by default.',
+    'Displays rows with inline editing (when there is a primary key), sorting, row limit or pages (LIMIT/OFFSET), copy/paste, export and comparison, plus a context menu (copy cell/rows, select all). The Grid/Text switch on the result bar shows the same result as text (TSV, with its own context menu and Ctrl+A scoped to the result); object definitions (SHOW CREATE) open in text by default.',
   'help.screen.grade.use':
     'Fix a few cells, review pending changes and export only the checked rows to CSV.',
   'help.screen.designer.title': 'Table designer',
@@ -1001,6 +1001,13 @@ const en = {
   'query.new': 'New query',
   'query.execute': 'Run',
   'query.runSelection': 'Run selection',
+  'editor.formatSelection': 'Format selection',
+  'editor.formatStatement': 'Format statement',
+  'editor.formatScript': 'Format script',
+  'resultMenu.copySelection': 'Copy selection',
+  'resultMenu.copyCell': 'Copy cell',
+  'resultMenu.copySelectedRows': 'Copy selected rows',
+  'resultMenu.selectAllRows': 'Select all rows',
   'query.runStatement': 'Run statement',
   'query.runAll': 'Run script',
   'query.cancel': 'Cancel',
@@ -1733,12 +1740,12 @@ const ptBR: Record<ChaveI18n, string> = {
     'Abra uma tabela, confira colunas e índices e use F6 para alterar a estrutura.',
   'help.screen.editor.title': 'Editor SQL',
   'help.screen.editor.desc':
-    'Abas, execução por seleção/instrução/script, abas de múltiplos resultados, formatação, favoritos, arquivos, gutter de breakpoints e edição de rotinas.',
+    'Abas, execução por seleção/instrução/script, abas de múltiplos resultados, formatação, favoritos, arquivos, gutter de breakpoints, edição de rotinas e um menu de contexto com as mesmas ações de executar/formatar.',
   'help.screen.editor.use':
     'Rode um SELECT, ajuste o WHERE e use F9; depois salve a consulta final como favorito.',
   'help.screen.grade.title': 'Grade de resultados',
   'help.screen.grade.desc':
-    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite ou páginas (LIMIT/OFFSET), cópia/colagem, exportação e comparação. O alternador Grade/Texto na barra do resultado mostra o mesmo resultado como texto (TSV); definições de objeto (SHOW CREATE) abrem em texto por padrão.',
+    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite ou páginas (LIMIT/OFFSET), cópia/colagem, exportação e comparação, além de menu de contexto (copiar célula/linhas, selecionar tudo). O alternador Grade/Texto na barra do resultado mostra o mesmo resultado como texto (TSV, com menu próprio e Ctrl+A limitado ao resultado); definições de objeto (SHOW CREATE) abrem em texto por padrão.',
   'help.screen.grade.use':
     'Corrija algumas células, revise as alterações pendentes e exporte só as linhas marcadas para CSV.',
   'help.screen.designer.title': 'Designer de tabelas',
@@ -2551,6 +2558,13 @@ const ptBR: Record<ChaveI18n, string> = {
   'query.new': 'Nova consulta',
   'query.execute': 'Executar',
   'query.runSelection': 'Executar seleção',
+  'editor.formatSelection': 'Formatar seleção',
+  'editor.formatStatement': 'Formatar instrução',
+  'editor.formatScript': 'Formatar script',
+  'resultMenu.copySelection': 'Copiar seleção',
+  'resultMenu.copyCell': 'Copiar célula',
+  'resultMenu.copySelectedRows': 'Copiar linhas selecionadas',
+  'resultMenu.selectAllRows': 'Selecionar todas as linhas',
   'query.runStatement': 'Executar instrução',
   'query.runAll': 'Executar script',
   'query.cancel': 'Cancelar',

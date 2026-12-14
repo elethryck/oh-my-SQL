@@ -129,7 +129,11 @@ conjunto de duas formas: a grade (edição, ordenação, cópia) ou texto (TSV c
 cabeçalho), com **Copiar texto** na ponta direita. O botão de expandir coloca o
 resultado em **tela cheia**; **duplo clique no espaço vazio do rodapé** faz o
 mesmo para expandir/recolher, como no editor. O botão e o duplo clique funcionam
-tanto na grade quanto no modo texto.
+tanto na grade quanto no modo texto. O **botão direito** sobre a grade ou o
+texto abre um menu de contexto: na grade, copiar a célula (a clicada vira a
+ativa), copiar as linhas selecionadas e selecionar todas; no texto, copiar a
+seleção ou tudo e selecionar tudo — e o `Ctrl+A` com foco no resultado
+seleciona só o resultado, não a interface inteira.
 Definições abertas por **Ver definição** (`SHOW CREATE`) já caem em **Texto**,
 com o corpo da rotina/view legível e o botão **Copiar texto** — a grade de uma
 linha só não ajuda a ler. Com edições pendentes, o modo texto fica desabilitado
@@ -215,6 +219,8 @@ o conteúdo do grupo aparece à direita.
 | `Delete` / `Backspace` na árvore | Exclui o nó focado; abre o diálogo destrutivo com confirmação pelo nome |
 | `Ctrl+clique` no editor | Abre a função/procedure clicada para edição, se houver permissão |
 | `F12` | Formata a seleção ou a instrução do cursor |
+| Botão direito no editor | Menu de contexto: recortar/copiar/colar/selecionar tudo, desfazer/refazer, executar (F9), formatar seleção/instrução/script e localizar |
+| Botão direito na grade/texto | Menu de contexto do resultado (copiar célula/seleção/linhas, selecionar tudo, expandir) |
 | `Ctrl+F` na árvore | Foca o filtro do grupo do nó (Columns em tabela/view aberta ou coluna; filtro de bancos no nó do banco) |
 | Digitar na árvore | Leva o texto ao filtro |
 | `Ctrl+F` / `Ctrl+H` no editor | Busca / busca com substituição |

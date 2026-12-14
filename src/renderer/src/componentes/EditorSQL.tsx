@@ -7,7 +7,7 @@ import {
   type JSX
 } from 'react'
 import { basicSetup } from 'codemirror'
-import { indentWithTab } from '@codemirror/commands'
+import { indentWithTab, redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import { indentUnit, syntaxTree } from '@codemirror/language'
 import {
   Decoration,
@@ -47,6 +47,18 @@ import {
   ocorrencias
 } from '../editor-renomear'
 import { extensaoTemaEditor } from '../editor-tema'
+import {
+  ClipboardPaste,
+  Copy,
+  Play,
+  Redo2,
+  Rows3,
+  Scissors,
+  Search,
+  Undo2,
+  WandSparkles
+} from 'lucide-react'
+import MenuContexto, { type ItemMenu } from './MenuContexto'
 import { useI18n } from '../i18n'
 
 export interface EditorSQLHandle {
@@ -332,6 +344,23 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     erro: string | null
   } | null>(null)
   const [novoNome, setNovoNome] = useState('')
+  const [menu, setMenu] = useState<{
+    x: number
+    y: number
+    temSelecao: boolean
+    podeDesfazer: boolean
+    podeRefazer: boolean
+  } | null>(null)
+  /**
+   * Ações que dependem da view montada (executar/formatar); o efeito de
+   * montagem as registra aqui para o menu de contexto poder chamá-las.
+   */
+  const acoesMenuRef = useRef<{
+    executarAlvo: () => void
+    executarScript: () => void
+    formatar: () => void
+    formatarScript: () => void
+  } | null>(null)
   const campoRename = useRef<HTMLInputElement>(null)
   const visao = useRef<EditorView | null>(null)
   const executarRef = useRef(aoExecutar)
@@ -502,6 +531,18 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       vm.dispatch({
         changes: { from: inicio, to: fimInsercao, insert: inserir },
         selection: { anchor: inicio + inserir.length }
+      })
+    }
+
+    function formatarScript(vm: EditorView): void {
+      const doc = vm.state.doc.toString()
+      if (!doc.trim()) return
+      const formatado = formatarSql(doc)
+      if (!formatado || formatado === doc) return
+      const alvo = Math.min(vm.state.selection.main.head, formatado.length)
+      vm.dispatch({
+        changes: { from: 0, to: doc.length, insert: formatado },
+        selection: { anchor: alvo }
       })
     }
 
@@ -753,6 +794,31 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             rotinaRef.current(alvo.nome, alvo.banco)
             return true
           },
+          contextmenu: (evento, vm) => {
+            evento.preventDefault()
+            evento.stopPropagation()
+
+            // Clique fora da seleção move o cursor para o ponto clicado,
+            // como no menu de contexto de um editor comum.
+            const posicao = vm.posAtCoords({ x: evento.clientX, y: evento.clientY })
+            const selecao = vm.state.selection.main
+            if (
+              posicao !== null &&
+              (posicao < selecao.from || posicao > selecao.to)
+            ) {
+              vm.dispatch({ selection: { anchor: posicao } })
+            }
+
+            const atual = vm.state.selection.main
+            setMenu({
+              x: evento.clientX,
+              y: evento.clientY,
+              temSelecao: !atual.empty,
+              podeDesfazer: undoDepth(vm.state) > 0,
+              podeRefazer: redoDepth(vm.state) > 0
+            })
+            return true
+          },
           keydown: (evento, vm) => {
             if (evento.key === 'F12') {
               evento.preventDefault()
@@ -812,7 +878,24 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     visao.current = new EditorView({ state: estado, parent: recipiente.current })
     visao.current.focus()
 
+    acoesMenuRef.current = {
+      executarAlvo: () => executarDoEditor(visao.current!),
+      executarScript: () => {
+        const vm = visao.current
+        if (!vm) return
+        const doc = vm.state.doc.toString()
+        executarRef.current(doc, { inicio: 0, fim: doc.length })
+      },
+      formatar: () => {
+        if (visao.current) formatarNoEditor(visao.current)
+      },
+      formatarScript: () => {
+        if (visao.current) formatarScript(visao.current)
+      }
+    }
+
     return () => {
+      acoesMenuRef.current = null
       limparContextoPendente()
       if (hoverQuadro) window.cancelAnimationFrame(hoverQuadro)
       visao.current?.destroy()
@@ -950,9 +1033,158 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     []
   )
 
+
+  function textoDaSelecao(): string {
+    const vm = visao.current
+    if (!vm) return ''
+    const { from, to } = vm.state.selection.main
+    return vm.state.sliceDoc(from, to)
+  }
+
+  function copiarSelecao(): void {
+    const texto = textoDaSelecao()
+    if (texto) {
+      void window.ohMySql.areaTransferencia.escreverTexto(texto).catch(() => undefined)
+    }
+  }
+
+  function recortarSelecao(): void {
+    const vm = visao.current
+    if (!vm) return
+    const { from, to } = vm.state.selection.main
+    if (from === to) return
+    copiarSelecao()
+    vm.dispatch({
+      changes: { from, to, insert: '' },
+      selection: { anchor: from }
+    })
+    vm.focus()
+  }
+
+  async function colarTexto(): Promise<void> {
+    const vm = visao.current
+    if (!vm) return
+    const texto = await window.ohMySql.areaTransferencia
+      .lerTexto()
+      .catch(() => '')
+    if (!texto) return
+    const { from, to } = vm.state.selection.main
+    vm.dispatch({
+      changes: { from, to, insert: texto },
+      selection: { anchor: from + texto.length }
+    })
+    vm.focus()
+  }
+
+  function selecionarTudo(): void {
+    const vm = visao.current
+    if (!vm) return
+    vm.dispatch({
+      selection: { anchor: 0, head: vm.state.doc.length }
+    })
+    vm.focus()
+  }
+
+  const itensMenuEditor: ItemMenu[] = menu
+    ? [
+        {
+          rotulo: t('menu.cut'),
+          icone: Scissors,
+          atalho: 'Ctrl+X',
+          desabilitado: !menu.temSelecao,
+          aoClicar: recortarSelecao
+        },
+        {
+          rotulo: t('menu.copy'),
+          icone: Copy,
+          atalho: 'Ctrl+C',
+          desabilitado: !menu.temSelecao,
+          aoClicar: copiarSelecao
+        },
+        {
+          rotulo: t('menu.paste'),
+          icone: ClipboardPaste,
+          atalho: 'Ctrl+V',
+          aoClicar: () => void colarTexto()
+        },
+        {
+          rotulo: t('menu.selectAll'),
+          icone: Rows3,
+          atalho: 'Ctrl+A',
+          aoClicar: selecionarTudo
+        },
+        {
+          rotulo: t('menu.undo'),
+          icone: Undo2,
+          atalho: 'Ctrl+Z',
+          desabilitado: !menu.podeDesfazer,
+          separadorAntes: true,
+          aoClicar: () => {
+            if (visao.current) undo(visao.current)
+          }
+        },
+        {
+          rotulo: t('menu.redo'),
+          icone: Redo2,
+          atalho: 'Ctrl+Y',
+          desabilitado: !menu.podeRefazer,
+          aoClicar: () => {
+            if (visao.current) redo(visao.current)
+          }
+        },
+        {
+          rotulo: menu.temSelecao
+            ? t('query.runSelection')
+            : t('query.runStatement'),
+          icone: Play,
+          atalho: 'F9',
+          separadorAntes: true,
+          aoClicar: () => acoesMenuRef.current?.executarAlvo()
+        },
+        {
+          rotulo: t('query.runAll'),
+          icone: Play,
+          atalho: 'Shift+F9',
+          aoClicar: () => acoesMenuRef.current?.executarScript()
+        },
+        {
+          rotulo: menu.temSelecao
+            ? t('editor.formatSelection')
+            : t('editor.formatStatement'),
+          icone: WandSparkles,
+          atalho: 'F12',
+          separadorAntes: true,
+          aoClicar: () => acoesMenuRef.current?.formatar()
+        },
+        {
+          rotulo: t('editor.formatScript'),
+          icone: WandSparkles,
+          aoClicar: () => acoesMenuRef.current?.formatarScript()
+        },
+        {
+          rotulo: t('editor.search.find'),
+          icone: Search,
+          atalho: 'Ctrl+F',
+          separadorAntes: true,
+          aoClicar: () => {
+            const vm = visao.current
+            if (vm) openSearchPanel(vm)
+          }
+        }
+      ]
+    : []
+
   return (
     <div className="relative h-full overflow-hidden">
       <div ref={recipiente} className="h-full" />
+      {menu && (
+        <MenuContexto
+          x={menu.x}
+          y={menu.y}
+          itens={itensMenuEditor}
+          aoFechar={() => setMenu(null)}
+        />
+      )}
       {renomeando && (
         <div
           className="absolute z-30 flex flex-col gap-0.5"

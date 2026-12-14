@@ -802,7 +802,16 @@ src/renderer/    React + Tailwind
   processo principal). `executarAba` define `texto` automaticamente para
   definições e mantém a escolha da aba nas demais execuções. A grade fica
   desmontada no modo texto, então o botão **Texto** desabilita com edições
-  pendentes (o próprio `GradeResultado` desabilita o botão).
+  pendentes (o próprio `GradeResultado` desabilita o botão). Os dois modos
+  têm menu de contexto (`MenuContexto`): grade (copiar célula — a do botão
+  direito vira a ativa via `menuContexto.posicao/coluna` e é copiada pela
+  área de transferência do processo principal, copiar linhas
+  selecionadas, selecionar todas,
+  expandir/recolher) e texto (copiar seleção/tudo, selecionar tudo,
+  expandir/recolher). No texto, `Ctrl+A` é interceptado só quando a
+  âncora/foco está dentro do `<pre>` (`corpoRef`) e seleciona só ele; o
+  rodapé dos dois modos é `select-none` e o duplo clique limpa a seleção
+  antes de alternar a tela cheia.
 - **Paginação do resultado**: `AbaConsulta.paginacao` (`pagina`, `tamanho`,
   `temProxima`) liga o checkbox **Páginas** no rodapé. `executarAba` reescreve o
   SQL com `adicionarPaginacao` (LIMIT `tamanho + 1` OFFSET da página, mesmos

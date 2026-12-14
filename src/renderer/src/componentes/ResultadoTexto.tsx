@@ -1,9 +1,10 @@
-import { useMemo, useState, type JSX } from 'react'
-import { Check, Copy, Maximize2, Minimize2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type MouseEvent as EventoMouse } from 'react'
+import { Check, Copy, Maximize2, Minimize2, TextCursorInput } from 'lucide-react'
 import type { ResultadoConsulta, ValorCelula } from '@shared/tipos'
 import { ehDefinicao } from '@shared/sql'
 import { useI18n } from '../i18n'
 import AlternarModoResultado from './AlternarModoResultado'
+import MenuContexto, { type ItemMenu } from './MenuContexto'
 
 interface Props {
   resultado: ResultadoConsulta
@@ -40,6 +41,8 @@ export default function ResultadoTexto({
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [copiado, setCopiado] = useState(false)
+  const [menu, setMenu] = useState<{ x: number; y: number; temSelecao: boolean } | null>(null)
+  const corpoRef = useRef<HTMLPreElement | null>(null)
 
   const definicao = ehDefinicao(sql ?? '')
   const indiceDefinicao = definicao ? colunaDefinicao(resultado) : -1
@@ -60,6 +63,88 @@ export default function ResultadoTexto({
     )
     return [cabecalho, ...linhas].join('\n')
   }, [resultado, indiceDefinicao])
+
+  const selecionarTudo = useCallback((): void => {
+    const corpo = corpoRef.current
+    if (!corpo) return
+    const selecao = window.getSelection()
+    selecao?.removeAllRanges()
+    selecao?.selectAllChildren(corpo)
+  }, [])
+
+  // Ctrl+A com foco/seleção dentro do resultado seleciona só o resultado —
+  // sem isto, ele marcava o texto da interface inteira.
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (!(evento.ctrlKey || evento.metaKey) || evento.altKey) return
+      if (evento.key.toLowerCase() !== 'a') return
+      const corpo = corpoRef.current
+      if (!corpo) return
+      const selecao = window.getSelection()
+      const dentro =
+        (selecao?.anchorNode != null && corpo.contains(selecao.anchorNode)) ||
+        (document.activeElement != null && corpo.contains(document.activeElement))
+      if (!dentro) return
+      evento.preventDefault()
+      selecionarTudo()
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [selecionarTudo])
+
+  function abrirMenu(evento: EventoMouse): void {
+    evento.preventDefault()
+    const selecao = window.getSelection()
+    const corpo = corpoRef.current
+    const temSelecao = Boolean(
+      selecao &&
+        !selecao.isCollapsed &&
+        selecao.anchorNode &&
+        corpo?.contains(selecao.anchorNode)
+    )
+    setMenu({ x: evento.clientX, y: evento.clientY, temSelecao })
+  }
+
+  function copiarSelecao(): void {
+    const texto = window.getSelection()?.toString() ?? ''
+    if (texto) {
+      void window.ohMySql.areaTransferencia.escreverTexto(texto).catch(() => undefined)
+    }
+  }
+
+  const itensMenu: ItemMenu[] = [
+    {
+      rotulo: t('resultMenu.copySelection'),
+      icone: Copy,
+      atalho: 'Ctrl+C',
+      desabilitado: !menu?.temSelecao,
+      aoClicar: copiarSelecao
+    },
+    {
+      rotulo: t('result.copyText'),
+      icone: Copy,
+      desabilitado: texto.length === 0,
+      aoClicar: () => void copiar()
+    },
+    {
+      rotulo: t('menu.selectAll'),
+      icone: TextCursorInput,
+      atalho: 'Ctrl+A',
+      desabilitado: !corpoRef.current,
+      separadorAntes: true,
+      aoClicar: selecionarTudo
+    },
+    ...(aoAlternarExpandir
+      ? [
+          {
+            rotulo: t(expandido ? 'query.restoreResults' : 'query.expandResults'),
+            icone: expandido ? Minimize2 : Maximize2,
+            separadorAntes: true,
+            aoClicar: aoAlternarExpandir
+          } satisfies ItemMenu
+        ]
+      : [])
+  ]
 
   async function copiar(): Promise<void> {
     try {
@@ -82,9 +167,11 @@ export default function ResultadoTexto({
           return
         }
         evento.preventDefault()
+        // Sem isto o duplo clique selecionava o rótulo dos botões da barra.
+        window.getSelection()?.removeAllRanges()
         aoAlternarExpandir?.()
       }}
-      className="flex h-7 shrink-0 items-center gap-2 border-t border-borda bg-painel2 px-3 text-[10px] text-suave/70"
+      className="flex h-7 shrink-0 select-none items-center gap-2 border-t border-borda bg-painel2 px-3 text-[10px] text-suave/70"
     >
       <AlternarModoResultado modo={modo} aoMudar={aoMudarModo} />
       <span className="font-semibold uppercase tracking-wide">
@@ -130,7 +217,7 @@ export default function ResultadoTexto({
 
   if (resultado.colunas.length === 0) {
     return (
-      <div className="flex h-full flex-col" data-resultado-texto="true">
+      <div className="flex h-full flex-col" data-resultado-texto="true" onContextMenu={abrirMenu}>
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-suave">
           <p className="text-sm">{t('grade.noRows')}</p>
           {resultado.linhasAfetadas !== null && (
@@ -152,9 +239,10 @@ export default function ResultadoTexto({
   }
 
   return (
-    <div className="flex h-full flex-col" data-resultado-texto="true">
+    <div className="flex h-full flex-col" data-resultado-texto="true" onContextMenu={abrirMenu}>
       <div className="min-h-0 flex-1 overflow-auto bg-fundo">
         <pre
+          ref={corpoRef}
           className={`p-3 font-mono text-[12px] leading-relaxed text-texto ${
             indiceDefinicao >= 0
               ? 'whitespace-pre-wrap break-words'
@@ -166,6 +254,15 @@ export default function ResultadoTexto({
         </pre>
       </div>
       {rodape}
+
+      {menu && (
+        <MenuContexto
+          x={menu.x}
+          y={menu.y}
+          itens={itensMenu}
+          aoFechar={() => setMenu(null)}
+        />
+      )}
     </div>
   )
 }

@@ -37,6 +37,7 @@ import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { adicionarLimite, limiteDaConsulta } from '@shared/sql'
 import { dividirColar } from '@shared/grade-colar'
 import { useI18n } from '../i18n'
+import MenuContexto, { type ItemMenu } from './MenuContexto'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
 import AlternarModoResultado from './AlternarModoResultado'
@@ -248,6 +249,13 @@ function GradeResultado({
   const [salvando, setSalvando] = useState(false)
   const [previa, setPrevia] = useState<PreviaEdicao | null>(null)
   const [menuExportar, setMenuExportar] = useState(false)
+  const [menuContexto, setMenuContexto] = useState<{
+    x: number
+    y: number
+    /** Célula sob o botão direito; o estado `celula` pode não ter aplicado ainda. */
+    posicao: number | null
+    coluna: number | null
+  } | null>(null)
   const [alvoExportacao, setAlvoExportacao] = useState<{
     banco: string
     tabela: string
@@ -1406,6 +1414,70 @@ function GradeResultado({
     return valor === null ? '' : String(valor)
   }
 
+  function copiarCelulaAtiva(posicao: number | null, coluna: number | null): void {
+    const alvo =
+      posicao !== null && coluna !== null ? { posicao, coluna } : celula
+    if (!alvo) return
+    const referencia = ordem[alvo.posicao]
+    if (!referencia) return
+    const valor = valorAtual(referencia, alvo.coluna)
+    // Pela área de transferência do processo principal: o clique vem do menu,
+    // sem o gesto/foco que o clipboard DOM exige em algumas plataformas.
+    void window.ohMySql.areaTransferencia
+      .escreverTexto(valor === null ? '' : String(valor))
+      .catch(() => undefined)
+  }
+
+  function abrirMenuContexto(evento: EventoMouse): void {
+    evento.preventDefault()
+    // Botão direito numa célula a torna a célula ativa (como o Ctrl+C dela).
+    const alvo = evento.target as HTMLElement
+    const elemento = alvo.closest<HTMLElement>('[data-celula]')
+    let posicao: number | null = null
+    let coluna: number | null = null
+    if (elemento?.dataset.celula) {
+      const [p, c] = elemento.dataset.celula.split(':').map(Number)
+      if (Number.isFinite(p) && Number.isFinite(c)) {
+        posicao = p
+        coluna = c
+        focarCelula(p, c)
+      }
+    }
+    setMenuContexto({ x: evento.clientX, y: evento.clientY, posicao, coluna })
+  }
+
+  const itensMenuContexto: ItemMenu[] = [
+    {
+      rotulo: t('resultMenu.copyCell'),
+      icone: Copy,
+      atalho: 'Ctrl+C',
+      desabilitado:
+        !celula && menuContexto?.posicao == null,
+      aoClicar: () => copiarCelulaAtiva(menuContexto?.posicao ?? null, menuContexto?.coluna ?? null)
+    },
+    {
+      rotulo: t('resultMenu.copySelectedRows'),
+      icone: Copy,
+      desabilitado: selecionadas.size === 0,
+      aoClicar: copiarSelecionadas
+    },
+    {
+      rotulo: t('resultMenu.selectAllRows'),
+      separadorAntes: true,
+      aoClicar: alternarTodas
+    },
+    ...(aoAlternarExpandir
+      ? [
+          {
+            rotulo: t(expandido ? 'query.restoreResults' : 'query.expandResults'),
+          icone: expandido ? Minimize2 : Maximize2,
+          separadorAntes: true,
+          aoClicar: aoAlternarExpandir
+        } satisfies ItemMenu
+      ]
+      : [])
+  ]
+
   function copiarSelecionadas(): void {
     const referencias = referenciasSelecionadas()
     if (referencias.length === 0) return
@@ -1557,7 +1629,7 @@ function GradeResultado({
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" onContextMenu={abrirMenuContexto}>
       <BarraEdicao
         bancos={bancosDisponiveis}
         banco={bancoEdicao}
@@ -1863,9 +1935,10 @@ function GradeResultado({
             return
           }
           evento.preventDefault()
+          window.getSelection()?.removeAllRanges()
           aoAlternarExpandir?.()
         }}
-        className="flex shrink-0 items-center gap-3 border-t border-borda px-3 py-1 text-[11px] text-suave"
+        className="flex shrink-0 select-none items-center gap-3 border-t border-borda px-3 py-1 text-[11px] text-suave"
       >
         <AlternarModoResultado
           modo={modo}
@@ -2123,6 +2196,15 @@ function GradeResultado({
           combinacao={filtro.combinacao}
           aoAplicar={aplicarFiltro}
           aoFechar={() => setDialogoFiltro(false)}
+        />
+      )}
+
+{menuContexto && (
+        <MenuContexto
+          x={menuContexto.x}
+          y={menuContexto.y}
+          itens={itensMenuContexto}
+          aoFechar={() => setMenuContexto(null)}
         />
       )}
 
