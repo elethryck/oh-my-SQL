@@ -24,6 +24,14 @@
 
 ### Correções
 
+- **Credencial SSH errada no jump travava em "conectando"** (2026-12-14):
+  na falha de autenticação, o `destroy()` do cliente ssh2 rodava antes do
+  `reject` e podia lançar do finalize do zlib — a abertura nunca assentava
+  e o spinner da lista de conexões não saía. A falha agora rejeita primeiro
+  (destroy protegido) e o canal do jump tem timeout de 20 s.
+  `db/ssh.ts`, `shared/i18n.ts`.
+
+
 - **Fechar conexão SSH com jump estourava `Invalid Zlib instance`**
   (2026-12-14): erro não capturado do ssh2 ao finalizar o canal depois do
   disconnect com compressão ativa. O fechamento do túnel agora desconecta

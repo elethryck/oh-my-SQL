@@ -101,13 +101,21 @@ function conectar(ssh: SshConfig, sock?: net.Socket | ClientChannel): Promise<Cl
   return new Promise<Client>((resolve, reject) => {
     const falhar = (erro: Error): void => {
       cliente.removeListener('ready', pronto)
-      cliente.destroy()
+      // Rejeita ANTES de destruir: o destroy do ssh2 pode lançar do finalize
+      // do zlib (`Invalid Zlib instance`) e, se lançasse antes do reject, a
+      // promise nunca assentaria — a interface ficava em "conectando" para
+      // sempre (auth errada no jump).
       // O usuário viu o diálogo de chave trocada; o erro do ssh2 é técnico.
       reject(
         /host denied|verification failed/i.test(erro.message)
           ? new Error(traduzir(idiomaAtual(), 'error.sshHostKeyRejected'))
           : erro
       )
+      try {
+        cliente.destroy()
+      } catch {
+        // Teardown já encerrado; a falha de autenticação já foi entregue.
+      }
     }
     const pronto = (): void => {
       cliente.removeListener('error', falhar)
@@ -144,6 +152,37 @@ function conectar(ssh: SshConfig, sock?: net.Socket | ClientChannel): Promise<Cl
   })
 }
 
+/**
+ * `forwardOut` sem timeout: se o destino (SSH do banco) não responde ao
+ * pedido de canal, o callback nunca volta e a abertura trava para sempre.
+ * O timeout espelha o `readyTimeout` da autenticação (20 s).
+ */
+function abrirCanalComTimeout(
+  cliente: Client,
+  host: string,
+  porta: number
+): Promise<ClientChannel> {
+  return new Promise<ClientChannel>((resolve, reject) => {
+    const temporizador = setTimeout(() => {
+      reject(
+        new Error(
+          traduzir(idiomaAtual(), 'error.sshForwardTimeout', {
+            host,
+            porta: String(porta)
+          })
+        )
+      )
+    }, 20_000)
+    temporizador.unref?.()
+
+    cliente.forwardOut('127.0.0.1', 0, host, porta, (erro, stream) => {
+      clearTimeout(temporizador)
+      if (erro) reject(erro)
+      else resolve(stream)
+    })
+  })
+}
+
 async function abrirClientes(ssh: SshConfig): Promise<Client[]> {
   if (!ssh.jump || ssh.jumpAtivo === false) {
     return [await conectar(ssh)]
@@ -152,18 +191,11 @@ async function abrirClientes(ssh: SshConfig): Promise<Client[]> {
   const pulo = await conectar(ssh.jump)
 
   try {
-    const canal = await new Promise<ClientChannel>((resolve, reject) => {
-      pulo.forwardOut(
-        '127.0.0.1',
-        0,
-        ssh.host,
-        Number(ssh.porta) || 22,
-        (erro, stream) => {
-          if (erro) reject(erro)
-          else resolve(stream)
-        }
-      )
-    })
+    const canal = await abrirCanalComTimeout(
+      pulo,
+      ssh.host,
+      Number(ssh.porta) || 22
+    )
 
     return [pulo, await conectar(ssh, canal)]
   } catch (erro) {

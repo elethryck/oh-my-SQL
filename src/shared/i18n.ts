@@ -1556,6 +1556,7 @@ const en = {
   'error.sshUserEmpty': 'SSH user is not configured.',
   'error.sshNoKey': 'SSH private key is not configured.',
   'error.sshNoPassword': 'SSH password is not configured.',
+  'error.sshForwardTimeout': 'Timed out opening the SSH channel to {host}:{porta}.',
   'error.sshNoAgent':
     'No SSH agent found. Start ssh-agent and add the key, or use a private key file.',
   'error.sshTunnelPort': 'Could not open local port {porta}: {motivo}',
@@ -3131,6 +3132,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'error.sshUserEmpty': 'O usuário SSH não está configurado.',
   'error.sshNoKey': 'A chave privada SSH não está configurada.',
   'error.sshNoPassword': 'A senha SSH não está configurada.',
+  'error.sshForwardTimeout': 'Tempo esgotado ao abrir o canal SSH para {host}:{porta}.',
   'error.sshNoAgent':
     'Nenhum agente SSH encontrado. Inicie o ssh-agent e adicione a chave, ou use um arquivo de chave privada.',
   'error.sshTunnelPort': 'Não foi possível abrir a porta local {porta}: {motivo}',

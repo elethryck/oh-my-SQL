@@ -672,7 +672,12 @@ src/renderer/    React + Tailwind
   inversa fazia o canal finalizar pacote com o zlib já encerrado e o ssh2
   lançar `Invalid Zlib instance` sem captura (diálogo de erro do processo
   principal). `canal.destroy()` é protegido e o `index.ts` filtra só esse
-  erro (`ehErroZlibSsh2` em `shared/erros-ssh.ts`).
+  erro (`ehErroZlibSsh2` em `shared/erros-ssh.ts`). No `conectar()` do
+  `ssh.ts`, a falha de autenticação rejeita a promise **antes** de destruir
+  o cliente (o destroy pode lançar do mesmo finalize do zlib; antes, o
+  reject nunca rodava e a lista de conexões ficava em "conectando" para
+  sempre com credencial errada no jump) e o `forwardOut` do jump tem
+  timeout de 20 s (`error.sshForwardTimeout`).
 - **Compressão de protocolo**: `opcoesDeConexao` liga `compress: true` do
   mysql2 em host **remoto** (loopback e host de túnel ficam sem, porque a
   compressão só gasta CPU localmente — medido 187 ms × 416 ms em 100k
