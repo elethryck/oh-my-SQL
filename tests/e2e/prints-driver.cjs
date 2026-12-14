@@ -189,23 +189,25 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.80.0',
+      versao: '0.81.0',
       data: '2026-12-14',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
         '### Added',
-        '- Context menus in the SQL editor (run, format, expand) and over the results, grid and text alike.',
-        '- Routine autocomplete with expected parameters: type CALL sp_ and accept to get sp_ola(p_nome) with the first parameter selected.',
-        '- What\'s new? dialog with the notes of the version you are running, offline from the bundled CHANGELOG.',
+        '- Compact mode for the connections and favorites lists, with colored folder chips.',
+        '- Favorite folders now have editable colors, like connection folders.',
+        '- Blob content window: Text/Image tabs, image preview at actual size with click-to-fit zoom.',
         '',
         '### Fixed',
         '- Copy database now lists and copies routines, triggers and events, not just tables.',
-        '- ADD COLUMN and similar keywords uppercase while typing; F12 formats routine bodies statement by statement without collapsing them into one line.'
+        '- ADD COLUMN and similar keywords uppercase while typing; F12 formats routine bodies statement by statement.',
+        '- Changing the database in the object tree now changes where query tabs run.',
+        '- Closing an SSH connection through a jump host no longer raises the zlib error dialog.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.80.0')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.81.0')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');

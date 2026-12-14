@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.81.0 — 2026-12-14
 
 ### Novidades
 
@@ -22,7 +22,18 @@
   usa o padrão. `TelaFavoritos.tsx`, `main/favoritos.ts`, `shared/tipos.ts`,
   `App.tsx`, i18n.
 
+- **Imagem do BLOB em tamanho real** (2026-12-14): a aba Imagem carrega a
+  imagem no tamanho natural (com rolagem quando passa da janela) e o clique
+  alterna para caber na janela (zoom-in/zoom-out), sem esticar pixéis.
+  `DialogoConteudoCelula.tsx`.
+
 ### Correções
+
+- **Fixtures do formatador quebravam no Windows (CRLF)** (2026-12-14): o
+  checkout do Windows converte os `.sql` das fixtures para CRLF e o
+  comentário de bloco do formatador preservava o `\r`; o teste agora
+  normaliza as quebras e o tokenizador normaliza comentários multilinha.
+  `tests/formatador-fixtures.test.ts`, `shared/formatador-sql.ts`.
 
 - **Imagem de BLOB não aparecia sem PK no resultado** (2026-12-14):
   `SELECT foto FROM sef` (sem a chave primária nas colunas) nunca buscava

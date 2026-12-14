@@ -5,7 +5,7 @@ nomes fixos; o README referencia as telas principais e o bloco está entre os
 marcadores `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
 
 > **Capturas atualizadas em 14/12/2026**; o print de atualização mostra a versão
-> **0.80.0** e o formulário de conexão já usa a sidebar **Conexão/SSH/SSL-TLS**.
+> **0.81.0** e o formulário de conexão já usa a sidebar **Conexão/SSH/SSL-TLS**.
 > O roteiro abaixo continua valendo para futuras recapturas; a seção **Telas**
 > do README não precisa mudar.
 
