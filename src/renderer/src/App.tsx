@@ -967,6 +967,32 @@ export default function App(): JSX.Element {
     []
   )
 
+  /**
+   * Muda o banco da conexão e propaga para as abas de consulta: o banco da
+   * aba é retrato do momento em que ela abriu (arquivo, nova consulta) e a
+   * execução o prefere ao selecionado — sem propagar, trocar de banco na
+   * árvore marcava o novo mas executava no antigo. Abas de objeto (dados,
+   * edição de rotina via tabela) ficam presas ao próprio banco.
+   */
+  const aplicarBancoConexao = useCallback(
+    (conexaoId: string, banco: string): void => {
+      atualizarConexao(conexaoId, (conexao) => {
+        const abasConsultaNoBanco = conexao.abas.every(
+          (aba) => aba.tipo !== 'consulta' || aba.banco === banco
+        )
+        if (conexao.bancoSelecionado === banco && abasConsultaNoBanco) return conexao
+        return {
+          ...conexao,
+          bancoSelecionado: banco,
+          abas: conexao.abas.map((aba) =>
+            aba.tipo === 'consulta' ? { ...aba, banco } : aba
+          )
+        }
+      })
+    },
+    [atualizarConexao]
+  )
+
   const atualizarAba = useCallback(
     (perfilId: string, abaId: string, mudanca: Partial<AbaConsulta>) => {
       atualizarConexao(perfilId, (conexao) => {
@@ -1249,11 +1275,9 @@ export default function App(): JSX.Element {
       if (!ativa) return
       if (!podeSelecionarBanco(ativa, banco)) return
 
-      atualizarConexao(ativa, (conexao) =>
-        conexao.bancoSelecionado === banco ? conexao : { ...conexao, bancoSelecionado: banco }
-      )
+      aplicarBancoConexao(ativa, banco)
     },
-    [atualizarConexao, podeSelecionarBanco]
+    [aplicarBancoConexao, podeSelecionarBanco]
   )
 
   const reconectar = useCallback(
@@ -1915,12 +1939,7 @@ export default function App(): JSX.Element {
             (nome) => nome.toLowerCase() === bancoUso.toLowerCase()
           )
           if (nomeReal) {
-            atualizarAba(perfilId, abaId, { banco: nomeReal })
-            atualizarConexao(perfilId, (item) =>
-              item.bancoSelecionado === nomeReal
-                ? item
-                : { ...item, bancoSelecionado: nomeReal }
-            )
+            aplicarBancoConexao(perfilId, nomeReal)
           }
         }
 

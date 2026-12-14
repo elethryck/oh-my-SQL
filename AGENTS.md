@@ -914,8 +914,14 @@ src/renderer/    React + Tailwind
 - **Menu de contexto**: itens da árvore vêm de `ArvoreObjetos` + `MenuContexto`;
   os modelos de DDL ficam em `src/shared/modelos-sql.ts`.
 - **Banco selecionado**: `ConexaoAberta.bancoSelecionado` é o contexto de
-  execução. `executarAba` envia `banco` (aba ou conexão) e o processo principal
-  roda `USE` antes da instrução. Abrir tabela/definição também seleciona a base.
+  execução. `executarAba` envia `banco` (**aba** ou conexão) e o processo principal
+  roda `USE` antes da instrução. Como a aba de consulta guarda um retrato do
+  banco ao abrir (arquivo/nova consulta) e a execução prefere esse retrato,
+  `selecionarBanco` (clique na árvore) e o `USE` propagam o novo banco para
+  todas as abas `tipo: 'consulta'` via `aplicarBancoConexao` no `App` — sem
+  isso a árvore marcava o banco novo, o rodapé concordava, mas o script
+  executava no banco antigo. Abas `dados`/edição de objeto ficam presas ao
+  próprio banco. Abrir tabela/definição também seleciona a base.
   Um `USE banco` na **primeira instrução** do SQL executado (`bancoDoUse` em
   `shared/sql.ts`, tolera comentários iniciais e backticks) atualiza o
   `bancoSelecionado` da conexão e o `banco` da aba — a árvore acompanha e a
