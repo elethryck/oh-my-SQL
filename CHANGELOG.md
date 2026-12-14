@@ -44,7 +44,9 @@
 - **Prévia de imagem em campo BLOB** (2026-12-14): se os bytes do BLOB forem
   uma imagem conhecida (PNG, JPEG, GIF, BMP, WEBP, TIFF, ICO), a janela de
   conteúdo mostra a imagem (com dimensões) acima do dump hexadecimal, como
-  no SQLyog. `shared/imagem-blob.ts`, `DialogoConteudoCelula.tsx`; testes em
+  no SQLyog; na grade, a célula BLOB binária exibe `(Binary/Image)` (ou
+  `(Binary)`) em vez dos bytes crus, com o tamanho quando ele cabe na
+  prévia. `shared/imagem-blob.ts`, `DialogoConteudoCelula.tsx`; testes em
   `tests/imagem-blob.test.ts`.
 
 - **Conteúdo de célula em janela própria** (2026-12-14): editar coluna

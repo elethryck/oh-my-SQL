@@ -702,7 +702,9 @@ src/renderer/    React + Tailwind
   editável com Ctrl+Enter para confirmar; BLOB binário é somente leitura em
   dump hexadecimal (`shared/hex-dump.ts`) com o hex completo buscado por
   `edicao:valorCelula` (localizado pela PK) — a grade só guarda prévia de
-  24 bytes dos binários. O menu de contexto da grade tem **Definir como
+  24 bytes dos binários — e a célula BLOB binária exibe o placeholder
+  `(Binary/Image)`/`(Binary)` (como no SQLyog) em vez dos bytes crus, com o
+  tamanho ao lado quando a prévia não truncou. O menu de contexto da grade tem **Definir como
   NULL** (respeita o `nulo` da estrutura quando conhecida).
   Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL
   legível e o `EXPLAIN`; a interface mostra um diálogo de confirmação antes de

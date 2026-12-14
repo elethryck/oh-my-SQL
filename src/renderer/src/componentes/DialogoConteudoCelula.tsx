@@ -125,11 +125,8 @@ export default function DialogoConteudoCelula({
               <p className="text-[11px] text-suave">{t('cellContent.nullValue')}</p>
             ) : (
               <>
-                <pre className="whitespace-pre overflow-auto rounded-lg border border-borda bg-fundo/60 p-3 font-mono text-[11px] leading-relaxed text-texto">
-                  {formatarHexDump(hex)}
-                </pre>
                 {fonteImagem && (
-                  <div className="mt-3">
+                  <div className="mb-3">
                     <img
                       src={fonteImagem}
                       alt={coluna}
@@ -151,6 +148,9 @@ export default function DialogoConteudoCelula({
                     </p>
                   </div>
                 )}
+                <pre className="max-h-[38vh] whitespace-pre overflow-auto rounded-lg border border-borda bg-fundo/60 p-3 font-mono text-[11px] leading-relaxed text-texto">
+                  {formatarHexDump(hex)}
+                </pre>
                 <p className="mt-2 text-[10px] leading-relaxed text-suave/80">
                   {t('cellContent.binaryHint')}
                 </p>

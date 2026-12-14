@@ -39,6 +39,7 @@ import { dividirColar } from '@shared/grade-colar'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
 import DialogoConteudoCelula from './DialogoConteudoCelula'
+import { detectarImagem } from '@shared/imagem-blob'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
 import AlternarModoResultado from './AlternarModoResultado'
@@ -1993,6 +1994,26 @@ function GradeResultado({
                     const ativa = celula?.posicao === item.index && celula?.coluna === indice
                     const editandoEsta = editando && ativa
                     const editavel = podeEditar && indicesAlvoSet.has(indice) && !excluida
+                    // BLOB binário aparece como placeholder (como no SQLyog),
+                    // não como os bytes crus; o tamanho só é conhecido quando
+                    // a prévia não foi truncada (24 bytes) na leitura.
+                    const hexValor =
+                      ehColunaBlob(indice) &&
+                      typeof valor === 'string' &&
+                      valor !== null &&
+                      /^0x[0-9a-fA-F…]+$/.test(valor)
+                        ? valor.replace(/^0x/i, '')
+                        : null
+                    const truncado = hexValor !== null && hexValor.endsWith('…')
+                    const tamanhoBlob =
+                      hexValor !== null && !truncado
+                        ? Math.floor(hexValor.replace(/[^0-9a-fA-F]/g, '').length / 2)
+                        : null
+                    const textoBlob = hexValor
+                      ? detectarImagem(hexValor.replace(/…$/, ''))
+                        ? t('cellContent.binaryImage')
+                        : t('cellContent.binary')
+                      : null
                     const unica = Boolean(
                       nova && definido && !ehAutoIncremento(indice) && colunaUnica(indice)
                     )
@@ -2058,6 +2079,19 @@ function GradeResultado({
                           )
                         ) : valor === null ? (
                           <span className="italic text-suave/60">NULL</span>
+                        ) : textoBlob ? (
+                          <span className="flex w-full items-center justify-between gap-2">
+                            <span className="truncate">{textoBlob}</span>
+                            {tamanhoBlob !== null && (
+                              <span className="shrink-0 text-suave/80">
+                                {tamanhoBlob >= 1000000
+                                  ? `${(tamanhoBlob / 1000000).toFixed(1).replace(/\.0$/, '')}M`
+                                  : tamanhoBlob >= 1000
+                                    ? `${Math.round(tamanhoBlob / 1000)}K`
+                                    : `${tamanhoBlob} B`}
+                              </span>
+                            )}
+                          </span>
                         ) : (
                           String(valor)
                         )}
