@@ -51,6 +51,12 @@
 
 ### Correções
 
+- **Alinhamento do editor de índices** (2026-12-13): o cabeçalho do índice
+  (nome, *Unique*, lixeira) e cada parte (coluna, prefixo/expressão, remover)
+  usam a mesma grade de colunas, então os campos e os botões ficam alinhados
+  entre linhas e entre índices; o cartão acompanha o conteúdo em vez de esticar
+  até a borda. `DialogoDesignerTabela.tsx`.
+
 - **Diálogos nativos sem duplicidade** (2026-12-13): abrir/salvar/importar,
   backup, tema, TLS e chave SSH usam uma trava global no processo principal e
   são abertos como **modal da janela ativa**; enquanto um diálogo do SO está

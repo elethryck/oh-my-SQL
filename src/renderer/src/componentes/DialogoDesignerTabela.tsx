@@ -842,19 +842,19 @@ export default function DialogoDesignerTabela({
                 <div
                   key={posicao}
                   data-indice={posicao}
-                  className={`rounded-md border border-borda bg-painel/40 p-2 ${
+                  className={`w-fit max-w-full rounded-md border border-borda bg-painel/40 p-2 ${
                     indice.nome === opcoes?.indiceFoco
                       ? 'ring-1 ring-marca/60'
                       : ''
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-[18rem_16rem_1.75rem] items-center gap-1.5">
                     <input
                       value={indice.nome}
                       onChange={(evento) =>
                         mudarIndice(posicao, { nome: evento.target.value })
                       }
-                      className={`${entrada} max-w-[18rem] font-mono`}
+                      className={`${entrada} font-mono`}
                       aria-label={t('designer.indexName')}
                     />
                     <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-suave">
@@ -877,7 +877,7 @@ export default function DialogoDesignerTabela({
                           )
                         }))
                       }
-                      className="ml-auto grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                      className="grid size-6 place-items-center justify-self-end rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
                       title={t('designer.removeIndex')}
                     >
                       <Trash2 size={12} />
@@ -891,7 +891,7 @@ export default function DialogoDesignerTabela({
                         <div
                           key={posicaoParte}
                           data-parte={posicaoParte}
-                          className="flex items-center gap-1.5"
+                          className="grid grid-cols-[18rem_16rem_1.75rem] items-center gap-1.5"
                         >
                           <select
                             value={expressao ? '__expressao__' : (parte.coluna ?? '')}
@@ -907,7 +907,7 @@ export default function DialogoDesignerTabela({
                                 prefixo: undefined
                               })
                             }}
-                            className={`${entrada} max-w-[16rem]`}
+                            className={`${entrada}`}
                             aria-label={t('designer.indexColumn')}
                           >
                             <option value="">—</option>
@@ -930,7 +930,7 @@ export default function DialogoDesignerTabela({
                                 })
                               }
                               placeholder={t('designer.indexExpressionPlaceholder')}
-                              className={`${entrada} flex-1 font-mono`}
+                              className={`${entrada} font-mono`}
                               aria-label={t('designer.indexExpression')}
                             />
                           ) : (
@@ -955,7 +955,7 @@ export default function DialogoDesignerTabela({
 
                           <button
                             onClick={() => removerParteIndice(posicao, posicaoParte)}
-                            className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                            className="grid size-6 place-items-center justify-self-end rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
                             title={t('designer.indexRemovePart')}
                           >
                             <X size={12} />

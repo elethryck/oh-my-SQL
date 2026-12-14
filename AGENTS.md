@@ -1029,7 +1029,10 @@ src/renderer/    React + Tailwind
   ao erro de `sessoes.abrir` com a dica `error.sshTunnelHint` (host/porta do
   banco × SSH). Só há um jump host.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
-  arquivos afetados).
+  arquivos afetados). Use a skill `.opencode/skills/changelog`: seções
+  **Novidades** → **Modificações** → **Correções** → **Segurança**, um bullet
+  por mudança, começando pelo título em negrito. A seção da versão é o corpo da
+  release e do diálogo **Update**, então os bullets importam.
 
 ## Manutenção da documentação
 

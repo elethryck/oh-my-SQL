@@ -191,11 +191,25 @@ async function executar() {
     info: {
       versao: '0.79.0',
       data: '2026-12-13',
-      notas:
-        'Abas salvas na conexão, paginação opcional de resultados e grade em tela cheia.\n' +
-        'TLS do MySQL configurável (modos, CA, mTLS e Testar TLS) e chave do host SSH verificada.\n' +
-        'Importação de CSV/TSV, dump mais rápido com cancelamento imediato e editor de índices com prefixo/expressão.\n' +
-        'Sintaxe dos temas .tmTheme, renomear variável com F2 e preservação de linhas no formatador.'
+      // Markdown com títulos e bullets, como as notas reais da release (o
+      // diálogo renderiza cada item em uma linha com marcador).
+      notas: [
+        '### Added',
+        '- Saved tabs per connection: keep a profile tabs (including unsaved ones) outside the workspace and restore them when the connection is reopened.',
+        '- Optional result pagination with LIMIT/OFFSET and previous/next controls; the grid can also expand to fullscreen.',
+        '- CSV/TSV import into a new or existing table, with separator detection, header and inferred types.',
+        '- Configurable MySQL TLS (modes, CA, client certificate and SNI) with a Test TLS button.',
+        '- SSH host key verification against ~/.ssh/known_hosts (save, trust once or cancel).',
+        '',
+        '### Changed',
+        '- Faster dumps: dedicated connection, immediate KILL QUERY on Cancel, zlib compression on remote hosts and remembered options.',
+        '- Index designer with per-part prefix and expression support.',
+        '- TextMate/Sublime .tmTheme themes now import both the interface and the syntax.',
+        '',
+        '### Fixed',
+        '- Native dialogs are modal and never open twice.',
+        '- The workspace is always written atomically; USE <db> updates the tree and the tab.'
+      ].join('\n')
     }
   })
   if (await esperarPor(`document.body.innerText.includes('0.79.0')`, 10_000)) {
