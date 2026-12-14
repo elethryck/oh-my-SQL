@@ -1,4 +1,4 @@
-import { Menu } from 'electron'
+import { BrowserWindow, Menu } from 'electron'
 import { traduzir, type Idioma } from '../shared/i18n'
 import { verificarAtualizacoes } from './atualizacoes'
 
@@ -45,6 +45,11 @@ export function montarMenu(idioma: Idioma): void {
       label: t('menu.help'),
       submenu: [
         {
+          label: t('menu.whatsNew'),
+          click: () => avisarNovidades()
+        },
+        { type: 'separator' },
+        {
           label: t('menu.checkUpdates'),
           click: () => {
             verificarAtualizacoes(true)
@@ -55,4 +60,19 @@ export function montarMenu(idioma: Idioma): void {
   ])
 
   Menu.setApplicationMenu(menu)
+}
+
+/** Abre "O que há de novo?" na janela principal (não na janela de debug). */
+function avisarNovidades(): void {
+  const janela =
+    BrowserWindow.getAllWindows().find((candidata) => {
+      if (candidata.isDestroyed()) return false
+      const url = candidata.webContents.getURL()
+      return !url.includes('/debug.html') && !url.includes('splash.html')
+    }) ?? null
+  if (!janela) return
+  if (janela.isMinimized()) janela.restore()
+  janela.show()
+  janela.focus()
+  janela.webContents.send('atualizacoes:novidades-abrir')
 }

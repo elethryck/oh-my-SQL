@@ -410,6 +410,15 @@
 
 ### Interface
 
+- **O que há de novo?** (2026-12-13): o menu **Ajuda → O que há de novo…**, a
+  seção **Atualizações** das configurações e o resultado "você está atualizado"
+  da verificação manual abrem um diálogo com as notas da versão em execução
+  (títulos e bullets), lidas do `CHANGELOG.md` empacotado — offline e sem
+  depender da API do GitHub. `main/novidades.ts`, `shared/novidades.ts`,
+  `DialogoNovidades.tsx`, `menu.ts`, `ipc.ts`, `preload/index.ts`,
+  `TelaConfiguracoes.tsx`, `DialogoAtualizacao.tsx`; teste em
+  `tests/novidades.test.ts`.
+
 - **Grade de resultados em tela cheia** (2026-12-13): o rodapé da grade e do
   modo texto ganhou botão de expandir/recolher e duplo clique no espaço vazio,
   com a mesma funcionalidade do editor; expandir um recolhe o outro. E2E cobre

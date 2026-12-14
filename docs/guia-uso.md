@@ -110,7 +110,8 @@ correspondente.
 - **Backup** — exportar/importar o `.ohmysql`;
 - **Debugger** — preset de atalhos **Clássico** (F7/F8/F9/F10, com Shift+F8 e
   Shift+F5) ou **estilo VS** (F11/F10/F5/Ctrl+F10, com Shift+F11 e Shift+F5);
-- **Atualizações** — versão instalada e verificação manual.
+- **Atualizações** — versão instalada, verificação manual e **O que há de novo?**
+  (notas da versão em execução, sem precisar de rede).
 
 O limite de linhas da grade fica no rodapé do resultado, não nas configurações:
 ele é salvo em `config.json` e vale para as próximas execuções.

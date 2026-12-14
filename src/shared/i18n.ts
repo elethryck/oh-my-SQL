@@ -41,6 +41,7 @@ const en = {
   'menu.resetZoom': 'Actual size',
   'menu.fullscreen': 'Toggle full screen',
   'menu.help': 'Help',
+  'menu.whatsNew': "What's new…",
   'menu.checkUpdates': 'Check for updates…',
   'update.title': 'Update',
   'update.version': 'Version {version}',
@@ -59,6 +60,12 @@ const en = {
   'update.error': 'Update error',
   'update.devOnly': 'Updates are only available in the packaged app.',
   'update.close': 'Close',
+  'whatsNew.title': "What's new",
+  'whatsNew.subtitle': 'Notes for the version you are running.',
+  'whatsNew.releasedOn': 'Released on {data}',
+  'whatsNew.empty':
+    'The release notes for this version are not available in this build.',
+  'whatsNew.openRelease': 'Open release page',
   'ssh.tunnelReady': 'SSH tunnel available at {host}:{porta}.',
   'ssh.tunnelInactive': 'Tunnel inactive: {motivo}',
   'ssh.tunnelInactiveHint': 'Tunnel inactive: {motivo}. Click to change the port.',
@@ -165,7 +172,7 @@ const en = {
     'Save the monthly closing query and reopen it next month without rewriting it.',
   'help.screen.configuracoes.title': 'Settings',
   'help.screen.configuracoes.desc':
-    'Language, interface and editor fonts, theme, debugger shortcuts, workspace, backup and updates.',
+    'Language, interface and editor fonts, theme, debugger shortcuts, workspace, backup, updates and the release notes (What\'s new?).',
   'help.screen.configuracoes.use':
     'Switch the debugger to VS-like shortcuts and increase the editor font on a larger monitor.',
   'help.screen.arvore.title': 'Object tree',
@@ -502,6 +509,7 @@ const en = {
   'settings.version': 'Version {versao}',
   'settings.updatesHint':
     'Checks GitHub for a new release. Beta builds also see pre-releases.',
+  'settings.whatsNew': "What's new?",
   'settings.checkUpdates': 'Check for updates',
   'settings.backup': 'Backup',
   'settings.debug': 'Debugger',
@@ -1584,6 +1592,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'menu.resetZoom': 'Tamanho normal',
   'menu.fullscreen': 'Tela cheia',
   'menu.help': 'Ajuda',
+  'menu.whatsNew': 'O que há de novo…',
   'menu.checkUpdates': 'Verificar atualizações…',
   'update.title': 'Atualização',
   'update.version': 'Versão {version}',
@@ -1602,6 +1611,12 @@ const ptBR: Record<ChaveI18n, string> = {
   'update.error': 'Erro na atualização',
   'update.devOnly': 'As atualizações só estão disponíveis no app empacotado.',
   'update.close': 'Fechar',
+  'whatsNew.title': 'O que há de novo',
+  'whatsNew.subtitle': 'Notas da versão que você está usando.',
+  'whatsNew.releasedOn': 'Publicada em {data}',
+  'whatsNew.empty':
+    'As notas desta versão não estão disponíveis nesta build.',
+  'whatsNew.openRelease': 'Abrir página da versão',
   'ssh.tunnelReady': 'Túnel SSH disponível em {host}:{porta}.',
   'ssh.tunnelInactive': 'Túnel inativo: {motivo}',
   'ssh.tunnelInactiveHint': 'Túnel inativo: {motivo}. Clique para trocar a porta.',
@@ -1708,7 +1723,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Salve a consulta de fechamento mensal e reabra no mês seguinte sem reescrever.',
   'help.screen.configuracoes.title': 'Configurações',
   'help.screen.configuracoes.desc':
-    'Idioma, fontes da interface e do editor, tema, atalhos do debugger, workspace, backup e atualizações.',
+    'Idioma, fontes da interface e do editor, tema, atalhos do debugger, workspace, backup, atualizações e as notas da versão (O que há de novo?).',
   'help.screen.configuracoes.use':
     'Troque o debugger para atalhos estilo VS e aumente a fonte do editor em um monitor grande.',
   'help.screen.arvore.title': 'Árvore de objetos',
@@ -2045,6 +2060,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.version': 'Versão {versao}',
   'settings.updatesHint':
     'Consulta o GitHub por uma nova versão. Builds beta também veem pré-releases.',
+  'settings.whatsNew': 'O que há de novo?',
   'settings.checkUpdates': 'Verificar atualizações',
   'settings.backup': 'Backup',
   'settings.debug': 'Debugger',

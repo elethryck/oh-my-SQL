@@ -95,6 +95,7 @@ import TelaConfiguracoes from './componentes/TelaConfiguracoes'
 import TelaInicial from './componentes/TelaInicial'
 import DialogoCriarBanco from './componentes/DialogoCriarBanco'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
+import DialogoNovidades from './componentes/DialogoNovidades'
 import DialogoBackup from './componentes/DialogoBackup'
 import type { TelaAjudaId } from './ajuda-telas'
 import DialogoTunel from './componentes/DialogoTunel'
@@ -371,6 +372,7 @@ export default function App(): JSX.Element {
   const [telaConexoes, setTelaConexoes] = useState(false)
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
   const [telaAjuda, setTelaAjuda] = useState<TelaAjudaId | null>(null)
+  const [novidadesAberto, setNovidadesAberto] = useState(false)
   const [editorTemaAberto, setEditorTemaAberto] = useState(false)
   const [editorTemaBase, setEditorTemaBase] = useState<Tema | null>(null)
   const [temaPrevia, setTemaPrevia] = useState<Tema | null>(null)
@@ -611,6 +613,13 @@ export default function App(): JSX.Element {
 
     window.ohMySql.app.zoom(preferencias.tamanhoInterface)
   }, [preferencias])
+
+  // Menu Ajuda → O que há de novo? (o main avisa a janela principal).
+  useEffect(() => {
+    return window.ohMySql.atualizacoes.aoAbrirNovidades(() =>
+      setNovidadesAberto(true)
+    )
+  }, [])
 
   // Preferências vivem no config.json do processo principal (gravação síncrona).
   useEffect(() => {
@@ -4307,6 +4316,7 @@ export default function App(): JSX.Element {
           aoImportarBackup={() => setBackupModo('importar')}
           aoEditarTema={abrirEditorTema}
           aoAjudaTela={() => setTelaAjuda('configuracoes')}
+          aoNovidades={() => setNovidadesAberto(true)}
           aoFechar={() => setTelaConfiguracoes(false)}
         />
       )}
@@ -4451,7 +4461,12 @@ export default function App(): JSX.Element {
         />
       )}
 
-      <DialogoAtualizacao />
+      <DialogoAtualizacao aoNovidades={() => setNovidadesAberto(true)} />
+
+      <DialogoNovidades
+        aberto={novidadesAberto}
+        aoFechar={() => setNovidadesAberto(false)}
+      />
 
       {senhaPendente && (
         <DialogoSenha

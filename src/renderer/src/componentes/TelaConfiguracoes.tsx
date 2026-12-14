@@ -10,6 +10,7 @@ import {
   Palette,
   RefreshCw,
   Search,
+  Sparkles,
   Settings,
   Trash2,
   Upload,
@@ -33,6 +34,7 @@ interface Props {
   aoImportarBackup: () => void
   aoEditarTema: () => void
   aoAjudaTela: () => void
+  aoNovidades: () => void
   aoFechar: () => void
 }
 
@@ -165,6 +167,7 @@ export default function TelaConfiguracoes({
   aoImportarBackup,
   aoEditarTema,
   aoAjudaTela,
+  aoNovidades,
   aoFechar
 }: Props): JSX.Element {
   const { idioma, definirIdioma, t } = useI18n()
@@ -480,14 +483,19 @@ export default function TelaConfiguracoes({
           </p>
           <p className={detalhe}>{t('settings.updatesHint')}</p>
         </div>
-        <button
-          onClick={() => {
-            void window.ohMySql.atualizacoes.verificar().catch(() => undefined)
-          }}
-          className={botaoAcao}
-        >
-          <RefreshCw size={12} /> {t('settings.checkUpdates')}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={aoNovidades} className={botaoAcao}>
+            <Sparkles size={12} /> {t('settings.whatsNew')}
+          </button>
+          <button
+            onClick={() => {
+              void window.ohMySql.atualizacoes.verificar().catch(() => undefined)
+            }}
+            className={botaoAcao}
+          >
+            <RefreshCw size={12} /> {t('settings.checkUpdates')}
+          </button>
+        </div>
       </div>
     </div>
   )

@@ -10,6 +10,8 @@ files:
   - out/**/*
   - build/icon.png
   - package.json
+  # Notas de "O que há de novo?" lidas em runtime (src/main/novidades.ts).
+  - CHANGELOG.md
 
 # Chromium traz ~50 MB de traduções; o app só oferece inglês e português.
 electronLanguages:

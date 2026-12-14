@@ -23,6 +23,7 @@ import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
 import * as atualizacoes from './atualizacoes'
+import { lerNovidades } from './novidades'
 import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from './config'
 import {
   carregarWorkspace,
@@ -736,6 +737,10 @@ export function registrarIpc(): void {
 
   ipcMain.handle('atualizacoes:pular', (_evento, versao: string) =>
     responder(() => atualizacoes.pularVersao(versao))
+  )
+
+  ipcMain.handle('atualizacoes:novidades', () =>
+    responder(() => lerNovidades())
   )
 
   ipcMain.handle('atualizacoes:abrirPagina', () =>

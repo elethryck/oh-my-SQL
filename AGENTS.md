@@ -982,7 +982,12 @@ src/renderer/    React + Tailwind
   detecta o formato pelo `resources/package-type` gravado pelo electron-builder;
   sem esse arquivo (ou fora do AppImage), o diálogo cai no modo manual e abre a
   página da release. Em dev a checagem retorna `update.devOnly`. O menu
-  **Help → Check for updates…** chama `verificarAtualizacoes(true)`; a mesma
+  **Help → What's new…**, a seção **Updates** das configurações e o resultado
+  "você está atualizado" abrem o `DialogoNovidades` com as notas da versão em
+  execução (títulos/bullets via `NotasAtualizacao`), lidas do `CHANGELOG.md`
+  empacotado por `main/novidades.ts` + `shared/novidades.ts` (IPC
+  `atualizacoes:novidades`; o `CHANGELOG.md` entrou em `electron-builder.yml`).
+  O menu Ajuda → Check for updates… chama `verificarAtualizacoes(true)`; a mesma
   verificação manual está na seção **Updates** de `TelaConfiguracoes` (versão
   atual + botão **Check for updates**), já que a barra de menus fica oculta por
   padrão no Windows/Linux. As notas do feed do GitHub chegam em HTML e são

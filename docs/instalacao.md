@@ -87,6 +87,9 @@ continuam apenas no canal stable.
     `pkexec`/`sudo` (pede a senha do sistema) e reabre o app.
 - Instalações fora desses formatos (por exemplo, cópia manual da pasta) abrem a
   página da release para download manual.
+- **O que há de novo?** (menu **Help → What's new…** ou **Settings → Updates**)
+  mostra as notas da versão em execução, com títulos e bullets, lidas do
+  `CHANGELOG.md` empacotado — funciona offline e depois de atualizar.
 - Em desenvolvimento (`npm run dev`) as atualizações ficam desligadas.
 
 ### Como testar

@@ -193,7 +193,8 @@ A engrenagem da barra superior abre as configurações em uma **sidebar**
 filtra os ajustes por título e descrição e mostra o caminho da seção; o conteúdo
 aparece à direita. A tela reúne idioma, fontes e tamanhos da interface/editor,
 editor de tema, preferências de workspace, backup `.ohmysql`, preset de atalhos
-do debugger e a verificação de atualizações.
+do debugger, a verificação de atualizações e as notas da versão em execução
+(**O que há de novo?**, também no menu **Ajuda**).
 
 ## Árvore de objetos
 

@@ -1,6 +1,7 @@
 /** Tipos compartilhados entre o processo principal, o preload e a interface. */
 
 import type { Tema, TemasDisponiveis } from './temas'
+import type { NotasVersao } from './novidades'
 import type {
   PontoInstrumentacao,
   TipoRotina,
@@ -1233,6 +1234,10 @@ export interface ApiOhMySql {
     instalar: () => Promise<Resposta<void>>
     pular: (versao: string) => Promise<Resposta<void>>
     abrirPagina: () => Promise<Resposta<void>>
+    /** Notas da versão em execução, lidas do CHANGELOG empacotado. */
+    novidades: () => Promise<Resposta<NotasVersao | null>>
+    /** Evento do menu Ajuda → O que há de novo? */
+    aoAbrirNovidades: (ouvinte: () => void) => () => void
     aoMudar: (ouvinte: (estado: EstadoAtualizacao) => void) => () => void
   }
   exportar: {

@@ -70,3 +70,24 @@ test('entidades e inline isolado', () => {
     ]
   )
 })
+
+test('continuação indentada pertence ao bullet anterior', () => {
+  const blocos = analisarNotas(
+    '- **Título** (2026-12-13): começa aqui\n  e continua aqui.\n  Ainda no mesmo item.\n- Próximo item.'
+  )
+  assert.equal(blocos.length, 2)
+  const primeiro = blocos[0]
+  assert.ok(primeiro.tipo === 'item')
+  assert.equal(
+    primeiro.trechos.map((trecho) => trecho.texto).join(''),
+    'Título (2026-12-13): começa aqui e continua aqui. Ainda no mesmo item.'
+  )
+  const segundo = blocos[1]
+  assert.ok(segundo.tipo === 'item')
+  assert.equal(segundo.trechos[0].texto, 'Próximo item.')
+})
+
+test('linha sem indentação depois do bullet abre parágrafo', () => {
+  const blocos = analisarNotas('- item\nTexto solto.')
+  assert.deepEqual(blocos.map((bloco) => bloco.tipo), ['item', 'paragrafo'])
+})

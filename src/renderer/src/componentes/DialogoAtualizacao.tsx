@@ -24,7 +24,11 @@ function deveAbrir(
   }
 }
 
-export default function DialogoAtualizacao(): JSX.Element | null {
+export default function DialogoAtualizacao({
+  aoNovidades
+}: {
+  aoNovidades?: () => void
+}): JSX.Element | null {
   const { t } = useI18n()
   const [estado, setEstado] = useState<EstadoAtualizacao | null>(null)
   const [aberto, setAberto] = useState(false)
@@ -232,6 +236,18 @@ export default function DialogoAtualizacao(): JSX.Element | null {
                 <RotateCcw size={12} /> {t('update.restart')}
               </button>
             </>
+          )}
+
+          {estado.fase === 'atualizado' && aoNovidades && (
+            <button
+              onClick={() => {
+                definirAberto(false)
+                aoNovidades()
+              }}
+              className="rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto"
+            >
+              {t('settings.whatsNew')}
+            </button>
           )}
 
           {(estado.fase === 'atualizado' || estado.fase === 'erro') && (

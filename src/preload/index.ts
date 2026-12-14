@@ -215,6 +215,13 @@ const api: ApiOhMySql = {
     instalar: () => ipcRenderer.invoke('atualizacoes:instalar'),
     pular: (versao: string) => ipcRenderer.invoke('atualizacoes:pular', versao),
     abrirPagina: () => ipcRenderer.invoke('atualizacoes:abrirPagina'),
+    novidades: () => ipcRenderer.invoke('atualizacoes:novidades'),
+    aoAbrirNovidades: (ouvinte) => {
+      const manipulador = (): void => ouvinte()
+      ipcRenderer.on('atualizacoes:novidades-abrir', manipulador)
+      return () =>
+        ipcRenderer.removeListener('atualizacoes:novidades-abrir', manipulador)
+    },
     aoMudar: (ouvinte: (estado: EstadoAtualizacao) => void) => {
       const manipulador = (_evento: unknown, estado: EstadoAtualizacao): void =>
         ouvinte(estado)

@@ -147,12 +147,25 @@ export function analisarNotas(bruto: string): BlocoNotas[] {
   const linhas = texto.replace(/\r\n?/g, '\n').split('\n')
   let paragrafo: string[] = []
   let codigo: string[] | null = null
+  // Bullet aberto: linhas indentadas na sequência continuam o mesmo item (como
+  // no Markdown do CHANGELOG), em vez de virarem parágrafos soltos.
+  let itemAberto: { nivel: number; texto: string } | null = null
 
   const fecharParagrafo = (): void => {
     if (paragrafo.length === 0) return
     const junto = paragrafo.join(' ').replace(/\s+/g, ' ').trim()
     if (junto) blocos.push({ tipo: 'paragrafo', trechos: inline(junto) })
     paragrafo = []
+  }
+
+  const fecharItem = (): void => {
+    if (!itemAberto) return
+    blocos.push({
+      tipo: 'item',
+      nivel: itemAberto.nivel,
+      trechos: inline(itemAberto.texto)
+    })
+    itemAberto = null
   }
 
   for (const linha of linhas) {
@@ -170,18 +183,21 @@ export function analisarNotas(bruto: string): BlocoNotas[] {
 
     if (semEspaco.startsWith('```')) {
       fecharParagrafo()
+      fecharItem()
       codigo = []
       continue
     }
 
     if (!semEspaco) {
       fecharParagrafo()
+      fecharItem()
       continue
     }
 
     const titulo = /^(#{1,6})\s+(.*)$/.exec(semEspaco)
     if (titulo) {
       fecharParagrafo()
+      fecharItem()
       blocos.push({
         tipo: 'titulo',
         nivel: titulo[1].length,
@@ -193,15 +209,24 @@ export function analisarNotas(bruto: string): BlocoNotas[] {
     const item = /^(\s*)(?:[-*+•])\s+(.*)$/.exec(linha)
     if (item) {
       fecharParagrafo()
+      fecharItem()
       const nivel = Math.min(3, Math.floor(item[1].replace(/\t/g, '  ').length / 2))
-      blocos.push({ tipo: 'item', nivel, trechos: inline(item[2].trim()) })
+      itemAberto = { nivel, texto: item[2].trim() }
       continue
     }
 
+    // Continuação indentada (2+ espaços) do bullet anterior.
+    if (itemAberto && /^[ \t]+/.test(linha)) {
+      itemAberto.texto = `${itemAberto.texto} ${semEspaco}`.trim()
+      continue
+    }
+
+    fecharItem()
     paragrafo.push(semEspaco)
   }
 
   if (codigo) blocos.push({ tipo: 'codigo', texto: codigo.join('\n') })
+  fecharItem()
   fecharParagrafo()
 
   return blocos
