@@ -34,6 +34,7 @@ test('montarAbasSalvas ignora o histórico e guarda título, sql e banco', () =>
     titulo: 'Query b',
     sql: 'SELECT 2',
     banco: 'cortex',
+    bancoFixo: undefined,
     tabela: undefined,
     arquivo: undefined,
     favoritoId: 'fav-1'
@@ -96,6 +97,26 @@ test('sanearAbasConexao com lixo devolve mapa vazio', () => {
   assert.deepEqual(sanearAbasConexao({ versao: 1 }), {})
 })
 
+test('bancoFixo atravessa montar e sanear; lixo vira undefined', () => {
+  const snapshot = montarAbasSalvas(
+    [consulta('a', 'SELECT 1', { banco: 'cortex', bancoFixo: true })],
+    'cortex',
+    'a'
+  )
+  assert.equal(snapshot?.abas[0].bancoFixo, true)
+
+  const saneado = sanearSnapshot({
+    bancoSelecionado: 'cortex',
+    abaAtiva: 0,
+    abas: [
+      { tipo: 'consulta', titulo: 'Q', sql: 'SELECT 1', bancoFixo: true },
+      { tipo: 'consulta', titulo: 'Q2', sql: 'SELECT 2', bancoFixo: 'sim' }
+    ]
+  })
+  assert.equal(saneado?.abas[0].bancoFixo, true)
+  assert.equal(saneado?.abas[1].bancoFixo, undefined)
+})
+
 test('sanearSnapshot remove salvoEm e rejeita snapshot sem abas', () => {
   const snapshot = sanearSnapshot({
     bancoSelecionado: null,
@@ -113,6 +134,7 @@ test('sanearSnapshot remove salvoEm e rejeita snapshot sem abas', () => {
         titulo: 'Tabela',
         sql: '',
         banco: undefined,
+        bancoFixo: undefined,
         tabela: 'itens',
         arquivo: undefined,
         favoritoId: undefined
