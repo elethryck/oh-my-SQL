@@ -1,0 +1,1 @@
+create table if not exists clientes (id int(11) not null auto_increment, nome varchar(100) not null, email varchar(200) default null, valor decimal(10, 2) not null default 0.00, criado_em datetime not null default current_timestamp, primary key (id), unique key uq_email (email), key idx_nome (nome)) engine=innodb default charset=utf8mb4;

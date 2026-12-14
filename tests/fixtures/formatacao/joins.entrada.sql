@@ -1,0 +1,1 @@
+select c.id, c.nome, p.descricao, m.nome as marca from cadmer c left join marca m on m.codigo = c.marca inner join cadmer_exportacao ce on ce.id = c.id where c.disponivel = 1 and (c.promocao = 0 or c.estoque > 0) order by c.nome;

@@ -206,7 +206,12 @@ src/renderer/    React + Tailwind
   `IF (...)`/`WHILE (...)` no início da instrução para o `F9`/`F12` pegarem a
   rotina inteira. Dentro de parênteses nada quebra de linha, mas cláusulas
   compostas (`GROUP BY`, `ORDER BY`, `UNION ALL`, `INNER JOIN`) são preservadas
-  inteiras; `tests/formatador.test.ts` cobre subconsultas e
+  inteiras; `tests/formatador.test.ts` cobre subconsultas, as fixtures
+  douradas de `tests/fixtures/formatacao/` (`<nome>.entrada.sql` →
+  `<nome>.esperado.sql`, com idempotência obrigatória, em
+  `tests/formatador-fixtures.test.ts`) travam a saída aceita — mudança de
+  formatação falha mostrando esperado × atual e só é aceita com
+  `ATUALIZAR_FIXTURES=1 npm test`, após revisar o diff — e
   `tests/formatador-separador.test.ts` cobre linhas em branco/quebra entre
   instruções. Variáveis `@nome`/`@@nome` são um token só (sem virar `@ @`),
   e o `@` de `DEFINER=\`u\`@\`h\`` cola dos dois lados. Funções conhecidas,

@@ -1,0 +1,1 @@
+select * from (select id_prod, sum(quant) as q from itens where id_compra in (1, 2) group by id_prod order by id_prod) x union all select * from (select id_prod, 0 as q from itens group by id_prod) y;

@@ -17,7 +17,7 @@ const PALAVRAS = new Set(
     'SELECT FROM WHERE GROUP BY ORDER HAVING LIMIT OFFSET UNION ALL DISTINCT AS AND OR NOT ' +
     'NULL IS IN LIKE BETWEEN EXISTS CASE WHEN THEN ELSE END JOIN INNER LEFT RIGHT FULL OUTER ' +
     'CROSS ON USING INSERT INTO VALUES UPDATE SET DELETE CREATE ALTER DROP TABLE VIEW INDEX ' +
-    'PRIMARY KEY FOREIGN REFERENCES DEFAULT AUTO_INCREMENT ENGINE CHARSET COLLATE TRUNCATE ' +
+    'PRIMARY KEY FOREIGN UNIQUE REFERENCES DEFAULT AUTO_INCREMENT ENGINE CHARSET COLLATE TRUNCATE ' +
     'ADD COLUMN MODIFY CHANGE RENAME TO AFTER FIRST CONSTRAINT CHECK CASCADE RESTRICT ACTION ' +
     'TEMPORARY DEFINER INVOKER SECURITY DETERMINISTIC CONTAINS LANGUAGE SQL READS WRITES ' +
     'MODIFIES COMMENT ALGORITHM DEFINITION HANDLER CONDITION SIGNAL RESIGNAL GET DIAGNOSTICS ' +
@@ -608,7 +608,10 @@ function formatarConsulta(texto: string): string {
 
       if (ehClausula) {
         // Estilo Oracle: FROM/WHERE recuados, JOIN sob a tabela, AND/OR sob WHERE.
-        quebrarLinha(INDENTE_CLAUSULA[palavra] ?? 0)
+        // No início da instrução (ex.: SET @x = 1 isolado) não há cláusula
+        // anterior para alinhar: recuo zero.
+        const noInicio = linhas.length === 0 && !linha.trim()
+        quebrarLinha(noInicio ? 0 : (INDENTE_CLAUSULA[palavra] ?? 0))
         anexar(palavra)
         colunaLista = COLUNA_LISTA[palavra] ?? null
         continue
@@ -946,7 +949,7 @@ function formatarRotina(texto: string): string {
         continue
       }
 
-      if (palavra === 'ELSE') {
+      if (palavra === 'ELSE' && (inicioInstrucao || caseDepth > 0)) {
         fecharLinha()
         linhas.push('ELSE')
         inicioInstrucao = true
@@ -1010,6 +1013,12 @@ function formatarRotina(texto: string): string {
       }
 
       if (palavra === 'END') {
+        // END de CASE em expressão (ex.: SELECT CASE ... END) fica inline;
+        // só fecha bloco no início de instrução ou dentro de um CASE-bloco.
+        if (!inicioInstrucao && caseDepth === 0) {
+          anexar('END')
+          continue
+        }
         fecharLinha()
         let qualificador = ''
         const proximo = tokens[i + 1]
@@ -1145,6 +1154,9 @@ function formatarRotina(texto: string): string {
 
     if (/^END\b/.test(upper)) {
       nivel = Math.max(0, nivel - 1)
+    } else if (/^ELSEIF\b/.test(upper)) {
+      // Exibido em nivel - 1 (como ELSE), mas abre o próximo ramo: o nível
+      // dos filhos continua o mesmo (sem isto tudo deriva +1 após o ELSEIF).
     } else if (
       /^(BEGIN|IF\b.*\bTHEN|ELSEIF\b.*\bTHEN|WHILE\b.*\bDO|LOOP\b|REPEAT\b|CASE\b)/.test(
         upper

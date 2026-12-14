@@ -4,6 +4,12 @@
 
 ### Novidades
 
+- **Fixtures douradas do formatador** (2026-12-14): modelos SQL reais com a
+  formatação esperada em `tests/fixtures/formatacao/` travam o F12 — se uma
+  mudança alterar a saída, o teste mostra esperado × atual e a nova
+  formatação só entra com `ATUALIZAR_FIXTURES=1 npm test`, após revisar o
+  diff; toda fixture também precisa ser idempotente.
+
 - **Menu de contexto no editor** (2026-12-14): botão direito no editor abre
   Recortar/Copiar/Colar/Selecionar tudo, Desfazer/Refazer, Executar
   instrução ou seleção (F9) e script inteiro (Shift+F9), Formatar seleção
