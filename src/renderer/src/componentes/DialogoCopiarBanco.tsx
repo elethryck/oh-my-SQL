@@ -24,6 +24,11 @@ import type {
 } from '@shared/tipos'
 import type { ChaveI18n } from '@shared/i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
+import {
+  chaveDeObjeto as chaveDe,
+  separarChaveObjeto as separarChave,
+  useListaObjetosDump
+} from '../lib/objetos-dump'
 import { tempoRestante, textoLinhas } from '../lib/estimativa-progresso'
 import { useI18n } from '../i18n'
 
@@ -55,13 +60,8 @@ const GRUPOS: Grupo[] = [
   { tipo: 'evento', chave: 'tree.group.events', icone: CalendarClock }
 ]
 
-const SEPARADOR = '\u0001'
-const chaveDe = (objeto: ObjetoBanco): string => `${objeto.tipo}${SEPARADOR}${objeto.nome}`
-
-function separarChave(chave: string): { tipo: TipoObjeto; nome: string } {
-  const indice = chave.indexOf(SEPARADOR)
-  return { tipo: chave.slice(0, indice) as TipoObjeto, nome: chave.slice(indice + 1) }
-}
+const selecionarPadraoCopia = (objeto: ObjetoBanco): boolean =>
+  objeto.tipo !== 'trigger'
 
 export default function DialogoCopiarBanco({
   perfilOrigem,
@@ -72,11 +72,10 @@ export default function DialogoCopiarBanco({
 }: Props): JSX.Element {
   const { t } = useI18n()
 
-  const [objetos, setObjetos] = useState<ObjetoBanco[]>([])
-  const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState<string | null>(null)
-
-  const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
+  const { objetos, selecionados, setSelecionados, carregando, erro, setErro } =
+    useListaObjetosDump(perfilOrigem, bancoOrigem, {
+      selecionar: selecionarPadraoCopia
+    })
   const [filtro, setFiltro] = useState('')
   const [abertos, setAbertos] = useState<Set<TipoObjeto>>(
     new Set(GRUPOS.map((grupo) => grupo.tipo))
@@ -103,28 +102,6 @@ export default function DialogoCopiarBanco({
   const [iniciadoEm, setIniciadoEm] = useState<number | null>(null)
   const [resultado, setResultado] = useState<ResultadoCopiaBanco | null>(null)
 
-  useEffect(() => {
-    let ativo = true
-    setCarregando(true)
-    setErro(null)
-
-    desembrulhar(window.ohMySql.schema.objetos(perfilOrigem, bancoOrigem))
-      .then((lista) => {
-        if (!ativo) return
-        setObjetos(lista)
-        setSelecionados(new Set(lista.map(chaveDe)))
-      })
-      .catch((falha) => {
-        if (ativo) setErro(mensagemDe(falha))
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false)
-      })
-
-    return () => {
-      ativo = false
-    }
-  }, [perfilOrigem, bancoOrigem])
 
   useEffect(() => {
     let ativo = true

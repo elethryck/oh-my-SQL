@@ -1,5 +1,26 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Cópia de banco listava só tabelas/views** (2026-12-14): rotinas, triggers
+  e eventos não apareciam no diálogo e eram descartados pelo processo
+  principal mesmo quando selecionados. A listagem de dump e cópia foi
+  extraída para um helper único (`lib/objetos-dump.ts`, tabelas/views +
+  complementos), eliminando a duplicidade que causou a correção parcial
+  anterior; na cópia, triggers continuam começando desmarcados (o caminho
+  padrão é a caixa *copiar triggers associados*). `DialogoCopiarBanco.tsx`,
+  `DialogoDumpBanco.tsx`, `dump/copiar.ts`.
+- **ADD COLUMN e afins não maiusculizavam ao digitar** (2026-12-14):
+  `ALTER TABLE ... add column ...` ficava em minúsculas porque ADD/COLUMN (e
+  outras palavras comuns de DDL/DML e tipos) não estavam no conjunto de
+  palavras-chave do editor; o formatador também separava `VARCHAR (32)`. O
+  conjunto foi ampliado (ADD, COLUMN, MODIFY, CHANGE, RENAME, CASCADE,
+  SIGNAL, tipos como MEDIUMTEXT/BIT...) e tipos com parâmetros voltaram a
+  ficar colados ao parêntese no F12. `shared/formatador-sql.ts`; testes em
+  `tests/formatador.test.ts`.
+
 ## 0.79.0 — 2026-12-13
 
 ### Segurança

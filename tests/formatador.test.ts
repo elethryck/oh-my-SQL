@@ -115,3 +115,32 @@ test('CREATE TABLE sem lista de colunas não é quebrada à força', () => {
     'CREATE TABLE solo(id INT PRIMARY KEY);'
   )
 })
+
+test('maiúsculas ao digitar: ADD COLUMN e afins do ALTER', async () => {
+  const { maiusculaPalavraSql } = await import('../src/shared/formatador-sql.ts')
+  assert.equal(maiusculaPalavraSql('add'), 'ADD')
+  assert.equal(maiusculaPalavraSql('column'), 'COLUMN')
+  assert.equal(maiusculaPalavraSql('Add'), 'ADD')
+  assert.equal(maiusculaPalavraSql('modify'), 'MODIFY')
+  assert.equal(maiusculaPalavraSql('change'), 'CHANGE')
+  assert.equal(maiusculaPalavraSql('rename'), 'RENAME')
+  assert.equal(maiusculaPalavraSql('cascade'), 'CASCADE')
+  assert.equal(maiusculaPalavraSql('signal'), 'SIGNAL')
+  assert.equal(maiusculaPalavraSql('mediumtext'), 'MEDIUMTEXT')
+})
+
+test('identificadores comuns não são maiusculizados', async () => {
+  const { maiusculaPalavraSql } = await import('../src/shared/formatador-sql.ts')
+  assert.equal(maiusculaPalavraSql('produtos_appshop'), null)
+  assert.equal(maiusculaPalavraSql('hashcode'), null)
+  assert.equal(maiusculaPalavraSql('clientes'), null)
+  assert.equal(maiusculaPalavraSql('customer'), null)
+})
+
+test('formatador maiuscula ADD COLUMN no ALTER TABLE', async () => {
+  const { formatarSql } = await import('../src/shared/formatador-sql.ts')
+  const saida = formatarSql(
+    'alter table produtos_appshop add column hashcode varchar(32) default null;'
+  )
+  assert.match(saida, /ALTER TABLE produtos_appshop ADD COLUMN hashcode VARCHAR\(32\) DEFAULT NULL;/)
+})

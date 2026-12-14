@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Connection } from 'mysql2/promise'
 import { conexaoDaAba, fecharConexaoAba, obterMeta } from '../db/sessoes'
-import { listarObjetos, obterDefinicao } from '../db/metadados'
+import { listarComplementos, listarObjetos, obterDefinicao } from '../db/metadados'
 import type {
   ObjetosDumpSelecionados,
   PedidoCopiarBanco,
@@ -149,10 +149,23 @@ async function executarCopia(
   const avisos: string[] = []
   let linhasCopiadas = 0
 
-  const todos = await listarObjetos(pedido.perfilOrigem, pedido.bancoOrigem)
+  // Rotinas/triggers/eventos vêm dos complementos: filtrar só sobre
+  // listarObjetos (tabelas/views) descartava a seleção mesmo vinda da UI.
+  const [base, complementos] = await Promise.all([
+    listarObjetos(pedido.perfilOrigem, pedido.bancoOrigem),
+    listarComplementos(pedido.perfilOrigem, pedido.bancoOrigem).catch(() => [])
+  ])
+  const todos = [...base, ...complementos]
   const alvo = new Set(pedido.selecionados.map(chave))
+  const vistos = new Set<string>()
   const objetos = todos
-    .filter((objeto) => alvo.has(chave({ tipo: objeto.tipo, nome: objeto.nome })))
+    .filter((objeto) => {
+      const item = { tipo: objeto.tipo, nome: objeto.nome }
+      const chaveItem = chave(item)
+      if (!alvo.has(chaveItem) || vistos.has(chaveItem)) return false
+      vistos.add(chaveItem)
+      return true
+    })
     .map((objeto) => ({ tipo: objeto.tipo, nome: objeto.nome }))
 
   if (pedido.copiarTriggers) {

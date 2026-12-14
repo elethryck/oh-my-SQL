@@ -744,10 +744,13 @@ src/renderer/    React + Tailwind
   estrutura/dados/ambos, DROP, INSERT linha/bulk, FK checks, `DEFINER`, BLOB
   HEX e `max_allowed_packet` (SET GLOBAL + restauração). `dump/sql.ts` concentra
   identificadores, valores, INSERTs, DROP e DELIMITER; rotinas/triggers/eventos
-  usam DELIMITER e triggers vêm depois dos dados. A lista de objetos do
-  diálogo une `listarObjetos` (tabelas/views) com `listarComplementos`
-  (rotinas/funções/triggers/eventos), e `exportarBanco` filtra a seleção
-  sobre essa mesma união. **Nunca use `ORDER BY` na leitura dos dados**: num
+  usam DELIMITER e triggers vêm depois dos dados. A lista de objetos dos
+  diálogos de dump **e cópia** é única (`renderer/src/lib/objetos-dump.ts`:
+  `useListaObjetosDump` une `listarObjetos` (tabelas/views) com
+  `listarComplementos` (rotinas/funções/triggers/eventos) e deduplica por
+  `tipo:nome`); `exportarBanco` e a cópia (`dump/copiar.ts`) filtram a
+  seleção sobre essa mesma união no processo principal. **Nunca use `ORDER BY`
+  na leitura dos dados**: num
   servidor real remoto o filesort pela PK atrasou 111 s para as primeiras
   2.000 linhas; a leitura é `SELECT *` em streaming (como o SQLyog). O dump
   e a cópia rodam numa **conexão dedicada** (`dump-*`/`copia-*` via
