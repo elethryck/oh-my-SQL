@@ -16,6 +16,12 @@ entrada; cada assunto tem um lar canônico aqui.
 - [Limitações e roadmap](limitacoes.md) — limitações conhecidas e próximos
   passos.
 - [Prints](prints/README.md) — roteiro e nomes das capturas usadas no README.
+- [Verificação do download](verificacao.md) — SHA-256, proveniência e
+  SmartScreen.
+- [Assinatura no Windows](assinatura-windows.md) — opções, custos e decisão.
+- [Candidatura ao SignPath](assinatura-signpath.md) — checklist e workflow.
+- [Política de assinatura](../CODE_SIGNING_POLICY.md) · [Privacidade](../PRIVACY.md)
+  · [Conduta](../CODE_OF_CONDUCT.md) · [Segurança](../SECURITY.md).
 
 ## Desenvolvimento e release
 

@@ -30,11 +30,13 @@ export async function obterDefinicao(
   tipo: TipoObjeto,
   nome: string
 ): Promise<string> {
+  const verbo = VERBO_CRIACAO[tipo]
+  if (!verbo) throw new Error(`Tipo de objeto inválido: ${String(tipo)}`)
   const conexao = obterMeta(perfilId)
   const identificador = `\`${banco.replace(/`/g, '``')}\`.\`${nome.replace(/`/g, '``')}\``
 
   const [linhas] = await conexao.query({
-    sql: `SHOW CREATE ${VERBO_CRIACAO[tipo]} ${identificador}`,
+    sql: `SHOW CREATE ${verbo} ${identificador}`,
     rowsAsArray: true
   })
 

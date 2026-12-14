@@ -12,8 +12,8 @@
 - A porta local exposta é uma facilidade para o ERP: escutar em `0.0.0.0` ou em
   um IP de rede expõe o banco a quem alcançar essa porta. Prefira
   `127.0.0.1`/Tailscale e desative quando não estiver usando.
-- O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
-  índices por expressão ainda não têm editor dedicado.
+- O designer de índices tem editor por partes (coluna com prefixo ou
+  expressão), com validação por servidor (expressão exige MySQL 8.0.13+).
 - A importação executa um comando por vez; arquivos que abusem de um único INSERT
   gigante dependem do `max_allowed_packet` do servidor de destino.
 - A edição inline exige chave primária e só altera linhas cujas colunas da chave
@@ -69,8 +69,6 @@ e [debugger-pendencias.md](debugger-pendencias.md).
 
 ## Próximas implementações previstas
 
-1. **Paginação opcional de resultados** — páginas com `LIMIT/OFFSET` e controles
-   anterior/próxima; o modo atual (limite/0 = tudo) continua disponível.
-2. **Release e assinatura** — workflow de build/publicação já preparado; definir
+1. **Release e assinatura** — workflow de build/publicação já preparado; definir
    SignPath.io ou outro certificado para o Windows.
-4. **SSH: mais de um jump host** — o `known_hosts`/fingerprint já é verificado.
+2. **SSH: mais de um jump host** — o `known_hosts`/fingerprint já é verificado.

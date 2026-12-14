@@ -10,7 +10,7 @@ expressão, avaliação e edição de variáveis, Immediate Window com históric
 pausa e recuperação/restauração. Engine v18: batching de eventos (v16), `run_cursor` por ocorrência para o
 replay (v17) e tolerância a engine removido/perdido (v18); **Edit code & restart** e
 **replay** por reexecução na timeline.
-**Data:** 2026-12-12.
+**Data:** 2026-12-13.
 **Escopo:** MySQL/MariaDB, somente servidor de testes.
 
 Este documento registra o que ainda falta e a ordem sugerida para chegar perto

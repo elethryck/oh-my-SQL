@@ -75,6 +75,7 @@ export function gerarConteudo(pedido: PedidoExportacao): string | Buffer {
 }
 
 export async function exportarGrade(pedido: PedidoExportacao): Promise<string | null> {
+  if (!FILTRO[pedido.formato]) throw new Error(`Formato de exportação inválido: ${String(pedido.formato)}`)
   const nome = (pedido.nomeSugerido || 'resultado').replace(/[\\/:*?"<>|]/g, '_')
 
   const { canceled, filePath } = await salvarDialogoNativo({

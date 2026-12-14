@@ -10,7 +10,7 @@ import tailwindcss from '@tailwindcss/vite'
 const CSP_PRODUCAO =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; " +
-  "media-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  "media-src 'none'; object-src 'none'; base-uri 'none'"
 
 const cspProducao = {
   name: 'csp-producao',

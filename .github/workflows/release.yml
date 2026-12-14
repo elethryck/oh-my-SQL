@@ -244,6 +244,8 @@ jobs:
             source sem certificado). O SmartScreen pode mostrar "O Windows protegeu o
             computador"; confira o SHA-256/proveniência e use **Mais informações →
             Executar assim mesmo**. Detalhes em `docs/verificacao.md`.
+          - **Assinatura**: política em `CODE_SIGNING_POLICY.md`; enquanto não há
+            certificado, esta release é sem assinatura.
           EOF
 
       - name: Atestar o SHA256SUMS

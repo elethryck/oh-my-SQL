@@ -46,7 +46,7 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.78.0** — atualizada em 11/12/2026 e validada contra um MariaDB 12.3.4
+**Versão 0.79.0** — atualizada em 13/12/2026 e validada contra MariaDB 12.3.4 e 11.8
 real. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
 compatível com MySQL 5.1.
 
@@ -86,8 +86,9 @@ No Windows, o instalador **ainda não tem assinatura de código**: o SmartScreen
 pode avisar. Confira o hash/proveniência e use **Mais informações → Executar
 assim mesmo**. O passo a passo e a decisão sobre assinatura estão em
 [Verificação](docs/verificacao.md) e
-[Assinatura no Windows](docs/assinatura-windows.md). Falhas de segurança:
-[SECURITY.md](SECURITY.md).
+[Assinatura no Windows](docs/assinatura-windows.md). A política de assinatura
+está em [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) e a privacidade em
+[PRIVACY.md](PRIVACY.md). Falhas de segurança: [SECURITY.md](SECURITY.md).
 
 ## Primeiros passos
 
@@ -111,6 +112,9 @@ O guia completo está em [Guia de uso](docs/guia-uso.md).
 - [Verificação do download](docs/verificacao.md)
 - [Assinatura no Windows](docs/assinatura-windows.md)
 - [Política de segurança](SECURITY.md)
+- [Política de assinatura de código](CODE_SIGNING_POLICY.md)
+- [Privacidade](PRIVACY.md)
+- [Código de conduta](CODE_OF_CONDUCT.md)
 - [Arquitetura e identidade](docs/arquitetura.md)
 - [Release](docs/release.md)
 - [Debugger](docs/README.md#debugger)

@@ -944,7 +944,7 @@ src/renderer/    React + Tailwind
   evento sem tratamento.
 - **Integridade e confiança do release**: o workflow de release gera
   `SHA256SUMS.txt` (todos os `.exe`/`.AppImage`/`.deb`/`.rpm`/`latest*.yml`) e
-  **atesta proveniência** (`actions/attest-build-provenance@v2`) dos binários e
+  **atesta proveniência** (`actions/attest-build-provenance@v4`) dos binários e
   do próprio arquivo de hashes; as notas da release ganham a seção de
   verificação. `README` e `docs/verificacao.md` explicam `sha256sum -c` e
   `gh attestation verify`; `docs/assinatura-windows.md` registra as opções
@@ -952,7 +952,11 @@ src/renderer/    React + Tailwind
   Store, OV/EV) e a decisão de não pagar. Janelas usam `sandbox: true` e o build
   injeta CSP (`csp-producao` em `electron.vite.config.ts`, só em produção). Há
   `SECURITY.md`, CodeQL (`.github/workflows/codeql.yml`) e Dependabot
-  (`.github/dependabot.yml`, Electron atualizado manualmente).
+  (`.github/dependabot.yml`, Electron atualizado manualmente). Material da
+  candidatura ao SignPath: `CODE_SIGNING_POLICY.md` (quem assina, papéis,
+  aprovação manual, revogação), `PRIVACY.md`, `CODE_OF_CONDUCT.md` e
+  `docs/assinatura-signpath.md` (checklist + modelo de workflow com
+  `signpath/github-action-submit-signing-request@v2`).
 - **Atualizações**: `src/main/atualizacoes.ts` usa `electron-updater` com
   `publish: github` (`elethryck/oh-my-SQL`) e `autoDownload = false`. O app
   verifica no arranque (15 s) e a cada 24 h; builds com `-` na versão usam
@@ -1017,8 +1021,7 @@ src/renderer/    React + Tailwind
   porta manuais continuam em `localStorage` (`oh-my-sql:tunel:<perfilId>`).
   Falhas de `forwardOut` são guardadas em `ultimoErroEncaminhamento` e anexadas
   ao erro de `sessoes.abrir` com a dica `error.sshTunnelHint` (host/porta do
-  banco × SSH). Fingerprint do host SSH ainda não é verificado e só há um
-  jump.
+  banco × SSH). Só há um jump host.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados).
 
@@ -1188,8 +1191,9 @@ MariaDB local em `127.0.0.1:3307`, usuário `root` sem senha, bases `cortex` e
 - A árvore carrega os detalhes ao expandir a tabela; as seções recolhem a
   renderização, mas tabelas com milhares de colunas ainda podem pedir busca ou
   virtualização dentro de Columns.
-- O designer de índices cobre nome, colunas e UNIQUE; prefixos de índice e
-  índices por expressão ainda não têm editor dedicado.
+- O designer de índices tem editor por partes (prefixo/expressão) com
+  validação por servidor, mas ainda sem editor visual de ordem além de
+  adicionar/remover partes.
 - O túnel SSH cobre um jump host; a chave do host é verificada contra
   `~/.ssh/known_hosts` (`shared/known-hosts.ts` + `db/ssh-known-hosts.ts`:
   host desconhecido pergunta o fingerprint SHA-256 com **Confiar e salvar** /

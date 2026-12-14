@@ -1,6 +1,16 @@
 # Changelog
 
-## Não lançado
+## 0.79.0 — 2026-12-13
+
+### Segurança
+
+- **Auditoria pré-release** (2026-12-13): `frame-ancestors` removido da CSP
+  (diretiva ignorada em `<meta>`, gerava erro de console); `setWindowOpenHandler`
+  das janelas principal e de debug só aceita `http(s):` no `openExternal`;
+  `metadados.obterDefinicao` e `exportarGrade` validam tipo/formato em vez de
+  interpolar `undefined` no SQL/diálogo. `electron.vite.config.ts`,
+  `src/main/index.ts`, `src/main/janela-debug.ts`, `src/main/db/metadados.ts`
+  e `src/main/exportar/grade.ts`.
 
 ### Conexões
 
@@ -97,6 +107,14 @@
   que em Linux sem `XDG_DOCUMENTS_DIR` resolve para Downloads.
   `main/pastas.ts`, `dump/banco.ts`, `backup.ts`, `exportar/*`, `arquivo.ts`,
   `ipc.ts`, `temas/repositorio.ts`, `config.ts` e o diálogo do dump.
+- **Material de candidatura ao SignPath** (2026-12-13): política de assinatura
+  pública (`CODE_SIGNING_POLICY.md` — o que é assinado, papéis, aprovação
+  manual, verificação de build, revogação e atribuição do provedor),
+  `PRIVACY.md` (sem telemetria; o que fica local e quando há rede),
+  `CODE_OF_CONDUCT.md` e `docs/assinatura-signpath.md` (pré-requisitos,
+  checklist do formulário, passos após aprovação e modelo de workflow com
+  `signpath/github-action-submit-signing-request@v2`). README, índice de docs e
+  notas de release apontam para a política.
 - **Confiança e integridade dos releases** (2026-12-13): as releases passam a
   publicar **SHA-256** (`SHA256SUMS.txt`) e **atestação de proveniência**
   (build provenance) dos binários e do arquivo de hashes, verificáveis com

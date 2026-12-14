@@ -152,7 +152,9 @@ function criarJanela(): void {
   })
 
   janela.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    // Só http(s): um link no renderer (páginas da release/guia) nunca deve
+    // virar abertura de arquivo local ou handler de protocolo do SO.
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
 

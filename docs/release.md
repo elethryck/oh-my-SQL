@@ -25,7 +25,10 @@ O processo de publicação e o funcionamento das atualizações automáticas.
    `ubuntu-latest`, executa `typecheck`, `npm test` e a suíte do engine de
    debug (MariaDB e MySQL, jobs dos quais o build depende) antes de empacotar,
    e publica uma release no GitHub
-   com NSIS, AppImage, `.deb`, `.rpm`, `latest.yml` e `latest-linux.yml`.
+   com NSIS (setup `.exe`), portable `.exe`, AppImage, `.deb`, `.rpm`,
+   `latest.yml`, `latest-linux.yml`, `.blockmap`s, `SHA256SUMS.txt` (SHA-256
+   dos binários e `latest*.yml`) e atestações de proveniência dos artefatos e
+   do próprio `SHA256SUMS.txt`.
    O workflow mensal `limpar-releases.yml` mantém só as 3 releases mais
    recentes (apaga antigas e tags).
 8. Confira a release publicada (não rascunho) e os assets antes de anunciar.

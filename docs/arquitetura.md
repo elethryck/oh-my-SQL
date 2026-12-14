@@ -75,7 +75,8 @@ src/
 
 ## Segurança
 
-- `contextIsolation: true`, `nodeIntegration: false`.
+- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` nas
+  três janelas e CSP injetada no build de produção (`csp-producao`).
 - O renderer nunca recebe a senha: só um booleano `temSenha`.
 - Links externos são abertos no navegador do sistema, nunca dentro do app.
 - TLS configurável por perfil (CA, mTLS e SNI, com verificação de identidade) e
@@ -84,8 +85,8 @@ src/
   alterar o binlog global; conexão marcada como produção confirma instruções
   destrutivas antes de executar.
 
-Pendências de endurecimento: CSP explícita na janela e assinatura de código dos
-instaladores (Windows Authenticode / repositório APT assinado).
+Pendência de endurecimento: assinatura de código dos instaladores
+(Windows Authenticode / repositório APT assinado).
 
 ## Identidade
 

@@ -4,7 +4,9 @@ O instalador do Windows **ainda não tem assinatura de código** (é um projeto
 open source sem certificado). Como isso não pode ser escondido, o projeto publica
 duas provas independentes em cada release:
 
-- **SHA-256** de todos os arquivos, em `SHA256SUMS.txt`;
+- **SHA-256** dos binários, dos `latest*.yml` e do `SHA256SUMS.txt` em si
+  (os `.blockmap` são atestados, mas não entram no arquivo de hashes), em
+  `SHA256SUMS.txt`;
 - **atestação de proveniência** (build provenance) gerada pelo GitHub Actions,
   que liga o binário a este repositório e ao commit/tag da release.
 
@@ -19,13 +21,13 @@ Baixe o `SHA256SUMS.txt` da mesma release e confira:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-# exemplo: oh-my-sql-0.78.0.AppImage: OK
+# exemplo: oh-my-SQL-0.79.0-x64.AppImage: OK
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-Get-FileHash .\oh-my-sql-0.78.0-setup.exe -Algorithm SHA256
+Get-FileHash .\oh-my-SQL-0.79.0-setup-x64.exe -Algorithm SHA256
 # compare a linha correspondente do SHA256SUMS.txt
 ```
 
@@ -36,7 +38,7 @@ O hash precisa bater exatamente. Se não bater, **não execute** o arquivo.
 Com o [GitHub CLI](https://cli.github.com/) instalado:
 
 ```bash
-gh attestation verify oh-my-sql-0.78.0-setup.exe --repo elethryck/oh-my-SQL
+gh attestation verify oh-my-SQL-0.79.0-setup-x64.exe --repo elethryck/oh-my-SQL
 ```
 
 A saída mostra o workflow, o commit e o repositório que produziram o arquivo.

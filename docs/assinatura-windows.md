@@ -39,7 +39,8 @@ e [SignPath Foundation](https://signpath.org/terms).
 
 ## O que já está pronto (grátis)
 
-- **SHA-256** de todos os assets (`SHA256SUMS.txt`) em cada release.
+- **SHA-256** dos binários e `latest*.yml` (`SHA256SUMS.txt`) em cada
+  release (`.blockmap`s são atestados, mas não hasheados).
 - **Atestação de proveniência** (build provenance) dos binários e do arquivo de
   hashes, verificável com `gh attestation verify`.
 - Releases geradas **só pelo GitHub Actions**, com tag conferida contra a versão
@@ -47,7 +48,15 @@ e [SignPath Foundation](https://signpath.org/terms).
 - **CSP** no build de produção e **sandbox** nas janelas.
 - **CodeQL** (análise estática) e **Dependabot** (dependências).
 - **SECURITY.md** com canal privado de relato.
+- **Política de assinatura publicada** (`CODE_SIGNING_POLICY.md`), com papéis,
+  aprovação manual e revogação; **privacidade** (`PRIVACY.md`) e **código de
+  conduta** (`CODE_OF_CONDUCT.md`).
 - Instruções de verificação em [verificacao.md](verificacao.md).
+
+## Candidatura ao SignPath
+
+O passo a passo, o modelo de workflow e a checklist estão em
+[assinatura-signpath.md](assinatura-signpath.md).
 
 ## O que falta para a candidatura ao SignPath
 

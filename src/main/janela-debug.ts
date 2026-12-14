@@ -257,7 +257,7 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
   })
 
   janela.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
 

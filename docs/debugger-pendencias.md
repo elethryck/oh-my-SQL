@@ -1,6 +1,6 @@
 # Debugger — pendências e próximos passos
 
-Atualizado em 12/12/2026.
+Atualizado em 13/12/2026.
 
 Este documento concentra o que falta no debugger e o que precisa ser preservado
 quando mexermos no editor inline. O estado da UI está em

@@ -20,7 +20,8 @@ mudou.
 > personalizadas no `config.json`, trigger como procedure, result sets
 > incrementais, watch pelo painel Locals, atalhos do debugger, batching de
 > eventos do engine v16, **Edit code & restart** e **replay** de evento da
-> timeline v17) ainda não têm release.
+> timeline v17 e a tolerância a engine removido/perdido (v18)) saem na
+> **0.79.0**.
 
 O menu de contexto de procedures, functions, triggers e events na árvore tem
 **Trace routine**; o botão de **bug** da barra superior depura o SQL da aba em
@@ -93,6 +94,11 @@ títulos e scripts. O controle é separado:
   **fechadas**, com os scripts preservados e o botão **Reconnect**;
 - **resultados não são gravados** — somente os SQLs, que podem ser reexecutados
   com `F9`.
+- **Abas salvas na conexão**: snapshot por perfil (banco, aba ativa e
+  abas, inclusive sujas) guardado fora do workspace pelo menu da aba de
+  conexão ou ao fechar a conexão; restaurado ao abrir o perfil de novo se
+  nenhuma outra instância dele estiver aberta; sobrevive ao Discard do
+  workspace, entra no backup e pode ser esquecido pelo mesmo menu.
 
 ## Conexões em pastas
 
@@ -256,10 +262,10 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão publicada 0.78.0** — atualizada em 11/12/2026 e validada contra um
-MariaDB 12.3.4 real; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e
+**Versão publicada 0.79.0** — atualizada em 13/12/2026 e validada contra
+MariaDB 12.3.4 e 11.8 reais; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e
 8.0.46, com SQL compatível com MySQL 5.1. O código atual inclui também o que
-está em `## Não lançado`:
+está nesta versão:
 
 - Cadastro de conexões com teste, senha no cofre do sistema (`safeStorage`),
   senha opcional, autenticação antiga (`mysql_old_password`), vários bancos por
