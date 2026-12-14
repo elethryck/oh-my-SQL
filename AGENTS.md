@@ -198,14 +198,18 @@ src/renderer/    React + Tailwind
   lista entre parênteses (AS SELECT/LIKE) ou com uma só coluna, não mexe.
   Rotinas usam
   4 espaços por bloco
-  (`BEGIN`, `IF/ELSEIF/ELSE`, `LOOP`, `WHILE`, `REPEAT`) e scripts múltiplos
+  (`BEGIN`, `IF/ELSEIF/ELSE`, `LOOP`, `WHILE`, `REPEAT`), com cada instrução
+  do corpo recebendo o layout de cláusulas/lista do INSERT via
+  `formatarConsulta`+`quebrarColunasInsert` (o recuo relativo compõe com o do
+  bloco e a primeira linha perde o recuo de cláusula), e scripts múltiplos
   ficam separados por uma linha em branco. `dividirDeclaracoes` reconhece
   `IF (...)`/`WHILE (...)` no início da instrução para o `F9`/`F12` pegarem a
   rotina inteira. Dentro de parênteses nada quebra de linha, mas cláusulas
   compostas (`GROUP BY`, `ORDER BY`, `UNION ALL`, `INNER JOIN`) são preservadas
   inteiras; `tests/formatador.test.ts` cobre subconsultas e
   `tests/formatador-separador.test.ts` cobre linhas em branco/quebra entre
-  instruções. Funções conhecidas,
+  instruções. Variáveis `@nome`/`@@nome` são um token só (sem virar `@ @`),
+  e o `@` de `DEFINER=\`u\`@\`h\`` cola dos dois lados. Funções conhecidas,
   desconhecidas e reservadas (`LEFT`, `DATE`, `CURRENT_TIMESTAMP`, `DATABASE`)
   ficam coladas ao `(`; palavras de cláusula (`IN`, `VALUES`, `EXISTS`) mantêm
   o espaço. `separadorEntreInstrucoes` repõe as quebras de linha iniciais do

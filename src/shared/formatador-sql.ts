@@ -238,6 +238,24 @@ function tokenizar(texto: string): Token[] {
       continue
     }
 
+    if (atual === '@') {
+      // Variável de sessão/global (`@var`, `@@sql_mode`): um token só, para o
+      // formatador não espaçar `@ @ sql_mode`. Sem nome logo depois (o `@` do
+      // DEFINER=`usuario`@`host`), é símbolo colado dos dois lados.
+      let fim = i + 1
+      if (texto[fim] === '@') fim++
+      const inicioNome = fim
+      while (fim < texto.length && /[A-Za-z0-9_$]/.test(texto[fim])) fim++
+      if (fim > inicioNome) {
+        tokens.push({ tipo: 'palavra', valor: texto.slice(i, fim), inicio: i, fim })
+      } else {
+        tokens.push({ tipo: 'simbolo', valor: '@', inicio: i, fim: i + 1 })
+        fim = i + 1
+      }
+      i = fim
+      continue
+    }
+
     if (/[A-Za-z_$]/.test(atual)) {
       let fim = i
       while (fim < texto.length && /[A-Za-z0-9_$]/.test(texto[fim])) fim++
@@ -415,7 +433,7 @@ function normalizarDefinicaoColuna(texto: string): string {
       return
     }
     const ultimo = saida[saida.length - 1]
-    const colar = colado || ultimo === '(' || ultimo === '.' || /^[,;.)]/.test(valor)
+    const colar = colado || ultimo === '(' || ultimo === '.' || ultimo === '@' || /^[,;.)]/.test(valor)
     saida += colar ? valor : ` ${valor}`
   }
 
@@ -549,7 +567,7 @@ function formatarConsulta(texto: string): string {
     }
 
     const ultimo = linha[linha.length - 1]
-    const colar = colado || ultimo === '(' || ultimo === '.' || /^[,;.)]/.test(valor)
+    const colar = colado || ultimo === '(' || ultimo === '.' || ultimo === '@' || /^[,;.)]/.test(valor)
     linha += colar ? valor : ` ${valor}`
   }
 
@@ -656,7 +674,7 @@ function formatarConsulta(texto: string): string {
         continue
       }
 
-      if (valor === '.' || valor === ':') {
+      if (valor === '.' || valor === ':' || valor === '@') {
         anexar(valor, true)
         continue
       }
@@ -875,7 +893,7 @@ function formatarRotina(texto: string): string {
     }
 
     const ultimo = linha[linha.length - 1]
-    const colar = colado || ultimo === '(' || ultimo === '.' || /^[,;.)]/.test(valor)
+    const colar = colado || ultimo === '(' || ultimo === '.' || ultimo === '@' || /^[,;.)]/.test(valor)
     linha += colar ? valor : ` ${valor}`
   }
 
@@ -1046,7 +1064,7 @@ function formatarRotina(texto: string): string {
         continue
       }
 
-      if (valor === '.' || valor === ':') {
+      if (valor === '.' || valor === ':' || valor === '@') {
         anexar(valor, true)
         continue
       }
@@ -1090,10 +1108,30 @@ function formatarRotina(texto: string): string {
 
   fecharLinha()
 
+  // Cada instrução do corpo ganha o layout de cláusulas (FROM/WHERE/AND,
+  // lista do INSERT...), em vez de virar uma linha só até o `;`. Linhas de
+  // bloco (BEGIN/IF/END...) seguem como estão.
+  const expandidas: string[] = []
+  for (const linha of linhas) {
+    const conteudo = linha.trim()
+    const ehBloco = /^(BEGIN|END|ELSE|IF\b|ELSEIF\b|WHILE\b|LOOP\b|REPEAT\b|CASE\b|WHEN\b|UNTIL\b)/i.test(
+      conteudo
+    )
+    if (/;$/.test(conteudo) && !ehBloco) {
+      const formatada = quebrarColunasInsert(formatarConsulta(conteudo)).split('\n')
+      // A primeira linha é o início da instrução: o recuo de cláusula que ela
+      // carrega (ex.: SET isolado com 7 espaços) não é relativo a nada.
+      if (formatada.length > 0) formatada[0] = formatada[0].trimStart()
+      expandidas.push(...formatada)
+    } else {
+      expandidas.push(linha)
+    }
+  }
+
   let nivel = 0
   const saida: string[] = []
 
-  for (const original of linhas) {
+  for (const original of expandidas) {
     const conteudo = original.trim()
     if (!conteudo) continue
 
@@ -1101,7 +1139,9 @@ function formatarRotina(texto: string): string {
     const fecha = /^(END|ELSE(?:IF)?|WHEN)\b/.test(upper)
     const nivelLinha = fecha ? Math.max(0, nivel - 1) : nivel
 
-    saida.push(`${'    '.repeat(nivelLinha)}${conteudo}`)
+    // `original` (exceto as linhas de bloco) pode vir com o recuo relativo do
+    // layout de cláusulas (`  FROM ...`); ele compõe com o recuo do bloco.
+    saida.push(`${'    '.repeat(nivelLinha)}${original.replace(/^\s+$/, '')}`)
 
     if (/^END\b/.test(upper)) {
       nivel = Math.max(0, nivel - 1)

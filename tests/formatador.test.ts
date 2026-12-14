@@ -144,3 +144,38 @@ test('formatador maiuscula ADD COLUMN no ALTER TABLE', async () => {
   )
   assert.match(saida, /ALTER TABLE produtos_appshop ADD COLUMN hashcode VARCHAR\(32\) DEFAULT NULL;/)
 })
+
+test('variáveis @@ e @ não são espaçadas pelo formatador', () => {
+  assert.equal(
+    formatarSql('SET @@sql_mode = "";').trim(),
+    'SET @@sql_mode = "";'
+  )
+  assert.equal(formatarSql('SELECT @total := @total + 1;'), 'SELECT @total := @total + 1;')
+  const definer = formatarSql(
+    'CREATE DEFINER=`root`@`%` PROCEDURE p() BEGIN SELECT 1; END;'
+  )
+  assert.match(definer, /`root`@`%`/)
+  assert.doesNotMatch(definer, /@ @/)
+})
+
+test('rotina: instruções do corpo ganham layout de cláusulas', () => {
+  const sql = `CREATE PROCEDURE p()
+BEGIN
+    SET @@sql_mode = "";
+    DELETE a.* FROM t1 a, t2 c WHERE a.id = c.id AND a.x <> c.x;
+    INSERT INTO t1 (id, nome) SELECT id, nome FROM t2 WHERE id > 0 GROUP BY id, nome;
+END;`
+  const formatado = formatarSql(sql)
+  const linhas = formatado.split('\n')
+  assert.ok(linhas.length > 10, `esperava várias linhas, veio ${linhas.length}`)
+  assert.match(formatado, /SET @@sql_mode = "";/)
+  assert.match(formatado, /\n {6}FROM t1 a,/)
+  assert.match(formatado, /\n {5}WHERE a\.id = c\.id/)
+  assert.match(formatado, /\n {7}AND a\.x <> c\.x;/)
+  assert.match(formatado, /\n {4}INSERT INTO t1 \(/)
+  assert.match(formatado, /\n {6}id,/)
+  assert.match(formatado, /\n {5}WHERE id > 0/)
+  assert.match(formatado, /\n {5}GROUP BY ce\.id|GROUP BY id,/)
+  // Formatar de novo não muda nada (segundo F12 era relatado como inútil).
+  assert.equal(formatarSql(formatado), formatado)
+})

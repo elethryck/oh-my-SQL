@@ -26,6 +26,15 @@
   de só alternar a tela cheia; o rodapé agora é `select-none` e limpa a
   seleção antes de expandir (vale para a grade também).
   `ResultadoTexto.tsx`, `GradeResultado.tsx`.
+- **F12 desconfigurava rotinas e espaçava `@@`** (2026-12-14): selecionar tudo
+  e formatar uma `CREATE PROCEDURE` colapsava cada instrução do corpo numa
+  linha só (e refazer não mudava nada) e separava `SET @@sql_mode` em
+  `SET @ @ sql_mode`. Cada instrução interna agora recebe o layout de
+  cláusulas (com a lista do INSERT quebrada) composto com o recuo do bloco,
+  tipos com parâmetros ficam colados fora do `CREATE TABLE` também, e
+  `@nome`/`@@nome` são um token só. `shared/formatador-sql.ts`; testes em
+  `tests/formatador.test.ts`.
+
 
 
 - **Cópia de banco listava só tabelas/views** (2026-12-14): rotinas, triggers
