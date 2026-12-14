@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Copy, Loader2, X } from 'lucide-react'
+import { Copy, Image as ImageIcon, Loader2, Type, X } from 'lucide-react'
 import { formatarHexDump } from '@shared/hex-dump'
 import { detectarImagem, hexParaDataUrl } from '@shared/imagem-blob'
 import { useI18n } from '../i18n'
@@ -14,7 +14,7 @@ interface Props {
   /** O valor atual é NULL (a caixa vem vazia com este aviso). */
   valorNulo?: boolean
   editavel: boolean
-  /** Coluna BLOB: mostra dump hexadecimal em vez de área de texto editável. */
+  /** Coluna BLOB: aba de texto mostra dump hexadecimal em vez de editor. */
   binario?: boolean
   /** Hex completo buscado no banco; `null` enquanto busca ou sem linhas. */
   hexCompleto?: string | null
@@ -26,10 +26,13 @@ interface Props {
   aoDefinirNull?: () => void
 }
 
+type Aba = 'texto' | 'imagem'
+
 /**
- * Janela de conteúdo de uma célula memo/texto/blob: texto longo com quebras
- * de linha não cabe no editor de uma linha da grade. BLOB binário abre em
- * dump hexadecimal (somente leitura); o texto é editável quando a coluna é.
+ * Janela de conteúdo de uma célula memo/texto/blob (tamanho fixo, o mesmo do
+ * diálogo de atualizações): aba **Texto** com o conteúdo multilinha editável
+ * (ou o dump hexadecimal, para binário) e, quando o BLOB é uma imagem
+ * conhecida, aba **Imagem** com a pré-visualização.
  */
 export default function DialogoConteudoCelula({
   coluna,
@@ -64,11 +67,12 @@ export default function DialogoConteudoCelula({
 
   const hex = hexCompleto ?? valor.replace(/^0x/i, '').replace(/…$/, '')
   const bytes = Math.floor(hex.replace(/[^0-9a-fA-F]/g, '').length / 2)
-
-  // Pré-visualização quando o BLOB é uma imagem (PNG/JPEG/GIF/...); o dump
-  // hexadecimal continua abaixo. Com a prévia truncada da grade a imagem
-  // pode não decodificar — nesse caso o <img> some no onError.
   const imagem = binario && !valorNulo ? detectarImagem(hex) : null
+
+  // Aba inicial: imagem quando o BLOB já é detectado como imagem (a prévia
+  // da grade traz os magic bytes), senão texto.
+  const [aba, setAba] = useState<Aba>(() => (imagem ? 'imagem' : 'texto'))
+
   const fonteImagem =
     imagem && !imagemQuebrou ? hexParaDataUrl(hex, imagem.mime) : null
 
@@ -83,13 +87,28 @@ export default function DialogoConteudoCelula({
       .catch(() => undefined)
   }
 
+  const botaoAba = (id: Aba, rotulo: string, Icone: typeof Type) => (
+    <button
+      type="button"
+      onClick={() => setAba(id)}
+      aria-pressed={aba === id}
+      className={`flex items-center gap-1.5 border-b-2 px-3 py-2 text-[11px] font-medium transition ${
+        aba === id
+          ? 'border-marca text-texto'
+          : 'border-transparent text-suave hover:text-texto'
+      }`}
+    >
+      <Icone size={13} /> {rotulo}
+    </button>
+  )
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={coluna}
-        className="flex max-h-[min(90vh,860px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
+        className="flex h-[min(90vh,860px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
       >
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
           <div className="min-w-0">
@@ -114,8 +133,35 @@ export default function DialogoConteudoCelula({
           </button>
         </header>
 
+        <div className="flex shrink-0 items-center gap-1 border-b border-borda px-3">
+          {imagem && botaoAba('imagem', t('cellContent.tabImage'), ImageIcon)}
+          {botaoAba('texto', t('cellContent.tabText'), Type)}
+        </div>
+
         <div className="min-h-0 flex-1 overflow-auto p-4">
-          {binario ? (
+          {aba === 'imagem' && fonteImagem ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2">
+              <img
+                src={fonteImagem}
+                alt={coluna}
+                onLoad={(evento) => {
+                  const img = evento.currentTarget
+                  if (img.naturalWidth > 0) {
+                    setDimensoes({
+                      largura: img.naturalWidth,
+                      altura: img.naturalHeight
+                    })
+                  }
+                }}
+                onError={() => setImagemQuebrou(true)}
+                className="min-h-0 w-auto max-w-full flex-1 rounded-lg border border-borda bg-fundo object-contain"
+              />
+              <p className="text-[10px] text-suave/80">
+                {imagem?.mime}
+                {dimensoes ? ` · ${dimensoes.largura} × ${dimensoes.altura}` : ''}
+              </p>
+            </div>
+          ) : binario ? (
             buscandoHex ? (
               <p className="flex items-center gap-2 text-[11px] text-suave">
                 <Loader2 size={13} className="animate-spin text-marca" />
@@ -125,30 +171,7 @@ export default function DialogoConteudoCelula({
               <p className="text-[11px] text-suave">{t('cellContent.nullValue')}</p>
             ) : (
               <>
-                {fonteImagem && (
-                  <div className="mb-3">
-                    <img
-                      src={fonteImagem}
-                      alt={coluna}
-                      onLoad={(evento) => {
-                        const img = evento.currentTarget
-                        if (img.naturalWidth > 0) {
-                          setDimensoes({
-                            largura: img.naturalWidth,
-                            altura: img.naturalHeight
-                          })
-                        }
-                      }}
-                      onError={() => setImagemQuebrou(true)}
-                      className="max-h-[45vh] w-auto max-w-full rounded-lg border border-borda bg-fundo object-contain"
-                    />
-                    <p className="mt-1 text-[10px] text-suave/80">
-                      {imagem?.mime}
-                      {dimensoes ? ` · ${dimensoes.largura} × ${dimensoes.altura}` : ''}
-                    </p>
-                  </div>
-                )}
-                <pre className="max-h-[38vh] whitespace-pre overflow-auto rounded-lg border border-borda bg-fundo/60 p-3 font-mono text-[11px] leading-relaxed text-texto">
+                <pre className="whitespace-pre overflow-auto rounded-lg border border-borda bg-fundo/60 p-3 font-mono text-[11px] leading-relaxed text-texto">
                   {formatarHexDump(hex)}
                 </pre>
                 <p className="mt-2 text-[10px] leading-relaxed text-suave/80">
@@ -183,7 +206,7 @@ export default function DialogoConteudoCelula({
               <Copy size={12} /> {t('cellContent.copyHex')}
             </button>
           )}
-          {editavel && permiteNull && !binario && (
+          {editavel && permiteNull && !binario && aba === 'texto' && (
             <button
               onClick={aoDefinirNull}
               className="rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-erro hover:text-erro"
@@ -196,9 +219,9 @@ export default function DialogoConteudoCelula({
               onClick={aoFechar}
               className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
             >
-              {editavel && !binario ? t('form.cancel') : t('update.close')}
+              {editavel && !binario && aba === 'texto' ? t('form.cancel') : t('update.close')}
             </button>
-            {editavel && !binario && (
+            {editavel && !binario && aba === 'texto' && (
               <button
                 onClick={() => aoConfirmar?.(texto)}
                 className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"

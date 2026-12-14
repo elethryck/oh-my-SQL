@@ -701,6 +701,13 @@ src/renderer/    React + Tailwind
   linha (Enter/F2/digitar ou *Ver conteúdo…* do menu): texto multilinha é
   editável com Ctrl+Enter para confirmar; BLOB binário é somente leitura em
   dump hexadecimal (`shared/hex-dump.ts`) com o hex completo buscado por
+  `edicao:valorCelula` (localizado pela PK). Janelas modais seguem dois
+  tamanhos: leitura/conteúdo (`DialogoAtualizacao`, `DialogoNovidades`,
+  `DialogoConteudoCelula`) em `max-h-[min(90vh,860px)] w-full max-w-4xl`
+  (o de conteúdo com altura fixa `h-[min(90vh,860px)]` e abas
+  **Imagem/Texto** quando o BLOB é imagem) e formulários grandes
+  (dump/cópia/importar/ajuda) em `h-[min(92vh,760px)] max-w-5xl`; o
+  designer mantém o tamanho fixo próprio documentado.
   `edicao:valorCelula` (localizado pela PK) — a grade só guarda prévia de
   24 bytes dos binários — e a célula BLOB binária exibe o placeholder
   `(Binary/Image)`/`(Binary)` (como no SQLyog) em vez dos bytes crus, com o
