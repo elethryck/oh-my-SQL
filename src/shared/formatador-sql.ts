@@ -190,7 +190,9 @@ function tokenizar(texto: string): Token[] {
       const limite = fim === -1 ? texto.length : fim + 2
       tokens.push({
         tipo: 'comentario',
-        valor: texto.slice(i, limite),
+        // CRLF (arquivo Windows) vira LF dentro do comentário, como no resto
+        // da saída — senão cada linha do bloco termina com \r.
+        valor: texto.slice(i, limite).replace(/\r\n?/g, '\n'),
         inicio: i,
         fim: limite
       })
