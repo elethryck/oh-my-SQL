@@ -51,6 +51,9 @@ export default function DialogoConteudoCelula({
   const { t } = useI18n()
   const [texto, setTexto] = useState(valor)
   const [dimensoes, setDimensoes] = useState<{ largura: number; altura: number } | null>(null)
+  // A imagem carrega no tamanho real (com rolagem se passar da janela);
+  // clicar alterna para caber na janela e vice-versa.
+  const [tamanhoReal, setTamanhoReal] = useState(true)
   const [imagemQuebrou, setImagemQuebrou] = useState(false)
 
   useEffect(() => {
@@ -140,25 +143,41 @@ export default function DialogoConteudoCelula({
 
         <div className="min-h-0 flex-1 overflow-auto p-4">
           {aba === 'imagem' && fonteImagem ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2">
-              <img
-                src={fonteImagem}
-                alt={coluna}
-                onLoad={(evento) => {
-                  const img = evento.currentTarget
-                  if (img.naturalWidth > 0) {
-                    setDimensoes({
-                      largura: img.naturalWidth,
-                      altura: img.naturalHeight
-                    })
+            <div className="flex h-full min-h-0 flex-col gap-2">
+              <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-borda bg-fundo">
+                <img
+                  src={fonteImagem}
+                  alt={coluna}
+                  onLoad={(evento) => {
+                    const img = evento.currentTarget
+                    if (img.naturalWidth > 0) {
+                      setDimensoes({
+                        largura: img.naturalWidth,
+                        altura: img.naturalHeight
+                      })
+                    }
+                  }}
+                  onError={() => setImagemQuebrou(true)}
+                  onClick={() => setTamanhoReal((atual) => !atual)}
+                  title={t(tamanhoReal ? 'cellContent.fitHint' : 'cellContent.actualHint')}
+                  style={
+                    tamanhoReal && dimensoes
+                      ? { width: dimensoes.largura, height: dimensoes.altura }
+                      : !tamanhoReal
+                        ? { width: '100%', height: '100%' }
+                        : undefined
                   }
-                }}
-                onError={() => setImagemQuebrou(true)}
-                className="min-h-0 w-auto max-w-full flex-1 rounded-lg border border-borda bg-fundo object-contain"
-              />
-              <p className="text-[10px] text-suave/80">
+                  className={`m-auto block ${
+                    tamanhoReal
+                      ? 'cursor-zoom-out'
+                      : 'max-h-full max-w-full cursor-zoom-in object-contain'
+                  }`}
+                />
+              </div>
+              <p className="text-center text-[10px] text-suave/80">
                 {imagem?.mime}
                 {dimensoes ? ` · ${dimensoes.largura} × ${dimensoes.altura}` : ''}
+                {` · ${t(tamanhoReal ? 'cellContent.fitHint' : 'cellContent.actualHint')}`}
               </p>
             </div>
           ) : binario ? (
