@@ -216,6 +216,9 @@ export default function PainelConexao({
   abaAtualRef.current = aba
 
   const [rotinas, setRotinas] = useState<RotinaCompletacao[] | undefined>(undefined)
+  const [parametrosRotinas, setParametrosRotinas] = useState<
+    Record<string, string[]> | undefined
+  >(undefined)
 
   // Procedures/functions do banco efetivo para completar CALL/chamadas no
   // editor. Os complementos já têm cache no processo principal (60 s), o
@@ -224,6 +227,7 @@ export default function PainelConexao({
   useEffect(() => {
     if (!bancoEfetivoRotinas) {
       setRotinas(undefined)
+      setParametrosRotinas(undefined)
       return
     }
     let ativo = true
@@ -242,6 +246,13 @@ export default function PainelConexao({
               tipo: objeto.tipo as 'procedimento' | 'funcao'
             }))
         )
+      })
+      .catch(() => undefined)
+    void window.ohMySql.schema
+      .parametrosRotinas(conexao.id, bancoEfetivoRotinas)
+      .then((resposta) => {
+        if (!ativo || !resposta.ok) return
+        setParametrosRotinas(resposta.dados)
       })
       .catch(() => undefined)
     return () => {
@@ -595,6 +606,7 @@ export default function PainelConexao({
               banco={aba.banco ?? bancoPadrao}
               esquema={esquema}
               rotinas={rotinas}
+              parametrosRotinas={parametrosRotinas}
               aoMudar={(texto) => aoMudarSql(aba.id, texto)}
               aoExecutar={(sql, intervalo, edicao) =>
                 aoExecutar(aba.id, sql, intervalo, edicao)

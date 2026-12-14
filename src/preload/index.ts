@@ -71,6 +71,8 @@ const api: ApiOhMySql = {
     prefetch: (perfilId: string, bancos: string[]) =>
       ipcRenderer.invoke('schema:prefetch', perfilId, bancos),
     invalidar: (perfilId: string) => ipcRenderer.invoke('schema:invalidar', perfilId),
+    parametrosRotinas: (perfilId: string, banco: string) =>
+      ipcRenderer.invoke('schema:parametrosRotinas', perfilId, banco),
     complementos: (perfilId: string, banco: string, forcar = false) =>
       ipcRenderer.invoke('schema:complementos', perfilId, banco, forcar),
     eventScheduler: (perfilId: string) =>

@@ -1077,6 +1077,11 @@ export interface ApiOhMySql {
       banco: string,
       forcar?: boolean
     ) => Promise<Resposta<ObjetoBanco[]>>
+    /** Nomes dos parâmetros por rotina (assinatura para completar chamadas). */
+    parametrosRotinas: (
+      perfilId: string,
+      banco: string
+    ) => Promise<Resposta<Record<string, string[]>>>
     /** Estado global do event_scheduler (ON/OFF/DISABLED). */
     eventScheduler: (perfilId: string) => Promise<Resposta<string | null>>
     /** Contadores de linhas por tabela, consultados em segundo plano. */

@@ -47,6 +47,7 @@ import {
   nomeValido,
   ocorrencias
 } from '../editor-renomear'
+import { assinaturaRotina, insercaoRotina } from '@shared/completar-rotina'
 import { extensaoTemaEditor } from '../editor-tema'
 import {
   ClipboardPaste,
@@ -104,6 +105,8 @@ interface Props {
   expandido?: boolean
   /** Procedures/functions do banco para completar CALL e chamadas. */
   rotinas?: RotinaCompletacao[]
+  /** Parâmetros por rotina (nome → nomes), para inserir a assinatura. */
+  parametrosRotinas?: Record<string, string[]>
   aoAlternarExpandir?: () => void
 }
 
@@ -137,7 +140,8 @@ function frasesEditor(t: (chave: ChaveI18n) => string): Extension {
  */
 function fonteRotinas(
   rotinas: RotinaCompletacao[],
-  banco?: string
+  banco: string | undefined,
+  parametrosRotinas?: Record<string, string[]>
 ): CompletionSource {
   return (contexto) => {
     const palavra = contexto.matchBefore(/[\w$]+/)
@@ -167,14 +171,35 @@ function fonteRotinas(
     }
 
     const prefixo = textoDigitado.toLowerCase()
+    const temParenteses = /^\s*\(/.test(depois)
     const opcoes = candidatas
       .filter((rotina) => rotina.nome.toLowerCase().startsWith(prefixo))
-      .map((rotina) => ({
-        label: rotina.nome,
-        type: 'function' as const,
-        detail: rotina.tipo === 'procedimento' ? 'PROCEDURE' : 'FUNCTION',
-        boost
-      }))
+      .map((rotina) => {
+        const parametros = parametrosRotinas?.[rotina.nome]
+        return {
+          label: rotina.nome,
+          type: 'function' as const,
+          detail: assinaturaRotina(rotina.nome, parametros),
+          boost,
+          apply: (
+            view: EditorView,
+            _completion: unknown,
+            de: number,
+            ate: number
+          ) => {
+            const insercao = insercaoRotina(rotina.nome, parametros, temParenteses)
+            view.dispatch({
+              changes: { from: de, to: ate, insert: insercao.texto },
+              selection: {
+                anchor: de + insercao.selecaoInicio,
+                head: de + insercao.selecaoFim
+              },
+              scrollIntoView: true
+            })
+            view.focus()
+          }
+        }
+      })
 
     if (opcoes.length === 0) return null
     return { from: de, options: opcoes, validFor: /^\w*$/ }
@@ -184,7 +209,8 @@ function fonteRotinas(
 function linguagem(
   banco?: string,
   esquema?: EsquemaCompletacao | null,
-  rotinas?: RotinaCompletacao[]
+  rotinas?: RotinaCompletacao[],
+  parametrosRotinas?: Record<string, string[]>
 ): Extension {
   const base: SQLConfig = { dialect: MySQL, upperCaseKeywords: true }
 
@@ -192,7 +218,7 @@ function linguagem(
     if (!rotinas?.length) return sql(base)
     return [
       sql(base),
-      autocompletion({ override: [fonteRotinas(rotinas, banco)] })
+      autocompletion({ override: [fonteRotinas(rotinas, banco, parametrosRotinas)] })
     ]
   }
 
@@ -211,7 +237,7 @@ function linguagem(
     sql(config),
     autocompletion({
       override: [
-        fonteRotinas(rotinas, banco),
+        fonteRotinas(rotinas, banco, parametrosRotinas),
         schemaCompletionSource(config),
         keywordCompletionSource(MySQL, true)
       ]
@@ -415,7 +441,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     linhaDebug,
     expandido,
     aoAlternarExpandir,
-    rotinas
+    rotinas,
+    parametrosRotinas
   },
   ref
 ): JSX.Element {
@@ -1079,10 +1106,10 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
 
     vm.dispatch({
       effects: compartimentoLinguagem.current.reconfigure(
-        linguagem(banco, esquema, rotinas)
+        linguagem(banco, esquema, rotinas, parametrosRotinas)
       )
     })
-  }, [banco, esquema, rotinas])
+  }, [banco, esquema, rotinas, parametrosRotinas])
 
   useImperativeHandle(
     ref,

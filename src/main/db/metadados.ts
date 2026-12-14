@@ -167,6 +167,12 @@ const CACHE_OBJETOS_MS = 60_000
 const CACHE_CONTAGENS_MS = 60_000
 const cacheObjetos = new Map<string, CacheObjetos>()
 const cacheComplementos = new Map<string, CacheObjetos>()
+const cacheParametrosRotinas = new Map<
+  string,
+  { valor: Record<string, string[]>; expira: number }
+>()
+const parametrosRotinasEmVoo = new Map<string, Promise<Record<string, string[]>>>()
+const geracaoParametrosRotinas = new Map<string, number>()
 const cacheContagens = new Map<
   string,
   { valor: Record<string, ContagemTabela>; expira: number }
@@ -536,6 +542,74 @@ export async function listarComplementos(
   return promessa
 }
 
+async function carregarParametrosRotinas(
+  perfilId: string,
+  banco: string
+): Promise<Record<string, string[]>> {
+  const conexao = obterMeta(perfilId)
+
+  // ORDINAL_POSITION 0 é o retorno da FUNCTION (sem nome/modo); os demais
+  // são os parâmetros, na ordem da assinatura.
+  const [linhas] = await conexao.query({
+    sql: `SELECT r.ROUTINE_NAME AS nome, p.PARAMETER_NAME AS parametro
+            FROM information_schema.ROUTINES r
+            LEFT JOIN information_schema.PARAMETERS p
+              ON p.SPECIFIC_SCHEMA = r.ROUTINE_SCHEMA
+             AND p.SPECIFIC_NAME = r.SPECIFIC_NAME
+             AND p.ORDINAL_POSITION > 0
+           WHERE r.ROUTINE_SCHEMA = ?
+           ORDER BY r.ROUTINE_NAME, p.ORDINAL_POSITION`,
+    values: [banco],
+    rowsAsArray: true
+  })
+
+  const mapa: Record<string, string[]> = {}
+  for (const linha of linhas as unknown as Array<[string, string | null]>) {
+    const [nome, parametro] = linha
+    if (!mapa[nome]) mapa[nome] = []
+    if (parametro) mapa[nome].push(parametro)
+  }
+  return mapa
+}
+
+/**
+ * Nomes dos parâmetros por rotina do banco (para completar CALL/chamadas
+ * com a assinatura). Mesmo cache/TTL dos complementos.
+ */
+export async function listarParametrosRotinas(
+  perfilId: string,
+  banco: string
+): Promise<Record<string, string[]>> {
+  const chave = `${perfilId}:${banco}`
+
+  const cache = cacheParametrosRotinas.get(chave)
+  if (cache && cache.expira > Date.now()) return cache.valor
+
+  const emVoo = parametrosRotinasEmVoo.get(chave)
+  if (emVoo) return emVoo
+
+  const geracao = geracaoParametrosRotinas.get(chave) ?? 0
+  let promessa: Promise<Record<string, string[]>>
+  promessa = carregarParametrosRotinas(perfilId, banco)
+    .then((valor) => {
+      if ((geracaoParametrosRotinas.get(chave) ?? 0) === geracao) {
+        cacheParametrosRotinas.set(chave, {
+          valor,
+          expira: Date.now() + CACHE_OBJETOS_MS
+        })
+      }
+      return valor
+    })
+    .finally(() => {
+      if (parametrosRotinasEmVoo.get(chave) === promessa) {
+        parametrosRotinasEmVoo.delete(chave)
+      }
+    })
+
+  parametrosRotinasEmVoo.set(chave, promessa)
+  return promessa
+}
+
 /**
  * Descarta o cache de objetos de uma conexão (ex.: reconexão com outro
  * usuário, que pode enxergar rotinas/triggers diferentes). Consultas antigas
@@ -560,6 +634,12 @@ export function invalidarObjetos(perfilId: string): void {
     if (!chave.startsWith(prefixo)) continue
     cacheContagens.delete(chave)
     geracaoContagens.set(chave, (geracaoContagens.get(chave) ?? 0) + 1)
+  }
+
+  for (const chave of [...cacheParametrosRotinas.keys()]) {
+    if (!chave.startsWith(prefixo)) continue
+    cacheParametrosRotinas.delete(chave)
+    geracaoParametrosRotinas.set(chave, (geracaoParametrosRotinas.get(chave) ?? 0) + 1)
   }
 
   for (const chave of [...cacheEsquema.keys()]) {

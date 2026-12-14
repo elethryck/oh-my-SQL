@@ -77,7 +77,12 @@ src/renderer/    React + Tailwind
   `fonteRotinas` (`EditorSQL`): após `CALL` sugere só procedures do banco da
   aba, antes de `(` só functions e no restante com prioridade menor; as
   rotinas vêm de `schema.complementos` buscados pelo `PainelConexao` (cache
-  de 60 s do processo principal, propagadas como prop `rotinas`). O painel
+  de 60 s do processo principal, propagadas como prop `rotinas`). Aceitar a
+  sugestão insere a assinatura (`sp_ola(p_nome)`, via `completar-rotina.ts`)
+  com o primeiro parâmetro selecionado para digitar por cima — os nomes vêm
+  de `schema:parametrosRotinas` (`metadados.listarParametrosRotinas`, JOIN
+  ROUTINES×PARAMETERS pela `ROUTINE_SCHEMA`); com `(` já digitado ou sem
+  parâmetros conhecidos, insere só o nome. O painel
   de busca do CodeMirror é traduzido via `EditorState.phrases` (`frasesEditor`,
   chaves `editor.search.*`); `Ctrl+H` abre a busca focando o campo de
   substituição. O visual do painel (`.cm-panel.cm-search`) é estilizado em

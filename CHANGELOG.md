@@ -8,8 +8,11 @@
   completa procedures do banco da aba (inclusive com `Ctrl+Espaço` logo
   após o `CALL`), nome de function completa em expressões e, com prioridade
   menor, nos demais contextos — sem perder a completação de
-  tabelas/colunas/palavras-chave do `lang-sql`. `EditorSQL.tsx`
-  (`fonteRotinas`), `PainelConexao.tsx`, `tipos.ts`.
+  tabelas/colunas/palavras-chave do `lang-sql`. Aceitar a sugestão insere a
+  assinatura com os parâmetros (`sp_ola(p_nome)`), o primeiro já
+  selecionado para digitar por cima. `EditorSQL.tsx` (`fonteRotinas`),
+  `PainelConexao.tsx`, `main/db/metadados.ts`, `shared/completar-rotina.ts`;
+  testes em `tests/completar-rotina.test.ts`.
 
 - **Fixtures douradas do formatador** (2026-12-14): modelos SQL reais com a
   formatação esperada em `tests/fixtures/formatacao/` travam o F12 — se uma
