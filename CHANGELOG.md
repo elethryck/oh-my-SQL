@@ -13,8 +13,10 @@
   (`aplicarBancoConexao`); abas de edição de objeto são marcadas
   `bancoFixo` (o `CREATE` delas é sem qualificador e depende do banco da
   aba) e não propagam — inclusive as restauradas de versões anteriores,
-  detectadas pelo cabeçalho `-- Edit:`. `App.tsx`, `tipos-ui.ts`,
-  `tipos.ts`, `abas-conexao.ts`.
+  detectadas pelo cabeçalho `-- Edit:`. O script seguro foi reverificado:
+  com DROP executado e CREATE inválido em seguida, a rotina original é
+  restaurada no banco da aba (não no selecionado na árvore). `App.tsx`,
+  `tipos-ui.ts`, `tipos.ts`, `abas-conexao.ts`.
 
 ## 0.80.0 — 2026-12-14
 
