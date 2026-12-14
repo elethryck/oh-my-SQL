@@ -812,8 +812,8 @@ src/renderer/    React + Tailwind
   vira **Linhas/página**; sem `ORDER BY` a ordem entre páginas pode variar.
 - **Grade em tela cheia**: `PainelConexao.resultadoExpandido` espelha o
   editor: a área de resultados vira `fixed inset-0` (z-40) e esconde editor,
-  rodapé do editor e resizer. O botão no rodapé da grade e o duplo clique no
-  espaço vazio da barra de status chamam `alternarResultadoExpandido`
+  rodapé do editor e resizer. O botão no rodapé da grade/texto e o duplo clique
+  no espaço vazio da barra de status chamam `alternarResultadoExpandido`
   (`data-resultado-expandido`/`data-resultado-expandir`). Ligar um recolhe o
   outro e vice-versa.
 - **SQL do resultado**: `AbaConsulta.sqlResultado` guarda o SQL executado; o

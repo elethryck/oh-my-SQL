@@ -195,6 +195,51 @@ async function executar() {
     falhar('duplo clique não recolheu os resultados')
   }
 
+  // No modo texto o botão e o duplo clique devem continuar funcionando.
+  await js(`document.querySelector('[data-modo-resultado="texto"]')?.click()`)
+  if (
+    !(await esperar(`document.querySelector('[data-resultado-texto="true"]')`))
+  ) {
+    falhar('modo texto não abriu')
+  }
+  if (
+    !(await esperar(
+      `Boolean(document.querySelector('[data-resultado-expandir]'))`
+    ))
+  ) {
+    falhar('botão de expandir desapareceu no modo texto')
+  }
+  await js(`document.querySelector('[data-resultado-expandir]')?.click()`)
+  if (
+    !(await esperar(
+      `document.querySelector('[data-resultado-expandido="true"]')`
+    ))
+  ) {
+    falhar('botão do modo texto não expandiu')
+  }
+  await js(
+    `(() => {
+      const el = document.querySelector('[data-barra-status-resultado]');
+      el?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      return Boolean(el);
+    })()`
+  )
+  if (
+    !(await esperar(
+      `document.querySelector('[data-resultado-expandido="false"]')`
+    ))
+  ) {
+    falhar('duplo clique no modo texto não recolheu')
+  }
+  await js(`document.querySelector('[data-modo-resultado="grade"]')?.click()`)
+  if (
+    !(await esperar(
+      `!document.querySelector('[data-resultado-texto="true"]')`
+    ))
+  ) {
+    falhar('não voltou para a grade')
+  }
+
   console.log('E2E_RESULTADOS_OK')
   app.exit(0)
 }

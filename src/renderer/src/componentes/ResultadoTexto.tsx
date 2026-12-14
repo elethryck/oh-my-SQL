@@ -1,5 +1,5 @@
 import { useMemo, useState, type JSX } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy, Maximize2, Minimize2 } from 'lucide-react'
 import type { ResultadoConsulta, ValorCelula } from '@shared/tipos'
 import { ehDefinicao } from '@shared/sql'
 import { useI18n } from '../i18n'
@@ -11,6 +11,9 @@ interface Props {
   sql?: string
   modo: 'grade' | 'texto'
   aoMudarModo: (modo: 'grade' | 'texto') => void
+  /** Tela cheia da área de resultados. */
+  expandido?: boolean
+  aoAlternarExpandir?: () => void
 }
 
 function valorTexto(valor: ValorCelula): string {
@@ -31,7 +34,9 @@ export default function ResultadoTexto({
   resultado,
   sql,
   modo,
-  aoMudarModo
+  aoMudarModo,
+  expandido,
+  aoAlternarExpandir
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [copiado, setCopiado] = useState(false)
@@ -67,7 +72,20 @@ export default function ResultadoTexto({
   }
 
   const rodape = (
-    <footer className="flex h-7 shrink-0 items-center gap-2 border-t border-borda bg-painel2 px-3 text-[10px] text-suave/70">
+    <footer
+      data-barra-status-resultado="true"
+      onDoubleClick={(evento) => {
+        const alvo = evento.target as HTMLElement
+        if (
+          alvo.closest('button, input, select, textarea, a, [role="button"]')
+        ) {
+          return
+        }
+        evento.preventDefault()
+        aoAlternarExpandir?.()
+      }}
+      className="flex h-7 shrink-0 items-center gap-2 border-t border-borda bg-painel2 px-3 text-[10px] text-suave/70"
+    >
       <AlternarModoResultado modo={modo} aoMudar={aoMudarModo} />
       <span className="font-semibold uppercase tracking-wide">
         {indiceDefinicao >= 0 ? t('result.definition') : t('result.text')}
@@ -92,6 +110,21 @@ export default function ResultadoTexto({
         {copiado ? <Check size={10} className="text-ok" /> : <Copy size={10} />}
         {copiado ? t('result.copied') : t('result.copyText')}
       </button>
+      {aoAlternarExpandir && (
+        <button
+          type="button"
+          data-resultado-expandir="true"
+          aria-pressed={Boolean(expandido)}
+          onClick={aoAlternarExpandir}
+          title={t(expandido ? 'query.restoreResults' : 'query.expandResults')}
+          aria-label={t(expandido ? 'query.restoreResults' : 'query.expandResults')}
+          className={`grid size-5 shrink-0 place-items-center rounded border border-borda transition hover:border-marca hover:text-texto ${
+            expandido ? 'text-marca' : 'text-suave'
+          }`}
+        >
+          {expandido ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+        </button>
+      )}
     </footer>
   )
 

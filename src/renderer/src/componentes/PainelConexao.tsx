@@ -732,6 +732,8 @@ export default function PainelConexao({
                   sql={origemExecucao.sql ?? aba.sqlResultado}
                   modo={modoResultado}
                   aoMudarModo={(modo) => aoMudarModoResultado(aba.id, modo)}
+                  expandido={resultadoExpandido}
+                  aoAlternarExpandir={alternarResultadoExpandido}
                 />
               </div>
             )}
