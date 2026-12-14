@@ -21,13 +21,13 @@ Baixe o `SHA256SUMS.txt` da mesma release e confira:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-# exemplo: oh-my-SQL-0.79.0-x64.AppImage: OK
+# exemplo: oh-my-SQL-0.80.0-x64.AppImage: OK
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-Get-FileHash .\oh-my-SQL-0.79.0-setup-x64.exe -Algorithm SHA256
+Get-FileHash .\oh-my-SQL-0.80.0-setup-x64.exe -Algorithm SHA256
 # compare a linha correspondente do SHA256SUMS.txt
 ```
 
@@ -38,7 +38,7 @@ O hash precisa bater exatamente. Se não bater, **não execute** o arquivo.
 Com o [GitHub CLI](https://cli.github.com/) instalado:
 
 ```bash
-gh attestation verify oh-my-SQL-0.79.0-setup-x64.exe --repo elethryck/oh-my-SQL
+gh attestation verify oh-my-SQL-0.80.0-setup-x64.exe --repo elethryck/oh-my-SQL
 ```
 
 A saída mostra o workflow, o commit e o repositório que produziram o arquivo.

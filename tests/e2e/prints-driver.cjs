@@ -189,30 +189,23 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.79.0',
-      data: '2026-12-13',
+      versao: '0.80.0',
+      data: '2026-12-14',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
         '### Added',
-        '- Saved tabs per connection: keep a profile tabs (including unsaved ones) outside the workspace and restore them when the connection is reopened.',
-        '- Optional result pagination with LIMIT/OFFSET and previous/next controls; the grid can also expand to fullscreen.',
-        '- CSV/TSV import into a new or existing table, with separator detection, header and inferred types.',
-        '- Configurable MySQL TLS (modes, CA, client certificate and SNI) with a Test TLS button.',
-        '- SSH host key verification against ~/.ssh/known_hosts (save, trust once or cancel).',
-        '',
-        '### Changed',
-        '- Faster dumps: dedicated connection, immediate KILL QUERY on Cancel, zlib compression on remote hosts and remembered options.',
-        '- Index designer with per-part prefix and expression support.',
-        '- TextMate/Sublime .tmTheme themes now import both the interface and the syntax.',
+        '- Context menus in the SQL editor (run, format, expand) and over the results, grid and text alike.',
+        '- Routine autocomplete with expected parameters: type CALL sp_ and accept to get sp_ola(p_nome) with the first parameter selected.',
+        '- What\'s new? dialog with the notes of the version you are running, offline from the bundled CHANGELOG.',
         '',
         '### Fixed',
-        '- Native dialogs are modal and never open twice.',
-        '- The workspace is always written atomically; USE <db> updates the tree and the tab.'
+        '- Copy database now lists and copies routines, triggers and events, not just tables.',
+        '- ADD COLUMN and similar keywords uppercase while typing; F12 formats routine bodies statement by statement without collapsing them into one line.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.79.0')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.80.0')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');

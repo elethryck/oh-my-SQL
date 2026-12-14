@@ -1097,6 +1097,21 @@ do projeto.
 - **Impacto real**: nem toda alteração de código exige mudança documental; o
   impacto deve ser avaliado, e a ausência de impacto registrada.
 
+**Publicação sob demanda:** quando o usuário pedir para publicar uma versão,
+antes de criar qualquer tag, nesta ordem: (1) repassar a documentação —
+`CHANGELOG.md` (seção `## Não lançado` renomeada para a versão, blocos
+Novidades/Modificações/Correções/Segurança conferidos conforme a skill
+`changelog`), `README.md`, docs afetados, ajuda in-app (F1) e prints;
+(2) **calcular a próxima versão** a partir da última publicada e da natureza
+das mudanças desde ela — só correções/manutenção → patch (`0.79.0` →
+`0.79.1`); recurso novo visível ao usuário → minor (`→ 0.80.0`); (3)
+sincronizar `package.json`/`package-lock.json`, `README.md` e
+`docs/recursos.md` com a versão calculada; (4) rodar os gates (typecheck,
+testes, build e os E2E aplicáveis) e só então commitar, taguear `vX.Y.Z`,
+enviar e conferir a release publicada (assets, `SHA256SUMS.txt` e atestações)
+antes de anunciar. Nunca publicar com o `CHANGELOG.md` ainda em
+`## Não lançado` — o workflow extrairia notas vazias.
+
 Checklist mínimo de release:
 
 - `package.json` (`version`) e `CHANGELOG.md` na mesma versão;
