@@ -1,5 +1,18 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Trocar de banco na árvore não mudava a execução da aba** (2026-12-14):
+  abrir um arquivo `.sql` gravava o banco daquele momento na aba e a
+  execução o preferia ao selecionado — trocar para outro banco na árvore
+  (marcando-o e mostrando-o no rodapé) continuava executando no antigo
+  (`teste.produto não existe`). A seleção na árvore e o `USE <db>`
+  executado agora propagam o banco para todas as abas de consulta
+  (`aplicarBancoConexao`); abas de dados/edição de objeto seguem presas ao
+  próprio banco. `App.tsx`.
+
 ## 0.80.0 — 2026-12-14
 
 ### Novidades
