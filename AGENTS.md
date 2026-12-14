@@ -237,7 +237,12 @@ src/renderer/    React + Tailwind
   rodapé e devolve o foco ao CodeMirror; o documento não é remontado. Duplo
   clique no espaço vazio do rodapé (fora de `button`/`input`/`select`/`textarea`)
   chama a mesma função `alternarEditorExpandido`; `data-rodape-editor` e
-  `data-editor-expandido` apoiam o E2E.
+  `data-editor-expandido` apoiam o E2E. O menu de contexto do editor
+  (`MenuContexto` no botão direito, handler `contextmenu` do CodeMirror)
+  traz Recortar/Copiar/Colar/Selecionar tudo, Desfazer/Refazer, Executar
+  (F9)/script (Shift+F9), Formatar seleção/instrução (F12) e script,
+  Localizar e Expandir/Restaurar (`expandido`/`aoAlternarExpandir` vindos do
+  `PainelConexao`, mesma função do botão do rodapé).
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
   `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
   CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`),

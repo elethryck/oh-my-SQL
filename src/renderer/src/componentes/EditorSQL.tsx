@@ -50,6 +50,8 @@ import { extensaoTemaEditor } from '../editor-tema'
 import {
   ClipboardPaste,
   Copy,
+  Maximize2,
+  Minimize2,
   Play,
   Redo2,
   Rows3,
@@ -97,6 +99,9 @@ interface Props {
   mostrarBreakpoints?: boolean
   /** Linha atual do debug (1-based no documento) para destacar. */
   linhaDebug?: number | null
+  /** Editor em tela cheia (menu de contexto). */
+  expandido?: boolean
+  aoAlternarExpandir?: () => void
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -330,7 +335,9 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     linhasBreakpoint,
     aoAlternarBreakpoint,
     mostrarBreakpoints,
-    linhaDebug
+    linhaDebug,
+    expandido,
+    aoAlternarExpandir
   },
   ref
 ): JSX.Element {
@@ -1170,7 +1177,17 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             const vm = visao.current
             if (vm) openSearchPanel(vm)
           }
-        }
+        },
+        ...(aoAlternarExpandir
+          ? [
+              {
+                rotulo: t(expandido ? 'query.restoreEditor' : 'query.expandEditor'),
+                icone: expandido ? Minimize2 : Maximize2,
+                separadorAntes: true,
+                aoClicar: aoAlternarExpandir
+              } satisfies ItemMenu
+            ]
+          : [])
       ]
     : []
 

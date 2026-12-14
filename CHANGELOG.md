@@ -7,8 +7,9 @@
 - **Menu de contexto no editor** (2026-12-14): botão direito no editor abre
   Recortar/Copiar/Colar/Selecionar tudo, Desfazer/Refazer, Executar
   instrução ou seleção (F9) e script inteiro (Shift+F9), Formatar seleção
-  ou instrução (F12), Formatar script e Localizar (Ctrl+F) — com atalhos
-  exibidos e as desabilitadas conforme a seleção. `EditorSQL.tsx`,
+  ou instrução (F12), Formatar script, Localizar (Ctrl+F) e
+  Expandir/Restaurar editor — com atalhos exibidos e as desabilitadas
+  conforme a seleção. `EditorSQL.tsx`,
   `MenuContexto.tsx`.
 - **Menu de contexto nos resultados** (2026-12-14): na grade, copiar célula
   (a do botão direito vira a ativa), copiar linhas selecionadas, selecionar

@@ -574,6 +574,8 @@ export default function PainelConexao({
               aoAlternarBreakpoint={aoAlternarBreakpoint}
               mostrarBreakpoints={mostrarBreakpoints}
               linhaDebug={linhaDebug}
+              expandido={editorExpandido}
+              aoAlternarExpandir={alternarEditorExpandido}
             />
           </div>
 
