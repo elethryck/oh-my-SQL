@@ -2,7 +2,12 @@ import { useState, type JSX } from 'react'
 import { Cable, Loader2, X } from 'lucide-react'
 import type { EncaminhamentoAtivo, EncaminhamentoSsh } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
-import { TUNEL_HOST_PADRAO, TUNEL_PORTA_PADRAO } from '@shared/tunel'
+import { TUNEL_PORTA_PADRAO } from '@shared/tunel'
+import SeletorEscuta, {
+  hostDeEscuta,
+  modoDeEscuta,
+  type ModoEscuta
+} from './SeletorEscuta'
 import { useI18n } from '../i18n'
 
 interface Props {
@@ -60,7 +65,13 @@ export default function DialogoTunel({
   // Sem falha, mantém o último endereço usado manualmente; com falha, começa
   // pelo que está no perfil para o usuário só ajustar a porta.
   const inicial = erroInicial ? (padrao ?? salvo) : (salvo ?? padrao)
-  const [host, setHost] = useState(inicial?.host ?? TUNEL_HOST_PADRAO)
+  const [modoEscuta, setModoEscuta] = useState<ModoEscuta>(() =>
+    modoDeEscuta(inicial?.host)
+  )
+  const [escutaIp, setEscutaIp] = useState(() =>
+    modoDeEscuta(inicial?.host) === 'ip' ? (inicial?.host ?? '') : ''
+  )
+  const escutaEfetiva = hostDeEscuta(modoEscuta, escutaIp)
   const [porta, setPorta] = useState(String(inicial?.porta ?? TUNEL_PORTA_PADRAO))
   const [destinoHost, setDestinoHost] = useState(
     salvo?.destinoHost ?? destinoPadrao?.host ?? ''
@@ -116,7 +127,7 @@ export default function DialogoTunel({
     const numero = Number(porta)
     const destinoNumero = Number(destinoPorta)
     if (
-      !host.trim() ||
+      !escutaEfetiva.trim() ||
       !Number.isInteger(numero) ||
       numero < 1 ||
       numero > 65535 ||
@@ -136,7 +147,7 @@ export default function DialogoTunel({
       const ativo = await desembrulhar(
         window.ohMySql.ssh.iniciarEncaminhamento(conexaoId, {
           id: `manual-${Date.now()}`,
-          host: host.trim(),
+          host: escutaEfetiva.trim(),
           porta: numero,
           destinoHost: destinoHost.trim(),
           destinoPorta: destinoNumero
@@ -146,7 +157,7 @@ export default function DialogoTunel({
       localStorage.setItem(
         chave,
         JSON.stringify({
-          host: host.trim(),
+          host: escutaEfetiva.trim(),
           porta: numero,
           destinoHost: destinoHost.trim(),
           destinoPorta: destinoNumero
@@ -239,13 +250,9 @@ export default function DialogoTunel({
           <div className="grid grid-cols-[1fr_120px] gap-2">
             <div>
               <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
-                {t('ssh.bindHost')}
+                {t('form.listenMode')}
               </label>
-              <input
-                className={campo}
-                value={host}
-                onChange={(evento) => setHost(evento.target.value)}
-              />
+              <SeletorEscuta modo={modoEscuta} aoMudar={setModoEscuta} />
             </div>
             <div>
               <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
@@ -259,6 +266,19 @@ export default function DialogoTunel({
               />
             </div>
           </div>
+          {modoEscuta === 'ip' && (
+            <div>
+              <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
+                {t('form.forwardListenHost')}
+              </label>
+              <input
+                className={campo}
+                value={escutaIp}
+                placeholder="192.168.0.10"
+                onChange={(evento) => setEscutaIp(evento.target.value)}
+              />
+            </div>
+          )}
           <div className="grid grid-cols-[1fr_120px] gap-2">
             <div>
               <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
@@ -283,7 +303,7 @@ export default function DialogoTunel({
             </div>
           </div>
           <p className="text-[10px] text-suave/80">{t('ssh.portHint')}</p>
-          {host.trim() !== '127.0.0.1' && host.trim() !== 'localhost' && (
+          {escutaEfetiva !== '127.0.0.1' && escutaEfetiva !== 'localhost' && (
             <p className="rounded-md border border-alerta/40 bg-alerta/10 p-2 text-[10px] text-alerta">
               {t('ssh.warning')}
             </p>

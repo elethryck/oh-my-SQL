@@ -15,6 +15,7 @@ import { marca } from '../marca'
 import { useI18n } from '../i18n'
 import CamposSsh, { hopVazio, type SshHopForm } from './CamposSsh'
 import CamposTls from './CamposTls'
+import SeletorEscuta, { hostDeEscuta, modoDeEscuta, type ModoEscuta } from './SeletorEscuta'
 import SeletorCor from './SeletorCor'
 import { corDeContraste } from '@shared/cores'
 
@@ -117,6 +118,8 @@ export default function ModalPerfil({
   interface EncForm {
     id: string
     tipo: 'L' | 'R'
+    modoEscuta: ModoEscuta
+    /** IP digitado quando o modo é específico; vazio nos demais modos. */
     escutaHost: string
     escutaPorta: string
     destinoHost: string
@@ -128,6 +131,8 @@ export default function ModalPerfil({
       porta: perfil?.porta ?? 3306
     }).map((item) => ({
       ...item,
+      modoEscuta: modoDeEscuta(item.escutaHost),
+      escutaHost: modoDeEscuta(item.escutaHost) === 'ip' ? item.escutaHost : '',
       escutaPorta: String(item.escutaPorta),
       destinoPorta: String(item.destinoPorta)
     }))
@@ -137,7 +142,7 @@ export default function ModalPerfil({
     return encaminhamentos.map((item) => ({
       id: item.id,
       tipo: item.tipo,
-      escutaHost: item.escutaHost.trim(),
+      escutaHost: hostDeEscuta(item.modoEscuta, item.escutaHost),
       escutaPorta: Number(item.escutaPorta),
       destinoHost: item.destinoHost.trim(),
       destinoPorta: Number(item.destinoPorta)
@@ -150,7 +155,8 @@ export default function ModalPerfil({
       {
         id: `enc-${Date.now()}`,
         tipo: 'L',
-        escutaHost: '127.0.0.1',
+        modoEscuta: 'local',
+        escutaHost: '',
         escutaPorta: '13306',
         destinoHost: host.trim(),
         destinoPorta: String(Number(porta) || 3306)
@@ -316,7 +322,7 @@ export default function ModalPerfil({
       if (problema) return { erro: problema, secao: 'ssh' }
 
       for (const item of encaminhamentos) {
-        if (!item.escutaHost.trim()) {
+        if (item.modoEscuta === 'ip' && !item.escutaHost.trim()) {
           return { erro: t('form.err.exposeHost'), secao: 'ssh' }
         }
         const escuta = Number(item.escutaPorta)
@@ -952,60 +958,91 @@ export default function ModalPerfil({
                         </p>
                       ) : (
                         <>
-                          <div className="grid grid-cols-[112px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-end gap-1.5 text-[9px] text-suave">
-                            <span>−L/−R</span>
-                            <span>{t('form.forwardListenHost')}</span>
-                            <span>{t('form.forwardListenPort')}</span>
-                            <span>{t('form.forwardDestHost')}</span>
-                            <span>{t('form.forwardDestPort')}</span>
-                            <span />
-                          </div>
                           {encaminhamentos.map((item) => (
                             <div
                               key={item.id}
-                              className="grid grid-cols-[112px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-center gap-1.5"
+                              className="flex flex-wrap items-end gap-1.5"
                             >
-                              <select
-                                className={campo}
-                                value={item.tipo}
-                                aria-label={t('form.forwards')}
-                                onChange={(evento) =>
-                                  atualizarEncaminhamento(item.id, 'tipo', evento.target.value)
-                                }
-                              >
-                                <option value="L">{t('form.forwardLocal')}</option>
-                                <option value="R">{t('form.forwardRemote')}</option>
-                              </select>
-                              <input
-                                className={campo}
-                                value={item.escutaHost}
-                                onChange={(evento) =>
-                                  atualizarEncaminhamento(item.id, 'escutaHost', evento.target.value)
-                                }
-                              />
-                              <input
-                                className={campo}
-                                value={item.escutaPorta}
-                                inputMode="numeric"
-                                onChange={(evento) =>
-                                  atualizarEncaminhamento(item.id, 'escutaPorta', evento.target.value)
-                                }
-                              />
-                              <input
-                                className={campo}
-                                value={item.destinoHost}
-                                onChange={(evento) =>
-                                  atualizarEncaminhamento(item.id, 'destinoHost', evento.target.value)
-                                }
-                              />
-                              <input
-                                className={campo}
-                                value={item.destinoPorta}
-                                inputMode="numeric"
-                                onChange={(evento) =>
-                                  atualizarEncaminhamento(item.id, 'destinoPorta', evento.target.value)
-                                }
-                              />
+                              <div className="w-28 shrink-0">
+                                <label className="mb-1 block text-[9px] text-suave">
+                                  −L/−R
+                                </label>
+                                <select
+                                  className={campo}
+                                  value={item.tipo}
+                                  aria-label={t('form.forwards')}
+                                  onChange={(evento) =>
+                                    atualizarEncaminhamento(item.id, 'tipo', evento.target.value)
+                                  }
+                                >
+                                  <option value="L">{t('form.forwardLocal')}</option>
+                                  <option value="R">{t('form.forwardRemote')}</option>
+                                </select>
+                              </div>
+                              <div className="shrink-0">
+                                <label className="mb-1 block text-[9px] text-suave">
+                                  {t('form.listenMode')}
+                                </label>
+                                <SeletorEscuta
+                                  modo={item.modoEscuta}
+                                  aoMudar={(modo) =>
+                                    atualizarEncaminhamento(item.id, 'modoEscuta', modo)
+                                  }
+                                />
+                              </div>
+                              <div className="w-20 shrink-0">
+                                <label className="mb-1 block text-[9px] text-suave">
+                                  {t('form.forwardListenPort')}
+                                </label>
+                                <input
+                                  className={campo}
+                                  value={item.escutaPorta}
+                                  inputMode="numeric"
+                                  onChange={(evento) =>
+                                    atualizarEncaminhamento(item.id, 'escutaPorta', evento.target.value)
+                                  }
+                                />
+                              </div>
+                              {item.modoEscuta === 'ip' && (
+                                <div className="w-36 shrink-0">
+                                  <label className="mb-1 block text-[9px] text-suave">
+                                    {t('form.forwardListenHost')}
+                                  </label>
+                                  <input
+                                    className={campo}
+                                    value={item.escutaHost}
+                                    placeholder="192.168.0.10"
+                                    onChange={(evento) =>
+                                      atualizarEncaminhamento(item.id, 'escutaHost', evento.target.value)
+                                    }
+                                  />
+                                </div>
+                              )}
+                              <div className="min-w-[120px] flex-1">
+                                <label className="mb-1 block text-[9px] text-suave">
+                                  {t('form.forwardDestHost')}
+                                </label>
+                                <input
+                                  className={campo}
+                                  value={item.destinoHost}
+                                  onChange={(evento) =>
+                                    atualizarEncaminhamento(item.id, 'destinoHost', evento.target.value)
+                                  }
+                                />
+                              </div>
+                              <div className="w-20 shrink-0">
+                                <label className="mb-1 block text-[9px] text-suave">
+                                  {t('form.forwardDestPort')}
+                                </label>
+                                <input
+                                  className={campo}
+                                  value={item.destinoPorta}
+                                  inputMode="numeric"
+                                  onChange={(evento) =>
+                                    atualizarEncaminhamento(item.id, 'destinoPorta', evento.target.value)
+                                  }
+                                />
+                              </div>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1015,7 +1052,7 @@ export default function ModalPerfil({
                                 }
                                 aria-label={t('form.forwardRemove')}
                                 title={t('form.forwardRemove')}
-                                className="rounded p-1 text-suave transition hover:bg-painel2 hover:text-erro"
+                                className="mb-1.5 shrink-0 rounded p-1 text-suave transition hover:bg-painel2 hover:text-erro"
                               >
                                 <X size={13} />
                               </button>
