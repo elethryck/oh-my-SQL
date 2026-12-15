@@ -206,7 +206,7 @@ export default function TelaFavoritos({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-6 pt-[8vh]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6"
       onMouseDown={(evento) => {
         if (evento.target === evento.currentTarget) aoFechar()
       }}
