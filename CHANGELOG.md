@@ -8,10 +8,13 @@
   ganhou **Explicar**, que desenha a árvore do plano de execução (acesso,
   chave, linhas, custo; varredura completa em destaque) a partir do
   `EXPLAIN FORMAT=JSON`; em servidores pré-5.6 (ex.: MySQL 5.1) cai para
-  o plano tabular. UPDATE/DELETE/INSERT…SELECT são convertidos num SELECT
-  equivalente só para o plano — a instrução original não executa, então
-  dispensa o gate de produção e funciona no 5.1, que não explica DML com
-  segurança. A tela de **ajuda** entrou no tamanho padrão
+  o plano tabular. Para UPDATE/DELETE/INSERT…SELECT o app tenta primeiro o
+  EXPLAIN **nativo** da instrução original (o plano convertido diverge em
+  casos-limite: o SELECT prova WHERE impossível lendo a tabela const, o
+  DELETE nativo estima 1 linha) e só cai para o SELECT equivalente quando
+  o servidor recusa (5.1) — a instrução nunca executa, então dispensa o
+  gate de produção. WHERE impossível vira aviso destacado no diálogo. A
+  tela de **ajuda** entrou no tamanho padrão
   (`h-[90vh]`, `max-w-5xl`). `shared/explain.ts`, `DialogoExplain.tsx`,
   `EditorSQL.tsx`, `PainelConexao.tsx`, `App.tsx`, `DialogoAjuda.tsx`;
   testes em `tests/explain.test.ts`.
