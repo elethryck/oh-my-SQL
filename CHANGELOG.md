@@ -1,5 +1,20 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+
+- **Encaminhamentos múltiplos `-L`/`-R` no perfil SSH** (2026-12-15): a
+  seção SSH da conexão agora cadastra vários encaminhamentos
+  pré-configurados (tipo, escuta e destino), que sobem automaticamente ao
+  conectar — `-L` alcança destinos através do SSH e `-R` expõe um serviço
+  local no servidor SSH (porta 0 deixa o servidor escolher). O diálogo do
+  túnel lista cada um com estado e liga/desliga; o legado de porta única
+  ao conectar continua funcionando e migra para a lista ao salvar.
+  `db/ssh.ts`, `db/sessoes.ts`, `perfis.ts`, `shared/tunel.ts`,
+  `ModalPerfil.tsx`, `DialogoTunel.tsx`; testes em
+  `tests/encaminhamentos.test.ts`.
+
 ## 0.82.0 — 2026-12-15
 
 ### Novidades

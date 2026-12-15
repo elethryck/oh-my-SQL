@@ -1196,7 +1196,20 @@ src/renderer/    React + Tailwind
   porta manuais continuam em `localStorage` (`oh-my-sql:tunel:<perfilId>`).
   Falhas de `forwardOut` são guardadas em `ultimoErroEncaminhamento` e anexadas
   ao erro de `sessoes.abrir` com a dica `error.sshTunnelHint` (host/porta do
-  banco × SSH). Só há um jump host.
+  banco × SSH). Só há um jump host. **Encaminhamentos múltiplos**: a seção
+  SSH do formulário cadastra N encaminhamentos `-L`/`-R`
+  (`EncaminhamentoSsh` em `shared/tipos.ts`, resolvidos por
+  `resolverEncaminhamentos` em `shared/tunel.ts` — sem lista, o
+  `exporAoConectar` legado vira um `-L` sintetizado); eles sobem
+  automaticamente ao conectar (`sessoes.abrir` →
+  `TunelSsh.iniciarEncaminhamento`: `-L` é `net.createServer` +
+  `forwardOut`, `-R` é `forwardIn` com roteamento por `destPort` no
+  evento `tcp connection` do ssh2, porta 0 = servidor escolhe) e aparecem
+  com liga/desliga no `DialogoTunel`
+  (IPC `ssh:iniciar/pararEncaminhamentoRegistrado`); o manual legado de
+  porta única para o banco segue no mesmo diálogo. Validado E2E contra o
+  sshd de teste (2223): banner do MariaDB através de um `-L` (13307) e de
+  um `-R` (13308) de volta, e desligamento pelo diálogo derrubando a escuta.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados). Use a skill `.opencode/skills/changelog`: seções
   **Novidades** → **Modificações** → **Correções** → **Segurança**, um bullet
