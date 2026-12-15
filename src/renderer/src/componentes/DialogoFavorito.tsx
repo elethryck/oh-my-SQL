@@ -127,7 +127,7 @@ export default function DialogoFavorito({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex h-[min(92vh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
           <Star size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">

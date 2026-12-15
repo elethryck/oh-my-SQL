@@ -7,7 +7,7 @@
 - **Tamanho único de janela (o do Dump)** (2026-12-14): configurações,
   importar SQL/CSV, listas de conexões e favoritos, cadastro de conexões,
   cadastro de favoritos e copiar banco passaram ao tamanho do dump de
-  banco (`h-[min(92vh,760px)]`, `max-w-5xl`); o cadastro de favorito virou
+  banco (`h-[90vh]`, `max-w-5xl` — 90% da altura da janela principal); o cadastro de favorito virou
   formulário em coluna com áreas roláveis nesse quadro.
 
 - **Aparência da árvore por conexão** (2026-12-14): o formulário de conexão

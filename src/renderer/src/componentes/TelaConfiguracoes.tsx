@@ -564,7 +564,7 @@ export default function TelaConfiguracoes({
       }}
       tabIndex={-1}
     >
-      <div className="flex h-[min(92vh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-60 shrink-0 flex-col border-r border-borda bg-painel2/40">
             <div className="flex items-center gap-2.5 border-b border-borda px-4 py-3">

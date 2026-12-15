@@ -716,11 +716,11 @@ src/renderer/    React + Tailwind
   `DialogoConteudoCelula`) em `max-h-[min(90vh,860px)] w-full max-w-4xl`
   (o de conteúdo com altura fixa `h-[min(90vh,860px)]` e abas
   **Imagem/Texto** quando o BLOB é imagem) e formulários grandes
-  (dump/cópia/importar/ajuda) em `h-[min(92vh,760px)] max-w-5xl`; as
+  (dump/cópia/importar/ajuda) em `h-[90vh] max-w-5xl`; as
   telas de configurações, importar SQL (.sql) e CSV/TSV, listas de
   conexões e favoritos, cadastro de conexões, cadastro de favoritos
   (`DialogoFavorito`) e copiar banco usam exatamente o tamanho do Dump
-  (`h-[min(92vh,760px)] w-full max-w-5xl`); o
+  (`h-[90vh] w-full max-w-5xl` — 90% da altura da janela principal); o
   designer mantém o tamanho fixo próprio documentado. O menu de contexto da grade tem **Definir como
   NULL** (respeita o `nulo` da estrutura quando conhecida).
   Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL
