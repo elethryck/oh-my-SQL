@@ -969,6 +969,8 @@ export interface Preferencias {
   dumpOpcoes: PreferenciasDump
   /** Última pasta usada por tipo de operação de arquivo (dump, backup, …). */
   ultimasPastas: Record<string, string>
+  /** Última versão cujas notas já foram mostradas automaticamente. */
+  versaoNovidadesVista?: string
 }
 
 /** Workspace salvo ao fechar o app: conexões, abas e scripts. */

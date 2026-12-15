@@ -644,6 +644,28 @@ export default function App(): JSX.Element {
     )
   }, [])
 
+  // Primeira abertura depois de atualizar: mostra as notas da versão uma
+  // vez (a versão vista fica no config.json); instalação nova também vê.
+  useEffect(() => {
+    let ativo = true
+    void (async () => {
+      const [config, novidades] = await Promise.all([
+        window.ohMySql.config.obter().catch(() => null),
+        window.ohMySql.atualizacoes.novidades().catch(() => null)
+      ])
+      if (!ativo || !novidades?.ok || !novidades.dados) return
+      const versao = novidades.dados.versao
+      if (config?.ok && config.dados.versaoNovidadesVista === versao) return
+      setNovidadesAberto(true)
+      void window.ohMySql.config
+        .definir({ versaoNovidadesVista: versao })
+        .catch(() => undefined)
+    })()
+    return () => {
+      ativo = false
+    }
+  }, [])
+
   // Preferências vivem no config.json do processo principal (gravação síncrona).
   useEffect(() => {
     if (!prefsCarregadas) return

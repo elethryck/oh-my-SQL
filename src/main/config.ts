@@ -119,6 +119,10 @@ export function lerConfig(): Config {
         coresPersonalizadas: normalizarListaCores(bruto.coresPersonalizadas),
         dumpOpcoes: normalizarDump(bruto.dumpOpcoes, PADRAO.dumpOpcoes),
         ultimasPastas: normalizarPastas(bruto.ultimasPastas),
+        versaoNovidadesVista:
+          typeof bruto.versaoNovidadesVista === 'string'
+            ? bruto.versaoNovidadesVista
+            : undefined,
         versaoIgnorada:
           typeof bruto.versaoIgnorada === 'string' ? bruto.versaoIgnorada : undefined
       }
@@ -188,7 +192,8 @@ export function preferencias(): Preferencias {
     atalhosDebug: atual.atalhosDebug,
     coresPersonalizadas: atual.coresPersonalizadas,
     dumpOpcoes: atual.dumpOpcoes,
-    ultimasPastas: atual.ultimasPastas ?? {}
+    ultimasPastas: atual.ultimasPastas ?? {},
+    versaoNovidadesVista: atual.versaoNovidadesVista
   }
 }
 
@@ -239,7 +244,9 @@ export function definirPreferencias(parcial: Partial<Preferencias>): void {
     dumpOpcoes: normalizarDump(parcial.dumpOpcoes, atual.dumpOpcoes),
     ultimasPastas: normalizarPastas(
       parcial.ultimasPastas ?? atual.ultimasPastas
-    )
+    ),
+    versaoNovidadesVista:
+      parcial.versaoNovidadesVista ?? atual.versaoNovidadesVista
   }
   gravar()
 }

@@ -95,7 +95,9 @@ function normalizar(valor: unknown): ValorCelula {
   if (Buffer.isBuffer(valor)) {
     const texto = valor.toString('utf8')
     if (texto.includes('\uFFFD')) {
-      return `0x${valor.subarray(0, 24).toString('hex')}${valor.length > 24 ? '…' : ''}`
+      // Prévia de 24 bytes + total entre colchetes: a grade exibe o tamanho
+      // real (ex.: 64K) sem receber o BLOB inteiro no resultado.
+      return `0x${valor.subarray(0, 24).toString('hex')}${valor.length > 24 ? `…[${valor.length}]` : ''}`
     }
     return texto
   }

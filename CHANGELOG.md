@@ -4,6 +4,14 @@
 
 ### Novidades
 
+- **"O que há de novo?" abre sozinho após atualizar** (2026-12-14): na
+  primeira abertura depois de uma atualização, o app mostra as notas da
+  nova versão uma única vez (a versão vista fica no `config.json`); e a
+  célula BLOB agora exibe **sempre o tamanho real** (ex.: `64K`), com o
+  total indo sufixado na prévia (`…[64170]`). `App.tsx`, `main/config.ts`,
+  `main/db/consulta.ts`, `GradeResultado.tsx`, `shared/hex-dump.ts`.
+
+
 - **Histórico persistente por conexão** (2026-12-14): as operações
   executadas agora ficam em `historico.json` (por perfil salvo, escrita
   atômica), com retenção das **últimas 500** e de até **7 dias** — o

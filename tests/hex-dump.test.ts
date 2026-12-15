@@ -21,3 +21,13 @@ test('dump: hex vazio ou inválido gera saída vazia', () => {
   assert.equal(formatarHexDump(''), '')
   assert.equal(formatarHexDump('zz'), '')
 })
+
+import { tamanhoDoPreviewBinario } from '../src/shared/hex-dump.ts'
+
+test('tamanhoDoPreviewBinario: marcador de total e contagem direta', () => {
+  assert.equal(tamanhoDoPreviewBinario('0xdeadbeef…[64170]'), 64170)
+  assert.equal(tamanhoDoPreviewBinario('0xdeadbeef'), 4)
+  assert.equal(tamanhoDoPreviewBinario('0x' + 'ab'.repeat(24) + '…'), null)
+  assert.equal(tamanhoDoPreviewBinario('texto comum'), null)
+  assert.equal(tamanhoDoPreviewBinario('0xzz'), null)
+})

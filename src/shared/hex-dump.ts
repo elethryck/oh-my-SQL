@@ -1,4 +1,17 @@
 /**
+ * Tamanho real (bytes) de um BLOB a partir da prévia da grade
+ * (`0x<hex>[…][<total>]`): o marcador `[n]` presente quando truncou, ou a
+ * contagem direta quando não truncou. `null` quando não é prévia binária.
+ */
+export function tamanhoDoPreviewBinario(valor: string): number | null {
+  const achado = /^0x([0-9a-fA-F]+)(…)?(?:\[(\d+)\])?$/.exec(valor.trim())
+  if (!achado) return null
+  if (achado[3] !== undefined) return Number(achado[3])
+  if (achado[2] !== undefined) return null
+  return Math.floor(achado[1].replace(/[^0-9a-fA-F]/g, '').length / 2)
+}
+
+/**
  * Dump hexadecimal de um BLOB para visualização na grade: 16 bytes por linha
  * com offset e versão ASCII ao lado, como nas ferramentas de dump.
  */

@@ -718,7 +718,8 @@ src/renderer/    React + Tailwind
   bytes) — a grade só guarda prévia de
   24 bytes dos binários — e a célula BLOB binária exibe o placeholder
   `(Binary/Image)`/`(Binary)` (como no SQLyog) em vez dos bytes crus, com o
-  tamanho ao lado quando a prévia não truncou. Janelas modais seguem dois
+  tamanho real ao lado — para caber na prévia de 24 bytes, o processo
+  principal sufixa o total como `…[total]` (`tamanhoDoPreviewBinario`). Janelas modais seguem dois
   tamanhos: leitura/conteúdo (`DialogoAtualizacao`, `DialogoNovidades`,
   `DialogoConteudoCelula`) em `max-h-[min(90vh,860px)] w-full max-w-4xl`
   (o de conteúdo com altura fixa `h-[min(90vh,860px)]` e abas
@@ -1086,7 +1087,10 @@ src/renderer/    React + Tailwind
   página da release. Em dev a checagem retorna `update.devOnly`. O menu
   **Help → What's new…**, a seção **Updates** das configurações e o resultado
   "você está atualizado" abrem o `DialogoNovidades` com as notas da versão em
-  execução (títulos/bullets via `NotasAtualizacao`), lidas do `CHANGELOG.md`
+  execução; na primeira abertura após atualizar o `App` abre esse diálogo
+  sozinho uma vez (`versaoNovidadesVista` no `config.json` — o `lerConfig`
+  precisa incluí-la na leitura, senão reabre a cada lançamento), com
+  títulos/bullets via `NotasAtualizacao`, lidas do `CHANGELOG.md`
   empacotado por `main/novidades.ts` + `shared/novidades.ts` (IPC
   `atualizacoes:novidades`; o `CHANGELOG.md` entrou em `electron-builder.yml`).
   O menu Ajuda → Check for updates… chama `verificarAtualizacoes(true)`; a mesma

@@ -40,6 +40,7 @@ import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
 import DialogoConteudoCelula from './DialogoConteudoCelula'
 import { detectarImagem } from '@shared/imagem-blob'
+import { tamanhoDoPreviewBinario } from '@shared/hex-dump'
 import type { ExecucaoResultado } from '../tipos-ui'
 import BarraEdicao from './BarraEdicao'
 import AlternarModoResultado from './AlternarModoResultado'
@@ -710,7 +711,7 @@ function GradeResultado({
     const valor = valorAtual(referencia, coluna)
     const prefixo =
       typeof valor === 'string'
-        ? valor.replace(/^0x/i, '').replace(/…$/, '')
+        ? valor.replace(/^0x/i, '').split('…')[0]
         : ''
 
     let chave: LinhaChave = {}
@@ -2040,16 +2041,15 @@ function GradeResultado({
                       ehColunaBlob(indice) &&
                       typeof valor === 'string' &&
                       valor !== null &&
-                      /^0x[0-9a-fA-F…]+$/.test(valor)
+                      /^0x[0-9a-fA-F]+(…(\[\d+\])?)?$/.test(valor)
                         ? valor.replace(/^0x/i, '')
                         : null
-                    const truncado = hexValor !== null && hexValor.endsWith('…')
                     const tamanhoBlob =
-                      hexValor !== null && !truncado
-                        ? Math.floor(hexValor.replace(/[^0-9a-fA-F]/g, '').length / 2)
+                      hexValor !== null && typeof valor === 'string'
+                        ? tamanhoDoPreviewBinario(valor)
                         : null
                     const textoBlob = hexValor
-                      ? detectarImagem(hexValor.replace(/…$/, ''))
+                      ? detectarImagem(hexValor.replace(/…(\[\d+\])?$/, ''))
                         ? t('cellContent.binaryImage')
                         : t('cellContent.binary')
                       : null
