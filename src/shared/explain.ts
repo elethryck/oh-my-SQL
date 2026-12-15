@@ -369,6 +369,12 @@ function anotarOperacoes(raiz: NoExplain): void {
       const alvo = primeiroAcesso(no) ?? primeiroAcesso(raiz)
       if (alvo) {
         alvo.operacoesExtra = [...new Set([...(alvo.operacoesExtra ?? []), ...flags])]
+        // Filesort/temporary degradam o acesso a alerta (a menos que já
+        // seja crítico, ex.: ALL): ordenar/agrupar sem índice é o gargalo
+        // clássico e precisa saltar na leitura do plano.
+        if (alvo.severidade === 'ok' || alvo.severidade === 'neutra') {
+          alvo.severidade = 'alerta'
+        }
         const chaveOrdem = valorDe(no, 'sort_key')
         if (chaveOrdem && !alvo.detalhes.some((item) => item.chave === 'sort_key')) {
           alvo.detalhes.push({ chave: 'sort_key', valor: chaveOrdem })
@@ -453,7 +459,13 @@ export function parseExplainTabular(
       rotulo: mensagem ? 'Impossible WHERE' : rotulo,
       subtitulo: celula(iSelectType) || undefined,
       mensagem,
-      severidade: mensagem ? 'alerta' : (SEVERIDADE_ACESSO[tipoAcesso] ?? 'neutra'),
+      severidade: mensagem
+        ? 'alerta'
+        : (SEVERIDADE_ACESSO[tipoAcesso] ?? 'neutra') === 'critica'
+          ? 'critica'
+          : mensagemExtra.includes('Using filesort')
+            ? 'alerta'
+            : (SEVERIDADE_ACESSO[tipoAcesso] ?? 'neutra'),
       detalhes,
       filhos: []
     }

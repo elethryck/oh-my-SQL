@@ -156,23 +156,23 @@ function NoArvore({ no, profundidade }: { no: NoExplain; profundidade: number })
         style={{ paddingLeft: profundidade * 18 }}
       >
         <span className="font-mono text-[12px] font-semibold text-texto">{no.rotulo}</span>
-        {no.subtitulo && <span className="font-mono text-[11px] text-suave">({no.subtitulo})</span>}
+        {no.subtitulo && <span className="font-mono text-[0.88em] text-suave">({no.subtitulo})</span>}
         {selo && (
-          <span className={`rounded px-1.5 py-px font-mono text-[10px] font-semibold ${selo.classe}`}>
+          <span className={`rounded px-1.5 py-px font-mono text-[0.78em] font-semibold ${selo.classe}`}>
             {selo.texto}
           </span>
         )}
         {temJoinBuffer(no) && (
-          <span className="rounded bg-alerta/15 px-1.5 py-px text-[10px] font-semibold text-alerta">
+          <span className="rounded bg-alerta/15 px-1.5 py-px text-[0.78em] font-semibold text-alerta">
             {t('explain.joinBuffer')}
           </span>
         )}
         {no.cartesianSuspeito && (
-          <span className="rounded bg-erro/15 px-1.5 py-px text-[10px] font-semibold text-erro">
+          <span className="rounded bg-erro/15 px-1.5 py-px text-[0.78em] font-semibold text-erro">
             {t('explain.cartesian')}
           </span>
         )}
-        <span className="flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-suave">
+        <span className="flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-[0.88em] text-suave">
           {no.detalhes
             .filter((item) => item.chave !== 'access_type' && item.chave !== 'type' && item.chave !== 'table_name' && item.chave !== 'table' && item.chave !== 'alias')
             .map((item, indice) => (
@@ -244,7 +244,7 @@ export default function DialogoExplain({
           <ListTree size={15} className="text-marca" />
           <h2 className="text-[13px] font-semibold">{t('explain.title')}</h2>
           {tabular && !carregando && (
-            <span className="rounded bg-alerta/15 px-2 py-0.5 text-[11px] font-semibold text-alerta">
+            <span className="rounded bg-alerta/15 px-2 py-0.5 text-[0.88em] font-semibold text-alerta">
               {t('explain.tabular')}
             </span>
           )}
@@ -258,13 +258,13 @@ export default function DialogoExplain({
         </header>
 
         {consultaExplicada && (
-          <div className="shrink-0 border-b border-borda/60 px-5 py-2 text-[11px] text-suave">
+          <div className="shrink-0 border-b border-borda/60 px-5 py-2 text-[0.88em] text-suave">
             <span className="font-semibold text-alerta">{t('explain.converted')}</span>{' '}
             <span className="font-mono break-all">{consultaExplicada}</span>
           </div>
         )}
         {avisoTexto && !consultaExplicada && (
-          <div className="shrink-0 border-b border-borda/60 px-5 py-2 text-[11px] text-suave">
+          <div className="shrink-0 border-b border-borda/60 px-5 py-2 text-[0.88em] text-suave">
             <span className="font-semibold">{avisoTexto}</span>
           </div>
         )}
@@ -277,7 +277,7 @@ export default function DialogoExplain({
           ) : arvore ? (
             <>
               {cartesianos(arvore).length > 0 && (
-                <div className="mb-2 rounded-md border border-erro/40 bg-erro/10 px-3 py-1.5 text-[11px] text-erro">
+                <div className="mb-2 rounded-md border border-erro/40 bg-erro/10 px-3 py-1.5 text-[0.88em] text-erro">
                   <span className="font-semibold">
                     {t('explain.cartesianTables', {
                       tables: cartesianos(arvore).map((item) => item.rotulo).join(', ')
@@ -286,19 +286,22 @@ export default function DialogoExplain({
                 </div>
               )}
               {primeiraMensagem(arvore) && (
-                <div className="mb-2 rounded-md border border-alerta/40 bg-alerta/10 px-3 py-1.5 text-[11px] text-alerta">
+                <div className="mb-2 rounded-md border border-alerta/40 bg-alerta/10 px-3 py-1.5 text-[0.88em] text-alerta">
                   <span className="font-semibold">{primeiraMensagem(arvore)}</span>{' '}
                   <span>{t('explain.impossible')}</span>
                 </div>
               )}
               {custoTotal && (
-                <p className="mb-1.5 text-[10px] text-suave">
+                <p className="mb-1.5 text-[0.78em] text-suave">
                   {t('explain.totalCost', { cost: custoTotal })}
                 </p>
               )}
               {entradas.length > 0 ? (
                 <div className="overflow-x-auto rounded-lg border border-borda">
-                  <table className="w-full border-collapse text-[10px]">
+                  <table
+                    className="w-full border-collapse"
+                    style={{ fontSize: 'var(--tamanho-ui)' }}
+                  >
                     <thead>
                       <tr className="bg-painel2 text-left text-suave">
                         <th className="w-6 px-1 py-1" aria-label={t('explain.details')} />
@@ -360,7 +363,7 @@ export default function DialogoExplain({
                             <td className="px-1.5 py-1">
                               {selo ? (
                                 <span
-                                  className={`inline-block rounded px-1.5 py-px font-mono text-[10px] font-semibold ${selo.classe}`}
+                                  className={`inline-block rounded px-1.5 py-px font-mono text-[0.78em] font-semibold ${selo.classe}`}
                                 >
                                   {selo.texto}
                                 </span>
@@ -368,12 +371,12 @@ export default function DialogoExplain({
                                 <span className="text-suave/50">—</span>
                               )}
                               {temJoinBuffer(no) && (
-                                <span className="mt-0.5 block rounded bg-alerta/15 px-1.5 py-px text-[10px] font-semibold text-alerta">
+                                <span className="mt-0.5 block rounded bg-alerta/15 px-1.5 py-px text-[0.78em] font-semibold text-alerta">
                                   {t('explain.joinBuffer')}
                                 </span>
                               )}
                               {no.cartesianSuspeito && (
-                                <span className="mt-0.5 block rounded bg-erro/15 px-1.5 py-px text-[10px] font-semibold text-erro">
+                                <span className="mt-0.5 block rounded bg-erro/15 px-1.5 py-px text-[0.78em] font-semibold text-erro">
                                   {t('explain.cartesian')}
                                 </span>
                               )}
@@ -385,12 +388,12 @@ export default function DialogoExplain({
                                 <span className="text-suave/50">—</span>
                               )}
                               {possiveis && (
-                                <span className="block text-[9px] text-suave/80">
+                                <span className="block text-[0.72em] text-suave/80">
                                   ({possiveis})
                                 </span>
                               )}
                               {keyLen && (
-                                <span className="block text-[9px] text-suave/70">
+                                <span className="block text-[0.72em] text-suave/70">
                                   len {keyLen}
                                 </span>
                               )}
@@ -417,9 +420,33 @@ export default function DialogoExplain({
                               {condicao || <span className="text-suave/50">—</span>}
                             </td>
                             <td className="px-1.5 py-1 text-suave">
-                              {no.mensagem
-                                ? 'Impossible WHERE…'
-                                : extrasLinha.join('; ') || <span className="text-suave/50">—</span>}
+                              {no.mensagem ? (
+                                'Impossible WHERE…'
+                              ) : extrasLinha.length > 0 ? (
+                                <span className="flex flex-wrap gap-1">
+                                  {extrasLinha.map((item, indice) =>
+                                    item === 'Using filesort' ? (
+                                      <span
+                                        key={indice}
+                                        className="rounded bg-erro/15 px-1 py-px font-semibold text-erro"
+                                      >
+                                        {item}
+                                      </span>
+                                    ) : item === 'Using temporary' ? (
+                                      <span
+                                        key={indice}
+                                        className="rounded bg-alerta/15 px-1 py-px font-semibold text-alerta"
+                                      >
+                                        {item}
+                                      </span>
+                                    ) : (
+                                      <span key={indice}>{item}</span>
+                                    )
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="text-suave/50">—</span>
+                              )}
                             </td>
                           </tr>,
                           {aberto && (
@@ -428,10 +455,10 @@ export default function DialogoExplain({
                                     <dl className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-1.5">
                                       {ocultos.map((item, indice) => (
                                           <div key={indice} className="min-w-0">
-                                            <dt className="inline font-mono text-[10px] text-suave">
+                                            <dt className="inline font-mono text-[0.78em] text-suave">
                                               {item.chave}
                                             </dt>{' '}
-                                            <dd className="inline font-mono text-[11px] break-all text-texto">
+                                            <dd className="inline font-mono text-[0.88em] break-all text-texto">
                                               {item.valor || '—'}
                                             </dd>
                                           </div>

@@ -166,7 +166,10 @@ src/renderer/    React + Tailwind
   preteridas etc.; sem sobra, nem o botão aparece); `Using
   temporary`/`Using filesort` de `filesort`/`grouping_operation`/
   `ordering_operation` são anotados no acesso dono (`operacoesExtra` no
-  parser, com o `sort_key` no detalhe) para aparecerem no Extra da linha;
+  parser, com o `sort_key` no detalhe) para aparecerem no Extra da linha
+  como selos (filesort em erro, temporary em alerta, e o acesso sobe para
+  alerta); a tabela usa a fonte da interface (`var(--tamanho-ui)`) — o
+  compacto é o espaçamento das células, não a fonte;
   arrays de escalares (`possible_keys`,
   `used_key_parts`, `ref`) viram detalhes no parser. Sem IPC novo.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
