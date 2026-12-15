@@ -10,7 +10,18 @@ interface Props {
   arvore: NoExplain | null
   /** Consulta realmente explicada, quando difere da digitada (DML → SELECT). */
   consultaExplicada: string | null
+  /** Aviso de modo (ex.: EXPLAIN nativo da instrução original). */
+  avisoTexto: string | null
   tabular: boolean
+}
+
+function primeiraMensagem(no: NoExplain): string | undefined {
+  if (no.mensagem) return no.mensagem
+  for (const filho of no.filhos) {
+    const achada = primeiraMensagem(filho)
+    if (achada) return achada
+  }
+  return undefined
 }
 
 function seloSeveridade(no: NoExplain): { texto: string; classe: string } | null {
@@ -64,6 +75,7 @@ export default function DialogoExplain({
   erro,
   arvore,
   consultaExplicada,
+  avisoTexto,
   tabular
 }: Props): JSX.Element {
   const { t } = useI18n()
@@ -109,6 +121,11 @@ export default function DialogoExplain({
             <span className="font-mono break-all">{consultaExplicada}</span>
           </div>
         )}
+        {avisoTexto && !consultaExplicada && (
+          <div className="shrink-0 border-b border-borda/60 px-5 py-2 text-[11px] text-suave">
+            <span className="font-semibold">{avisoTexto}</span>
+          </div>
+        )}
 
         <div className="min-h-0 flex-1 overflow-auto px-5 py-3">
           {carregando ? (
@@ -116,9 +133,17 @@ export default function DialogoExplain({
           ) : erro ? (
             <p className="text-[12px] text-erro">{erro}</p>
           ) : arvore ? (
-            <ul>
-              <NoArvore no={arvore} profundidade={0} />
-            </ul>
+            <>
+              {primeiraMensagem(arvore) && (
+                <div className="mb-3 rounded-md border border-alerta/40 bg-alerta/10 px-3 py-2 text-[12px] text-alerta">
+                  <span className="font-semibold">{primeiraMensagem(arvore)}</span>{' '}
+                  <span>{t('explain.impossible')}</span>
+                </div>
+              )}
+              <ul>
+                <NoArvore no={arvore} profundidade={0} />
+              </ul>
+            </>
           ) : (
             <p className="text-[12px] text-suave">{t('explain.empty')}</p>
           )}

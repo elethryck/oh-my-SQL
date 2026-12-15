@@ -116,3 +116,48 @@ test('parse tabular: ALL é crítico e parent_id aninha', () => {
   assert.equal(nos[0].rotulo, 'clientes')
   assert.ok(nos[0].detalhes.some((d) => d.chave === 'rows' && d.valor === '100'))
 })
+
+test('JSON de WHERE impossível: mensagem destacada, sem nó table vazio', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      table: { message: 'Impossible WHERE noticed after reading const tables' }
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  assert.equal(arvore.filhos.length, 1)
+  assert.equal(arvore.filhos[0].rotulo, 'Impossible WHERE')
+  assert.equal(arvore.filhos[0].mensagem, 'Impossible WHERE noticed after reading const tables')
+  assert.equal(arvore.filhos[0].severidade, 'alerta')
+  assert.deepEqual(arvore.filhos[0].detalhes, [])
+})
+
+test('JSON de DELETE nativo traz delete=1 e a tabela', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      table: {
+        delete: 1,
+        table_name: 'pedidos',
+        access_type: 'range',
+        key: 'PRIMARY',
+        rows: 1
+      }
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  assert.equal(arvore.filhos[0].rotulo, 'pedidos')
+  assert.ok(arvore.filhos[0].detalhes.some((d) => d.chave === 'delete' && d.valor === '1'))
+})
+
+test('tabular de WHERE impossível carrega a mensagem', () => {
+  const colunas = ['id', 'select_type', 'table', 'type', 'possible_keys', 'key', 'key_len', 'ref', 'rows', 'Extra']
+  const nos = parseExplainTabular(colunas, [
+    ['1', 'SIMPLE', null, null, null, null, null, null, null, 'Impossible WHERE noticed after reading const tables']
+  ] as never)
+  assert.equal(nos.length, 1)
+  assert.equal(nos[0].rotulo, 'Impossible WHERE')
+  assert.ok(nos[0].mensagem?.startsWith('Impossible WHERE'))
+})

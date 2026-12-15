@@ -129,16 +129,19 @@ src/renderer/    React + Tailwind
   sessão: ao restaurar o workspace, o SQL carregado vira a base (aba limpa).
 - **EXPLAIN visual**: o item **Explicar** do menu de contexto do editor
   (`EditorSQL.aoExplain` → `PainelConexao` → `App.explicarEstavel`) converte
-  a seleção/instrução com `converterParaExplain` (`shared/explain.ts`):
-  SELECT passa direto; UPDATE/DELETE viram `SELECT *` com as mesmas
-  referências/JOIN/WHERE (sem SET/ORDER/LIMIT) e INSERT…SELECT explica só a
-  consulta de origem — a instrução original **não executa**, então não passa
-  pelo gate de produção nem suja grade/histórico. O App roda
-  `EXPLAIN FORMAT=JSON` direto pela conexão da aba (`consulta.executar`,
-  limite 0) e, falhando (pré-5.6, ex.: MySQL 5.1, onde EXPLAIN de DML é
-  restrito), repete com o EXPLAIN tabular; `DialogoExplain` desenha a
-  árvore (`NoExplain`, `ALL` em criticidade) e mostra a consulta convertida
-  quando houve conversão. Sem IPC novo.
+  a seleção/instrução com `converterParaExplain` (`shared/explain.ts`) e
+  tenta o **EXPLAIN nativo da instrução original primeiro** (`EXPLAIN
+  FORMAT=JSON` via `consulta.executar` da aba, limite 0): no servidor
+  moderno o plano do UPDATE/DELETE difere do SELECT convertido em
+  casos-limite (o SELECT prova WHERE impossível lendo a tabela const; o
+  DELETE nativo estima 1 linha). Recusado (pré-5.6, ex.: MySQL 5.1), cai
+  para o `SELECT *` equivalente (mesmas referências/JOIN/WHERE, sem
+  SET/ORDER/LIMIT; INSERT…SELECT explica só a origem) e depois para o
+  tabular — a instrução **nunca executa**, então não passa pelo gate de
+  produção nem suja grade/histórico. O `table.message` do JSON (WHERE
+  impossível) vira `NoExplain.mensagem` e o `DialogoExplain` o destaca num
+  aviso no topo, em vez do nó enxuto `table/message=…`; o diálogo mostra
+  ainda se o plano foi nativo ou convertido. Sem IPC novo.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
   result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)

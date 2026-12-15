@@ -177,6 +177,8 @@ export function converterParaExplain(sqlOriginal: string): ConversaoExplain | nu
 export interface NoExplain {
   rotulo: string
   subtitulo?: string
+  /** Mensagem do servidor para o nó (ex.: Impossible WHERE…), quando houver. */
+  mensagem?: string
   severidade: 'critica' | 'alerta' | 'ok' | 'neutra'
   detalhes: Array<{ chave: string; valor: string }>
   filhos: NoExplain[]
@@ -207,28 +209,45 @@ function nosDeObjeto(
   const infoBruta =
     tabela && typeof tabela === 'object' && !Array.isArray(tabela)
       ? tabela
-      : chave === 'table' && ('table_name' in objeto || 'access_type' in objeto)
+      : chave === 'table' &&
+          ('table_name' in objeto || 'access_type' in objeto || 'message' in objeto)
         ? objeto
         : null
   if (infoBruta) {
     const info = infoBruta as Record<string, unknown>
     const tipoAcesso = typeof info.access_type === 'string' ? info.access_type : ''
-    const severidade =
-      SEVERIDADE_ACESSO[tipoAcesso] ??
-      (typeof info.using_filesort === 'boolean' && info.using_filesort ? 'alerta' : 'neutra')
+    const mensagem = typeof info.message === 'string' ? info.message : undefined
+    const severidade = mensagem
+      ? 'alerta'
+      : (SEVERIDADE_ACESSO[tipoAcesso] ??
+        (typeof info.using_filesort === 'boolean' && info.using_filesort ? 'alerta' : 'neutra'))
     const detalhes = Object.entries(info)
-      .filter(([, valor]) => valor === null || typeof valor !== 'object')
+      .filter(
+        ([nome, valor]) =>
+          nome !== 'message' && (valor === null || typeof valor !== 'object')
+      )
       .map(([nome, valor]) => ({ chave: nome, valor: textoValor(valor) }))
     const filhos = Object.entries(objeto)
       .filter(([nome]) => nome !== 'table')
       .flatMap(([nome, valor]) => nosDeValor(nome, valor))
+    const rotuloTabela =
+      typeof info.table_name === 'string' ? info.table_name : chave
     return [
       {
-        rotulo: typeof info.table_name === 'string' ? info.table_name : chave,
+        // WHERE impossível chega como { table: { message } } sem nome de
+        // tabela: o rótulo curto vem da mensagem (o texto inteiro vai no
+        // campo `mensagem` para o diálogo destacar num aviso).
+        rotulo:
+          mensagem && !info.table_name
+            ? mensagem.startsWith('Impossible WHERE')
+              ? 'Impossible WHERE'
+              : mensagem
+            : rotuloTabela,
         subtitulo:
           typeof info.alias === 'string' && info.alias !== info.table_name
             ? String(info.alias)
             : undefined,
+        mensagem,
         severidade,
         detalhes,
         filhos
@@ -313,15 +332,21 @@ export function parseExplainTabular(
   const nos: Array<{ no: NoExplain; id: string | null; pai: string | null }> = linhas.map((linha) => {
     const celula = (i: number): string =>
       i >= 0 && linha[i] !== null && linha[i] !== undefined ? String(linha[i]) : ''
-    const rotulo = celula(iTabela) || celula(iSelectType) || 'Explain'
+    const mensagemExtra = celula(indice('extra'))
+    const mensagem = mensagemExtra.includes('Impossible WHERE')
+      ? mensagemExtra
+      : undefined
+    const rotulo =
+      mensagem || celula(iTabela) || celula(iSelectType) || 'Explain'
     const tipoAcesso = celula(iTipo)
     const detalhes = colunas
       .map((nome, i) => ({ chave: nome, valor: celula(i) }))
       .filter((item) => item.valor !== '' && item.chave !== 'table')
     const no: NoExplain = {
-      rotulo,
+      rotulo: mensagem ? 'Impossible WHERE' : rotulo,
       subtitulo: celula(iSelectType) || undefined,
-      severidade: SEVERIDADE_ACESSO[tipoAcesso] ?? 'neutra',
+      mensagem,
+      severidade: mensagem ? 'alerta' : (SEVERIDADE_ACESSO[tipoAcesso] ?? 'neutra'),
       detalhes,
       filhos: []
     }

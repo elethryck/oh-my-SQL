@@ -394,6 +394,7 @@ export default function App(): JSX.Element {
     erro: string | null
     arvore: NoExplain | null
     consultaExplicada: string | null
+    avisoTexto: string | null
     tabular: boolean
   } | null>(null)
   const [editorTemaAberto, setEditorTemaAberto] = useState(false)
@@ -4041,6 +4042,7 @@ export default function App(): JSX.Element {
             erro: t('conn.reconnectToRun'),
             arvore: null,
             consultaExplicada: null,
+            avisoTexto: null,
             tabular: false
           })
           return
@@ -4052,16 +4054,29 @@ export default function App(): JSX.Element {
             erro: t('explain.unsupported'),
             arvore: null,
             consultaExplicada: null,
+            avisoTexto: null,
             tabular: false
           })
           return
         }
-        const consultaExplicada = conversao.convertida ? conversao.consulta : null
+        // EXPLAIN nativo primeiro: no servidor moderno o plano do
+        // UPDATE/DELETE difere do SELECT convertido em casos-limite (ex.:
+        // WHERE impossível por leitura de tabela const só aparece no
+        // SELECT). Servidor antigo (5.1) recusa e cai para o convertido.
+        const original = sqlInformado.trim().replace(/;+\s*$/, '')
+        const tentativas: Array<{ sql: string; convertido: boolean }> =
+          conversao.convertida
+            ? [
+                { sql: original, convertido: false },
+                { sql: conversao.consulta, convertido: true }
+              ]
+            : [{ sql: conversao.consulta, convertido: false }]
         setExplainEstado({
           carregando: true,
           erro: null,
           arvore: null,
-          consultaExplicada,
+          consultaExplicada: null,
+          avisoTexto: null,
           tabular: false
         })
         const banco = aba.banco ?? conexao.bancoSelecionado ?? undefined
@@ -4075,35 +4090,67 @@ export default function App(): JSX.Element {
               banco
             })
           )
-        try {
-          const resultado = await executar(`EXPLAIN FORMAT=JSON ${conversao.consulta}`)
-          const texto = resultado.linhas[0]?.[0]
-          const arvore = typeof texto === 'string' ? parseExplainJson(texto) : null
-          if (!arvore) throw new Error('explain-json')
-          setExplainEstado({ carregando: false, erro: null, arvore, consultaExplicada, tabular: false })
-        } catch {
+        let arvore: NoExplain | null = null
+        let convertidoUsado = false
+        let tabularUsado = false
+        let ultimoErro: unknown = null
+        for (const tentativa of tentativas) {
           try {
-            const resultado = await executar(`EXPLAIN ${conversao.consulta}`)
-            const colunas = resultado.colunas.map((item) => item.nome)
-            const linhas = resultado.linhas.map((linha) =>
-              linha.map((valor) => (valor === null ? null : String(valor)))
+            const resultado = await executar(
+              `EXPLAIN FORMAT=JSON ${tentativa.sql}`
             )
-            const nos = parseExplainTabular(colunas, linhas)
-            const arvore: NoExplain =
-              nos.length === 1
-                ? nos[0]
-                : { rotulo: 'Explain', severidade: 'neutra', detalhes: [], filhos: nos }
-            setExplainEstado({ carregando: false, erro: null, arvore, consultaExplicada, tabular: true })
+            const texto = resultado.linhas[0]?.[0]
+            const achada =
+              typeof texto === 'string' ? parseExplainJson(texto) : null
+            if (!achada) throw new Error('explain-json')
+            arvore = achada
+            convertidoUsado = tentativa.convertido
+            break
           } catch (falha) {
-            setExplainEstado({
-              carregando: false,
-              erro: mensagemDe(falha),
-              arvore: null,
-              consultaExplicada,
-              tabular: false
-            })
+            ultimoErro = falha
           }
         }
+        if (!arvore) {
+          for (const tentativa of tentativas) {
+            try {
+              const resultado = await executar(`EXPLAIN ${tentativa.sql}`)
+              const colunas = resultado.colunas.map((item) => item.nome)
+              const linhas = resultado.linhas.map((linha) =>
+                linha.map((valor) => (valor === null ? null : String(valor)))
+              )
+              const nos = parseExplainTabular(colunas, linhas)
+              arvore =
+                nos.length === 1
+                  ? nos[0]
+                  : { rotulo: 'Explain', severidade: 'neutra', detalhes: [], filhos: nos }
+              convertidoUsado = tentativa.convertido
+              tabularUsado = true
+              break
+            } catch (falha) {
+              ultimoErro = falha
+            }
+          }
+        }
+        if (!arvore) {
+          setExplainEstado({
+            carregando: false,
+            erro: mensagemDe(ultimoErro ?? new Error('explain')),
+            arvore: null,
+            consultaExplicada: null,
+            avisoTexto: null,
+            tabular: false
+          })
+          return
+        }
+        setExplainEstado({
+          carregando: false,
+          erro: null,
+          arvore,
+          consultaExplicada: convertidoUsado ? conversao.consulta : null,
+          avisoTexto:
+            conversao.convertida && !convertidoUsado ? t('explain.native') : null,
+          tabular: tabularUsado
+        })
       })()
     },
     [t]
@@ -4715,6 +4762,7 @@ export default function App(): JSX.Element {
           erro={explainEstado.erro}
           arvore={explainEstado.arvore}
           consultaExplicada={explainEstado.consultaExplicada}
+          avisoTexto={explainEstado.avisoTexto}
           tabular={explainEstado.tabular}
         />
       )}
