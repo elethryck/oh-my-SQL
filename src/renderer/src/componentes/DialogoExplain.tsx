@@ -68,6 +68,46 @@ function seloAcesso(no: NoExplain): { texto: string; classe: string } | null {
   return { texto: acesso, classe: 'bg-painel2 text-suave' }
 }
 
+/** Chaves já representadas nas colunas da tabela (não repetir no detalhe). */
+const CHAVES_TABELA = new Set([
+  'table_name',
+  'table',
+  'alias',
+  'access_type',
+  'type',
+  'key',
+  'possible_keys',
+  'key_length',
+  'loops',
+  'filtered',
+  'ref',
+  'cost',
+  'using_index',
+  'using_filesort',
+  'using_temporary_table',
+  'Extra',
+  'select_type',
+  'message'
+])
+
+/**
+ * Detalhes que a tabela não mostrou: só estes vão para a linha escondida
+ * expansível. As variantes de linhas/condição que perderam a vaga na
+ * coluna (ex.: `rows_produced_per_join` quando `rows` foi exibido) ficam.
+ */
+function detalhesOcultos(no: NoExplain): NoExplain['detalhes'] {
+  const usadas = new Set(CHAVES_TABELA)
+  const chaveLinhas = ['rows', 'rows_produced_per_join', 'rows_examined_per_scan'].find(
+    (chave) => detalhe(no, chave)
+  )
+  if (chaveLinhas) usadas.add(chaveLinhas)
+  const chaveCondicao = ['attached_condition', 'index_condition', 'condition'].find(
+    (chave) => detalhe(no, chave)
+  )
+  if (chaveCondicao) usadas.add(chaveCondicao)
+  return no.detalhes.filter((item) => !usadas.has(item.chave))
+}
+
 function temJoinBuffer(no: NoExplain): boolean {
   return no.detalhes.some(
     (item) =>
@@ -279,11 +319,12 @@ export default function DialogoExplain({
                           detalhe(no, 'index_condition') ||
                           detalhe(no, 'condition')
                         const aberto = abertos.has(caminho)
+                        const ocultos = detalhesOcultos(no)
                         return (
                           <Fragment key={caminho || no.rotulo}>
                           <tr className="border-t border-borda/50 align-top">
                             <td className="px-1 py-1.5">
-                              {no.detalhes.length > 0 && (
+                              {ocultos.length > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => alternar(caminho)}
@@ -373,14 +414,7 @@ export default function DialogoExplain({
                                 <tr className="border-t border-borda/30 bg-painel2/40">
                                   <td colSpan={11} className="px-2.5 py-2">
                                     <dl className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-1.5">
-                                      {no.detalhes
-                                        .filter(
-                                          (item) =>
-                                            item.chave !== 'table_name' &&
-                                            item.chave !== 'table' &&
-                                            item.chave !== 'alias'
-                                        )
-                                        .map((item, indice) => (
+                                      {ocultos.map((item, indice) => (
                                           <div key={indice} className="min-w-0">
                                             <dt className="inline font-mono text-[10px] text-suave">
                                               {item.chave}

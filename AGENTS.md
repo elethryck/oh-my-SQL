@@ -161,7 +161,9 @@ src/renderer/    React + Tailwind
   (Tabela/Acesso/Chave/Linhas/Ref/Extra, como o EXPLAIN nativo, com
   `possible_keys` sob a chave e o custo total estimado acima) — o excedente
   do JSON (`filtered`, `loops`, `cost`, condições) fica nos detalhes
-  expansíveis por linha; arrays de escalares (`possible_keys`,
+  expansíveis por linha — só os campos que a tabela **não** usou
+  (`detalhesOcultos`: `used_key_parts`, variantes de linhas/condição
+  preteridas etc.; sem sobra, nem o botão aparece); arrays de escalares (`possible_keys`,
   `used_key_parts`, `ref`) viram detalhes no parser. Sem IPC novo.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
