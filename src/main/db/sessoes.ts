@@ -785,10 +785,13 @@ function sincronizarInfoTunel(conexaoId: string): void {
   if (!sessao?.tunel) return
   const ativos = sessao.tunel.encaminhamentosAtivos()
   sessao.info.encaminhamentosAtivos = ativos.length > 0 ? ativos : undefined
-  const legado = ativos.find((item) => item.id === '__exposicao__')
-  sessao.info.encaminhamentoLocal = legado
-    ? { host: legado.escutaHost, porta: legado.portaEscuta }
-    : sessao.info.encaminhamentoLocal
+  // O endpoint "legado" da interface é o primeiro -L ativo (registrado ou
+  // manual): sem isso, desligar o registrado deixava um fantasma para
+  // sempre na tela, sem nenhum controle que o parasse.
+  const primeiroL = ativos.find((item) => item.tipo === 'L')
+  sessao.info.encaminhamentoLocal = primeiroL
+    ? { host: primeiroL.escutaHost, porta: primeiroL.portaEscuta }
+    : undefined
 }
 
 export async function iniciarEncaminhamentoRegistrado(

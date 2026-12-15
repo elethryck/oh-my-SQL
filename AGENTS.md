@@ -1210,6 +1210,11 @@ src/renderer/    React + Tailwind
   porta única para o banco segue no mesmo diálogo. Validado E2E contra o
   sshd de teste (2223): banner do MariaDB através de um `-L` (13307) e de
   um `-R` (13308) de volta, e desligamento pelo diálogo derrubando a escuta.
+  O dock deduplica endpoint legado × registrado (mesmo host/porta) e o
+  `sincronizarInfoTunel` recalcula `encaminhamentoLocal` dos ativos — sem
+  isso o primeiro `-L` aparecia duas vezes e desligar o registrado deixava
+  um fantasma sem controle; com cadastrados, o form manual some do
+  diálogo.
   Porta de escuta ocupada não derruba o encaminhamento: o motor procura a
   próxima livre (`EADDRINUSE` no `-L`, recusa no `-R`) e usa a efetiva,
   avisada no diálogo (`ssh.portAdjusted`) — validado com a porta ocupada

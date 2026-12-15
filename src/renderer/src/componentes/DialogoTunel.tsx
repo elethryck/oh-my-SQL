@@ -125,6 +125,9 @@ export default function DialogoTunel({
   }
 
   const [ocupadoId, setOcupadoId] = useState<string | null>(null)
+  // Com registrados no perfil, quem manda é a lista acima; o form manual
+  // legado (porta única do banco) só aparece para perfil sem lista.
+  const temRegistrados = (registrados?.length ?? 0) > 0
 
   async function alternarRegistrado(item: EncaminhamentoSsh, ativo: boolean): Promise<void> {
     if (!aoAlternarRegistrado) return
@@ -221,7 +224,7 @@ export default function DialogoTunel({
             </div>
           )}
 
-          {carregando ? (
+          {!temRegistrados && (carregando ? (
             <p className="flex items-center gap-2">
               <Loader2 size={13} className="animate-spin text-marca" />
               {t('ssh.checking')}
@@ -275,8 +278,7 @@ export default function DialogoTunel({
                 </p>
               )}
             </>
-          )}
-
+          ))}
           {erro && (
             <p className="rounded-md border border-erro/40 bg-erro/10 p-2 text-erro">
               {erro}
@@ -297,7 +299,7 @@ export default function DialogoTunel({
           >
             {t('ssh.close')}
           </button>
-          {ativo ? (
+          {!temRegistrados && (ativo ? (
             <button
               onClick={() => void desativar()}
               disabled={ocupado}
@@ -315,7 +317,7 @@ export default function DialogoTunel({
               {ocupado && <Loader2 size={12} className="animate-spin" />}
               {t('ssh.enable')}
             </button>
-          )}
+          ))}
         </footer>
       </div>
     </div>

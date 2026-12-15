@@ -3023,11 +3023,15 @@ export default function App(): JSX.Element {
             }
           }
         })
-        if (id === '__exposicao__') {
-          setTuneisAtivos((atual) => ({
-            ...atual,
-            [conexaoId]: { host: ativo.escutaHost, porta: ativo.portaEscuta }
-          }))
+        if (ativo.tipo === 'L') {
+          setTuneisAtivos((atual) =>
+            atual[conexaoId]
+              ? atual
+              : {
+                  ...atual,
+                  [conexaoId]: { host: ativo.escutaHost, porta: ativo.portaEscuta }
+                }
+          )
         }
       } else {
         await desembrulhar(
@@ -3043,16 +3047,28 @@ export default function App(): JSX.Element {
             }
           }
         })
-        if (id === '__exposicao__') {
-          setTuneisAtivos((atual) => {
-            const proximo = { ...atual }
-            delete proximo[conexaoId]
-            return proximo
-          })
-        }
+        setTuneisAtivos((atual) => {
+          const endpoint = atual[conexaoId]
+          const desligado = tuneisDetalhes[conexaoId]?.ativos.find(
+            (item) => item.id === id
+          )
+          if (
+            !endpoint ||
+            !desligado ||
+            desligado.tipo !== 'L' ||
+            endpoint.host !== desligado.escutaHost ||
+            endpoint.porta !== desligado.portaEscuta
+          ) {
+            // Sem match não mexe; o próximo ligar repõe pelo caminho feliz.
+            if (id !== '__exposicao__') return atual
+          }
+          const proximo = { ...atual }
+          delete proximo[conexaoId]
+          return proximo
+        })
       }
     },
-    []
+    [tuneisDetalhes],
   )
 
   const mudarTunel = useCallback(
@@ -3071,7 +3087,7 @@ export default function App(): JSX.Element {
         return proximo
       })
     },
-    []
+    [],
   )
 
   const tuneisAtivosLista: TunelAtivo[] = [
@@ -3087,12 +3103,24 @@ export default function App(): JSX.Element {
         }
       ]
     }),
-    // Encaminhamentos registrados além do legado (inclui `-R`, sem endpoint local)
+    // Encaminhamentos registrados além do legado (inclui `-R`, sem endpoint
+    // local), sem repetir o endpoint que o item legado já mostra: o
+    // primeiro -L registrado é o mesmo dos dois mapas.
     ...Object.entries(tuneisDetalhes).flatMap(([conexaoId, detalhes]) => {
       const conexao = conexoes.find((item) => item.id === conexaoId)
       if (!conexao?.sessao) return []
+      const legado = tuneisAtivos[conexaoId]
       return detalhes.ativos
         .filter((item) => item.id !== '__exposicao__')
+        .filter(
+          (item) =>
+            !(
+              item.tipo === 'L' &&
+              legado &&
+              legado.host === item.escutaHost &&
+              legado.porta === item.portaEscuta
+            )
+        )
         .map((item) => ({
           conexaoId,
           nome: `${rotuloConexao(conexao)} -${item.tipo}`,

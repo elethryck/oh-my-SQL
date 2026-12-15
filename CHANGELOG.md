@@ -1,5 +1,17 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Túnel duplicado no dock e fantasma ao desligar** (2026-12-15): um
+  encaminhamento `-L` cadastrado aparecia duas vezes (endpoint legado +
+  item registrado) e, ao desligar, a entrada legada ficava ativa para
+  sempre, sem controle. O dock deduplica os dois mapas, desligar limpa o
+  endpoint correspondente, o `info` do túnel é recalculado dos ativos e
+  o formulário manual some quando há cadastrados. `App.tsx`,
+  `db/sessoes.ts`, `DialogoTunel.tsx`.
+
 ## 0.83.0 — 2026-12-15
 
 ### Novidades
