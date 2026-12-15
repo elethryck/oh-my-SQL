@@ -161,3 +161,72 @@ test('tabular de WHERE impossível carrega a mensagem', () => {
   assert.equal(nos[0].rotulo, 'Impossible WHERE')
   assert.ok(nos[0].mensagem?.startsWith('Impossible WHERE'))
 })
+
+test('MariaDB: custo direto do bloco e block-nl-join com condição não é cartesiano', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      cost: 125.08,
+      nested_loop: [
+        { table: { table_name: 'c', access_type: 'ref', key: 'idx_cidade', rows: 250 } },
+        {
+          'block-nl-join': {
+            table: { table_name: 'e', access_type: 'ALL', rows: 3000 },
+            buffer_type: 'flat',
+            join_type: 'BNL',
+            attached_condition: 'trigcond(e.cliente_id = c.id)'
+          }
+        }
+      ]
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  assert.deepEqual(arvore.detalhes, [{ chave: 'query_cost', valor: '125.08' }])
+  const e = arvore.filhos.find((f) => f.rotulo === 'e')
+  assert.ok(e)
+  assert.equal(e.cartesianSuspeito, undefined)
+  assert.ok(e.detalhes.some((d) => d.chave === 'attached_condition'))
+  assert.ok(e.detalhes.some((d) => d.chave === 'join_type' && d.valor === 'BNL'))
+})
+
+test('CROSS JOIN: segundo acesso ALL sem condição é marcado cartesiano', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      cost: 3698.56,
+      nested_loop: [
+        { table: { table_name: 'c', access_type: 'ALL', rows: 2000 } },
+        {
+          'block-nl-join': {
+            table: { table_name: 'p', access_type: 'ALL', rows: 19893, loops: 2000 },
+            join_type: 'BNL'
+          }
+        }
+      ]
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  const c = arvore.filhos.find((f) => f.rotulo === 'c')
+  const p = arvore.filhos.find((f) => f.rotulo === 'p')
+  assert.ok(c && p)
+  assert.equal(c.cartesianSuspeito, undefined)
+  assert.equal(p.cartesianSuspeito, true)
+  assert.equal(p.severidade, 'critica')
+})
+
+test('JOIN com ref não é cartesiano mesmo com ALL na primeira tabela', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      nested_loop: [
+        { table: { table_name: 'c', access_type: 'ALL', rows: 2000 } },
+        { table: { table_name: 'p', access_type: 'ref', key: 'idx_cliente', ref: ['c.id'], rows: 9 } }
+      ]
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  assert.ok(arvore.filhos.every((f) => !f.cartesianSuspeito))
+})

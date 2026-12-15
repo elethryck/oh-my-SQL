@@ -15,6 +15,12 @@ interface Props {
   tabular: boolean
 }
 
+function cartesianos(no: NoExplain, saida: NoExplain[] = []): NoExplain[] {
+  if (no.cartesianSuspeito) saida.push(no)
+  for (const filho of no.filhos) cartesianos(filho, saida)
+  return saida
+}
+
 function primeiraMensagem(no: NoExplain): string | undefined {
   if (no.mensagem) return no.mensagem
   for (const filho of no.filhos) {
@@ -33,6 +39,7 @@ function seloSeveridade(no: NoExplain): { texto: string; classe: string } | null
 }
 
 function NoArvore({ no, profundidade }: { no: NoExplain; profundidade: number }): JSX.Element {
+  const { t } = useI18n()
   const selo = seloSeveridade(no)
   return (
     <li>
@@ -45,6 +52,20 @@ function NoArvore({ no, profundidade }: { no: NoExplain; profundidade: number })
         {selo && (
           <span className={`rounded px-1.5 py-px font-mono text-[10px] font-semibold ${selo.classe}`}>
             {selo.texto}
+          </span>
+        )}
+        {no.detalhes.some(
+          (item) =>
+            (item.chave === 'join_type' && item.valor === 'BNL') ||
+            (item.chave === 'using_join_buffer' && item.valor !== '')
+        ) && (
+          <span className="rounded bg-alerta/15 px-1.5 py-px text-[10px] font-semibold text-alerta">
+            {t('explain.joinBuffer')}
+          </span>
+        )}
+        {no.cartesianSuspeito && (
+          <span className="rounded bg-erro/15 px-1.5 py-px text-[10px] font-semibold text-erro">
+            {t('explain.cartesian')}
           </span>
         )}
         <span className="flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-suave">
@@ -134,6 +155,15 @@ export default function DialogoExplain({
             <p className="text-[12px] text-erro">{erro}</p>
           ) : arvore ? (
             <>
+              {cartesianos(arvore).length > 0 && (
+                <div className="mb-3 rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[12px] text-erro">
+                  <span className="font-semibold">
+                    {t('explain.cartesianTables', {
+                      tables: cartesianos(arvore).map((item) => item.rotulo).join(', ')
+                    })}
+                  </span>
+                </div>
+              )}
               {primeiraMensagem(arvore) && (
                 <div className="mb-3 rounded-md border border-alerta/40 bg-alerta/10 px-3 py-2 text-[12px] text-alerta">
                   <span className="font-semibold">{primeiraMensagem(arvore)}</span>{' '}

@@ -141,7 +141,17 @@ src/renderer/    React + Tailwind
   produção nem suja grade/histórico. O `table.message` do JSON (WHERE
   impossível) vira `NoExplain.mensagem` e o `DialogoExplain` o destaca num
   aviso no topo, em vez do nó enxuto `table/message=…`; o diálogo mostra
-  ainda se o plano foi nativo ou convertido. Sem IPC novo.
+  ainda se o plano foi nativo ou convertido. No JSON, `markCartesianos`
+  marca acessos posteriores ao primeiro com `access_type=ALL` e nenhuma
+  condição (`ref`/`attached_condition`/`index_condition`) como provável
+  **produto cartesiano** (banner citando a tabela; BNL com condição —
+  `join_type=BNL`/`trigcond` do LEFT JOIN sem índice — vira selo
+  “join buffer”, não cartesiano); o custo aceita `cost_info.query_cost`
+  (MySQL) e `cost` direto (MariaDB), e os escalares do wrapper
+  `block-nl-join` são mesclados ao nó de acesso. Confronto E2E contra base
+  realista (`explain_real` no MariaDB descartável: 2k clientes, 20k
+  pedidos, 40k itens) conferiu INNER/LEFT/CROSS/range contra o EXPLAIN do
+  cliente, custos inclusos. Sem IPC novo.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
   result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)

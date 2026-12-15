@@ -13,7 +13,11 @@
   casos-limite: o SELECT prova WHERE impossível lendo a tabela const, o
   DELETE nativo estima 1 linha) e só cai para o SELECT equivalente quando
   o servidor recusa (5.1) — a instrução nunca executa, então dispensa o
-  gate de produção. WHERE impossível vira aviso destacado no diálogo. A
+  gate de produção. WHERE impossível vira aviso destacado no diálogo, e
+  acessos sem condição de junção (produto cartesiano) ganham banner
+  próprio, enquanto BNL com condição vira selo “join buffer”; confronto
+  com base realista (JOINs internos/LEFT, índices e CROSS JOIN) conferiu
+  o plano contra o EXPLAIN direto do cliente. A
   tela de **ajuda** entrou no tamanho padrão
   (`h-[90vh]`, `max-w-5xl`). `shared/explain.ts`, `DialogoExplain.tsx`,
   `EditorSQL.tsx`, `PainelConexao.tsx`, `App.tsx`, `DialogoAjuda.tsx`;

@@ -179,6 +179,8 @@ export interface NoExplain {
   subtitulo?: string
   /** Mensagem do servidor para o nó (ex.: Impossible WHERE…), quando houver. */
   mensagem?: string
+  /** Acesso posterior sem condição de junção: provável produto cartesiano. */
+  cartesianSuspeito?: boolean
   severidade: 'critica' | 'alerta' | 'ok' | 'neutra'
   detalhes: Array<{ chave: string; valor: string }>
   filhos: NoExplain[]
@@ -227,8 +229,13 @@ function nosDeObjeto(
           nome !== 'message' && (valor === null || typeof valor !== 'object')
       )
       .map(([nome, valor]) => ({ chave: nome, valor: textoValor(valor) }))
+    const extras = (infoBruta === objeto ? [] : Object.entries(objeto))
+      .filter(([nome]) => nome !== 'table')
+      .filter(([, valor]) => valor === null || typeof valor !== 'object')
+      .map(([nome, valor]) => ({ chave: nome, valor: textoValor(valor) }))
     const filhos = Object.entries(objeto)
       .filter(([nome]) => nome !== 'table')
+      .filter(([, valor]) => valor !== null && typeof valor === 'object')
       .flatMap(([nome, valor]) => nosDeValor(nome, valor))
     const rotuloTabela =
       typeof info.table_name === 'string' ? info.table_name : chave
@@ -249,7 +256,7 @@ function nosDeObjeto(
             : undefined,
         mensagem,
         severidade,
-        detalhes,
+        detalhes: [...detalhes, ...extras],
         filhos
       }
     ]
@@ -259,8 +266,9 @@ function nosDeObjeto(
   if (bloco && typeof bloco === 'object' && !Array.isArray(bloco)) {
     const corpo = bloco as Record<string, unknown>
     const custo = corpo.cost_info as Record<string, unknown> | undefined
-    const detalhes = custo?.query_cost !== undefined
-      ? [{ chave: 'query_cost', valor: textoValor(custo.query_cost) }]
+    const custoQuery = custo?.query_cost ?? corpo.cost
+    const detalhes = custoQuery !== undefined
+      ? [{ chave: 'query_cost', valor: textoValor(custoQuery) }]
       : []
     const filhos = [
       ...Object.entries(corpo)
@@ -299,6 +307,42 @@ function nosDeValor(chave: string, valor: unknown): NoExplain[] {
   return []
 }
 
+const CHAVES_CONDICAO = new Set([
+  'ref',
+  'attached_condition',
+  'index_condition',
+  'condition'
+])
+
+/**
+ * Marca acessos posteriores ao primeiro sem nenhuma condição de junção
+ * (nem `ref`, nem condição anexada/indexada): varredura completa por linha
+ * externa sem o que amarrar as tabelas — o produto cartesiano clássico. Um
+ * BNL com condição (ex.: LEFT JOIN sem índice, `trigcond(...)`) não cai
+ * aqui: tem `attached_condition`.
+ */
+function marcarCartesianos(raiz: NoExplain): void {
+  const acessos: NoExplain[] = []
+  const visitar = (no: NoExplain): void => {
+    if (no.detalhes.some((item) => item.chave === 'access_type')) acessos.push(no)
+    no.filhos.forEach(visitar)
+  }
+  visitar(raiz)
+  acessos.forEach((no, indice) => {
+    if (indice === 0) return
+    const detalhe = (chave: string): string =>
+      no.detalhes.find((item) => item.chave === chave)?.valor ?? ''
+    const temCondicao = [...CHAVES_CONDICAO].some((chave) => {
+      const valor = detalhe(chave)
+      return valor !== '' && valor !== 'NULL'
+    })
+    if (detalhe('access_type') === 'ALL' && !temCondicao) {
+      no.cartesianSuspeito = true
+      no.severidade = 'critica'
+    }
+  })
+}
+
 /** Lê o JSON de `EXPLAIN FORMAT=JSON` (MySQL 5.6+ / MariaDB). */
 export function parseExplainJson(texto: string): NoExplain | null {
   let parsed: unknown
@@ -311,9 +355,12 @@ export function parseExplainJson(texto: string): NoExplain | null {
   const nos = nosDeObjeto('Explain', parsed as Record<string, unknown>)
   if (nos.length === 0) return null
   // O objeto-raiz costuma ser só o query_block: promove o nó Query a raiz.
-  return nos.length === 1 && nos[0].rotulo === 'Query'
-    ? nos[0]
-    : { rotulo: 'Explain', severidade: 'neutra', detalhes: [], filhos: nos }
+  const raiz: NoExplain =
+    nos.length === 1 && nos[0].rotulo === 'Query'
+      ? nos[0]
+      : { rotulo: 'Explain', severidade: 'neutra', detalhes: [], filhos: nos }
+  marcarCartesianos(raiz)
+  return raiz
 }
 
 /** Lê o EXPLAIN tabular (MySQL 5.1/5.5), aninhando por `id`/`parent_id`. */
