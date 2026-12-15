@@ -664,7 +664,10 @@ src/renderer/    React + Tailwind
   (`schemaDoSistema` em `shared/exclusao-arvore.ts`, com dica no menu). O mesmo
   comando aparece no menu de contexto, que alinha os atalhos à direita
   (`Enter`, `F6`, `Ctrl+C`, `Del`).
-- **Senha opcional**: `Perfil.salvarSenha` (padrão `true`). Com `false`, o
+- **Senha opcional**: o formulário aceita senha vazia em perfil novo
+  (servidor local sem senha, comum em dev/teste — grava sem
+  `senhaCifrada` e conecta direto; validado contra o MySQL 5.5
+  descartável na 3309). `Perfil.salvarSenha` (padrão `true`). Com `false`, o
   `perfis.ts` não grava `senhaCifrada`; a senha fica em `senhasSessao` (memória
   do processo principal) e `temSenha` continua verdadeiro nessa execução. Ao
   reabrir, `precisaSenha` dispara o `DialogoSenha`; o diálogo pode salvar a

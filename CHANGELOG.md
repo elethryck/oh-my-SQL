@@ -91,6 +91,12 @@
 
 ### Correções
 
+- **Perfil novo sem senha era bloqueado pelo formulário** (2026-12-15):
+  a validação exigia senha não vazia em cadastro novo, impedindo conectar
+  em servidores locais sem senha (ex.: MySQL descartável de teste).
+  Senha vazia agora é aceita e grava sem senha cifrada.
+  `ModalPerfil.tsx`.
+
 - **Menu de contexto preso à tela e Expandir em primeiro (F11)**
   (2026-12-14): o menu media a altura por estimativa (30px/item) e, perto
   da borda inferior, abria para fora escondendo as últimas opções — agora

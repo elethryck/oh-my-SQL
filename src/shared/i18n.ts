@@ -415,7 +415,6 @@ const en = {
   'form.errName': 'Enter a name for the connection.',
   'form.errHost': 'Enter the host.',
   'form.errUser': 'Enter the user.',
-  'form.errPassword': 'Enter the password (leave empty only if the server does not require one).',
   'form.passwordRequired':
     'This connection has no saved password. Click Reconnect and enter it.',
   'form.passwordTitle': 'Password required',
@@ -2026,7 +2025,6 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.errName': 'Informe um nome para a conexão.',
   'form.errHost': 'Informe o servidor.',
   'form.errUser': 'Informe o usuário.',
-  'form.errPassword': 'Informe a senha (deixe vazia apenas se o servidor não exigir).',
   'form.passwordRequired':
     'Esta conexão não tem senha salva. Clique em Reconectar e informe a senha.',
   'form.passwordTitle': 'Senha necessária',

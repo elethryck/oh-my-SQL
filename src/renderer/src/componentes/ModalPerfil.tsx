@@ -251,11 +251,9 @@ export default function ModalPerfil({
     if (!nome.trim()) return { erro: t('form.errName'), secao: 'conexao' }
     if (!host.trim()) return { erro: t('form.errHost'), secao: 'conexao' }
     if (!usuario.trim()) return { erro: t('form.errUser'), secao: 'conexao' }
-    // Em um perfil existente a senha pode ficar em branco; ela será pedida ao
-    // conectar (caso não esteja salva) ou mantida como está.
-    if (!perfil && !senha) {
-      return { erro: t('form.errPassword'), secao: 'conexao' }
-    }
+    // Senha vazia é válida nos dois casos (servidor local sem senha é
+    // comum em dev/teste): em perfil novo grava sem senha; em existente,
+    // mantém a atual (ver montarPerfil).
 
     if (sshAtivo) {
       const problema = validarHop(ssh)
