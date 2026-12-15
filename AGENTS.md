@@ -200,8 +200,8 @@ src/renderer/    React + Tailwind
   filtra a lista. **Clear history**
   (`limparHistorico`) zera a lista imediatamente (memória + arquivo), sem
   confirmação. A aba de histórico continua de sessão:
-  `montarWorkspace` filtra abas `historico` e `limparWorkspace`
-  descartam o mapa correspondente.
+  `montarWorkspace` filtra as abas `historico` e o `limparWorkspace` zera
+  o mapa em memória (o arquivo só volta a crescer com novas execuções).
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
   e o mesmo alvo do `F9` (seleção ou instrução do cursor). Consultas usam o
   layout Oracle (`FROM`/`WHERE` recuados, `JOIN` sob a primeira tabela, listas
