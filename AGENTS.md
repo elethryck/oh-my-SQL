@@ -1145,7 +1145,9 @@ src/renderer/    React + Tailwind
   "você está atualizado" abrem o `DialogoNovidades` com as notas da versão em
   execução; na primeira abertura após atualizar o `App` abre esse diálogo
   sozinho uma vez (`versaoNovidadesVista` no `config.json` — o `lerConfig`
-  precisa incluí-la na leitura, senão reabre a cada lançamento), com
+  precisa incluí-la na leitura, senão reabre a cada lançamento; e o `App`
+  a exclui do objeto de preferências que salva, senão o snapshot do
+  arranque regravaria a versão antiga por cima da recém-gravada), com
   títulos/bullets via `NotasAtualizacao`, lidas do `CHANGELOG.md`
   empacotado por `main/novidades.ts` + `shared/novidades.ts` (IPC
   `atualizacoes:novidades`; o `CHANGELOG.md` entrou em `electron-builder.yml`).
