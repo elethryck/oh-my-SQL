@@ -1,5 +1,5 @@
-import { useEffect, type JSX } from 'react'
-import { ListTree, X } from 'lucide-react'
+import { Fragment, useEffect, useState, type JSX } from 'react'
+import { ChevronDown, ChevronRight, ListTree, X } from 'lucide-react'
 import type { NoExplain } from '@shared/explain'
 import { useI18n } from '../i18n'
 
@@ -15,10 +15,29 @@ interface Props {
   tabular: boolean
 }
 
-function cartesianos(no: NoExplain, saida: NoExplain[] = []): NoExplain[] {
-  if (no.cartesianSuspeito) saida.push(no)
-  for (const filho of no.filhos) cartesianos(filho, saida)
-  return saida
+interface EntradaTabela {
+  no: NoExplain
+  profundidade: number
+  caminho: string
+}
+
+function ehAcesso(no: NoExplain): boolean {
+  return (
+    Boolean(no.mensagem) ||
+    no.detalhes.some((item) => item.chave === 'access_type' || item.chave === 'type')
+  )
+}
+
+/** Acessos na ordem do plano (a mesma do EXPLAIN tabular), com profundidade. */
+function entradasTabela(no: NoExplain, profundidade = 0, caminho = ''): EntradaTabela[] {
+  const entradas: EntradaTabela[] = []
+  if (ehAcesso(no)) entradas.push({ no, profundidade, caminho })
+  no.filhos.forEach((filho, indice) =>
+    entradas.push(
+      ...entradasTabela(filho, profundidade + (ehAcesso(no) ? 1 : 0), `${caminho}/${indice}`)
+    )
+  )
+  return entradas
 }
 
 function primeiraMensagem(no: NoExplain): string | undefined {
@@ -30,17 +49,54 @@ function primeiraMensagem(no: NoExplain): string | undefined {
   return undefined
 }
 
-function seloSeveridade(no: NoExplain): { texto: string; classe: string } | null {
-  const acesso = no.detalhes.find((item) => item.chave === 'access_type' || item.chave === 'type')
-  if (no.severidade === 'critica') return { texto: acesso?.valor ?? 'ALL', classe: 'bg-erro/15 text-erro' }
-  if (no.severidade === 'alerta') return { texto: acesso?.valor ?? '', classe: 'bg-alerta/15 text-alerta' }
-  if (no.severidade === 'ok' && acesso) return { texto: acesso.valor, classe: 'bg-marca/15 text-marca' }
-  return null
+function cartesianos(no: NoExplain, saida: NoExplain[] = []): NoExplain[] {
+  if (no.cartesianSuspeito) saida.push(no)
+  for (const filho of no.filhos) cartesianos(filho, saida)
+  return saida
+}
+
+function detalhe(no: NoExplain, chave: string): string {
+  return no.detalhes.find((item) => item.chave === chave)?.valor ?? ''
+}
+
+function seloAcesso(no: NoExplain): { texto: string; classe: string } | null {
+  const acesso = detalhe(no, 'access_type') || detalhe(no, 'type')
+  if (!acesso) return null
+  if (no.severidade === 'critica') return { texto: acesso, classe: 'bg-erro/15 text-erro' }
+  if (no.severidade === 'alerta') return { texto: acesso, classe: 'bg-alerta/15 text-alerta' }
+  if (no.severidade === 'ok') return { texto: acesso, classe: 'bg-marca/15 text-marca' }
+  return { texto: acesso, classe: 'bg-painel2 text-suave' }
+}
+
+function temJoinBuffer(no: NoExplain): boolean {
+  return no.detalhes.some(
+    (item) =>
+      (item.chave === 'join_type' && item.valor === 'BNL') ||
+      (item.chave === 'using_join_buffer' && item.valor !== '')
+  )
+}
+
+/** Coluna Extra derivada dos detalhes, no espírito do EXPLAIN tabular. */
+function extras(no: NoExplain): string[] {
+  const lista: string[] = []
+  const flag = (chave: string): boolean => {
+    const valor = detalhe(no, chave)
+    return valor === 'true' || valor === '1'
+  }
+  if (detalhe(no, 'index_condition')) lista.push('Using index condition')
+  else if (detalhe(no, 'attached_condition')) lista.push('Using where')
+  if (flag('using_index')) lista.push('Using index')
+  if (flag('using_filesort') || detalhe(no, 'using_filesort') === 'true') lista.push('Using filesort')
+  if (flag('using_temporary_table')) lista.push('Using temporary')
+  if (no.detalhes.some((item) => item.chave === 'Extra' && item.valor)) {
+    lista.push(detalhe(no, 'Extra'))
+  }
+  return lista
 }
 
 function NoArvore({ no, profundidade }: { no: NoExplain; profundidade: number }): JSX.Element {
   const { t } = useI18n()
-  const selo = seloSeveridade(no)
+  const selo = seloAcesso(no)
   return (
     <li>
       <div
@@ -54,11 +110,7 @@ function NoArvore({ no, profundidade }: { no: NoExplain; profundidade: number })
             {selo.texto}
           </span>
         )}
-        {no.detalhes.some(
-          (item) =>
-            (item.chave === 'join_type' && item.valor === 'BNL') ||
-            (item.chave === 'using_join_buffer' && item.valor !== '')
-        ) && (
+        {temJoinBuffer(no) && (
           <span className="rounded bg-alerta/15 px-1.5 py-px text-[10px] font-semibold text-alerta">
             {t('explain.joinBuffer')}
           </span>
@@ -100,6 +152,7 @@ export default function DialogoExplain({
   tabular
 }: Props): JSX.Element {
   const { t } = useI18n()
+  const [abertos, setAbertos] = useState<ReadonlySet<string>>(new Set())
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -108,6 +161,22 @@ export default function DialogoExplain({
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [aoFechar])
+
+  const entradas = arvore ? entradasTabela(arvore) : []
+  const custoTotal =
+    arvore?.detalhes.find((item) => item.chave === 'query_cost')?.valor ?? ''
+
+  function alternar(caminho: string): void {
+    setAbertos((atual) => {
+      const proximo = new Set(atual)
+      if (proximo.has(caminho)) {
+        proximo.delete(caminho)
+      } else {
+        proximo.add(caminho)
+      }
+      return proximo
+    })
+  }
 
   return (
     <div
@@ -170,9 +239,142 @@ export default function DialogoExplain({
                   <span>{t('explain.impossible')}</span>
                 </div>
               )}
-              <ul>
-                <NoArvore no={arvore} profundidade={0} />
-              </ul>
+              {custoTotal && (
+                <p className="mb-2 text-[11px] text-suave">
+                  {t('explain.totalCost', { cost: custoTotal })}
+                </p>
+              )}
+              {entradas.length > 0 ? (
+                <div className="overflow-hidden rounded-lg border border-borda">
+                  <table className="w-full border-collapse text-[11px]">
+                    <thead>
+                      <tr className="bg-painel2 text-left text-suave">
+                        <th className="w-8 px-2 py-2" aria-label={t('explain.details')} />
+                        <th className="px-2 py-2 font-semibold">{t('explain.colTable')}</th>
+                        <th className="px-2 py-2 font-semibold">{t('explain.colAccess')}</th>
+                        <th className="px-2 py-2 font-semibold">{t('explain.colKey')}</th>
+                        <th className="px-2 py-2 text-right font-semibold">{t('explain.colRows')}</th>
+                        <th className="px-2 py-2 font-semibold">{t('explain.colRef')}</th>
+                        <th className="px-2 py-2 font-semibold">{t('explain.colExtra')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entradas.map(({ no, profundidade, caminho }) => {
+                        const selo = seloAcesso(no)
+                        const chave = detalhe(no, 'key')
+                        const possiveis = detalhe(no, 'possible_keys')
+                        const linhas =
+                          detalhe(no, 'rows') ||
+                          detalhe(no, 'rows_produced_per_join') ||
+                          detalhe(no, 'rows_examined_per_scan')
+                        const extrasLinha = extras(no)
+                        const aberto = abertos.has(caminho)
+                        return (
+                          <Fragment key={caminho || no.rotulo}>
+                          <tr className="border-t border-borda/50 align-top">
+                            <td className="px-1 py-1.5">
+                              {no.detalhes.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => alternar(caminho)}
+                                  aria-expanded={aberto}
+                                  aria-label={t('explain.details')}
+                                  className="rounded p-0.5 text-suave transition hover:bg-painel2 hover:text-texto"
+                                >
+                                  {aberto ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                                </button>
+                              )}
+                            </td>
+                            <td
+                              className="px-2 py-1.5"
+                              style={{ paddingLeft: 8 + profundidade * 16 }}
+                            >
+                              <span className="font-mono font-semibold text-texto">{no.rotulo}</span>
+                              {no.subtitulo && (
+                                <span className="ml-1 font-mono text-suave">({no.subtitulo})</span>
+                              )}
+                            </td>
+                            <td className="px-2 py-1.5">
+                              {selo ? (
+                                <span
+                                  className={`inline-block rounded px-1.5 py-px font-mono text-[10px] font-semibold ${selo.classe}`}
+                                >
+                                  {selo.texto}
+                                </span>
+                              ) : (
+                                <span className="text-suave/50">—</span>
+                              )}
+                              {temJoinBuffer(no) && (
+                                <span className="mt-0.5 block rounded bg-alerta/15 px-1.5 py-px text-[10px] font-semibold text-alerta">
+                                  {t('explain.joinBuffer')}
+                                </span>
+                              )}
+                              {no.cartesianSuspeito && (
+                                <span className="mt-0.5 block rounded bg-erro/15 px-1.5 py-px text-[10px] font-semibold text-erro">
+                                  {t('explain.cartesian')}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-2 py-1.5 font-mono">
+                              {chave && chave !== 'NULL' ? (
+                                chave
+                              ) : (
+                                <span className="text-suave/50">—</span>
+                              )}
+                              {possiveis && (
+                                <span className="block text-[10px] text-suave/80">
+                                  ({possiveis})
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-2 py-1.5 text-right font-mono">
+                              {linhas || <span className="text-suave/50">—</span>}
+                            </td>
+                            <td className="max-w-[220px] px-2 py-1.5 font-mono break-all">
+                              {detalhe(no, 'ref') || <span className="text-suave/50">—</span>}
+                            </td>
+                            <td className="px-2 py-1.5 text-suave">
+                              {no.mensagem
+                                ? 'Impossible WHERE…'
+                                : extrasLinha.join('; ') || <span className="text-suave/50">—</span>}
+                            </td>
+                          </tr>,
+                          {aberto && (
+                                <tr className="border-t border-borda/30 bg-painel2/40">
+                                  <td colSpan={7} className="px-3 py-2.5">
+                                    <dl className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-1.5">
+                                      {no.detalhes
+                                        .filter(
+                                          (item) =>
+                                            item.chave !== 'table_name' &&
+                                            item.chave !== 'table' &&
+                                            item.chave !== 'alias'
+                                        )
+                                        .map((item, indice) => (
+                                          <div key={indice} className="min-w-0">
+                                            <dt className="inline font-mono text-[10px] text-suave">
+                                              {item.chave}
+                                            </dt>{' '}
+                                            <dd className="inline font-mono text-[11px] break-all text-texto">
+                                              {item.valor || '—'}
+                                            </dd>
+                                          </div>
+                                        ))}
+                                    </dl>
+                                  </td>
+                                </tr>
+                          )}
+                          </Fragment>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <ul>
+                  <NoArvore no={arvore} profundidade={0} />
+                </ul>
+              )}
             </>
           ) : (
             <p className="text-[12px] text-suave">{t('explain.empty')}</p>

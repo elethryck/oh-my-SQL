@@ -230,3 +230,22 @@ test('JOIN com ref não é cartesiano mesmo com ALL na primeira tabela', () => {
   assert.ok(arvore)
   assert.ok(arvore.filhos.every((f) => !f.cartesianSuspeito))
 })
+
+test('possible_keys e used_key_parts (arrays) viram detalhes', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      table: {
+        table_name: 'a',
+        access_type: 'ALL',
+        possible_keys: ['idx_data'],
+        rows: 377,
+        attached_condition: "a.data_prevista between '2023-01-01' and '2026-01-01'"
+      }
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  const a = arvore.filhos[0]
+  assert.ok(a.detalhes.some((d) => d.chave === 'possible_keys' && d.valor === 'idx_data'))
+})

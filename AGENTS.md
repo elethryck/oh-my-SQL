@@ -151,7 +151,12 @@ src/renderer/    React + Tailwind
   `block-nl-join` são mesclados ao nó de acesso. Confronto E2E contra base
   realista (`explain_real` no MariaDB descartável: 2k clientes, 20k
   pedidos, 40k itens) conferiu INNER/LEFT/CROSS/range contra o EXPLAIN do
-  cliente, custos inclusos. Sem IPC novo.
+  cliente, custos inclusos. A apresentação é **tabela na ordem do join**
+  (Tabela/Acesso/Chave/Linhas/Ref/Extra, como o EXPLAIN nativo, com
+  `possible_keys` sob a chave e o custo total estimado acima) — o excedente
+  do JSON (`filtered`, `loops`, `cost`, condições) fica nos detalhes
+  expansíveis por linha; arrays de escalares (`possible_keys`,
+  `used_key_parts`, `ref`) viram detalhes no parser. Sem IPC novo.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
   result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)

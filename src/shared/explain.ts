@@ -186,6 +186,15 @@ export interface NoExplain {
   filhos: NoExplain[]
 }
 
+function escalarOuLista(valor: unknown): boolean {
+  return (
+    valor === null ||
+    typeof valor !== 'object' ||
+    (Array.isArray(valor) &&
+      valor.every((item) => item === null || typeof item !== 'object'))
+  )
+}
+
 function textoValor(valor: unknown): string {
   if (valor === null || valor === undefined) return 'NULL'
   if (Array.isArray(valor)) return valor.map(textoValor).join(', ')
@@ -225,13 +234,12 @@ function nosDeObjeto(
         (typeof info.using_filesort === 'boolean' && info.using_filesort ? 'alerta' : 'neutra'))
     const detalhes = Object.entries(info)
       .filter(
-        ([nome, valor]) =>
-          nome !== 'message' && (valor === null || typeof valor !== 'object')
+        ([nome, valor]) => nome !== 'message' && escalarOuLista(valor)
       )
       .map(([nome, valor]) => ({ chave: nome, valor: textoValor(valor) }))
     const extras = (infoBruta === objeto ? [] : Object.entries(objeto))
       .filter(([nome]) => nome !== 'table')
-      .filter(([, valor]) => valor === null || typeof valor !== 'object')
+      .filter(([, valor]) => escalarOuLista(valor))
       .map(([nome, valor]) => ({ chave: nome, valor: textoValor(valor) }))
     const filhos = Object.entries(objeto)
       .filter(([nome]) => nome !== 'table')

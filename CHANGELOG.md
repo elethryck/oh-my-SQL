@@ -5,7 +5,7 @@
 ### Novidades
 
 - **EXPLAIN visual no editor** (2026-12-14): o menu de contexto do editor
-  ganhou **Explicar**, que desenha a árvore do plano de execução (acesso,
+  ganhou **Explicar**, que mostra o plano de execução em tabela (acesso,
   chave, linhas, custo; varredura completa em destaque) a partir do
   `EXPLAIN FORMAT=JSON`; em servidores pré-5.6 (ex.: MySQL 5.1) cai para
   o plano tabular. Para UPDATE/DELETE/INSERT…SELECT o app tenta primeiro o
@@ -17,7 +17,9 @@
   acessos sem condição de junção (produto cartesiano) ganham banner
   próprio, enquanto BNL com condição vira selo “join buffer”; confronto
   com base realista (JOINs internos/LEFT, índices e CROSS JOIN) conferiu
-  o plano contra o EXPLAIN direto do cliente. A
+  o plano contra o EXPLAIN direto do cliente. A apresentação é em tabela
+  na ordem do join (como o EXPLAIN nativo), com o excedente do JSON
+  (`filtered`, condições, loops) nos detalhes expansíveis por linha. A
   tela de **ajuda** entrou no tamanho padrão
   (`h-[90vh]`, `max-w-5xl`). `shared/explain.ts`, `DialogoExplain.tsx`,
   `EditorSQL.tsx`, `PainelConexao.tsx`, `App.tsx`, `DialogoAjuda.tsx`;
