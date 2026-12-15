@@ -268,6 +268,27 @@ function criarServidor(
   })
 }
 
+function portaLivre(host: string, porta: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const sonda = net.createServer()
+    sonda.once('error', () => resolve(false))
+    sonda.once('listening', () => sonda.close(() => resolve(true)))
+    sonda.listen(porta, host)
+  })
+}
+
+/**
+ * Porta em uso na escuta configurada: em vez de falhar o encaminhamento,
+ * procura a próxima livre (até +100) e usa essa. A efetiva volta em
+ * `portaEscuta` para a interface mostrar a troca.
+ */
+async function proximaPortaLivre(host: string, porta: number): Promise<number | null> {
+  for (let candidata = porta + 1; candidata <= Math.min(65535, porta + 100); candidata++) {
+    if (await portaLivre(host, candidata)) return candidata
+  }
+  return null
+}
+
 function fecharServidor(servidor: net.Server): Promise<void> {
   return new Promise((resolve) => {
     ;(servidor as net.Server & { closeAllConnections?: () => void }).closeAllConnections?.()
@@ -394,28 +415,76 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
     let ativo: Ativo
     try {
       if (normalizado.tipo === 'L') {
-        const servidor = await criarServidor(
-          final,
-          { host: normalizado.destinoHost, porta: normalizado.destinoPorta },
-          normalizado.escutaHost,
-          normalizado.escutaPorta,
-          registrarFalha
-        )
+        const destino = { host: normalizado.destinoHost, porta: normalizado.destinoPorta }
+        let servidor: net.Server
+        try {
+          servidor = await criarServidor(
+            final,
+            destino,
+            normalizado.escutaHost,
+            normalizado.escutaPorta,
+            registrarFalha
+          )
+        } catch (erroBusca) {
+          const codigo = (erroBusca as NodeJS.ErrnoException)?.code
+          if (codigo !== 'EADDRINUSE') throw erroBusca
+          const livre = await proximaPortaLivre(
+            normalizado.escutaHost,
+            normalizado.escutaPorta
+          )
+          if (livre === null) throw erroBusca
+          registrarFalha(
+            `porta ${normalizado.escutaHost}:${normalizado.escutaPorta} em uso; usando ${livre} no encaminhamento ${normalizado.id}`
+          )
+          servidor = await criarServidor(
+            final,
+            destino,
+            normalizado.escutaHost,
+            livre,
+            registrarFalha
+          )
+        }
         const local = servidor.address() as net.AddressInfo
         ativo = { enc: normalizado, portaEscuta: local.port, servidor }
       } else {
-        const portaRemota = await new Promise<number>((resolve, reject) => {
-          const temporizador = setTimeout(
-            () => reject(new Error('timeout ao pedir o encaminhamento reverso')),
-            20_000
-          )
-          temporizador.unref?.()
-          final.forwardIn(normalizado.escutaHost, normalizado.escutaPorta, (erro, porta) => {
-            clearTimeout(temporizador)
-            if (erro) reject(erro)
-            else resolve(porta)
+        const pedirRemota = (portaPedido: number): Promise<number> =>
+          new Promise<number>((resolve, reject) => {
+            const temporizador = setTimeout(
+              () => reject(new Error('timeout ao pedir o encaminhamento reverso')),
+              20_000
+            )
+            temporizador.unref?.()
+            final.forwardIn(normalizado.escutaHost, portaPedido, (erro, porta) => {
+              clearTimeout(temporizador)
+              if (erro) reject(erro)
+              else resolve(porta)
+            })
           })
-        })
+        let portaRemota: number
+        try {
+          portaRemota = await pedirRemota(normalizado.escutaPorta)
+        } catch (erroBusca) {
+          // Porta ocupada no servidor SSH (ou recusada): sobe de uma em uma
+          // até o servidor aceitar — mesmo espírito do fallback do -L.
+          if (normalizado.escutaPorta === 0) throw erroBusca
+          let pedida = normalizado.escutaPorta
+          let ultimoErro: unknown = erroBusca
+          portaRemota = -1
+          for (let tentativa = 0; tentativa < 20; tentativa++) {
+            pedida++
+            if (pedida > 65535) break
+            try {
+              portaRemota = await pedirRemota(pedida)
+              registrarFalha(
+                `porta remota ${normalizado.escutaHost}:${normalizado.escutaPorta} indisponível; usando ${portaRemota} no encaminhamento ${normalizado.id}`
+              )
+              break
+            } catch (erroTentativa) {
+              ultimoErro = erroTentativa
+            }
+          }
+          if (portaRemota < 0) throw ultimoErro
+        }
         ativo = { enc: normalizado, portaEscuta: portaRemota }
       }
     } catch (erro) {

@@ -14,6 +14,12 @@
   `db/ssh.ts`, `db/sessoes.ts`, `perfis.ts`, `shared/tunel.ts`,
   `ModalPerfil.tsx`, `DialogoTunel.tsx`; testes em
   `tests/encaminhamentos.test.ts`.
+- **Detecção de porta em uso nos encaminhamentos** (2026-12-15): se a
+  porta de escuta configurada estiver ocupada, o encaminhamento sobe
+  automaticamente na próxima livre (no `-L` local e no `-R` do servidor,
+  até +100/+20 tentativas) em vez de falhar — a porta efetiva aparece no
+  diálogo do túnel com o aviso *“porta ajustada”*. `db/ssh.ts`,
+  `DialogoTunel.tsx`.
 
 ## 0.82.0 — 2026-12-15
 

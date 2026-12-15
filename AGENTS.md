@@ -1210,6 +1210,10 @@ src/renderer/    React + Tailwind
   porta única para o banco segue no mesmo diálogo. Validado E2E contra o
   sshd de teste (2223): banner do MariaDB através de um `-L` (13307) e de
   um `-R` (13308) de volta, e desligamento pelo diálogo derrubando a escuta.
+  Porta de escuta ocupada não derruba o encaminhamento: o motor procura a
+  próxima livre (`EADDRINUSE` no `-L`, recusa no `-R`) e usa a efetiva,
+  avisada no diálogo (`ssh.portAdjusted`) — validado com a porta ocupada
+  por um servidor-third no runner do E2E.
 - **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
   arquivos afetados). Use a skill `.opencode/skills/changelog`: seções
   **Novidades** → **Modificações** → **Correções** → **Segurança**, um bullet

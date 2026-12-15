@@ -210,6 +210,11 @@ export default function DialogoTunel({
                       </button>
                     </div>
                     {falha && <p className="mt-1 text-[10px] text-erro">{falha.mensagem}</p>}
+                    {ativoInfo && item.escutaPorta !== 0 && ativoInfo.portaEscuta !== item.escutaPorta && (
+                      <p className="mt-1 text-[10px] text-alerta">
+                        {t('ssh.portAdjusted', { porta: String(ativoInfo.portaEscuta) })}
+                      </p>
+                    )}
                   </div>
                 )
               })}
