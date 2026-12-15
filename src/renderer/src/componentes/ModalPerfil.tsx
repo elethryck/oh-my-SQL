@@ -952,7 +952,7 @@ export default function ModalPerfil({
                         </p>
                       ) : (
                         <>
-                          <div className="grid grid-cols-[64px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-end gap-1.5 text-[9px] text-suave">
+                          <div className="grid grid-cols-[112px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-end gap-1.5 text-[9px] text-suave">
                             <span>−L/−R</span>
                             <span>{t('form.forwardListenHost')}</span>
                             <span>{t('form.forwardListenPort')}</span>
@@ -963,7 +963,7 @@ export default function ModalPerfil({
                           {encaminhamentos.map((item) => (
                             <div
                               key={item.id}
-                              className="grid grid-cols-[64px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-center gap-1.5"
+                              className="grid grid-cols-[112px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-center gap-1.5"
                             >
                               <select
                                 className={campo}
