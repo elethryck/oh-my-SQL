@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+### Novidades
+
+- **Destino escolhível no túnel manual do diálogo** (2026-12-15): o
+  formulário de ativar túnel avulso no diálogo do túnel SSH agora tem
+  endereço/porta de **destino** editáveis (pré-preenchidos com o banco do
+  perfil), em vez de sempre apontar para o banco. `DialogoTunel.tsx`,
+  `db/sessoes.ts`, `ipc.ts`, `preload/index.ts`.
+
 ### Correções
 
 - **Dock de túneis agrupado por conexão** (2026-12-15): em vez de uma

@@ -1086,6 +1086,9 @@ export interface ArquivoAbasConexao {
 export interface PedidoEncaminhamento {
   host: string
   porta: number
+  /** Destino do túnel manual; ausente usa o banco do perfil. */
+  destinoHost?: string
+  destinoPorta?: number
 }
 
 export interface ApiOhMySql {

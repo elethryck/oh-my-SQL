@@ -10,6 +10,8 @@ interface Props {
   perfilId: string
   /** Endereço/porta configurados no perfil para a exposição automática. */
   padrao?: Endpoint
+  /** Banco do perfil: destino sugerido do túnel manual. */
+  destinoPadrao?: Endpoint
   /** Motivo da falha ao expor automaticamente; o diálogo abre com ele visível. */
   erroInicial?: string
   /** Encaminhamentos pré-cadastrados do perfil (lista com liga/desliga). */
@@ -30,6 +32,7 @@ export default function DialogoTunel({
   conexaoId,
   perfilId,
   padrao,
+  destinoPadrao,
   erroInicial,
   registrados,
   ativosRegistrados,
@@ -53,6 +56,16 @@ export default function DialogoTunel({
   const inicial = erroInicial ? (padrao ?? salvo) : (salvo ?? padrao)
   const [host, setHost] = useState(inicial?.host ?? TUNEL_HOST_PADRAO)
   const [porta, setPorta] = useState(String(inicial?.porta ?? TUNEL_PORTA_PADRAO))
+  const salvoCompleto = salvo as (Endpoint & {
+    destinoHost?: string
+    destinoPorta?: number
+  }) | null
+  const [destinoHost, setDestinoHost] = useState(
+    salvoCompleto?.destinoHost ?? destinoPadrao?.host ?? ''
+  )
+  const [destinoPorta, setDestinoPorta] = useState(
+    String(salvoCompleto?.destinoPorta ?? destinoPadrao?.porta ?? '')
+  )
   const [ativo, setAtivo] = useState<Endpoint | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
@@ -84,7 +97,17 @@ export default function DialogoTunel({
 
   async function ativar(): Promise<void> {
     const numero = Number(porta)
-    if (!host.trim() || !Number.isInteger(numero) || numero < 1 || numero > 65535) {
+    const destinoNumero = Number(destinoPorta)
+    if (
+      !host.trim() ||
+      !Number.isInteger(numero) ||
+      numero < 1 ||
+      numero > 65535 ||
+      !destinoHost.trim() ||
+      !Number.isInteger(destinoNumero) ||
+      destinoNumero < 1 ||
+      destinoNumero > 65535
+    ) {
       setErro(t('ssh.invalidPort'))
       return
     }
@@ -96,11 +119,21 @@ export default function DialogoTunel({
       const endpoint = await desembrulhar(
         window.ohMySql.ssh.iniciarEncaminhamento(conexaoId, {
           host: host.trim(),
-          porta: numero
+          porta: numero,
+          destinoHost: destinoHost.trim(),
+          destinoPorta: destinoNumero
         })
       )
       setAtivo(endpoint)
-      localStorage.setItem(chave, JSON.stringify({ host: host.trim(), porta: numero }))
+      localStorage.setItem(
+        chave,
+        JSON.stringify({
+          host: host.trim(),
+          porta: numero,
+          destinoHost: destinoHost.trim(),
+          destinoPorta: destinoNumero
+        })
+      )
       aoMudar(endpoint)
     } catch (falha) {
       setErro(mensagemDe(falha))
@@ -265,6 +298,29 @@ export default function DialogoTunel({
                     value={porta}
                     inputMode="numeric"
                     onChange={(evento) => setPorta(evento.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-[1fr_120px] gap-2">
+                <div>
+                  <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
+                    {t('form.forwardDestHost')}
+                  </label>
+                  <input
+                    className={campo}
+                    value={destinoHost}
+                    onChange={(evento) => setDestinoHost(evento.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-suave">
+                    {t('form.forwardDestPort')}
+                  </label>
+                  <input
+                    className={campo}
+                    value={destinoPorta}
+                    inputMode="numeric"
+                    onChange={(evento) => setDestinoPorta(evento.target.value)}
                   />
                 </div>
               </div>

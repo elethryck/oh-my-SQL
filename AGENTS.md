@@ -1196,7 +1196,11 @@ src/renderer/    React + Tailwind
   um item por encaminhamento com selo `-L`/`-R`, porta em verde e seta ao
   destino (escuta omitida quando loopback, no tooltip a notação clássica
   completa); o `+` do card abre o
-  diálogo do túnel daquela conexão) e permanece visível ao trocar de aba. Host e
+  diálogo do túnel daquela conexão) e permanece visível ao trocar de aba. O
+  form manual do `DialogoTunel` aceita destino host/porta escolhíveis
+  (pré-preenchidos do banco do perfil; IPC `ssh:iniciarEncaminhamento`
+  com `destinoHost/destinoPorta` opcionais → entrada `__exposicao__` com
+  destino customizado). Host e
   porta manuais continuam em `localStorage` (`oh-my-sql:tunel:<perfilId>`).
   Falhas de `forwardOut` são guardadas em `ultimoErroEncaminhamento` e anexadas
   ao erro de `sessoes.abrir` com a dica `error.sshTunnelHint` (host/porta do

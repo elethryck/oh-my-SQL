@@ -732,9 +732,19 @@ export function registrarIpc(): void {
 
   ipcMain.handle(
     'ssh:iniciarEncaminhamento',
-    (_evento, conexaoId: string, pedido: { host: string; porta: number }) =>
+    (
+      _evento,
+      conexaoId: string,
+      pedido: { host: string; porta: number; destinoHost?: string; destinoPorta?: number }
+    ) =>
       responder(() =>
-        sessoes.iniciarEncaminhamento(conexaoId, pedido.host, pedido.porta)
+        sessoes.iniciarEncaminhamento(
+          conexaoId,
+          pedido.host,
+          pedido.porta,
+          pedido.destinoHost,
+          pedido.destinoPorta
+        )
       )
   )
 

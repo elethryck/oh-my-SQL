@@ -767,15 +767,33 @@ export async function cancelar(conexaoId: string): Promise<ResultadoCancelamento
 export async function iniciarEncaminhamento(
   conexaoId: string,
   host: string,
-  porta: number
+  porta: number,
+  destinoHost?: string,
+  destinoPorta?: number
 ): Promise<{ host: string; porta: number }> {
   const sessao = sessoes.get(conexaoId)
   if (!sessao?.tunel) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
 
-  const exposto = await sessao.tunel.iniciarExposicao(
-    typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
-    porta
-  )
+  const exposto =
+    destinoHost !== undefined || destinoPorta !== undefined
+      ? await sessao.tunel.iniciarEncaminhamento({
+          id: '__exposicao__',
+          tipo: 'L',
+          escutaHost: typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
+          escutaPorta: porta,
+          destinoHost:
+            typeof destinoHost === 'string' && destinoHost.trim()
+              ? destinoHost.trim()
+              : sessao.perfil.host,
+          destinoPorta:
+            Number.isInteger(Number(destinoPorta)) && Number(destinoPorta) >= 1
+              ? Number(destinoPorta)
+              : sessao.perfil.porta
+        }).then((info) => ({ host: info.escutaHost, porta: info.portaEscuta }))
+      : await sessao.tunel.iniciarExposicao(
+          typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
+          porta
+        )
   sessao.info.encaminhamentoLocal = exposto
   return exposto
 }

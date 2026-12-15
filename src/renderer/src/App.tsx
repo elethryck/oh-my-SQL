@@ -4636,6 +4636,10 @@ export default function App(): JSX.Element {
           conexaoId={conexaoTunel.id}
           perfilId={conexaoTunel.perfil.id}
           padrao={opcoesTunel(conexaoTunel.perfil.ssh)}
+          destinoPadrao={{
+            host: conexaoTunel.perfil.host,
+            porta: conexaoTunel.perfil.porta
+          }}
           erroInicial={tuneisErros[conexaoTunel.id]}
           registrados={resolverEncaminhamentos(conexaoTunel.perfil.ssh, {
             host: conexaoTunel.perfil.host,

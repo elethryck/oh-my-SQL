@@ -205,7 +205,10 @@ const api: ApiOhMySql = {
   },
   ssh: {
     escolherChave: () => ipcRenderer.invoke('ssh:escolherChave'),
-    iniciarEncaminhamento: (conexaoId: string, pedido: { host: string; porta: number }) =>
+    iniciarEncaminhamento: (
+      conexaoId: string,
+      pedido: { host: string; porta: number; destinoHost?: string; destinoPorta?: number }
+    ) =>
       ipcRenderer.invoke('ssh:iniciarEncaminhamento', conexaoId, pedido),
     pararEncaminhamento: (conexaoId: string) =>
       ipcRenderer.invoke('ssh:pararEncaminhamento', conexaoId),
