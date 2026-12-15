@@ -9,7 +9,7 @@ import type {
   TlsConfig
 } from '@shared/tipos'
 import { basesDoPerfil, normalizarBases } from '@shared/bancos'
-import { opcoesTunel } from '@shared/tunel'
+import { resolverEncaminhamentos } from '@shared/tunel'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
@@ -112,12 +112,65 @@ export default function ModalPerfil({
   const [ssh, setSsh] = useState<SshHopForm>(() => hopDe(sshInicial))
   const [jumpAtivo, setJumpAtivo] = useState(Boolean(sshInicial?.jump))
   const [jump, setJump] = useState<SshHopForm>(() => hopDe(sshInicial?.jump))
-  const tunelInicial = opcoesTunel(sshInicial)
-  const [exporAoConectar, setExporAoConectar] = useState(
-    sshInicial?.exporAoConectar === true
+  // Encaminhamentos pré-cadastrados (múltiplos -L/-R); o legado de porta
+  // única aparece aqui como um -L sintetizado pelo resolver.
+  interface EncForm {
+    id: string
+    tipo: 'L' | 'R'
+    escutaHost: string
+    escutaPorta: string
+    destinoHost: string
+    destinoPorta: string
+  }
+  const [encaminhamentos, setEncaminhamentos] = useState<EncForm[]>(() =>
+    resolverEncaminhamentos(sshInicial, {
+      host: perfil?.host ?? '',
+      porta: perfil?.porta ?? 3306
+    }).map((item) => ({
+      ...item,
+      escutaPorta: String(item.escutaPorta),
+      destinoPorta: String(item.destinoPorta)
+    }))
   )
-  const [exposicaoHost, setExposicaoHost] = useState(tunelInicial.host)
-  const [exposicaoPorta, setExposicaoPorta] = useState(String(tunelInicial.porta))
+
+  function encaminhamentosConfig(): import('@shared/tipos').EncaminhamentoSsh[] {
+    return encaminhamentos.map((item) => ({
+      id: item.id,
+      tipo: item.tipo,
+      escutaHost: item.escutaHost.trim(),
+      escutaPorta: Number(item.escutaPorta),
+      destinoHost: item.destinoHost.trim(),
+      destinoPorta: Number(item.destinoPorta)
+    }))
+  }
+
+  function adicionarEncaminhamento(): void {
+    setEncaminhamentos((atual) => [
+      ...atual,
+      {
+        id: `enc-${Date.now()}`,
+        tipo: 'L',
+        escutaHost: '127.0.0.1',
+        escutaPorta: '13306',
+        destinoHost: host.trim(),
+        destinoPorta: String(Number(porta) || 3306)
+      }
+    ])
+  }
+
+  function atualizarEncaminhamento(
+    id: string,
+    campo: keyof Omit<EncForm, 'id'>,
+    valor: string
+  ): void {
+    setEncaminhamentos((atual) =>
+      atual.map((item) =>
+        item.id === id
+          ? { ...item, [campo]: campo === 'tipo' ? (valor === 'R' ? 'R' : 'L') : valor }
+          : item
+      )
+    )
+  }
   const [teste, setTeste] = useState<EstadoTeste>({ tipo: 'ocioso' })
   const [salvando, setSalvando] = useState(false)
   const [confirmarSalvar, setConfirmarSalvar] = useState(false)
@@ -170,11 +223,14 @@ export default function ModalPerfil({
   function montarSsh(): SshConfig | undefined {
     if (!sshAtivo) return undefined
 
+    const lista = encaminhamentosConfig()
+    const primeiroL = lista.find((item) => item.tipo === 'L')
     return {
       ...hopParaConfig(ssh),
-      exporAoConectar,
-      exposicaoHost: exposicaoHost.trim() || undefined,
-      exposicaoPorta: Number(exposicaoPorta) || undefined,
+      exporAoConectar: lista.length > 0,
+      exposicaoHost: primeiroL?.escutaHost || undefined,
+      exposicaoPorta: primeiroL?.escutaPorta || undefined,
+      encaminhamentos: lista,
       jumpAtivo,
       jump: jumpAtivo ? hopParaConfig(jump) : undefined
     }
@@ -259,12 +315,20 @@ export default function ModalPerfil({
       const problema = validarHop(ssh)
       if (problema) return { erro: problema, secao: 'ssh' }
 
-      if (exporAoConectar) {
-        if (!exposicaoHost.trim()) {
+      for (const item of encaminhamentos) {
+        if (!item.escutaHost.trim()) {
           return { erro: t('form.err.exposeHost'), secao: 'ssh' }
         }
-        const numero = Number(exposicaoPorta)
-        if (!Number.isInteger(numero) || numero < 1 || numero > 65535) {
+        const escuta = Number(item.escutaPorta)
+        const minima = item.tipo === 'R' ? 0 : 1
+        if (!Number.isInteger(escuta) || escuta < minima || escuta > 65535) {
+          return { erro: t('form.err.exposePort'), secao: 'ssh' }
+        }
+        if (!item.destinoHost.trim()) {
+          return { erro: t('form.errForwardDest'), secao: 'ssh' }
+        }
+        const destino = Number(item.destinoPorta)
+        if (!Number.isInteger(destino) || destino < 1 || destino > 65535) {
           return { erro: t('form.err.exposePort'), secao: 'ssh' }
         }
       }
@@ -393,11 +457,14 @@ export default function ModalPerfil({
       Boolean(atual.senha) ||
       sshAtivo !== Boolean(perfil.ssh) ||
       (sshAtivo && hopMudou(ssh, perfil.ssh)) ||
-      (sshAtivo && exporAoConectar !== Boolean(perfil.ssh?.exporAoConectar)) ||
       (sshAtivo &&
-        exporAoConectar &&
-        (exposicaoHost.trim() !== (perfil.ssh?.exposicaoHost ?? '') ||
-          Number(exposicaoPorta) !== (perfil.ssh?.exposicaoPorta ?? 0))) ||
+        JSON.stringify(encaminhamentosConfig()) !==
+          JSON.stringify(
+            resolverEncaminhamentos(perfil.ssh, {
+              host: perfil.host,
+              porta: perfil.porta
+            })
+          )) ||
       (sshAtivo && jumpAtivo !== Boolean(perfil.ssh?.jump)) ||
       (sshAtivo && jumpAtivo && hopMudou(jump, perfil.ssh?.jump))
     )
@@ -866,39 +933,96 @@ export default function ModalPerfil({
                     />
 
                     <div className="space-y-2 rounded-md border border-borda/60 bg-fundo/40 p-2.5">
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-texto">
-                        <input
-                          type="checkbox"
-                          checked={exporAoConectar}
-                          onChange={(evento) => setExporAoConectar(evento.target.checked)}
-                          className="size-3.5 accent-[var(--marca)]"
-                        />
-                        {t('form.exposeTunnel')}
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-texto">
+                          {t('form.forwards')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={adicionarEncaminhamento}
+                          className="flex items-center gap-1 rounded-md border border-borda px-2 py-1 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+                        >
+                          <Plus size={11} /> {t('form.forwardAdd')}
+                        </button>
+                      </div>
 
-                      {exporAoConectar && (
+                      {encaminhamentos.length === 0 ? (
+                        <p className="text-[10px] leading-relaxed text-suave/80">
+                          {t('form.forwardsHint')}
+                        </p>
+                      ) : (
                         <>
-                          <div className="grid grid-cols-[1fr_110px] gap-2">
-                            <div>
-                              <label className={rotulo}>{t('form.exposeHost')}</label>
-                              <input
-                                className={campo}
-                                value={exposicaoHost}
-                                onChange={(evento) => setExposicaoHost(evento.target.value)}
-                              />
-                            </div>
-                            <div>
-                              <label className={rotulo}>{t('form.exposePort')}</label>
-                              <input
-                                className={campo}
-                                value={exposicaoPorta}
-                                inputMode="numeric"
-                                onChange={(evento) => setExposicaoPorta(evento.target.value)}
-                              />
-                            </div>
+                          <div className="grid grid-cols-[64px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-end gap-1.5 text-[9px] text-suave">
+                            <span>−L/−R</span>
+                            <span>{t('form.forwardListenHost')}</span>
+                            <span>{t('form.forwardListenPort')}</span>
+                            <span>{t('form.forwardDestHost')}</span>
+                            <span>{t('form.forwardDestPort')}</span>
+                            <span />
                           </div>
+                          {encaminhamentos.map((item) => (
+                            <div
+                              key={item.id}
+                              className="grid grid-cols-[64px_minmax(0,1fr)_72px_minmax(0,1fr)_72px_26px] items-center gap-1.5"
+                            >
+                              <select
+                                className={campo}
+                                value={item.tipo}
+                                aria-label={t('form.forwards')}
+                                onChange={(evento) =>
+                                  atualizarEncaminhamento(item.id, 'tipo', evento.target.value)
+                                }
+                              >
+                                <option value="L">{t('form.forwardLocal')}</option>
+                                <option value="R">{t('form.forwardRemote')}</option>
+                              </select>
+                              <input
+                                className={campo}
+                                value={item.escutaHost}
+                                onChange={(evento) =>
+                                  atualizarEncaminhamento(item.id, 'escutaHost', evento.target.value)
+                                }
+                              />
+                              <input
+                                className={campo}
+                                value={item.escutaPorta}
+                                inputMode="numeric"
+                                onChange={(evento) =>
+                                  atualizarEncaminhamento(item.id, 'escutaPorta', evento.target.value)
+                                }
+                              />
+                              <input
+                                className={campo}
+                                value={item.destinoHost}
+                                onChange={(evento) =>
+                                  atualizarEncaminhamento(item.id, 'destinoHost', evento.target.value)
+                                }
+                              />
+                              <input
+                                className={campo}
+                                value={item.destinoPorta}
+                                inputMode="numeric"
+                                onChange={(evento) =>
+                                  atualizarEncaminhamento(item.id, 'destinoPorta', evento.target.value)
+                                }
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEncaminhamentos((atual) =>
+                                    atual.filter((outro) => outro.id !== item.id)
+                                  )
+                                }
+                                aria-label={t('form.forwardRemove')}
+                                title={t('form.forwardRemove')}
+                                className="rounded p-1 text-suave transition hover:bg-painel2 hover:text-erro"
+                              >
+                                <X size={13} />
+                              </button>
+                            </div>
+                          ))}
                           <p className="text-[10px] leading-relaxed text-suave/80">
-                            {t('form.exposeHint')}
+                            {t('form.forwardsHint')}
                           </p>
                         </>
                       )}

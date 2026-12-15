@@ -24,6 +24,7 @@ import type {
   PerfilPublico,
   Preferencias,
   ResultadoEdicao,
+  EncaminhamentoAtivo,
   SessaoInfo,
   StatusJanelaDebug,
   SshConfig,
@@ -61,7 +62,7 @@ import {
   tipoDoDdl
 } from '@shared/sql'
 import { basesDoPerfil } from '@shared/bancos'
-import { opcoesTunel } from '@shared/tunel'
+import { opcoesTunel, resolverEncaminhamentos } from '@shared/tunel'
 import { avaliarGuardaDebug } from '@shared/debug-guard'
 import { suportaSignal } from '@shared/sql-versao'
 import { moverItem } from '@shared/lista'
@@ -480,6 +481,15 @@ export default function App(): JSX.Element {
     Record<string, { host: string; porta: number }>
   >({})
   const [tuneisErros, setTuneisErros] = useState<Record<string, string>>({})
+  const [tuneisDetalhes, setTuneisDetalhes] = useState<
+    Record<
+      string,
+      {
+        ativos: EncaminhamentoAtivo[]
+        erros: Array<{ id: string; mensagem: string }>
+      }
+    >
+  >({})
   const [tunelDialogo, setTunelDialogo] = useState<string | null>(null)
   /** Abas com alterações aguardando o usuário decidir salvar antes de fechar. */
   const [fechamentoPendente, setFechamentoPendente] = useState<{
@@ -616,6 +626,12 @@ export default function App(): JSX.Element {
         delete proximo[conexaoId]
         return proximo
       })
+      setTuneisDetalhes((atual) => {
+        if (!(conexaoId in atual)) return atual
+        const proximo = { ...atual }
+        delete proximo[conexaoId]
+        return proximo
+      })
 
       setTuneisErros((atual) => {
         if (!(conexaoId in atual)) return atual
@@ -736,6 +752,13 @@ export default function App(): JSX.Element {
   /** Reflete na interface o túnel que o processo principal abriu (ou tentou). */
   const aplicarTunelDaSessao = useCallback(
     (conexaoId: string, sessao: SessaoInfo): void => {
+      setTuneisDetalhes((atual) => ({
+        ...atual,
+        [conexaoId]: {
+          ativos: sessao.encaminhamentosAtivos ?? [],
+          erros: sessao.encaminhamentosErros ?? []
+        }
+      }))
       if (sessao.encaminhamentoLocal) {
         setTuneisAtivos((atual) => ({
           ...atual,
@@ -2958,6 +2981,17 @@ export default function App(): JSX.Element {
 
       return mudou ? proximo : atual
     })
+    setTuneisDetalhes((atual) => {
+      const proximo = { ...atual }
+      let mudou = false
+      for (const id of Object.keys(proximo)) {
+        if (!conexoes.some((conexao) => conexao.id === id && conexao.sessao)) {
+          delete proximo[id]
+          mudou = true
+        }
+      }
+      return mudou ? proximo : atual
+    })
 
     if (tunelDialogo && !conexoes.some((conexao) => conexao.id === tunelDialogo)) {
       setTunelDialogo(null)
@@ -2968,6 +3002,58 @@ export default function App(): JSX.Element {
     setConexaoAtivaId(conexaoId)
     setTunelDialogo(conexaoId)
   }, [])
+
+  /** Liga/desliga um encaminhamento pré-cadastrado pelo diálogo do túnel. */
+  const alternarEncaminhamentoRegistrado = useCallback(
+    async (conexaoId: string, id: string, ligar: boolean): Promise<void> => {
+      if (ligar) {
+        const ativo = await desembrulhar(
+          window.ohMySql.ssh.iniciarEncaminhamentoRegistrado(conexaoId, id)
+        )
+        setTuneisDetalhes((atual) => {
+          const anterior = atual[conexaoId] ?? { ativos: [], erros: [] }
+          return {
+            ...atual,
+            [conexaoId]: {
+              ativos: [
+                ...anterior.ativos.filter((item) => item.id !== id),
+                ativo
+              ],
+              erros: anterior.erros.filter((item) => item.id !== id)
+            }
+          }
+        })
+        if (id === '__exposicao__') {
+          setTuneisAtivos((atual) => ({
+            ...atual,
+            [conexaoId]: { host: ativo.escutaHost, porta: ativo.portaEscuta }
+          }))
+        }
+      } else {
+        await desembrulhar(
+          window.ohMySql.ssh.pararEncaminhamentoRegistrado(conexaoId, id)
+        )
+        setTuneisDetalhes((atual) => {
+          const anterior = atual[conexaoId] ?? { ativos: [], erros: [] }
+          return {
+            ...atual,
+            [conexaoId]: {
+              ...anterior,
+              ativos: anterior.ativos.filter((item) => item.id !== id)
+            }
+          }
+        })
+        if (id === '__exposicao__') {
+          setTuneisAtivos((atual) => {
+            const proximo = { ...atual }
+            delete proximo[conexaoId]
+            return proximo
+          })
+        }
+      }
+    },
+    []
+  )
 
   const mudarTunel = useCallback(
     (conexaoId: string, endpoint: { host: string; porta: number } | null) => {
@@ -2988,8 +3074,8 @@ export default function App(): JSX.Element {
     []
   )
 
-  const tuneisAtivosLista: TunelAtivo[] = Object.entries(tuneisAtivos).flatMap(
-    ([conexaoId, endpoint]) => {
+  const tuneisAtivosLista: TunelAtivo[] = [
+    ...Object.entries(tuneisAtivos).flatMap(([conexaoId, endpoint]) => {
       const conexao = conexoes.find((item) => item.id === conexaoId)
       if (!conexao?.sessao) return []
       return [
@@ -3000,8 +3086,21 @@ export default function App(): JSX.Element {
           porta: endpoint.porta
         }
       ]
-    }
-  )
+    }),
+    // Encaminhamentos registrados além do legado (inclui `-R`, sem endpoint local)
+    ...Object.entries(tuneisDetalhes).flatMap(([conexaoId, detalhes]) => {
+      const conexao = conexoes.find((item) => item.id === conexaoId)
+      if (!conexao?.sessao) return []
+      return detalhes.ativos
+        .filter((item) => item.id !== '__exposicao__')
+        .map((item) => ({
+          conexaoId,
+          nome: `${rotuloConexao(conexao)} -${item.tipo}`,
+          host: item.escutaHost,
+          porta: item.portaEscuta
+        }))
+    })
+  ]
 
   const conexaoTunel = tunelDialogo
     ? (conexoes.find((conexao) => conexao.id === tunelDialogo) ?? null)
@@ -3122,6 +3221,7 @@ export default function App(): JSX.Element {
       setRevisaoArvore(null)
       setTuneisAtivos({})
       setTuneisErros({})
+      setTuneisDetalhes({})
       setContexto({ selecao: '', declaracao: '', inicio: 0, fim: 0 })
       execucoes.current.clear()
       canceladas.current.clear()
@@ -4497,6 +4597,15 @@ export default function App(): JSX.Element {
           perfilId={conexaoTunel.perfil.id}
           padrao={opcoesTunel(conexaoTunel.perfil.ssh)}
           erroInicial={tuneisErros[conexaoTunel.id]}
+          registrados={resolverEncaminhamentos(conexaoTunel.perfil.ssh, {
+            host: conexaoTunel.perfil.host,
+            porta: conexaoTunel.perfil.porta
+          })}
+          ativosRegistrados={tuneisDetalhes[conexaoTunel.id]?.ativos ?? []}
+          errosRegistrados={tuneisDetalhes[conexaoTunel.id]?.erros ?? []}
+          aoAlternarRegistrado={(id, ligar) =>
+            alternarEncaminhamentoRegistrado(conexaoTunel.id, id, ligar)
+          }
           aoFechar={() => setTunelDialogo(null)}
           aoMudar={(endpoint) => mudarTunel(conexaoTunel.id, endpoint)}
         />

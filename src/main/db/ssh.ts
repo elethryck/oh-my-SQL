@@ -1,6 +1,6 @@
 import net from 'node:net'
 import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
-import type { SshConfig } from '../../shared/tipos'
+import type { EncaminhamentoAtivo, EncaminhamentoSsh, SshConfig } from '../../shared/tipos'
 import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
 import { verificarChaveSsh } from './ssh-known-hosts'
@@ -20,6 +20,10 @@ export interface TunelSsh {
   ultimoErroEncaminhamento: string | null
   iniciarExposicao: (host: string, porta: number) => Promise<{ host: string; porta: number }>
   pararExposicao: () => Promise<void>
+  /** Liga um encaminhamento pré-cadastrado (`-L` ou `-R`) pelo id. */
+  iniciarEncaminhamento: (enc: EncaminhamentoSsh) => Promise<EncaminhamentoAtivo>
+  pararEncaminhamento: (id: string) => Promise<void>
+  encaminhamentosAtivos: () => EncaminhamentoAtivo[]
   fechar: () => Promise<void>
 }
 
@@ -290,73 +294,208 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
   }
 
   const endereco = interno.address() as net.AddressInfo
-  let externo: net.Server | null = null
-  let exposto: { host: string; porta: number } | undefined
 
-  const pararExposicao = async (): Promise<void> => {
-    if (externo) {
-      const servidor = externo
-      externo = null
-      exposto = undefined
-      await fecharServidor(servidor)
+  interface Ativo {
+    enc: EncaminhamentoSsh
+    portaEscuta: number
+    servidor?: net.Server
+  }
+  const ativos = new Map<string, Ativo>()
+  // `-R`: a conexão chega pelo canal reverso; o destino local vem da porta
+  // de escuta requisitada (destIP/destPort da conexão reconhecem o alvo).
+  const remotos = new Map<string, Ativo>()
+  const chaveRemota = (host: string, porta: number): string => `${host}:${porta}`
+
+  final.on('tcp connection', (info, accept) => {
+    const alvo = remotos.get(chaveRemota(info.destIP, info.destPort))
+    if (!alvo) return
+    let canal: ClientChannel
+    try {
+      canal = accept()
+    } catch {
+      return
     }
+    const local = net.connect(alvo.enc.destinoPorta, alvo.enc.destinoHost)
+    local.on('error', (erro) => {
+      registrarFalha(
+        `falha ao encaminhar reverso para ${alvo.enc.destinoHost}:${alvo.enc.destinoPorta}: ${erro.message}`
+      )
+      try {
+        canal.end()
+      } catch {
+        // Canal já encerrado.
+      }
+    })
+    canal.pipe(local)
+    local.pipe(canal)
+    canal.on('error', () => local.destroy())
+    local.on('close', () => {
+      try {
+        canal.end()
+      } catch {
+        // Canal já encerrado.
+      }
+    })
+    canal.on('close', () => local.destroy())
+  })
+
+  function infoDe(ativo: Ativo): EncaminhamentoAtivo {
+    return { ...ativo.enc, portaEscuta: ativo.portaEscuta }
+  }
+
+  const pararAtivo = async (ativo: Ativo): Promise<void> => {
+    if (ativo.enc.tipo === 'R') {
+      remotos.delete(chaveRemota(ativo.enc.escutaHost, ativo.portaEscuta))
+      await new Promise<void>((resolve) => {
+        final.unforwardIn(ativo.enc.escutaHost, ativo.portaEscuta, () => resolve())
+      }).catch(() => undefined)
+    }
+    if (ativo.servidor) await fecharServidor(ativo.servidor).catch(() => undefined)
+  }
+
+  const iniciarEncaminhamento = async (
+    enc: EncaminhamentoSsh
+  ): Promise<EncaminhamentoAtivo> => {
+    const portaEscuta = Number(enc.escutaPorta)
+    const portaDestino = Number(enc.destinoPorta)
+    const minima = enc.tipo === 'R' ? 0 : 1
+    if (
+      !Number.isInteger(portaEscuta) ||
+      portaEscuta < minima ||
+      portaEscuta > 65535 ||
+      !Number.isInteger(portaDestino) ||
+      portaDestino < 1 ||
+      portaDestino > 65535 ||
+      !enc.destinoHost?.trim()
+    ) {
+      throw new Error(
+        traduzir(idiomaAtual(), 'error.sshTunnelPort', { porta: String(enc.escutaPorta) })
+      )
+    }
+    const normalizado: EncaminhamentoSsh = {
+      ...enc,
+      escutaHost: (enc.escutaHost ?? '').trim() || '127.0.0.1',
+      escutaPorta: portaEscuta,
+      destinoHost: enc.destinoHost.trim(),
+      destinoPorta: portaDestino
+    }
+    const anterior = ativos.get(normalizado.id)
+    if (
+      anterior &&
+      anterior.enc.tipo === normalizado.tipo &&
+      anterior.enc.escutaHost === normalizado.escutaHost &&
+      anterior.enc.escutaPorta === normalizado.escutaPorta &&
+      anterior.enc.destinoHost === normalizado.destinoHost &&
+      anterior.enc.destinoPorta === normalizado.destinoPorta
+    ) {
+      return infoDe(anterior)
+    }
+
+    let ativo: Ativo
+    try {
+      if (normalizado.tipo === 'L') {
+        const servidor = await criarServidor(
+          final,
+          { host: normalizado.destinoHost, porta: normalizado.destinoPorta },
+          normalizado.escutaHost,
+          normalizado.escutaPorta,
+          registrarFalha
+        )
+        const local = servidor.address() as net.AddressInfo
+        ativo = { enc: normalizado, portaEscuta: local.port, servidor }
+      } else {
+        const portaRemota = await new Promise<number>((resolve, reject) => {
+          const temporizador = setTimeout(
+            () => reject(new Error('timeout ao pedir o encaminhamento reverso')),
+            20_000
+          )
+          temporizador.unref?.()
+          final.forwardIn(normalizado.escutaHost, normalizado.escutaPorta, (erro, porta) => {
+            clearTimeout(temporizador)
+            if (erro) reject(erro)
+            else resolve(porta)
+          })
+        })
+        ativo = { enc: normalizado, portaEscuta: portaRemota }
+      }
+    } catch (erro) {
+      const mensagem = erro instanceof Error ? erro.message : String(erro)
+      throw new Error(
+        traduzir(idiomaAtual(), 'error.sshTunnelPort', {
+          porta: String(normalizado.escutaPorta),
+          motivo: mensagem
+        })
+      )
+    }
+
+    ativos.set(normalizado.id, ativo)
+    if (normalizado.tipo === 'R') {
+      remotos.set(chaveRemota(normalizado.escutaHost, ativo.portaEscuta), ativo)
+    }
+    if (anterior) await pararAtivo(anterior)
+    return infoDe(ativo)
+  }
+
+  const pararEncaminhamento = async (id: string): Promise<void> => {
+    const ativo = ativos.get(id)
+    if (!ativo) return
+    ativos.delete(id)
+    await pararAtivo(ativo)
+  }
+
+  const pararTodosEncaminhamentos = async (): Promise<void> => {
+    const lista = [...ativos.values()]
+    ativos.clear()
+    for (const ativo of lista) await pararAtivo(ativo)
   }
 
   const iniciarExposicao = async (
     host: string,
     porta: number
   ): Promise<{ host: string; porta: number }> => {
-    const enderecoHost = (host ?? '').trim() || '127.0.0.1'
-    const enderecoPorta = Number(porta)
+    const info = await iniciarEncaminhamento({
+      id: '__exposicao__',
+      tipo: 'L',
+      escutaHost: (host ?? '').trim() || '127.0.0.1',
+      escutaPorta: Number(porta),
+      destinoHost: destino.host,
+      destinoPorta: destino.porta
+    })
+    return { host: info.escutaHost, porta: info.portaEscuta }
+  }
 
-    if (!Number.isInteger(enderecoPorta) || enderecoPorta < 1 || enderecoPorta > 65535) {
-      throw new Error(traduzir(idiomaAtual(), 'error.sshTunnelPort', { porta: String(porta) }))
-    }
-
-    // Reaplicar o mesmo endereço é idempotente; não derruba o túnel à toa.
-    if (exposto && exposto.host === enderecoHost && exposto.porta === enderecoPorta) {
-      return exposto
-    }
-
-    try {
-      // Abre a nova porta antes de fechar a antiga: se o bind falhar, o túnel
-      // atual continua ativo e a interface não fica dizendo que ele caiu.
-      const servidor = await criarServidor(
-        final,
-        destino,
-        enderecoHost,
-        enderecoPorta,
-        registrarFalha
-      )
-      const local = servidor.address() as net.AddressInfo
-      const anterior = externo
-      externo = servidor
-      exposto = { host: enderecoHost, porta: local.port }
-      if (anterior) await fecharServidor(anterior)
-      return exposto
-    } catch (erro) {
-      const mensagem = erro instanceof Error ? erro.message : String(erro)
-      throw new Error(
-        traduzir(idiomaAtual(), 'error.sshTunnelPort', {
-          porta: String(enderecoPorta),
-          motivo: mensagem
-        })
-      )
-    }
+  const pararExposicao = async (): Promise<void> => {
+    await pararEncaminhamento('__exposicao__')
   }
 
   return {
     host: '127.0.0.1',
     porta: endereco.port,
     get exposto() {
-      return exposto
+      const legado = ativos.get('__exposicao__')
+      return legado
+        ? { host: legado.enc.escutaHost, porta: legado.portaEscuta }
+        : undefined
     },
     get ultimoErroEncaminhamento() {
       return ultimoErro
     },
     iniciarExposicao,
     pararExposicao,
+    iniciarEncaminhamento,
+    pararEncaminhamento,
+    encaminhamentosAtivos: () => [...ativos.values()].map(infoDe),
     async fechar() {
+      // `-R` precisa da sessão viva para desvincular a porta no servidor;
+      // os `-L` são só servidores locais e fecham depois dos clientes
+      // (ordem do comentário anterior sobre o zlib segue valendo).
+      for (const ativo of [...ativos.values()].filter((item) => item.enc.tipo === 'R')) {
+        remotos.delete(chaveRemota(ativo.enc.escutaHost, ativo.portaEscuta))
+        await new Promise<void>((resolve) => {
+          final.unforwardIn(ativo.enc.escutaHost, ativo.portaEscuta, () => resolve())
+        }).catch(() => undefined)
+        ativos.delete(ativo.enc.id)
+      }
       // Clientes primeiro, com o zlib ainda vivo: derrubar os servidores
       // locais antes destrói os sockets no meio e o canal tenta finalizar
       // o pacote de close com o zlib já encerrado (`Invalid Zlib instance`
@@ -369,7 +508,7 @@ export async function abrirTunelSsh(ssh: SshConfig, destino: Destino): Promise<T
           cliente.destroy()
         }
       }
-      await pararExposicao()
+      await pararTodosEncaminhamentos()
       await fecharServidor(interno).catch(() => undefined)
     }
   }

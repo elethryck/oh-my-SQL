@@ -6,7 +6,7 @@ import { authOldPassword } from './auth-old-password'
 import { basesDoPerfil } from '../../shared/bancos'
 import { suprimirBinlogSessao } from './binlog'
 import { ehConexaoFechada } from '../../shared/sql-versao'
-import { opcoesTunel } from '../../shared/tunel'
+import { resolverEncaminhamentos } from '../../shared/tunel'
 import { opcoesTlsPerfil } from '../../shared/tls'
 import { idiomaAtual } from '../config'
 import { abrirTunelSsh, type TunelSsh } from './ssh'
@@ -633,16 +633,36 @@ export async function abrir(
   // ou o endereço não existir, a sessão do banco continua funcionando; o erro
   // fica na info para a interface mostrar o cabo quebrado e deixar trocar a
   // porta pelo diálogo do túnel.
-  if (opcoes.expor !== false && tunel && perfil.ssh?.exporAoConectar) {
-    const exposto = opcoesTunel(perfil.ssh)
+  if (opcoes.expor !== false && tunel) {
+    const lista = resolverEncaminhamentos(perfil.ssh, {
+      host: perfil.host,
+      porta: perfil.porta
+    })
+    const ativos = []
+    const erros: Array<{ id: string; mensagem: string }> = []
 
-    try {
-      info.encaminhamentoLocal = await tunel.iniciarExposicao(
-        exposto.host,
-        exposto.porta
-      )
-    } catch (erro) {
-      info.encaminhamentoErro = erro instanceof Error ? erro.message : String(erro)
+    for (const enc of lista) {
+      try {
+        const resultado = await tunel.iniciarEncaminhamento(enc)
+        ativos.push(resultado)
+        if (enc.tipo === 'L' && !info.encaminhamentoLocal) {
+          info.encaminhamentoLocal = {
+            host: resultado.escutaHost,
+            porta: resultado.portaEscuta
+          }
+        }
+      } catch (erro) {
+        erros.push({
+          id: enc.id,
+          mensagem: erro instanceof Error ? erro.message : String(erro)
+        })
+      }
+    }
+
+    if (ativos.length > 0) info.encaminhamentosAtivos = ativos
+    if (erros.length > 0) {
+      info.encaminhamentosErros = erros
+      info.encaminhamentoErro = erros[0].mensagem
     }
   }
 
@@ -758,6 +778,46 @@ export async function iniciarEncaminhamento(
   )
   sessao.info.encaminhamentoLocal = exposto
   return exposto
+}
+
+function sincronizarInfoTunel(conexaoId: string): void {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao?.tunel) return
+  const ativos = sessao.tunel.encaminhamentosAtivos()
+  sessao.info.encaminhamentosAtivos = ativos.length > 0 ? ativos : undefined
+  const legado = ativos.find((item) => item.id === '__exposicao__')
+  sessao.info.encaminhamentoLocal = legado
+    ? { host: legado.escutaHost, porta: legado.portaEscuta }
+    : sessao.info.encaminhamentoLocal
+}
+
+export async function iniciarEncaminhamentoRegistrado(
+  conexaoId: string,
+  id: string
+): Promise<import('../../shared/tipos').EncaminhamentoAtivo> {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao?.tunel) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
+  const enc = resolverEncaminhamentos(sessao.perfil.ssh, {
+    host: sessao.perfil.host,
+    porta: sessao.perfil.porta
+  }).find((item) => item.id === id)
+  if (!enc) throw new Error('Encaminhamento não encontrado no perfil.')
+  const resultado = await sessao.tunel.iniciarEncaminhamento(enc)
+  sessao.info.encaminhamentosErros = sessao.info.encaminhamentosErros?.filter(
+    (item) => item.id !== id
+  )
+  sincronizarInfoTunel(conexaoId)
+  return resultado
+}
+
+export async function pararEncaminhamentoRegistrado(
+  conexaoId: string,
+  id: string
+): Promise<void> {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao?.tunel) return
+  await sessao.tunel.pararEncaminhamento(id)
+  sincronizarInfoTunel(conexaoId)
 }
 
 export async function pararEncaminhamento(conexaoId: string): Promise<void> {

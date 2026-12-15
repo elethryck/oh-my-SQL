@@ -742,6 +742,18 @@ export function registrarIpc(): void {
     responder(() => sessoes.pararEncaminhamento(conexaoId))
   )
 
+  ipcMain.handle(
+    'ssh:iniciarEncaminhamentoRegistrado',
+    (_evento, conexaoId: string, id: string) =>
+      responder(() => sessoes.iniciarEncaminhamentoRegistrado(conexaoId, id))
+  )
+
+  ipcMain.handle(
+    'ssh:pararEncaminhamentoRegistrado',
+    (_evento, conexaoId: string, id: string) =>
+      responder(() => sessoes.pararEncaminhamentoRegistrado(conexaoId, id))
+  )
+
   ipcMain.handle('ssh:estadoEncaminhamento', (_evento, conexaoId: string) =>
     responder(() => sessoes.estadoEncaminhamento(conexaoId))
   )

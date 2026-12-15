@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Cable, Check, Copy, Loader2, X } from 'lucide-react'
+import type { EncaminhamentoAtivo, EncaminhamentoSsh } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { TUNEL_HOST_PADRAO, TUNEL_PORTA_PADRAO } from '@shared/tunel'
 import { useI18n } from '../i18n'
@@ -11,6 +12,11 @@ interface Props {
   padrao?: Endpoint
   /** Motivo da falha ao expor automaticamente; o diálogo abre com ele visível. */
   erroInicial?: string
+  /** Encaminhamentos pré-cadastrados do perfil (lista com liga/desliga). */
+  registrados?: EncaminhamentoSsh[]
+  ativosRegistrados?: EncaminhamentoAtivo[]
+  errosRegistrados?: Array<{ id: string; mensagem: string }>
+  aoAlternarRegistrado?: (id: string, ligar: boolean) => Promise<void>
   aoFechar: () => void
   aoMudar: (endpoint: { host: string; porta: number } | null) => void
 }
@@ -25,6 +31,10 @@ export default function DialogoTunel({
   perfilId,
   padrao,
   erroInicial,
+  registrados,
+  ativosRegistrados,
+  errosRegistrados,
+  aoAlternarRegistrado,
   aoFechar,
   aoMudar
 }: Props): JSX.Element {
@@ -114,6 +124,21 @@ export default function DialogoTunel({
     }
   }
 
+  const [ocupadoId, setOcupadoId] = useState<string | null>(null)
+
+  async function alternarRegistrado(item: EncaminhamentoSsh, ativo: boolean): Promise<void> {
+    if (!aoAlternarRegistrado) return
+    setOcupadoId(item.id)
+    setErro(null)
+    try {
+      await aoAlternarRegistrado(item.id, !ativo)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    } finally {
+      setOcupadoId(null)
+    }
+  }
+
   async function copiar(): Promise<void> {
     if (!ativo) return
     await navigator.clipboard.writeText(`${ativo.host}:${ativo.porta}`).catch(() => undefined)
@@ -141,6 +166,55 @@ export default function DialogoTunel({
 
         <div className="space-y-3 px-4 py-3 text-[11px] leading-relaxed text-suave">
           <p>{t('ssh.description')}</p>
+
+          {registrados && registrados.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="font-semibold text-texto">{t('form.forwards')}</p>
+              {registrados.map((item) => {
+                const ativoInfo = ativosRegistrados?.find((a) => a.id === item.id)
+                const falha = errosRegistrados?.find((e) => e.id === item.id)
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-md border border-borda/60 bg-fundo/40 px-2.5 py-1.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`rounded px-1.5 py-px font-mono text-[10px] font-semibold ${
+                          ativoInfo
+                            ? 'bg-ok/15 text-ok'
+                            : 'bg-painel2 text-suave'
+                        }`}
+                      >
+                        {item.tipo === 'L' ? t('form.forwardLocal') : t('form.forwardRemote')}
+                      </span>
+                      <code className="min-w-0 flex-1 truncate font-mono text-xs text-texto">
+                        {item.escutaHost}:{ativoInfo ? ativoInfo.portaEscuta : item.escutaPorta}
+                        {' → '}
+                        {item.destinoHost}:{item.destinoPorta}
+                      </code>
+                      <button
+                        type="button"
+                        disabled={!aoAlternarRegistrado || ocupadoId === item.id}
+                        onClick={() => void alternarRegistrado(item, Boolean(ativoInfo))}
+                        className={`flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold transition disabled:opacity-50 ${
+                          ativoInfo
+                            ? 'text-erro hover:bg-erro/10'
+                            : 'text-marca hover:bg-marca/10'
+                        }`}
+                      >
+                        {ocupadoId === item.id && (
+                          <Loader2 size={11} className="animate-spin" />
+                        )}
+                        {ativoInfo ? t('ssh.disable') : t('ssh.enable')}
+                      </button>
+                    </div>
+                    {falha && <p className="mt-1 text-[10px] text-erro">{falha.mensagem}</p>}
+                  </div>
+                )
+              })}
+            </div>
+          )}
 
           {carregando ? (
             <p className="flex items-center gap-2">

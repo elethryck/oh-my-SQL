@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type {
   EntradaPastaConexao,
+  EncaminhamentoSsh,
   ModoTls,
   PastaConexao,
   Perfil,
@@ -14,6 +15,7 @@ import type {
   TlsPublico
 } from '../shared/tipos'
 import { normalizarBases } from '../shared/bancos'
+import { normalizarEncaminhamentos } from '../shared/tunel'
 import { normalizarHex } from '../shared/cores'
 import { traduzir } from '../shared/i18n'
 import { idiomaAtual } from './config'
@@ -30,6 +32,7 @@ interface SshArmazenado {
   exporAoConectar?: boolean
   exposicaoHost?: string
   exposicaoPorta?: number
+  encaminhamentos?: EncaminhamentoSsh[]
   jump?: SshArmazenado
 }
 
@@ -249,6 +252,10 @@ function sshPublico(ssh?: SshArmazenado): SshConfigPublico | undefined {
     exporAoConectar: ssh.exporAoConectar === true,
     exposicaoHost: ssh.exposicaoHost,
     exposicaoPorta: ssh.exposicaoPorta,
+    encaminhamentos:
+      ssh.encaminhamentos === undefined
+        ? undefined
+        : normalizarEncaminhamentos(ssh.encaminhamentos),
     jump: sshPublico(ssh.jump)
   }
 }
@@ -275,6 +282,10 @@ async function sshComSegredos(ssh?: SshArmazenado): Promise<SshConfig | undefine
     exporAoConectar: ssh.exporAoConectar,
     exposicaoHost: ssh.exposicaoHost,
     exposicaoPorta: ssh.exposicaoPorta,
+    encaminhamentos:
+      ssh.encaminhamentos === undefined
+        ? undefined
+        : normalizarEncaminhamentos(ssh.encaminhamentos),
     jump
   }
 }
@@ -334,6 +345,10 @@ async function sshParaArmazenado(
     exposicaoHost: limpar(entrada.exposicaoHost) || existente?.exposicaoHost,
     exposicaoPorta:
       Number(entrada.exposicaoPorta) || existente?.exposicaoPorta,
+    encaminhamentos:
+      entrada.encaminhamentos !== undefined
+        ? normalizarEncaminhamentos(entrada.encaminhamentos)
+        : existente?.encaminhamentos,
     jump
   }
 }
@@ -363,6 +378,10 @@ function combinarSsh(atual: SshConfig, salvo?: SshConfig): SshConfig {
     exposicaoHost: limpar(atual.exposicaoHost) || salvo?.exposicaoHost,
     exposicaoPorta:
       Number(atual.exposicaoPorta) || salvo?.exposicaoPorta,
+    encaminhamentos:
+      atual.encaminhamentos !== undefined
+        ? atual.encaminhamentos
+        : salvo?.encaminhamentos,
     jump
   }
 }

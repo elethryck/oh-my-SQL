@@ -209,6 +209,10 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('ssh:iniciarEncaminhamento', conexaoId, pedido),
     pararEncaminhamento: (conexaoId: string) =>
       ipcRenderer.invoke('ssh:pararEncaminhamento', conexaoId),
+    iniciarEncaminhamentoRegistrado: (conexaoId: string, id: string) =>
+      ipcRenderer.invoke('ssh:iniciarEncaminhamentoRegistrado', conexaoId, id),
+    pararEncaminhamentoRegistrado: (conexaoId: string, id: string) =>
+      ipcRenderer.invoke('ssh:pararEncaminhamentoRegistrado', conexaoId, id),
     estadoEncaminhamento: (conexaoId: string) =>
       ipcRenderer.invoke('ssh:estadoEncaminhamento', conexaoId)
   },

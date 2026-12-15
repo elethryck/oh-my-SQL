@@ -10,6 +10,29 @@ import type {
 
 export type SshAutenticacao = 'senha' | 'chave' | 'agente'
 
+/**
+ * Encaminhamento SSH pré-cadastrado no perfil:
+ * - `L` (como `ssh -L`): escuta local -> destino visto do servidor SSH
+ *   (o destino típico é o próprio banco, no host do perfil);
+ * - `R` (como `ssh -R`): escuta no servidor SSH -> destino local
+ *   (ex.: um serviço na máquina do usuário acessível pelo bastion);
+ *   `escutaPorta` 0 pede ao servidor que escolha a porta.
+ */
+export interface EncaminhamentoSsh {
+  id: string
+  tipo: 'L' | 'R'
+  escutaHost: string
+  escutaPorta: number
+  destinoHost: string
+  destinoPorta: number
+}
+
+/** Encaminhamento ativo no túnel, com a escuta já vinculada. */
+export interface EncaminhamentoAtivo extends EncaminhamentoSsh {
+  /** Porta de escuta efetiva (a do servidor, quando pedido 0 num `-R`). */
+  portaEscuta: number
+}
+
 export interface SshConfig {
   host: string
   porta: number
@@ -21,6 +44,8 @@ export interface SshConfig {
   exposicaoHost?: string
   /** Porta exposta; ausente usa 13306. */
   exposicaoPorta?: number
+  /** Encaminhamentos pré-cadastrados (múltiplos `-L`/`-R`); ausente usa o legado de porta única. */
+  encaminhamentos?: EncaminhamentoSsh[]
   /** Jump host (ProxyJump); o app conecta nele primeiro e dele no SSH host. */
   jump?: SshConfig
   /** Usado só pelo formulário: indica que o jump foi desligado. */
@@ -47,6 +72,7 @@ export interface SshConfigPublico {
   exporAoConectar?: boolean
   exposicaoHost?: string
   exposicaoPorta?: number
+  encaminhamentos?: EncaminhamentoSsh[]
   jump?: SshConfigPublico
 }
 
@@ -161,6 +187,10 @@ export interface SessaoInfo {
   encaminhamentoLocal?: { host: string; porta: number }
   /** Motivo quando o túnel automático não pôde expor a porta (a sessão segue viva). */
   encaminhamentoErro?: string
+  /** Encaminhamentos pré-cadastrados ativos no túnel (L e R). */
+  encaminhamentosAtivos?: EncaminhamentoAtivo[]
+  /** Falhas por encaminhamento pré-cadastrado (a sessão segue viva). */
+  encaminhamentosErros?: Array<{ id: string; mensagem: string }>
 }
 
 /** Evento emitido quando a sessão cai por rede/túnel fechado. */
@@ -1259,6 +1289,14 @@ export interface ApiOhMySql {
       pedido: PedidoEncaminhamento
     ) => Promise<Resposta<{ host: string; porta: number }>>
     pararEncaminhamento: (conexaoId: string) => Promise<Resposta<void>>
+    iniciarEncaminhamentoRegistrado: (
+      conexaoId: string,
+      id: string
+    ) => Promise<Resposta<EncaminhamentoAtivo>>
+    pararEncaminhamentoRegistrado: (
+      conexaoId: string,
+      id: string
+    ) => Promise<Resposta<void>>
     estadoEncaminhamento: (
       conexaoId: string
     ) => Promise<Resposta<{ host: string; porta: number } | null>>
