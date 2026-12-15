@@ -74,7 +74,7 @@ export default function DockTuneis({
   }
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l border-borda bg-painel">
+    <aside className="flex w-64 shrink-0 flex-col border-l border-borda bg-painel">
       <header className="flex h-9 shrink-0 items-center gap-2 border-b border-borda px-2.5">
         <Cable size={13} className="text-ok" />
         <span className="text-[10px] font-semibold uppercase tracking-wider text-suave">
@@ -131,9 +131,23 @@ export default function DockTuneis({
                   onClick={() => abrir(tunel.conexaoId)}
                   data-tip={t('ssh.openTunnelName', { name: grupo.nome })}
                   title={especificacao(tunel)}
-                  className="block w-full rounded px-1 py-1 text-left font-mono text-[11px] text-texto transition hover:bg-painel2"
+                  className="flex w-full items-center gap-1.5 rounded px-1 py-1 text-left transition hover:bg-painel2"
                 >
-                  {especificacao(tunel)}
+                  <span className="shrink-0 rounded bg-painel2 px-1 py-px font-mono text-[9px] font-semibold text-suave">
+                    {tunel.tipo === 'R' ? '-R' : '-L'}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
+                    {tunel.host !== '127.0.0.1' && tunel.host !== 'localhost' && (
+                      <span className="text-suave">{tunel.host}:</span>
+                    )}
+                    <span className="font-semibold text-ok">{tunel.porta}</span>
+                    {tunel.destinoHost && tunel.destinoPorta ? (
+                      <span className="text-suave">
+                        {' → '}
+                        {tunel.destinoHost}:{tunel.destinoPorta}
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
               ))}
             </div>

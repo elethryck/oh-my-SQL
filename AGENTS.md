@@ -1193,8 +1193,9 @@ src/renderer/    React + Tailwind
   ativo e `Unlink` cinza quando falhou, e o `DialogoTunel` abre já com o erro e
   o host/porta do perfil para o usuário trocar a porta. A `DockTuneis`
   agrupa por conexão (um card por conexão com nome no cabeçalho e, dentro,
-  um item por encaminhamento na notação clássica
-  `-L[escuta:]porta:destino:porta` (escuta omitida quando loopback); o `+` do card abre o
+  um item por encaminhamento com selo `-L`/`-R`, porta em verde e seta ao
+  destino (escuta omitida quando loopback, no tooltip a notação clássica
+  completa); o `+` do card abre o
   diálogo do túnel daquela conexão) e permanece visível ao trocar de aba. Host e
   porta manuais continuam em `localStorage` (`oh-my-sql:tunel:<perfilId>`).
   Falhas de `forwardOut` são guardadas em `ultimoErroEncaminhamento` e anexadas
