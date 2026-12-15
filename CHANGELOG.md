@@ -4,6 +4,18 @@
 
 ### Novidades
 
+- **EXPLAIN visual no editor** (2026-12-14): o menu de contexto do editor
+  ganhou **Explicar**, que desenha a árvore do plano de execução (acesso,
+  chave, linhas, custo; varredura completa em destaque) a partir do
+  `EXPLAIN FORMAT=JSON`; em servidores pré-5.6 (ex.: MySQL 5.1) cai para
+  o plano tabular. UPDATE/DELETE/INSERT…SELECT são convertidos num SELECT
+  equivalente só para o plano — a instrução original não executa, então
+  dispensa o gate de produção e funciona no 5.1, que não explica DML com
+  segurança. A tela de **ajuda** entrou no tamanho padrão
+  (`h-[90vh]`, `max-w-5xl`). `shared/explain.ts`, `DialogoExplain.tsx`,
+  `EditorSQL.tsx`, `PainelConexao.tsx`, `App.tsx`, `DialogoAjuda.tsx`;
+  testes em `tests/explain.test.ts`.
+
 - **"O que há de novo?" abre sozinho após atualizar** (2026-12-14): na
   primeira abertura depois de uma atualização, o app mostra as notas da
   nova versão uma única vez (a versão vista fica no `config.json`); e a

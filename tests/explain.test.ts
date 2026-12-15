@@ -1,0 +1,118 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  converterParaExplain,
+  parseExplainJson,
+  parseExplainTabular
+} from '../src/shared/explain.ts'
+
+test('SELECT passa direto, sem conversão', () => {
+  const r = converterParaExplain("SELECT * FROM t WHERE nome = 'x;set' ORDER BY id LIMIT 3;")
+  assert.ok(r)
+  assert.equal(r.convertida, false)
+  assert.ok(r.consulta.startsWith('SELECT * FROM t'))
+})
+
+test('UPDATE vira SELECT com o mesmo FROM/JOIN/WHERE, sem SET/ORDER/LIMIT', () => {
+  const r = converterParaExplain(
+    "UPDATE LOW_PRIORITY IGNORE clientes c JOIN pedidos p ON p.cliente_id = c.id SET c.nome = 'a;b', p.total = 1 WHERE c.ativo = 1 ORDER BY c.id LIMIT 5"
+  )
+  assert.ok(r)
+  assert.equal(r.convertida, true)
+  assert.equal(
+    r.consulta,
+    'SELECT * FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE c.ativo = 1'
+  )
+})
+
+test('UPDATE sem WHERE vira SELECT sem cláusula', () => {
+  const r = converterParaExplain('UPDATE t SET a = 1')
+  assert.ok(r)
+  assert.equal(r.consulta, 'SELECT * FROM t')
+})
+
+test('DELETE vira SELECT; LIMIT some', () => {
+  const r = converterParaExplain('DELETE FROM pedidos WHERE criado < \'2020-01-01\' LIMIT 10;')
+  assert.ok(r)
+  assert.equal(r.consulta, "SELECT * FROM pedidos WHERE criado < '2020-01-01'")
+})
+
+test('INSERT…SELECT explica só a consulta, cortando o ON DUPLICATE (não o ON do JOIN)', () => {
+  const r = converterParaExplain(
+    'INSERT INTO resumo SELECT c.id, COUNT(*) FROM clientes c JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id ON DUPLICATE KEY UPDATE total = VALUES(total)'
+  )
+  assert.ok(r)
+  assert.equal(r.convertida, true)
+  assert.ok(r.consulta.startsWith('SELECT c.id, COUNT(*) FROM clientes c JOIN pedidos p ON p.cliente_id = c.id'))
+  assert.ok(!r.consulta.includes('DUPLICATE'))
+})
+
+test('INSERT…VALUES/SET e DDL não são explicáveis', () => {
+  assert.equal(converterParaExplain('INSERT INTO t VALUES (1), (2)'), null)
+  assert.equal(converterParaExplain('INSERT INTO t SET a = 1'), null)
+  assert.equal(converterParaExplain('CREATE TABLE t (id INT)'), null)
+  assert.equal(converterParaExplain('DROP TABLE t'), null)
+  assert.equal(converterParaExplain('CALL sp_x()'), null)
+})
+
+test('SET dentro de subquery não confunde o UPDATE', () => {
+  const r = converterParaExplain('UPDATE t SET a = (SELECT MAX(x) FROM u WHERE u.id = t.id) WHERE t.ativo = 1')
+  assert.ok(r)
+  assert.equal(r.consulta, 'SELECT * FROM t WHERE t.ativo = 1')
+})
+
+test('parse do JSON: árvore com custo da raiz e acesso ALL crítico', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      cost_info: { query_cost: '12.34' },
+      table: {
+        table_name: 'pedidos',
+        access_type: 'ALL',
+        rows_produced_per_join: 100,
+        filtered: '10.00',
+        using_filesort: true
+      }
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  assert.equal(arvore.rotulo, 'Query')
+  assert.deepEqual(arvore.detalhes, [{ chave: 'query_cost', valor: '12.34' }])
+  assert.equal(arvore.filhos[0].rotulo, 'pedidos')
+  assert.equal(arvore.filhos[0].severidade, 'critica')
+})
+
+test('parse do JSON: nested_loop vira filhos do Query, sem nó intermediário', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      nested_loop: [
+        { table: { table_name: 'clientes', access_type: 'const', key: 'PRIMARY' } },
+        { table: { table_name: 'pedidos', access_type: 'ref', key: 'idx_cliente', rows_produced_per_join: 5 } }
+      ]
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  assert.deepEqual(arvore.filhos.map((f) => f.rotulo), ['clientes', 'pedidos'])
+  assert.equal(arvore.filhos[0].severidade, 'ok')
+})
+
+test('parse do JSON inválido devolve null', () => {
+  assert.equal(parseExplainJson('não é json'), null)
+  assert.equal(parseExplainJson('[]'), null)
+  assert.equal(parseExplainJson('{}'), null)
+})
+
+test('parse tabular: ALL é crítico e parent_id aninha', () => {
+  const colunas = ['id', 'select_type', 'table', 'type', 'key', 'rows', 'Extra']
+  const nos = parseExplainTabular(colunas, [
+    ['1', 'PRIMARY', 'clientes', 'ALL', null, '100', null],
+    ['1', 'PRIMARY', 'pedidos', 'ref', 'idx_cliente', '5', 'Using index']
+  ] as never)
+  assert.equal(nos.length, 2)
+  assert.equal(nos[0].severidade, 'critica')
+  assert.equal(nos[0].rotulo, 'clientes')
+  assert.ok(nos[0].detalhes.some((d) => d.chave === 'rows' && d.valor === '100'))
+})

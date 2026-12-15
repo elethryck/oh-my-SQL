@@ -52,6 +52,7 @@ import { extensaoTemaEditor } from '../editor-tema'
 import {
   ClipboardPaste,
   Copy,
+  ListTree,
   Maximize2,
   Minimize2,
   Play,
@@ -108,6 +109,8 @@ interface Props {
   /** Parâmetros por rotina (nome → nomes), para inserir a assinatura. */
   parametrosRotinas?: Record<string, string[]>
   aoAlternarExpandir?: () => void
+  /** Menu de contexto: EXPLAIN visual sobre seleção/instrução. */
+  aoExplain?: (sql: string) => void
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -441,6 +444,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     linhaDebug,
     expandido,
     aoAlternarExpandir,
+    aoExplain,
     rotinas,
     parametrosRotinas
   },
@@ -467,7 +471,10 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
    * Ações que dependem da view montada (executar/formatar); o efeito de
    * montagem as registra aqui para o menu de contexto poder chamá-las.
    */
+  const explicarRef = useRef(aoExplain)
+  explicarRef.current = aoExplain
   const acoesMenuRef = useRef<{
+    explicarAlvo: () => void
     executarAlvo: () => void
     executarScript: () => void
     formatar: () => void
@@ -991,6 +998,10 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     visao.current.focus()
 
     acoesMenuRef.current = {
+      explicarAlvo: () => {
+        const vm = visao.current
+        if (vm) explicarRef.current?.(alvoExecucao(vm).texto)
+      },
       executarAlvo: () => executarDoEditor(visao.current!),
       executarScript: () => {
         const vm = visao.current
@@ -1254,6 +1265,11 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
           atalho: 'F9',
           separadorAntes: true,
           aoClicar: () => acoesMenuRef.current?.executarAlvo()
+        },
+        {
+          rotulo: t('editor.explain'),
+          icone: ListTree,
+          aoClicar: () => acoesMenuRef.current?.explicarAlvo()
         },
         {
           rotulo: t('query.runAll'),

@@ -66,6 +66,8 @@ interface Props {
   aoCancelar: (abaId: string) => void
   aoReexecutarResultado: (abaId: string) => void
   aoEditarRotina: (banco: string, nome: string) => void
+  /** EXPLAIN visual da seleção/instrução do editor (não roda o resultado na grade). */
+  aoExplain: (abaId: string, sql: string) => void
   historico: HistoricoOperacao[]
   aoLimparHistorico: () => void
   aoAbrirSqlHistorico: (sql: string, banco?: string) => void
@@ -133,6 +135,7 @@ export default function PainelConexao({
   aoCancelar,
   aoReexecutarResultado,
   aoEditarRotina,
+  aoExplain,
   historico,
   aoLimparHistorico,
   aoAbrirSqlHistorico,
@@ -620,6 +623,7 @@ export default function PainelConexao({
               aoMudarContexto={aoMudarContexto}
               aoAjustarZoom={aoAjustarZoom}
               aoSalvar={() => aoSalvarArquivo(aba.id)}
+              aoExplain={(sql) => aoExplain(aba.id, sql)}
               aoEditarRotina={(nome, bancoRotina) => {
                 const bancoAlvo = bancoRotina ?? aba.banco ?? bancoPadrao
                 if (bancoAlvo) aoEditarRotina(bancoAlvo, nome)

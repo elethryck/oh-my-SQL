@@ -312,13 +312,13 @@ export default function DialogoAjuda({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/60 p-4 lg:p-8"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/60 p-6"
       data-ajuda="true"
       onMouseDown={(evento) => {
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex h-[min(88vh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-60 shrink-0 flex-col border-r border-borda bg-painel2/40">
             <div className="flex items-center gap-2.5 border-b border-borda px-4 py-3">

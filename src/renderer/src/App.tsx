@@ -96,6 +96,13 @@ import TelaInicial from './componentes/TelaInicial'
 import DialogoCriarBanco from './componentes/DialogoCriarBanco'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
 import DialogoNovidades from './componentes/DialogoNovidades'
+import DialogoExplain from './componentes/DialogoExplain'
+import {
+  converterParaExplain,
+  parseExplainJson,
+  parseExplainTabular,
+  type NoExplain
+} from '@shared/explain'
 import DialogoBackup from './componentes/DialogoBackup'
 import type { TelaAjudaId } from './ajuda-telas'
 import DialogoTunel from './componentes/DialogoTunel'
@@ -382,6 +389,13 @@ export default function App(): JSX.Element {
   const [telaConfiguracoes, setTelaConfiguracoes] = useState(false)
   const [telaAjuda, setTelaAjuda] = useState<TelaAjudaId | null>(null)
   const [novidadesAberto, setNovidadesAberto] = useState(false)
+  const [explainEstado, setExplainEstado] = useState<{
+    carregando: boolean
+    erro: string | null
+    arvore: NoExplain | null
+    consultaExplicada: string | null
+    tabular: boolean
+  } | null>(null)
   const [editorTemaAberto, setEditorTemaAberto] = useState(false)
   const [editorTemaBase, setEditorTemaBase] = useState<Tema | null>(null)
   const [temaPrevia, setTemaPrevia] = useState<Tema | null>(null)
@@ -4009,6 +4023,92 @@ export default function App(): JSX.Element {
     },
     [abrirRotina, idAtivo]
   )
+  /**
+   * EXPLAIN visual: converte UPDATE/DELETE/INSERT…SELECT num SELECT
+   * equivalente (o original não executa) e lê o plano — JSON no 5.6+,
+   * tabular como reserva. Roda direto pela conexão da aba, sem sujar
+   * o resultado da grade nem o histórico.
+   */
+  const explicarEstavel = useCallback(
+    (abaId: string, sqlInformado: string): void => {
+      void (async () => {
+        const ativa = conexaoAtivaRef.current
+        const conexao = conexoesRef.current.find((item) => item.id === ativa)
+        const aba = conexao?.abas.find((item) => item.id === abaId)
+        if (!conexao?.sessao || !aba) {
+          setExplainEstado({
+            carregando: false,
+            erro: t('conn.reconnectToRun'),
+            arvore: null,
+            consultaExplicada: null,
+            tabular: false
+          })
+          return
+        }
+        const conversao = converterParaExplain(sqlInformado)
+        if (!conversao) {
+          setExplainEstado({
+            carregando: false,
+            erro: t('explain.unsupported'),
+            arvore: null,
+            consultaExplicada: null,
+            tabular: false
+          })
+          return
+        }
+        const consultaExplicada = conversao.convertida ? conversao.consulta : null
+        setExplainEstado({
+          carregando: true,
+          erro: null,
+          arvore: null,
+          consultaExplicada,
+          tabular: false
+        })
+        const banco = aba.banco ?? conexao.bancoSelecionado ?? undefined
+        const executar = (sql: string): Promise<import('@shared/tipos').ResultadoConsulta> =>
+          desembrulhar(
+            window.ohMySql.consulta.executar({
+              perfilId: conexao.id,
+              abaId,
+              sql,
+              limite: 0,
+              banco
+            })
+          )
+        try {
+          const resultado = await executar(`EXPLAIN FORMAT=JSON ${conversao.consulta}`)
+          const texto = resultado.linhas[0]?.[0]
+          const arvore = typeof texto === 'string' ? parseExplainJson(texto) : null
+          if (!arvore) throw new Error('explain-json')
+          setExplainEstado({ carregando: false, erro: null, arvore, consultaExplicada, tabular: false })
+        } catch {
+          try {
+            const resultado = await executar(`EXPLAIN ${conversao.consulta}`)
+            const colunas = resultado.colunas.map((item) => item.nome)
+            const linhas = resultado.linhas.map((linha) =>
+              linha.map((valor) => (valor === null ? null : String(valor)))
+            )
+            const nos = parseExplainTabular(colunas, linhas)
+            const arvore: NoExplain =
+              nos.length === 1
+                ? nos[0]
+                : { rotulo: 'Explain', severidade: 'neutra', detalhes: [], filhos: nos }
+            setExplainEstado({ carregando: false, erro: null, arvore, consultaExplicada, tabular: true })
+          } catch (falha) {
+            setExplainEstado({
+              carregando: false,
+              erro: mensagemDe(falha),
+              arvore: null,
+              consultaExplicada,
+              tabular: false
+            })
+          }
+        }
+      })()
+    },
+    [t]
+  )
+
   const limparHistoricoEstavel = useCallback((): void => {
     if (idAtivo) limparHistorico(idAtivo)
   }, [idAtivo, limparHistorico])
@@ -4261,6 +4361,7 @@ export default function App(): JSX.Element {
               aoCancelar={cancelarEstavel}
               aoReexecutarResultado={reexecutarEstavel}
               aoEditarRotina={editarRotinaEstavel}
+              aoExplain={explicarEstavel}
               historico={historicoAtivo}
               aoLimparHistorico={limparHistoricoEstavel}
               aoAbrirSqlHistorico={abrirSqlDoHistorico}
@@ -4606,6 +4707,17 @@ export default function App(): JSX.Element {
         aberto={novidadesAberto}
         aoFechar={() => setNovidadesAberto(false)}
       />
+
+      {explainEstado && (
+        <DialogoExplain
+          aoFechar={() => setExplainEstado(null)}
+          carregando={explainEstado.carregando}
+          erro={explainEstado.erro}
+          arvore={explainEstado.arvore}
+          consultaExplicada={explainEstado.consultaExplicada}
+          tabular={explainEstado.tabular}
+        />
+      )}
 
       {senhaPendente && (
         <DialogoSenha

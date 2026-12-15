@@ -128,7 +128,11 @@ POC continua em `docs/poc-trace-rotinas.md`.
   do snapshot do evento e pausa na N-ésima ocorrência da instrução; efeitos
   não determinísticos (`NOW()`, `RAND()`, escritas externas) podem divergir.
 - Step into cobre `CALL` de procedures; funções chamadas dentro de expressões
-  não são instrumentadas.
+  não são instrumentadas. **Decisão de produto (2026-12-14):** não perseguir
+  step into dentro de expressões — exigiria reescrever a instrução trocando
+  chamadas por cópias-procedure com `OUT`, transformação frágil; quem
+  desconfiar de uma function a depura separadamente com **Debug as
+  procedure**.
 
 ### 2.3 Variáveis e evaluation
 
