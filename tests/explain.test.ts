@@ -277,3 +277,15 @@ test('MariaDB filesort: temporary+filesort anotados na tabela', () => {
   ])
   assert.ok(pedidos.detalhes.some((d) => d.chave === 'sort_key' && d.valor === 'count(0) desc'))
 })
+
+test('tabular com Using filesort sobe a severidade para alerta', () => {
+  const colunas = ['id', 'select_type', 'table', 'type', 'possible_keys', 'key', 'key_len', 'ref', 'rows', 'Extra']
+  const nos = parseExplainTabular(colunas, [
+    ['1', 'SIMPLE', 'pedidos', 'ALL', null, null, null, null, '19893', 'Using temporary; Using filesort']
+  ] as never)
+  assert.equal(nos[0].severidade, 'critica') // ALL continua crítico
+  const ref = parseExplainTabular(colunas, [
+    ['1', 'SIMPLE', 'pedidos', 'ref', 'idx_x', 'idx_x', '4', 'const', '9', 'Using filesort']
+  ] as never)
+  assert.equal(ref[0].severidade, 'alerta')
+})

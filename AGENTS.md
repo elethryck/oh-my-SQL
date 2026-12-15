@@ -170,7 +170,12 @@ src/renderer/    React + Tailwind
   como selos (filesort em erro, temporary em alerta, e o acesso sobe para
   alerta); a tabela usa a fonte da interface (`var(--tamanho-ui)`) — o
   compacto é o espaçamento das células, não a fonte;
-  arrays de escalares (`possible_keys`,
+  Validado contra MySQL 5.5.62 descartável (porta 3309, seed
+  equivalente em `/tmp/opencode/explain55.sql`): sem `FORMAT=JSON` e sem
+  EXPLAIN de UPDATE/DELETE (erro 1064 nos dois), o recurso caiu para
+  tabular + SELECT convertido nos DML multi-tabela, selos de
+  temporary/filesort a partir do Extra tabular (separado por `;`) e
+  subselect dependente na ordem do plano — 6/6 no E2E dirigido. Arrays de escalares (`possible_keys`,
   `used_key_parts`, `ref`) viram detalhes no parser. Sem IPC novo.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por

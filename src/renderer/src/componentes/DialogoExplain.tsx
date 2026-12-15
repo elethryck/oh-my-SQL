@@ -129,7 +129,14 @@ function extras(no: NoExplain): string[] {
   if (flag('using_filesort') || detalhe(no, 'using_filesort') === 'true') lista.push('Using filesort')
   if (flag('using_temporary_table')) lista.push('Using temporary')
   if (no.detalhes.some((item) => item.chave === 'Extra' && item.valor)) {
-    lista.push(detalhe(no, 'Extra'))
+    // No tabular o Extra vem junto ("Using temporary; Using filesort"):
+    // separa para os selos coloridos funcionarem igual ao JSON.
+    lista.push(
+      ...detalhe(no, 'Extra')
+        .split(';')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    )
   }
   // Dedupica e ordena como o EXPLAIN tabular (temporary antes de filesort).
   const ordem = [
