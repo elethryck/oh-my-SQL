@@ -37,8 +37,9 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
   o DML é explicado pela forma convertida em SELECT, sem executar nada.
 - **Workspace sob controle** — salvar e restaurar independentes, descarte,
   proteção a cada execução e recuperação após queda abrupta.
-- **SSH com jump host e porta local** — túnel para o banco e opção de expor a
-  mesma conexão para ERP ou scripts.
+- **SSH com jump host e encaminhamentos** — túnel para o banco, vários
+  encaminhamentos pré-cadastrados `-L`/`-R` e opção de expor a mesma
+  conexão para ERP ou scripts.
 - **Temas e editor de tema** — temas nativos, importação do VS Code/VSCodium e
   prévia ao vivo.
 - **Operações seguras** — execução de scripts DDL com restauração de objetos,
@@ -49,7 +50,7 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.82.0** — atualizada em 15/12/2026 e validada contra MariaDB 12.3.4 e
+**Versão 0.83.0** — atualizada em 15/12/2026 e validada contra MariaDB 12.3.4 e
 11.8 reais. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
 compatível com MySQL 5.1.
 
