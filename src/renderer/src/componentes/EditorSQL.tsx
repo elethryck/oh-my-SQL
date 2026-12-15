@@ -957,8 +957,15 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
               return true
             }
 
-            // Ctrl/Cmd+F1: EXPLAIN visual da seleção/instrução (não executa).
-            if (evento.key === 'F1' && (evento.ctrlKey || evento.metaKey)) {
+            // Ctrl+Shift+E (principal) ou Ctrl/Cmd+F1 (apelido): EXPLAIN
+            // visual da seleção/instrução (não executa). O Ctrl+Shift+E
+            // existe porque ambientes gráficos capturam Ctrl+F1 antes do app.
+            if (
+              (evento.key === 'F1' && (evento.ctrlKey || evento.metaKey)) ||
+              (evento.shiftKey &&
+                (evento.ctrlKey || evento.metaKey) &&
+                evento.key.toLowerCase() === 'e')
+            ) {
               evento.preventDefault()
               evento.stopPropagation()
               explicarRef.current?.(alvoExecucao(vm).texto)
@@ -1326,7 +1333,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         {
           rotulo: t('editor.explain'),
           icone: ListTree,
-          atalho: 'Ctrl+F1',
+          atalho: 'Ctrl+Shift+E',
           separadorAntes: true,
           aoClicar: () => acoesMenuRef.current?.explicarAlvo()
         },

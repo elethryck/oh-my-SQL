@@ -3629,7 +3629,7 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      // Ctrl/Cmd+F1 é do EXPLAIN visual no editor; F1 puro alterna a ajuda.
+      // Ctrl+Shift+E/Ctrl+F1 é do EXPLAIN visual no editor; F1 puro é a ajuda.
       if (evento.key === 'F1' && !evento.ctrlKey && !evento.metaKey) {
         evento.preventDefault()
         setTelaAjuda((valor) => (valor ? null : ajudaContextual()))
@@ -4157,12 +4157,17 @@ export default function App(): JSX.Element {
     [t]
   )
 
-  // Ctrl+F1 fora do editor (foco na grade/árvore/botão): explica o contexto
+  // Ctrl+Shift+E fora do editor (foco na grade/árvore/botão): explica o contexto
   // lembrado do editor ativo, como o F9 global. Dentro do editor, o
   // keydown do CodeMirror trata e interrompe a propagação.
   useEffect(() => {
     function aoTeclarExplain(evento: KeyboardEvent): void {
-      if (evento.key !== 'F1' || (!evento.ctrlKey && !evento.metaKey)) return
+      const atalhoExplain =
+        (evento.key === 'F1' && (evento.ctrlKey || evento.metaKey)) ||
+        (evento.shiftKey &&
+          (evento.ctrlKey || evento.metaKey) &&
+          evento.key.toLowerCase() === 'e')
+      if (!atalhoExplain) return
       const alvo = evento.target as HTMLElement | null
       if (alvo?.closest('.cm-editor')) return
       const conexao = conexoesRef.current.find(

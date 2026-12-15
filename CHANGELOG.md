@@ -20,7 +20,7 @@
   o plano contra o EXPLAIN direto do cliente. A apresentação é em tabela
   compacta na ordem do join (como o EXPLAIN nativo, com loops, filtrado,
   custo e condição em colunas e o excedente do JSON nos detalhes
-  expansíveis por linha), com atalho **Ctrl+F1** e item no menu de
+  expansíveis por linha), com atalho **Ctrl+Shift+E** e item no menu de
   contexto depois de Formatar script — longe dos executar. A base
   sintética de confronto virou fixture versionada
   (`tests/fixtures/explain-teste.sql`). A

@@ -129,7 +129,8 @@ src/renderer/    React + Tailwind
   sessão: ao restaurar o workspace, o SQL carregado vira a base (aba limpa).
 - **EXPLAIN visual**: o item **Explicar** do menu de contexto do editor
   (depois de **Format script**, longe dos itens de executar — escorregão
-  ali não pode rodar a instrução analisada) e o atalho **Ctrl/Cmd+F1** no
+  ali não pode rodar a instrução analisada) e o atalho **Ctrl+Shift+E**
+  (Ctrl/Cmd+F1 segue como apelido; ambientes gráficos capturam Ctrl+F1) no
   editor (o F1 puro continua sendo a ajuda; o handler global a ignora com
   modificador) e, com o foco fora do editor, por um listener global no
   `App` que reaproveita o contexto lembrado (`contexto`), como o F9
