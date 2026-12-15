@@ -10,7 +10,9 @@
   perfil), em vez de sempre apontar para o banco — e o dock mostra o
   destino efetivo escolhido, com as duas portas coloridas. Cada túnel
   manual ativado vira um card igual aos cadastrados na lista do diálogo
-  (com liga/desliga próprio) e vários podem coexistir (ids `manual-*`). `DialogoTunel.tsx`,
+  (com liga/desliga próprio) e vários podem coexistir (ids `manual-*`); a
+  escuta virou seletor de três modos (loopback, `-g` ou IP específico) no
+  lugar do campo de IP livre. `DialogoTunel.tsx`,
   `db/sessoes.ts`, `ipc.ts`, `preload/index.ts`.
 
 ### Correções
