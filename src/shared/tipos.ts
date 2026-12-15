@@ -1084,6 +1084,8 @@ export interface ArquivoAbasConexao {
 
 /** Canal exposto pelo preload em `window.ohMySql`. */
 export interface PedidoEncaminhamento {
+  /** Id do manual; ausente usa o legado `__exposicao__`. */
+  id?: string
   host: string
   porta: number
   /** Destino do túnel manual; ausente usa o banco do perfil. */
@@ -1290,7 +1292,7 @@ export interface ApiOhMySql {
     iniciarEncaminhamento: (
       conexaoId: string,
       pedido: PedidoEncaminhamento
-    ) => Promise<Resposta<{ host: string; porta: number }>>
+    ) => Promise<Resposta<EncaminhamentoAtivo>>
     pararEncaminhamento: (conexaoId: string) => Promise<Resposta<void>>
     iniciarEncaminhamentoRegistrado: (
       conexaoId: string,

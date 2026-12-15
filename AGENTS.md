@@ -1199,8 +1199,11 @@ src/renderer/    React + Tailwind
   diálogo do túnel daquela conexão) e permanece visível ao trocar de aba. O
   form manual do `DialogoTunel` aceita destino host/porta escolhíveis
   (pré-preenchidos do banco do perfil; IPC `ssh:iniciarEncaminhamento`
-  com `destinoHost/destinoPorta` opcionais → entrada `__exposicao__` com
-  destino customizado). Host e
+  com `destinoHost/destinoPorta/id` opcionais devolve o ativo completo);
+  cada manual ativado ganha id `manual-*` próprio e aparece na mesma
+  lista do diálogo (e no dock) como card igual aos cadastrados, podendo
+  coexistir vários — o `__exposicao__` legado segue só para o caminho sem
+  id/destino. Host e
   porta manuais continuam em `localStorage` (`oh-my-sql:tunel:<perfilId>`).
   Falhas de `forwardOut` são guardadas em `ultimoErroEncaminhamento` e anexadas
   ao erro de `sessoes.abrir` com a dica `error.sshTunnelHint` (host/porta do

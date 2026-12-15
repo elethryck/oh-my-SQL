@@ -769,33 +769,30 @@ export async function iniciarEncaminhamento(
   host: string,
   porta: number,
   destinoHost?: string,
-  destinoPorta?: number
-): Promise<{ host: string; porta: number }> {
+  destinoPorta?: number,
+  id?: string
+): Promise<import('../../shared/tipos').EncaminhamentoAtivo> {
   const sessao = sessoes.get(conexaoId)
   if (!sessao?.tunel) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
 
-  const exposto =
-    destinoHost !== undefined || destinoPorta !== undefined
-      ? await sessao.tunel.iniciarEncaminhamento({
-          id: '__exposicao__',
-          tipo: 'L',
-          escutaHost: typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
-          escutaPorta: porta,
-          destinoHost:
-            typeof destinoHost === 'string' && destinoHost.trim()
-              ? destinoHost.trim()
-              : sessao.perfil.host,
-          destinoPorta:
-            Number.isInteger(Number(destinoPorta)) && Number(destinoPorta) >= 1
-              ? Number(destinoPorta)
-              : sessao.perfil.porta
-        }).then((info) => ({ host: info.escutaHost, porta: info.portaEscuta }))
-      : await sessao.tunel.iniciarExposicao(
-          typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
-          porta
-        )
+  const manualId =
+    typeof id === 'string' && /^[A-Za-z0-9_-]+$/.test(id) ? id : '__exposicao__'
+  const resultado = await sessao.tunel.iniciarEncaminhamento({
+    id: manualId,
+    tipo: 'L',
+    escutaHost: typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
+    escutaPorta: porta,
+    destinoHost:
+      typeof destinoHost === 'string' && destinoHost.trim()
+        ? destinoHost.trim()
+        : sessao.perfil.host,
+    destinoPorta:
+      Number.isInteger(Number(destinoPorta)) && Number(destinoPorta) >= 1
+        ? Number(destinoPorta)
+        : sessao.perfil.porta
+  })
   sincronizarInfoTunel(conexaoId)
-  return exposto
+  return resultado
 }
 
 function sincronizarInfoTunel(conexaoId: string): void {

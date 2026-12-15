@@ -8,7 +8,9 @@
   formulário de ativar túnel avulso no diálogo do túnel SSH agora tem
   endereço/porta de **destino** editáveis (pré-preenchidos com o banco do
   perfil), em vez de sempre apontar para o banco — e o dock mostra o
-  destino efetivo escolhido, com as duas portas coloridas. `DialogoTunel.tsx`,
+  destino efetivo escolhido, com as duas portas coloridas. Cada túnel
+  manual ativado vira um card igual aos cadastrados na lista do diálogo
+  (com liga/desliga próprio) e vários podem coexistir (ids `manual-*`). `DialogoTunel.tsx`,
   `db/sessoes.ts`, `ipc.ts`, `preload/index.ts`.
 
 ### Correções

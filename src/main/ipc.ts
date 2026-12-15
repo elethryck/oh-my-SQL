@@ -735,7 +735,13 @@ export function registrarIpc(): void {
     (
       _evento,
       conexaoId: string,
-      pedido: { host: string; porta: number; destinoHost?: string; destinoPorta?: number }
+      pedido: {
+        id?: string
+        host: string
+        porta: number
+        destinoHost?: string
+        destinoPorta?: number
+      }
     ) =>
       responder(() =>
         sessoes.iniciarEncaminhamento(
@@ -743,7 +749,8 @@ export function registrarIpc(): void {
           pedido.host,
           pedido.porta,
           pedido.destinoHost,
-          pedido.destinoPorta
+          pedido.destinoPorta,
+          pedido.id
         )
       )
   )
