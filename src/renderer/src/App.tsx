@@ -3072,7 +3072,30 @@ export default function App(): JSX.Element {
   )
 
   const mudarTunel = useCallback(
-    (conexaoId: string, endpoint: { host: string; porta: number } | null) => {
+    (
+      conexaoId: string,
+      endpoint: { host: string; porta: number } | null,
+      detalhe?: EncaminhamentoAtivo | null
+    ) => {
+      // O túnel manual também entra nos detalhes: sem isso o dock mostrava
+      // o destino do perfil (fallback) em vez do destino escolhido.
+      if (detalhe !== undefined) {
+        setTuneisDetalhes((atual) => {
+          const anterior = atual[conexaoId] ?? { ativos: [], erros: [] }
+          return {
+            ...atual,
+            [conexaoId]: {
+              ...anterior,
+              ativos: detalhe
+                ? [
+                    ...anterior.ativos.filter((item) => item.id !== detalhe.id),
+                    detalhe
+                  ]
+                : anterior.ativos.filter((item) => item.id !== '__exposicao__')
+            }
+          }
+        })
+      }
       setTuneisAtivos((atual) => {
         const proximo = { ...atual }
         if (endpoint) proximo[conexaoId] = endpoint
@@ -4651,7 +4674,9 @@ export default function App(): JSX.Element {
             alternarEncaminhamentoRegistrado(conexaoTunel.id, id, ligar)
           }
           aoFechar={() => setTunelDialogo(null)}
-          aoMudar={(endpoint) => mudarTunel(conexaoTunel.id, endpoint)}
+          aoMudar={(endpoint, detalhe) =>
+            mudarTunel(conexaoTunel.id, endpoint, detalhe)
+          }
         />
       )}
 

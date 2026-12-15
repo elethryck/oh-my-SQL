@@ -144,7 +144,8 @@ export default function DockTuneis({
                     {tunel.destinoHost && tunel.destinoPorta ? (
                       <span className="text-suave">
                         {' → '}
-                        {tunel.destinoHost}:{tunel.destinoPorta}
+                        {tunel.destinoHost}:
+                        <span className="font-semibold text-ok">{tunel.destinoPorta}</span>
                       </span>
                     ) : null}
                   </span>

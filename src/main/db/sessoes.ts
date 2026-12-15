@@ -794,7 +794,7 @@ export async function iniciarEncaminhamento(
           typeof host === 'string' && host.trim() ? host.trim() : '127.0.0.1',
           porta
         )
-  sessao.info.encaminhamentoLocal = exposto
+  sincronizarInfoTunel(conexaoId)
   return exposto
 }
 
@@ -846,7 +846,7 @@ export async function pararEncaminhamento(conexaoId: string): Promise<void> {
   if (!sessao?.tunel) return
 
   await sessao.tunel.pararExposicao()
-  sessao.info.encaminhamentoLocal = undefined
+  sincronizarInfoTunel(conexaoId)
 }
 
 export function estadoEncaminhamento(conexaoId: string): { host: string; porta: number } | null {

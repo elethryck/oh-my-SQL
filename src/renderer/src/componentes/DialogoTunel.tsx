@@ -20,7 +20,10 @@ interface Props {
   errosRegistrados?: Array<{ id: string; mensagem: string }>
   aoAlternarRegistrado?: (id: string, ligar: boolean) => Promise<void>
   aoFechar: () => void
-  aoMudar: (endpoint: { host: string; porta: number } | null) => void
+  aoMudar: (
+    endpoint: { host: string; porta: number } | null,
+    detalhe?: import('@shared/tipos').EncaminhamentoAtivo | null
+  ) => void
 }
 
 interface Endpoint {
@@ -125,6 +128,15 @@ export default function DialogoTunel({
         })
       )
       setAtivo(endpoint)
+      aoMudar(endpoint, {
+        id: '__exposicao__',
+        tipo: 'L',
+        escutaHost: endpoint.host,
+        escutaPorta: endpoint.porta,
+        portaEscuta: endpoint.porta,
+        destinoHost: destinoHost.trim(),
+        destinoPorta: destinoNumero
+      })
       localStorage.setItem(
         chave,
         JSON.stringify({
@@ -134,7 +146,6 @@ export default function DialogoTunel({
           destinoPorta: destinoNumero
         })
       )
-      aoMudar(endpoint)
     } catch (falha) {
       setErro(mensagemDe(falha))
     } finally {
@@ -149,7 +160,7 @@ export default function DialogoTunel({
     try {
       await desembrulhar(window.ohMySql.ssh.pararEncaminhamento(conexaoId))
       setAtivo(null)
-      aoMudar(null)
+      aoMudar(null, null)
     } catch (falha) {
       setErro(mensagemDe(falha))
     } finally {
@@ -221,10 +232,16 @@ export default function DialogoTunel({
                       >
                         {item.tipo === 'L' ? t('form.forwardLocal') : t('form.forwardRemote')}
                       </span>
-                      <code className="min-w-0 flex-1 truncate font-mono text-xs text-texto">
-                        {item.escutaHost}:{ativoInfo ? ativoInfo.portaEscuta : item.escutaPorta}
-                        {' → '}
-                        {item.destinoHost}:{item.destinoPorta}
+                      <code className="min-w-0 flex-1 truncate font-mono text-xs">
+                        <span className="text-suave">{item.escutaHost}:</span>
+                        <span className="font-semibold text-ok">
+                          {ativoInfo ? ativoInfo.portaEscuta : item.escutaPorta}
+                        </span>
+                        <span className="text-suave">
+                          {' → '}
+                          {item.destinoHost}:
+                        </span>
+                        <span className="font-semibold text-ok">{item.destinoPorta}</span>
                       </code>
                       <button
                         type="button"
