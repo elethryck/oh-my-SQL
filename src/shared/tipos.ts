@@ -131,6 +131,10 @@ export interface Perfil {
    * UPDATE sem WHERE).
    */
   producao?: boolean
+  /** Cor de fundo da árvore de objetos desta conexão (hex); ausente = tema. */
+  arvoreFundo?: string
+  /** Cor do texto da árvore desta conexão (hex); ausente = tema. */
+  arvoreCor?: string
   /** Túnel SSH com jump host opcional. Segredos só no processo principal. */
   ssh?: SshConfig
   /** Transitório: o formulário envia false quando o SSH foi desligado. */

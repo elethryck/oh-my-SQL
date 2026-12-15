@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Check, Database, Folder, Loader2, Plug, Plus, Search, ShieldCheck, Terminal, X } from 'lucide-react'
+import { Check, Database, Folder, Loader2, Palette, Plug, Plus, Search, ShieldCheck, Terminal, X } from 'lucide-react'
 import type {
   PastaConexao,
   Perfil,
@@ -30,7 +30,7 @@ interface Props {
   aoFechar: () => void
 }
 
-type SecaoPerfil = 'conexao' | 'ssh' | 'tls'
+type SecaoPerfil = 'conexao' | 'ssh' | 'aparencia' | 'tls'
 
 type EstadoTeste =
   | { tipo: 'ocioso' }
@@ -81,6 +81,10 @@ export default function ModalPerfil({
   const [salvarSenha, setSalvarSenha] = useState(perfil?.salvarSenha ?? true)
   const [producao, setProducao] = useState(perfil?.producao ?? false)
   const [cor, setCor] = useState(perfil?.cor ?? marca.cores[0])
+  const [arvoreFundoAtivo, setArvoreFundoAtivo] = useState(Boolean(perfil?.arvoreFundo))
+  const [arvoreFundo, setArvoreFundo] = useState(perfil?.arvoreFundo ?? '#20242e')
+  const [arvoreCorAtiva, setArvoreCorAtiva] = useState(Boolean(perfil?.arvoreCor))
+  const [arvoreCor, setArvoreCor] = useState(perfil?.arvoreCor ?? '#e06c75')
   const sshInicial = perfil?.ssh
   const [sshAtivo, setSshAtivo] = useState(Boolean(sshInicial))
   const [ssh, setSsh] = useState<SshHopForm>(() => hopDe(sshInicial))
@@ -166,6 +170,8 @@ export default function ModalPerfil({
       tls: tls.modo === 'desligado' ? undefined : tls,
       senhaAntiga,
       cor,
+      arvoreFundo: arvoreFundoAtivo ? arvoreFundo : undefined,
+      arvoreCor: arvoreCorAtiva ? arvoreCor : undefined,
       pastaId: pastaId || undefined,
       salvarSenha,
       producao,
@@ -361,6 +367,8 @@ export default function ModalPerfil({
       atual.salvarSenha !== perfil.salvarSenha ||
       Boolean(atual.producao) !== Boolean(perfil.producao) ||
       atual.cor !== perfil.cor ||
+      atual.arvoreFundo !== perfil.arvoreFundo ||
+      atual.arvoreCor !== perfil.arvoreCor ||
       atual.pastaId !== perfil.pastaId ||
       Boolean(atual.senha) ||
       sshAtivo !== Boolean(perfil.ssh) ||
@@ -511,6 +519,29 @@ export default function ModalPerfil({
                 <span className="mt-1 size-1.5 shrink-0 rounded-full bg-ok" />
               )}
             </button>
+            <button
+              onClick={() => setSecao('aparencia')}
+              className={`flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left text-xs transition ${
+                secao === 'aparencia'
+                  ? 'bg-marca/10 font-medium text-texto'
+                  : 'text-suave hover:bg-painel2 hover:text-texto'
+              }`}
+            >
+              <Palette
+                size={14}
+                className={secao === 'aparencia' ? 'mt-0.5 text-marca' : 'mt-0.5 text-suave/70'}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block">{t('form.section.appearance')}</span>
+                <span className="mt-0.5 block text-[9px] font-normal leading-snug text-suave/70">
+                  {t('form.section.appearanceHint')}
+                </span>
+              </span>
+              {(arvoreFundoAtivo || arvoreCorAtiva) && (
+                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-ok" />
+              )}
+            </button>
+
           </aside>
 
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-4">
@@ -878,6 +909,53 @@ export default function ModalPerfil({
                     {t('form.sshDisabledHint')}
                   </p>
                 )}
+              </div>
+            ) : secao === 'aparencia' ? (
+              <div className="space-y-3">
+                <div>
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-suave">
+                    {t('form.treeAppearance')}
+                  </span>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-[11px] text-suave">
+                      <input
+                        type="checkbox"
+                        checked={arvoreFundoAtivo}
+                        onChange={(evento) => setArvoreFundoAtivo(evento.target.checked)}
+                        className="size-3.5 accent-[var(--marca)]"
+                      />
+                      {t('form.treeBackground')}
+                    </label>
+                    <div className={arvoreFundoAtivo ? '' : 'pointer-events-none opacity-40'}>
+                      <SeletorCor
+                        valor={arvoreFundo}
+                        aoMudar={setArvoreFundo}
+                        coresPersonalizadas={coresPersonalizadas}
+                        aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                        rotulo={t('form.treeBackground')}
+                      />
+                    </div>
+                    <label className="flex cursor-pointer items-center gap-2 text-[11px] text-suave">
+                      <input
+                        type="checkbox"
+                        checked={arvoreCorAtiva}
+                        onChange={(evento) => setArvoreCorAtiva(evento.target.checked)}
+                        className="size-3.5 accent-[var(--marca)]"
+                      />
+                      {t('form.treeFontColor')}
+                    </label>
+                    <div className={arvoreCorAtiva ? '' : 'pointer-events-none opacity-40'}>
+                      <SeletorCor
+                        valor={arvoreCor}
+                        aoMudar={setArvoreCor}
+                        coresPersonalizadas={coresPersonalizadas}
+                        aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                        rotulo={t('form.treeFontColor')}
+                      />
+                    </div>
+                  </div>
+                </div>
+
               </div>
             ) : (
               <div className="space-y-3">

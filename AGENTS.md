@@ -976,7 +976,14 @@ src/renderer/    React + Tailwind
   substituir pela cor atual ou excluir. A variante `campo` é usada nos 26 campos
   de cor do editor de temas e preserva o alfa existente. Usado na cor da conexão,
   nas pastas (`ModalPerfil`/`TelaConexoes`) e no editor de temas.
-- **Formulário de conexão**: `ModalPerfil` usa uma sidebar **Conexão/SSH/SSL-TLS**;
+- **Formulário de conexão**: `ModalPerfil` usa uma sidebar
+  **Conexão/SSH/SSL-TLS/Aparência** (Aparência por último); a seção
+  **Aparência** guarda a cor de fundo e a cor da fonte da árvore **daquela
+  conexão** (`Perfil.arvoreFundo`/`arvoreCor`, hex sanitizado no salvar),
+  aplicadas no `ArvoreObjetos` da conexão ativa (fundo inline + `--texto`
+  escopado na raiz e `color` herdado; o comparador de memo da
+  `BarraLateral` inclui os dois campos para re-renderizar ao salvar sem
+  conectar);
   os campos de SSH, exposição e jump ficam na seção SSH e o TLS na seção
   **SSL/TLS** (`CamposTls`: modo, CA, certificado/chave do cliente, SNI e
   **Testar TLS**; a seção Conexão mostra o modo atual e um atalho para ela). A

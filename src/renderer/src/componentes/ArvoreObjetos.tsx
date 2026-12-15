@@ -54,6 +54,10 @@ const INTERVALO_SCHEDULER_MS = 5000
 
 interface Props {
   perfilId: string
+  /** Cor de fundo da árvore desta conexão (estilo inline sobre o tema). */
+  arvoreFundo?: string
+  /** Cor do texto da árvore desta conexão (variante --texto escopada). */
+  arvoreCor?: string
   bancos: string[]
   bancoSelecionado: string | null
   aoSelecionarBanco: (banco: string) => void
@@ -184,6 +188,8 @@ type Alvo =
 
 export default function ArvoreObjetos({
   perfilId,
+  arvoreFundo,
+  arvoreCor,
   bancos,
   bancoSelecionado,
   aoSelecionarBanco,
@@ -1372,7 +1378,22 @@ export default function ArvoreObjetos({
   const placeholderFiltro = t('tree.filterDatabases')
 
   return (
-    <div ref={raizRef} className="flex min-h-0 flex-1 flex-col" onKeyDown={aoTeclarArvore}>
+    <div
+      ref={raizRef}
+      className="flex min-h-0 flex-1 flex-col"
+      onKeyDown={aoTeclarArvore}
+      style={
+        {
+          backgroundColor: arvoreFundo || undefined,
+          // Rótulos sem classe de cor herdam esta; os com `text-texto` pegam
+          // a variável --texto abaixo. Classes semânticas (marca/suave) ficam.
+          color: arvoreCor || undefined,
+          // Os rótulos da árvore usam `text-texto` (var(--texto)): escopar a
+          // variável aqui recolore o texto sem tocar no tema global.
+          ...(arvoreCor ? { '--texto': arvoreCor } : {})
+        } as React.CSSProperties
+      }
+    >
       <div className="flex items-center gap-1.5 px-2 py-1.5">
         <div className="relative flex-1">
           <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-suave/70" />

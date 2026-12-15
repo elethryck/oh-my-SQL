@@ -195,6 +195,8 @@ function BarraLateral({
         <ArvoreObjetos
           key={conexao.id}
           perfilId={conexao.id}
+          arvoreFundo={conexao.perfil.arvoreFundo}
+          arvoreCor={conexao.perfil.arvoreCor}
           bancos={conexao.bancos}
           bancoSelecionado={conexao.bancoSelecionado}
           aoSelecionarBanco={aoSelecionarBanco}
@@ -255,7 +257,9 @@ function mesmaConexao(
     anterior.sessao === proxima.sessao &&
     anterior.bancos === proxima.bancos &&
     anterior.perfil.nome === proxima.perfil.nome &&
-    anterior.perfil.host === proxima.perfil.host
+    anterior.perfil.host === proxima.perfil.host &&
+    anterior.perfil.arvoreFundo === proxima.perfil.arvoreFundo &&
+    anterior.perfil.arvoreCor === proxima.perfil.arvoreCor
   )
 }
 

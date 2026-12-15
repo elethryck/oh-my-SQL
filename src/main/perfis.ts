@@ -14,6 +14,7 @@ import type {
   TlsPublico
 } from '../shared/tipos'
 import { normalizarBases } from '../shared/bancos'
+import { normalizarHex } from '../shared/cores'
 import { traduzir } from '../shared/i18n'
 import { idiomaAtual } from './config'
 
@@ -647,6 +648,8 @@ export async function salvar(entrada: Perfil): Promise<PerfilPublico> {
     pastaId,
     salvarSenha: pretendeSalvar,
     producao: Boolean(entrada.producao),
+    arvoreFundo: normalizarHex(entrada.arvoreFundo ?? '') ?? undefined,
+    arvoreCor: normalizarHex(entrada.arvoreCor ?? '') ?? undefined,
     ...cifra,
     sshArmazenado,
     tlsArmazenado
