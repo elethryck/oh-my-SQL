@@ -1,5 +1,5 @@
 import { useState, type JSX } from 'react'
-import { Cable, X } from 'lucide-react'
+import { Cable, Plus, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 
 export interface TunelAtivo {
@@ -7,6 +7,9 @@ export interface TunelAtivo {
   nome: string
   host: string
   porta: number
+  tipo?: 'L' | 'R'
+  destinoHost?: string
+  destinoPorta?: number
 }
 
 interface Props {
@@ -37,6 +40,26 @@ export default function DockTuneis({
     )
   }
 
+  // Um card por conexão, com os túneis dela dentro (ordem da primeira aparição).
+  const grupos: Array<{ conexaoId: string; nome: string; itens: TunelAtivo[] }> = []
+  for (const tunel of tuneis) {
+    let grupo = grupos.find((item) => item.conexaoId === tunel.conexaoId)
+    if (!grupo) {
+      grupo = {
+        conexaoId: tunel.conexaoId,
+        nome: tunel.nome.replace(/ -[LR]$/, ''),
+        itens: []
+      }
+      grupos.push(grupo)
+    }
+    grupo.itens.push(tunel)
+  }
+
+  const abrir = (conexaoId: string): void => {
+    aoSelecionar(conexaoId)
+    aoAbrir(conexaoId)
+  }
+
   return (
     <aside className="flex w-56 shrink-0 flex-col border-l border-borda bg-painel">
       <header className="flex h-9 shrink-0 items-center gap-2 border-b border-borda px-2.5">
@@ -58,26 +81,60 @@ export default function DockTuneis({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-        {tuneis.map((tunel) => (
-          <button
-            key={tunel.conexaoId}
-            onClick={() => {
-              aoSelecionar(tunel.conexaoId)
-              aoAbrir(tunel.conexaoId)
-            }}
-            className="mb-1 flex w-full items-center gap-2 rounded-md border border-borda/70 bg-fundo/60 px-2 py-1.5 text-left transition hover:border-marca hover:bg-painel2"
-            data-tip={t('ssh.openTunnelName', { name: tunel.nome })}
+        {grupos.map((grupo) => (
+          <div
+            key={grupo.conexaoId}
+            className="mb-1.5 overflow-hidden rounded-md border border-borda/70 bg-fundo/60"
           >
-            <span className="font-mono text-[11px] font-semibold text-ok">
-              {tunel.porta}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[11px] text-texto">{tunel.nome}</span>
-              <span className="block truncate text-[9px] text-suave/80">
-                {tunel.host}
-              </span>
-            </span>
-          </button>
+            <div className="flex items-center gap-1.5 border-b border-borda/50 px-2 py-1.5">
+              <button
+                type="button"
+                onClick={() => abrir(grupo.conexaoId)}
+                data-tip={t('ssh.openTunnelName', { name: grupo.nome })}
+                className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+              >
+                <Cable size={11} className="shrink-0 text-ok" />
+                <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-texto">
+                  {grupo.nome}
+                </span>
+                <span className="rounded bg-painel2 px-1 py-px text-[9px] text-suave">
+                  {grupo.itens.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => abrir(grupo.conexaoId)}
+                aria-label={t('ssh.openTunnel')}
+                title={t('ssh.openTunnel')}
+                className="rounded p-0.5 text-suave transition hover:bg-painel2 hover:text-texto"
+              >
+                <Plus size={12} />
+              </button>
+            </div>
+            <div className="px-2 py-1">
+              {grupo.itens.map((tunel) => (
+                <button
+                  key={`${tunel.conexaoId}:${tunel.tipo ?? 'L'}:${tunel.porta}`}
+                  onClick={() => abrir(tunel.conexaoId)}
+                  data-tip={t('ssh.openTunnelName', { name: grupo.nome })}
+                  className="flex w-full items-center gap-1.5 rounded px-1 py-1 text-left transition hover:bg-painel2"
+                >
+                  <span className="font-mono text-[11px] font-semibold text-ok">
+                    {tunel.porta}
+                  </span>
+                  <span className="rounded bg-painel2 px-1 py-px font-mono text-[9px] font-semibold text-suave">
+                    {tunel.tipo === 'R' ? '-R' : '-L'}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-suave">
+                    {tunel.host}
+                    {tunel.destinoHost && tunel.destinoPorta
+                      ? ` → ${tunel.destinoHost}:${tunel.destinoPorta}`
+                      : ''}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </aside>

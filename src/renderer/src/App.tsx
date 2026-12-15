@@ -3094,12 +3094,21 @@ export default function App(): JSX.Element {
     ...Object.entries(tuneisAtivos).flatMap(([conexaoId, endpoint]) => {
       const conexao = conexoes.find((item) => item.id === conexaoId)
       if (!conexao?.sessao) return []
+      const correspondente = tuneisDetalhes[conexaoId]?.ativos.find(
+        (item) =>
+          item.tipo === 'L' &&
+          item.escutaHost === endpoint.host &&
+          item.portaEscuta === endpoint.porta
+      )
       return [
         {
           conexaoId,
           nome: rotuloConexao(conexao),
           host: endpoint.host,
-          porta: endpoint.porta
+          porta: endpoint.porta,
+          tipo: 'L' as const,
+          destinoHost: correspondente?.destinoHost ?? conexao.perfil.host,
+          destinoPorta: correspondente?.destinoPorta ?? conexao.perfil.porta
         }
       ]
     }),
@@ -3125,7 +3134,10 @@ export default function App(): JSX.Element {
           conexaoId,
           nome: `${rotuloConexao(conexao)} -${item.tipo}`,
           host: item.escutaHost,
-          porta: item.portaEscuta
+          porta: item.portaEscuta,
+          tipo: item.tipo,
+          destinoHost: item.destinoHost,
+          destinoPorta: item.destinoPorta
         }))
     })
   ]

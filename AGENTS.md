@@ -1191,8 +1191,10 @@ src/renderer/    React + Tailwind
   conexões auxiliares. No renderer, `tuneisAtivos` guarda o endpoint e
   `tuneisErros` o motivo da falha; a `BarraConexoes` mostra cabo verde quando
   ativo e `Unlink` cinza quando falhou, e o `DialogoTunel` abre já com o erro e
-  o host/porta do perfil para o usuário trocar a porta. A `DockTuneis` à
-  direita lista porta + conexão e permanece visível ao trocar de aba. Host e
+  o host/porta do perfil para o usuário trocar a porta. A `DockTuneis`
+  agrupa por conexão (um card por conexão com nome no cabeçalho e, dentro,
+  um item por encaminhamento com tipo/escuta/destino; o `+` do card abre o
+  diálogo do túnel daquela conexão) e permanece visível ao trocar de aba. Host e
   porta manuais continuam em `localStorage` (`oh-my-sql:tunel:<perfilId>`).
   Falhas de `forwardOut` são guardadas em `ultimoErroEncaminhamento` e anexadas
   ao erro de `sessoes.abrir` com a dica `error.sshTunnelHint` (host/porta do
