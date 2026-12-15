@@ -4157,6 +4157,26 @@ export default function App(): JSX.Element {
     [t]
   )
 
+  // Ctrl+F1 fora do editor (foco na grade/árvore/botão): explica o contexto
+  // lembrado do editor ativo, como o F9 global. Dentro do editor, o
+  // keydown do CodeMirror trata e interrompe a propagação.
+  useEffect(() => {
+    function aoTeclarExplain(evento: KeyboardEvent): void {
+      if (evento.key !== 'F1' || (!evento.ctrlKey && !evento.metaKey)) return
+      const alvo = evento.target as HTMLElement | null
+      if (alvo?.closest('.cm-editor')) return
+      const conexao = conexoesRef.current.find(
+        (item) => item.id === conexaoAtivaRef.current
+      )
+      const aba = conexao?.abas.find((item) => item.id === conexao.abaAtiva)
+      if (!aba || aba.tipo !== 'consulta') return
+      evento.preventDefault()
+      explicarEstavel(aba.id, contexto.selecao || contexto.declaracao || aba.sql)
+    }
+    window.addEventListener('keydown', aoTeclarExplain)
+    return () => window.removeEventListener('keydown', aoTeclarExplain)
+  }, [contexto, explicarEstavel])
+
   const limparHistoricoEstavel = useCallback((): void => {
     if (idAtivo) limparHistorico(idAtivo)
   }, [idAtivo, limparHistorico])

@@ -131,7 +131,8 @@ src/renderer/    React + Tailwind
   (depois de **Format script**, longe dos itens de executar — escorregão
   ali não pode rodar a instrução analisada) e o atalho **Ctrl/Cmd+F1** no
   editor (o F1 puro continua sendo a ajuda; o handler global a ignora com
-  modificador)
+  modificador) e, com o foco fora do editor, por um listener global no
+  `App` que reaproveita o contexto lembrado (`contexto`), como o F9
   (`EditorSQL.aoExplain` → `PainelConexao` → `App.explicarEstavel`) converte
   a seleção/instrução com `converterParaExplain` (`shared/explain.ts`) e
   tenta o **EXPLAIN nativo da instrução original primeiro** (`EXPLAIN
