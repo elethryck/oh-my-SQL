@@ -6,8 +6,8 @@
 
 - **Dock de túneis agrupado por conexão** (2026-12-15): em vez de uma
   linha solta por túnel, o dock mostra um card por conexão (nome da
-  conexão no cabeçalho) com os encaminhamentos dela dentro — tipo,
-  escuta e destino — e o botão `+` do card abre o diálogo do túnel daquela
+  conexão no cabeçalho) com os encaminhamentos dela dentro, na notação
+  clássica `-Lporta:host:porta` — e o botão `+` do card abre o diálogo do túnel daquela
   conexão, onde dá para adicionar/ligar/desligar túneis.
   `DockTuneis.tsx`, `App.tsx`, `DialogoTunel.tsx`.
 
