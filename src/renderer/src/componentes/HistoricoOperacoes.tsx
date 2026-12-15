@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, History, Search, Trash2, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, History, Play, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type JSX, type ReactNode } from 'react'
 import type { HistoricoOperacao } from '../tipos-ui'
 import { formatarTempo } from '../lib/api'
@@ -7,6 +7,8 @@ import { useI18n } from '../i18n'
 interface Props {
   historico: HistoricoOperacao[]
   aoLimpar: () => void
+  /** Reabre o SQL da entrada numa aba de consulta. */
+  aoAbrirSql?: (item: HistoricoOperacao) => void
 }
 
 function comandoDaOperacao(item: HistoricoOperacao): string {
@@ -32,7 +34,8 @@ function segmentosDoItem(item: HistoricoOperacao): string[] {
 
 export default function HistoricoOperacoes({
   historico,
-  aoLimpar
+  aoLimpar,
+  aoAbrirSql
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [painelAberto, setPainelAberto] = useState(false)
@@ -194,6 +197,17 @@ export default function HistoricoOperacoes({
                     )}
                     {item.linhas !== undefined && item.linhas !== null && (
                       <span>{t('history.rows', { n: item.linhas })}</span>
+                    )}
+                    {aoAbrirSql && (
+                      <button
+                        type="button"
+                        onClick={() => aoAbrirSql(item)}
+                        data-tip={t('history.openInQuery')}
+                        aria-label={t('history.openInQuery')}
+                        className="ml-auto flex shrink-0 items-center gap-1 rounded bg-marca/10 px-1.5 py-px font-semibold text-marca transition hover:bg-marca/20"
+                      >
+                        <Play size={9} /> {t('history.openInQuery')}
+                      </button>
                     )}
                   </div>
 

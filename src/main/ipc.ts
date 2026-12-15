@@ -24,6 +24,7 @@ import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
 import * as atualizacoes from './atualizacoes'
 import { lerNovidades } from './novidades'
+import { anexarHistorico, limparHistorico, listarHistorico } from './historico'
 import { definirIdioma, definirPreferencias, idiomaAtual, preferencias } from './config'
 import {
   carregarWorkspace,
@@ -759,6 +760,20 @@ export function registrarIpc(): void {
 
   ipcMain.handle('atualizacoes:pular', (_evento, versao: string) =>
     responder(() => atualizacoes.pularVersao(versao))
+  )
+
+  ipcMain.handle('historico:listar', (_evento, perfilId: string) =>
+    responder(() => listarHistorico(perfilId))
+  )
+
+  ipcMain.handle(
+    'historico:anexar',
+    (_evento, perfilId: string, item: import('../shared/tipos').HistoricoOperacao) =>
+      responder(() => anexarHistorico(perfilId, item))
+  )
+
+  ipcMain.handle('historico:limpar', (_evento, perfilId: string) =>
+    responder(() => limparHistorico(perfilId))
   )
 
   ipcMain.handle('atualizacoes:novidades', () =>

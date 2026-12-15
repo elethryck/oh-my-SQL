@@ -4,6 +4,14 @@
 
 ### Novidades
 
+- **Histórico persistente por conexão** (2026-12-14): as operações
+  executadas agora ficam em `historico.json` (por perfil salvo, escrita
+  atômica), com retenção das **últimas 500** e de até **7 dias** — o
+  histórico sobrevive a reinícios e pode ser reaberto numa consulta pelo
+  botão **Abrir na consulta** de cada entrada. Fica fora do backup
+  `.ohmysql` de propósito. `main/historico.ts`, `shared/historico.ts`,
+  `App.tsx`, `HistoricoOperacoes.tsx`; testes em `tests/historico.test.ts`.
+
 - **Tamanho único de janela (o do Dump)** (2026-12-14): configurações,
   importar SQL/CSV, listas de conexões e favoritos, cadastro de conexões,
   cadastro de favoritos e copiar banco passaram ao tamanho do dump de

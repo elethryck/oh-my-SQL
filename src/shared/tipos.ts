@@ -242,6 +242,23 @@ export interface ColunaTabela {
 
 export type Resposta<T> = { ok: true; dados: T } | { ok: false; erro: string }
 
+/** Uma operação executada (editor ou edição inline), com resultado. */
+export interface HistoricoOperacao {
+  id: string
+  em: string
+  origem: 'editor' | 'edicao'
+  banco?: string
+  sql: string
+  sucesso: boolean
+  tempoMs?: number
+  linhas?: number | null
+  erro?: string
+  aviso?: string
+  avisos?: string[]
+  /** Instruções SQL individuais (usado pela edição inline). */
+  comandos?: string[]
+}
+
 export interface ResultadoCancelamento {
   /** `true` quando o KILL não pôde ser enviado e a sessão local foi encerrada. */
   forcado: boolean
@@ -1301,6 +1318,14 @@ export interface ApiOhMySql {
       chave: LinhaChave,
       prefixoHex?: string
     ) => Promise<Resposta<{ hex: string | null } | null>>
+  }
+  historico: {
+    listar: (perfilId: string) => Promise<Resposta<HistoricoOperacao[]>>
+    anexar: (
+      perfilId: string,
+      item: HistoricoOperacao
+    ) => Promise<Resposta<HistoricoOperacao[]>>
+    limpar: (perfilId: string) => Promise<Resposta<void>>
   }
   favoritos: {
     listar: () => Promise<Resposta<Favorito[]>>

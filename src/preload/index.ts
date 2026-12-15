@@ -20,6 +20,7 @@ import type {
   PedidoInicioDebug,
   AcaoDebug,
   BreakpointDebug,
+  HistoricoOperacao,
   LinhaChave,
   PedidoEdicao,
   PedidoExportacao,
@@ -297,6 +298,12 @@ const api: ApiOhMySql = {
       prefixoHex?: string
     ) =>
       ipcRenderer.invoke('edicao:valorCelula', perfilId, banco, tabela, coluna, chave, prefixoHex)
+  },
+  historico: {
+    listar: (perfilId: string) => ipcRenderer.invoke('historico:listar', perfilId),
+    anexar: (perfilId: string, item: HistoricoOperacao) =>
+      ipcRenderer.invoke('historico:anexar', perfilId, item),
+    limpar: (perfilId: string) => ipcRenderer.invoke('historico:limpar', perfilId)
   },
   favoritos: {
     listar: () => ipcRenderer.invoke('favoritos:listar'),

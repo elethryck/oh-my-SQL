@@ -177,7 +177,14 @@ src/renderer/    React + Tailwind
   inteiro que acende no hover — clique e duplo clique valem fora do texto
   também, exceto sobre `button`/`input` (túnel, fechar, renomear), que decidem
   sozinhos.
-- **Histórico**: o `App` mantém `historicos` por id de conexão e o botão de
+- **Histórico**: o `App` mantém `historicos` por **perfil** (a chave é o
+  `perfil.id`, resolvido do id da instância em `perfilIdDe`), persistido em
+  `historico.json` pelo processo principal (`main/historico.ts`, escrita
+  atômica em fila; lógica pura em `shared/historico.ts`) com retenção de
+  **500 entradas e 7 dias por conexão salva** — aplicada no saneamento da
+  carga e na inserção; **fora do backup** de propósito. Cada entrada pode
+  ser reaberta numa consulta nova (**Open in query**, `abrirSqlDoHistorico`).
+  O botão de
   relógio da `BarraSuperior` (`aoHistorico`) cria/ativa uma aba
   `AbaConsulta.tipo = 'historico'` (sem SQL nem grade). `PainelConexao` renderiza
   `HistoricoOperacoes`; fechar a aba não apaga os registros e reabrir reativa a
@@ -191,9 +198,9 @@ src/renderer/    React + Tailwind
   trechos correspondentes destacados (`mark`; o atual em `bg-marca`) em
   SQL/comandos, erro e avisos, e rolagem até a operação da ocorrência. Não
   filtra a lista. **Clear history**
-  (`limparHistorico`) zera a lista imediatamente, sem confirmação. O histórico é
-  de sessão:
-  `montarWorkspace` filtra abas `historico` e `fecharConexao`/`limparWorkspace`
+  (`limparHistorico`) zera a lista imediatamente (memória + arquivo), sem
+  confirmação. A aba de histórico continua de sessão:
+  `montarWorkspace` filtra abas `historico` e `limparWorkspace`
   descartam o mapa correspondente.
 - **Formatação**: `F12` usa `src/shared/formatador-sql.ts` (tokenizador + regras)
   e o mesmo alvo do `F9` (seleção ou instrução do cursor). Consultas usam o

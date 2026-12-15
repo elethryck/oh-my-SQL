@@ -5,21 +5,7 @@ import type {
   TipoObjeto
 } from '@shared/tipos'
 
-export interface HistoricoOperacao {
-  id: string
-  em: string
-  origem: 'editor' | 'edicao'
-  banco?: string
-  sql: string
-  sucesso: boolean
-  tempoMs?: number
-  linhas?: number | null
-  erro?: string
-  aviso?: string
-  avisos?: string[]
-  /** Instruções SQL individuais (usado pela edição inline). */
-  comandos?: string[]
-}
+export type { HistoricoOperacao } from '@shared/tipos'
 
 export interface AbaConsulta {
   id: string

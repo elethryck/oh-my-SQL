@@ -68,6 +68,7 @@ interface Props {
   aoEditarRotina: (banco: string, nome: string) => void
   historico: HistoricoOperacao[]
   aoLimparHistorico: () => void
+  aoAbrirSqlHistorico: (sql: string, banco?: string) => void
   limiteResultados: number
   aoMudarLimite: (limite: number) => Promise<void>
   /** Alterna a exibição do resultado entre grade e texto. */
@@ -134,6 +135,7 @@ export default function PainelConexao({
   aoEditarRotina,
   historico,
   aoLimparHistorico,
+  aoAbrirSqlHistorico,
   limiteResultados,
   aoMudarLimite,
   aoMudarModoResultado,
@@ -578,7 +580,11 @@ export default function PainelConexao({
       )}
 
       {aba && aba.tipo === 'historico' && (
-        <HistoricoOperacoes historico={historico} aoLimpar={aoLimparHistorico} />
+        <HistoricoOperacoes
+          historico={historico}
+          aoLimpar={aoLimparHistorico}
+          aoAbrirSql={(item) => aoAbrirSqlHistorico(item.sql, item.banco)}
+        />
       )}
 
       {conexao.perfil.producao && aba && aba.tipo !== 'historico' && (

@@ -519,8 +519,18 @@ export default function App(): JSX.Element {
     []
   )
 
+  // Histórico persistente por PERFIL (historico.json no processo principal):
+  // `perfilId` aqui é o id da instância (conexao.id) — resolve-se o perfil.
+  const perfilIdDe = useCallback((conexaoId: string): string => {
+    return (
+      conexoesRef.current.find((item) => item.id === conexaoId)?.perfil.id ??
+      conexaoId
+    )
+  }, [])
+
   const registrarHistorico = useCallback(
-    (perfilId: string, entrada: Omit<HistoricoOperacao, 'id' | 'em'>) => {
+    (conexaoId: string, entrada: Omit<HistoricoOperacao, 'id' | 'em'>) => {
+      const perfilId = perfilIdDe(conexaoId)
       const item: HistoricoOperacao = {
         id: novoId(),
         em: new Date().toISOString(),
@@ -534,9 +544,13 @@ export default function App(): JSX.Element {
           [perfilId]: [item, ...lista].slice(0, LIMITE_HISTORICO)
         }
       })
+      void window.ohMySql.historico
+        .anexar(perfilId, item)
+        .catch(() => undefined)
     },
-    []
+    [perfilIdDe]
   )
+
 
   /*
    * A sessão caiu (túnel fechado, rede, servidor): marca a aba como fechada,
@@ -1263,11 +1277,46 @@ export default function App(): JSX.Element {
   }, [t])
 
   const limparHistorico = useCallback(
-    (perfilId: string) => {
+    (conexaoId: string) => {
+      const perfilId = perfilIdDe(conexaoId)
       setHistoricos((atual) => ({ ...atual, [perfilId]: [] }))
+      void window.ohMySql.historico
+        .limpar(perfilId)
+        .catch(() => undefined)
       avisar('info', t('history.cleared'))
     },
-    [avisar, t]
+    [avisar, perfilIdDe, t]
+  )
+
+  /** Reabre o SQL de uma entrada do histórico numa aba de consulta nova. */
+  const abrirSqlDoHistorico = useCallback(
+    (sql: string, banco?: string): void => {
+      const ativa = conexaoAtivaRef.current
+      if (!ativa) return
+      const conexao = conexoesRef.current.find((item) => item.id === ativa)
+      if (!conexao) return
+
+      const aba: AbaConsulta = {
+        id: novoId(),
+        tipo: 'consulta',
+        titulo: t('query.name', { n: proximoNumeroConsulta(conexao.abas) }),
+        sql,
+        sqlSalvo: sql,
+        banco:
+          banco && conexao.bancos.includes(banco)
+            ? banco
+            : (conexao.bancoSelecionado ?? undefined),
+        executando: false
+      }
+      setConexoes((lista) =>
+        lista.map((item) =>
+          item.id === ativa
+            ? { ...item, abas: [...item.abas, aba], abaAtiva: aba.id }
+            : item
+        )
+      )
+    },
+    [t]
   )
 
   const podeSelecionarBanco = useCallback(
@@ -3957,9 +4006,30 @@ export default function App(): JSX.Element {
     },
     [aplicarEdicao, idAtivo]
   )
+  // Carrega o histórico persistido do perfil da conexão ativa (uma vez).
+  const perfilAtivoId = conexaoAtiva?.perfil.id
+  useEffect(() => {
+    if (!perfilAtivoId || historicos[perfilAtivoId] !== undefined) return
+    let ativo = true
+    void window.ohMySql.historico
+      .listar(perfilAtivoId)
+      .then((resposta) => {
+        if (!ativo || !resposta.ok) return
+        setHistoricos((atual) =>
+          atual[perfilAtivoId] !== undefined
+            ? atual
+            : { ...atual, [perfilAtivoId]: resposta.dados }
+        )
+      })
+      .catch(() => undefined)
+    return () => {
+      ativo = false
+    }
+  }, [perfilAtivoId, historicos])
+
   const historicoAtivo = useMemo(
-    () => (idAtivo ? historicos[idAtivo] : undefined) ?? [],
-    [historicos, idAtivo]
+    () => (perfilAtivoId ? historicos[perfilAtivoId] : undefined) ?? [],
+    [historicos, perfilAtivoId]
   )
   const editarObjetoEstavel = useCallback(
     (banco: string, objeto: ObjetoBanco): void => {
@@ -4171,6 +4241,7 @@ export default function App(): JSX.Element {
               aoEditarRotina={editarRotinaEstavel}
               historico={historicoAtivo}
               aoLimparHistorico={limparHistoricoEstavel}
+              aoAbrirSqlHistorico={abrirSqlDoHistorico}
               limiteResultados={preferencias.limiteResultados}
               aoMudarLimite={mudarLimiteResultados}
               aoMudarModoResultado={mudarModoResultado}
