@@ -151,7 +151,21 @@ function BarraLateral({
         aria-valuemax={larguraMaxima()}
         aria-valuenow={largura}
       />
-      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda pl-3 pr-2">
+      <div
+        className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda pl-3 pr-2"
+        style={
+          {
+            backgroundColor: conexao?.perfil.arvoreFundo || undefined,
+            ...(conexao?.perfil.arvoreCor
+              ? {
+                  '--texto': conexao.perfil.arvoreCor,
+                  '--suave': conexao.perfil.arvoreCor,
+                  color: conexao.perfil.arvoreCor
+                }
+              : {})
+          } as React.CSSProperties
+        }
+      >
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-suave">
           <Database size={11} /> {t('sidebar.objects')}
         </span>

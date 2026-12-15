@@ -985,7 +985,8 @@ src/renderer/    React + Tailwind
   **Aparência** guarda a cor de fundo e a cor da fonte da árvore **daquela
   conexão** (`Perfil.arvoreFundo`/`arvoreCor`, hex sanitizado no salvar),
   aplicadas no `ArvoreObjetos` da conexão ativa (fundo inline + `--texto`
-  escopado na raiz e `color` herdado; o comparador de memo da
+  escopado na raiz e `color` herdado, e o mesmo fundo/cor no cabeçalho da
+  sidebar em `BarraLateral`; o comparador de memo da
   `BarraLateral` inclui os dois campos para re-renderizar ao salvar sem
   conectar);
   os campos de SSH, exposição e jump ficam na seção SSH e o TLS na seção
