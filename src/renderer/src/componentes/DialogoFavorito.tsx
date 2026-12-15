@@ -142,7 +142,7 @@ export default function DialogoFavorito({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
           <div>
             <label className={rotulo} htmlFor="favorito-titulo">
               {t('favorites.name')}
