@@ -473,6 +473,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
    */
   const explicarRef = useRef(aoExplain)
   explicarRef.current = aoExplain
+  const alternarExpandirRef = useRef(aoAlternarExpandir)
+  alternarExpandirRef.current = aoAlternarExpandir
   const acoesMenuRef = useRef<{
     explicarAlvo: () => void
     executarAlvo: () => void
@@ -939,6 +941,22 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             return true
           },
           keydown: (evento, vm) => {
+            // F11 puro: expandir/restaurar o editor (tela cheia, como nos
+            // navegadores). Ctrl+F11 continua sendo o fullscreen do app
+            // (menu principal), por isso exige ausência de modificadores.
+            if (
+              evento.key === 'F11' &&
+              !evento.ctrlKey &&
+              !evento.metaKey &&
+              !evento.altKey &&
+              alternarExpandirRef.current
+            ) {
+              evento.preventDefault()
+              evento.stopPropagation()
+              alternarExpandirRef.current()
+              return true
+            }
+
             // Ctrl/Cmd+F1: EXPLAIN visual da seleção/instrução (não executa).
             if (evento.key === 'F1' && (evento.ctrlKey || evento.metaKey)) {
               evento.preventDefault()
@@ -1220,11 +1238,22 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
 
   const itensMenuEditor: ItemMenu[] = menu
     ? [
+        ...(aoAlternarExpandir
+          ? [
+              {
+                rotulo: t(expandido ? 'query.restoreEditor' : 'query.expandEditor'),
+                icone: expandido ? Minimize2 : Maximize2,
+                atalho: 'F11',
+                aoClicar: aoAlternarExpandir
+              } satisfies ItemMenu
+            ]
+          : []),
         {
           rotulo: t('menu.cut'),
           icone: Scissors,
           atalho: 'Ctrl+X',
           desabilitado: !menu.temSelecao,
+          separadorAntes: Boolean(aoAlternarExpandir),
           aoClicar: recortarSelecao
         },
         {
@@ -1310,17 +1339,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             const vm = visao.current
             if (vm) openSearchPanel(vm)
           }
-        },
-        ...(aoAlternarExpandir
-          ? [
-              {
-                rotulo: t(expandido ? 'query.restoreEditor' : 'query.expandEditor'),
-                icone: expandido ? Minimize2 : Maximize2,
-                separadorAntes: true,
-                aoClicar: aoAlternarExpandir
-              } satisfies ItemMenu
-            ]
-          : [])
+        }
       ]
     : []
 
