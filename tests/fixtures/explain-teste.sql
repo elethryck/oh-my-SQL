@@ -140,3 +140,11 @@ SELECT (SELECT COUNT(*) FROM clientes)     AS clientes,
        (SELECT COUNT(*) FROM pedidos)      AS pedidos,
        (SELECT COUNT(*) FROM itens_pedido) AS itens,
        (SELECT COUNT(*) FROM contas_receber) AS contas_receber;
+
+-- Cenários do recurso EXPLAIN nas abas 9-11 da instância de teste:
+--   9  UPDATE multi-tabelas (EXPLAIN nativo; recurso não executa)
+--  10  DELETE multi-tabelas (EXPLAIN nativo; recurso não executa)
+--  11a SELECT ... WHERE id IN (SELECT ... GROUP BY ...) — subquery materializada
+--  11b SELECT ... FROM (SELECT ... JOIN ...) d GROUP BY d.cidade — derivada mesclada
+-- As consultas literais estão nas abas da instância em
+-- /tmp/opencode/explain-teste-userdata (workspace.json).
