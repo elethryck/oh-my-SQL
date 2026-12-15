@@ -118,7 +118,7 @@ function temJoinBuffer(no: NoExplain): boolean {
 
 /** Coluna Extra derivada dos detalhes, no espírito do EXPLAIN tabular. */
 function extras(no: NoExplain): string[] {
-  const lista: string[] = []
+  const lista: string[] = [...(no.operacoesExtra ?? [])]
   const flag = (chave: string): boolean => {
     const valor = detalhe(no, chave)
     return valor === 'true' || valor === '1'
@@ -131,7 +131,19 @@ function extras(no: NoExplain): string[] {
   if (no.detalhes.some((item) => item.chave === 'Extra' && item.valor)) {
     lista.push(detalhe(no, 'Extra'))
   }
-  return lista
+  // Dedupica e ordena como o EXPLAIN tabular (temporary antes de filesort).
+  const ordem = [
+    'Using index condition',
+    'Using where',
+    'Using temporary',
+    'Using filesort',
+    'Using index'
+  ]
+  return [...new Set(lista)].sort((a, b) => {
+    const ia = ordem.indexOf(a)
+    const ib = ordem.indexOf(b)
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+  })
 }
 
 function NoArvore({ no, profundidade }: { no: NoExplain; profundidade: number }): JSX.Element {

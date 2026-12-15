@@ -249,3 +249,31 @@ test('possible_keys e used_key_parts (arrays) viram detalhes', () => {
   const a = arvore.filhos[0]
   assert.ok(a.detalhes.some((d) => d.chave === 'possible_keys' && d.valor === 'idx_data'))
 })
+
+test('MariaDB filesort: temporary+filesort anotados na tabela', () => {
+  const json = JSON.stringify({
+    query_block: {
+      select_id: 1,
+      cost: 3.33,
+      filesort: {
+        sort_key: 'count(0) desc',
+        temporary_table: {
+          nested_loop: [
+            { table: { table_name: 'pedidos', access_type: 'ALL', rows: 19893 } }
+          ]
+        }
+      }
+    }
+  })
+  const arvore = parseExplainJson(json)
+  assert.ok(arvore)
+  const buscar = (no: import('../src/shared/explain.ts').NoExplain): import('../src/shared/explain.ts').NoExplain | undefined =>
+    no.rotulo === 'pedidos' ? no : no.filhos.flatMap((f) => [buscar(f)]).find(Boolean)
+  const pedidos = buscar(arvore)
+  assert.ok(pedidos)
+  assert.deepEqual([...(pedidos.operacoesExtra ?? [])].sort(), [
+    'Using filesort',
+    'Using temporary'
+  ])
+  assert.ok(pedidos.detalhes.some((d) => d.chave === 'sort_key' && d.valor === 'count(0) desc'))
+})

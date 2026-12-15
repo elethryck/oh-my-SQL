@@ -181,6 +181,12 @@ export interface NoExplain {
   mensagem?: string
   /** Acesso posterior sem condição de junção: provável produto cartesiano. */
   cartesianSuspeito?: boolean
+  /**
+   * Operações do plano vindas de nós irmãos ao acesso (filesort/agrupamento):
+   * o servidor as coloca fora da tabela, mas o EXPLAIN tabular as mostra na
+   * linha dela (`Using temporary`, `Using filesort`).
+   */
+  operacoesExtra?: string[]
   severidade: 'critica' | 'alerta' | 'ok' | 'neutra'
   detalhes: Array<{ chave: string; valor: string }>
   filhos: NoExplain[]
@@ -329,6 +335,51 @@ const CHAVES_CONDICAO = new Set([
  * BNL com condição (ex.: LEFT JOIN sem índice, `trigcond(...)`) não cai
  * aqui: tem `attached_condition`.
  */
+function primeiroAcesso(no: NoExplain): NoExplain | null {
+  if (no.detalhes.some((item) => item.chave === 'access_type')) return no
+  for (const filho of no.filhos) {
+    const achado = primeiroAcesso(filho)
+    if (achado) return achado
+  }
+  return null
+}
+
+/**
+ * Traz `Using temporary`/`Using filesort` para o acesso dono: no MariaDB
+ * eles são os nós `filesort`/`temporary_table` que envolvem a tabela; no
+ * MySQL, `grouping_operation`/`ordering_operation` irmãos. O alvo é o
+ * primeiro acesso dentro do nó da operação (ou o primeiro do plano).
+ */
+function anotarOperacoes(raiz: NoExplain): void {
+  const valorDe = (no: NoExplain, chave: string): string =>
+    no.detalhes.find((item) => item.chave === chave)?.valor ?? ''
+  const visitar = (no: NoExplain): void => {
+    const flags: string[] = []
+    const filesort =
+      no.rotulo === 'filesort' ||
+      valorDe(no, 'using_filesort') === 'true' ||
+      valorDe(no, 'using_filesort') === '1'
+    const temporaria =
+      no.rotulo === 'temporary_table' ||
+      valorDe(no, 'using_temporary_table') === 'true' ||
+      valorDe(no, 'using_temporary_table') === '1'
+    if (temporaria) flags.push('Using temporary')
+    if (filesort) flags.push('Using filesort')
+    if (flags.length > 0) {
+      const alvo = primeiroAcesso(no) ?? primeiroAcesso(raiz)
+      if (alvo) {
+        alvo.operacoesExtra = [...new Set([...(alvo.operacoesExtra ?? []), ...flags])]
+        const chaveOrdem = valorDe(no, 'sort_key')
+        if (chaveOrdem && !alvo.detalhes.some((item) => item.chave === 'sort_key')) {
+          alvo.detalhes.push({ chave: 'sort_key', valor: chaveOrdem })
+        }
+      }
+    }
+    no.filhos.forEach(visitar)
+  }
+  visitar(raiz)
+}
+
 function marcarCartesianos(raiz: NoExplain): void {
   const acessos: NoExplain[] = []
   const visitar = (no: NoExplain): void => {
@@ -368,6 +419,7 @@ export function parseExplainJson(texto: string): NoExplain | null {
       ? nos[0]
       : { rotulo: 'Explain', severidade: 'neutra', detalhes: [], filhos: nos }
   marcarCartesianos(raiz)
+  anotarOperacoes(raiz)
   return raiz
 }
 
