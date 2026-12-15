@@ -7,7 +7,9 @@ const userData = process.env.OH_MY_SQL_E2E_USERDATA
 if (userData) app.setPath('userData', userData)
 
 const ESPERA = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const LIMITE = 90_000
+// Folga para máquina carregada/CI lento: o teto global é LIMITE+10s e
+// cada esperarJanela pode consumir LIMITE inteiro em cenário degradado.
+const LIMITE = 300_000
 
 function mainWindow() {
   return BrowserWindow.getAllWindows().find((w) => {

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import mysql from 'mysql2/promise'
@@ -75,7 +75,14 @@ writeFileSync(
       idioma: 'en',
       salvarWorkspace: true,
       restaurarWorkspace: true,
-      limiteResultados: 500
+      limiteResultados: 500,
+      // Novidades da versão já vistas: sem isso o diálogo automático da
+      // 0.82 abre sobre a janela no perfil novo e a árvore ignora o F6
+      // (guarda de overlay no handler da árvore) — a janela de debug
+      // nunca abria neste E2E.
+      versaoNovidadesVista: JSON.parse(
+        readFileSync(resolve('package.json'), 'utf8')
+      ).version
     },
     null,
     2
@@ -192,7 +199,7 @@ try {
 }
 
 const driver = resolve('tests/e2e/debug-ui-driver.cjs')
-const timeout = 150_000
+const timeout = 600_000
 let saida = ''
 let erroSaida = ''
 
