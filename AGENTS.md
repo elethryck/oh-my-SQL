@@ -716,7 +716,9 @@ src/renderer/    React + Tailwind
   `DialogoConteudoCelula`) em `max-h-[min(90vh,860px)] w-full max-w-4xl`
   (o de conteúdo com altura fixa `h-[min(90vh,860px)]` e abas
   **Imagem/Texto** quando o BLOB é imagem) e formulários grandes
-  (dump/cópia/importar/ajuda) em `h-[min(92vh,760px)] max-w-5xl`; o
+  (dump/cópia/importar/ajuda) em `h-[min(92vh,760px)] max-w-5xl`; as
+  telas/listas de conexões, favoritos e o cadastro de conexões usam o
+  tamanho de Configurações (`h-[min(88vh,760px)] w-full max-w-5xl`); o
   designer mantém o tamanho fixo próprio documentado. O menu de contexto da grade tem **Definir como
   NULL** (respeita o `nulo` da estrutura quando conhecida).
   Lotes com mais de uma linha passam por `edicao:previa`, que devolve o SQL

@@ -5,11 +5,15 @@
 ### Novidades
 
 - **Aparência da árvore por conexão** (2026-12-14): o formulário de conexão
-  ganhou a seção **Aparência** (última da sidebar) com a cor de fundo e a
-  cor da fonte da árvore de objetos daquela conexão — aplicadas só na
-  árvore dela, sem tocar o tema global; salvar sem conectar atualiza a
-  árvore aberta na hora. `ModalPerfil.tsx`, `ArvoreObjetos.tsx`,
-  `BarraLateral.tsx`, `main/perfis.ts`.
+  ganhou a seção **Aparência** (última da sidebar) com linhas próprias para
+  a cor de fundo e a cor da fonte da árvore de objetos daquela conexão —
+  aplicadas só na árvore dela, sem tocar o tema global; sem escolha manual,
+  a cor da fonte acompanha o contraste do fundo (`corDeContraste`); salvar
+  sem conectar atualiza a árvore aberta na hora. As telas de conexões,
+  favoritos e o cadastro passaram ao tamanho da tela de configurações
+  (`max-w-5xl`, `h-[min(88vh,760px)]`). `ModalPerfil.tsx`,
+  `ArvoreObjetos.tsx`, `BarraLateral.tsx`, `main/perfis.ts`,
+  `shared/cores.ts`.
 
 ## 0.81.0 — 2026-12-14
 

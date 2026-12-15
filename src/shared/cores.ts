@@ -120,3 +120,17 @@ export function substituirCorNaLista(
   }
   return resultado.slice(0, LIMITE_CORES_PERSONALIZADAS)
 }
+
+/**
+ * Cor de texto com contraste sobre `fundo` (clara sobre fundos escuros e
+ * vice-versa), pela luminância percebida. Aceita hex `#rrggbb`.
+ */
+export function corDeContraste(fundo: string): string {
+  const normalizada = normalizarHex(fundo)
+  if (!normalizada) return '#f5f7fa'
+  const r = Number.parseInt(normalizada.slice(1, 3), 16)
+  const g = Number.parseInt(normalizada.slice(3, 5), 16)
+  const b = Number.parseInt(normalizada.slice(5, 7), 16)
+  const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  return luminancia > 0.6 ? '#1f2430' : '#f5f7fa'
+}

@@ -16,6 +16,7 @@ import { useI18n } from '../i18n'
 import CamposSsh, { hopVazio, type SshHopForm } from './CamposSsh'
 import CamposTls from './CamposTls'
 import SeletorCor from './SeletorCor'
+import { corDeContraste } from '@shared/cores'
 
 interface Props {
   perfil?: PerfilPublico
@@ -85,6 +86,27 @@ export default function ModalPerfil({
   const [arvoreFundo, setArvoreFundo] = useState(perfil?.arvoreFundo ?? '#20242e')
   const [arvoreCorAtiva, setArvoreCorAtiva] = useState(Boolean(perfil?.arvoreCor))
   const [arvoreCor, setArvoreCor] = useState(perfil?.arvoreCor ?? '#e06c75')
+  /** Cor da fonte escolhida à mão; sem ela, acompanha o contrasto do fundo. */
+  const [arvoreCorManual, setArvoreCorManual] = useState(Boolean(perfil?.arvoreCor))
+
+  function fundoDoTema(): string {
+    const valor = getComputedStyle(document.documentElement)
+      .getPropertyValue('--fundo')
+      .trim()
+    return valor.startsWith('#') ? valor : '#f6f7f9'
+  }
+
+  function mudarFundoArvore(cor: string): void {
+    setArvoreFundo(cor)
+    if (!arvoreCorManual) setArvoreCor(corDeContraste(cor))
+  }
+
+  function alternarCorFonte(ativar: boolean): void {
+    setArvoreCorAtiva(ativar)
+    if (ativar && !arvoreCorManual) {
+      setArvoreCor(corDeContraste(arvoreFundoAtivo ? arvoreFundo : fundoDoTema()))
+    }
+  }
   const sshInicial = perfil?.ssh
   const [sshAtivo, setSshAtivo] = useState(Boolean(sshInicial))
   const [ssh, setSsh] = useState<SshHopForm>(() => hopDe(sshInicial))
@@ -443,7 +465,7 @@ export default function ModalPerfil({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="flex h-[min(90vh,760px)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(88vh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center justify-between border-b border-borda px-5 py-3">
           <div>
             <h2 className="text-sm font-semibold">
@@ -916,42 +938,49 @@ export default function ModalPerfil({
                   <span className="text-[11px] font-medium uppercase tracking-wide text-suave">
                     {t('form.treeAppearance')}
                   </span>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <label className="flex cursor-pointer items-center gap-2 text-[11px] text-suave">
-                      <input
-                        type="checkbox"
-                        checked={arvoreFundoAtivo}
-                        onChange={(evento) => setArvoreFundoAtivo(evento.target.checked)}
-                        className="size-3.5 accent-[var(--marca)]"
-                      />
-                      {t('form.treeBackground')}
-                    </label>
-                    <div className={arvoreFundoAtivo ? '' : 'pointer-events-none opacity-40'}>
-                      <SeletorCor
-                        valor={arvoreFundo}
-                        aoMudar={setArvoreFundo}
-                        coresPersonalizadas={coresPersonalizadas}
-                        aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
-                        rotulo={t('form.treeBackground')}
-                      />
+                  <div className="mt-3 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="flex cursor-pointer items-center gap-2 text-[11px] text-suave">
+                        <input
+                          type="checkbox"
+                          checked={arvoreFundoAtivo}
+                          onChange={(evento) => setArvoreFundoAtivo(evento.target.checked)}
+                          className="size-3.5 accent-[var(--marca)]"
+                        />
+                        {t('form.treeBackground')}
+                      </label>
+                      <div className={arvoreFundoAtivo ? '' : 'pointer-events-none opacity-40'}>
+                        <SeletorCor
+                          valor={arvoreFundo}
+                          aoMudar={mudarFundoArvore}
+                          coresPersonalizadas={coresPersonalizadas}
+                          aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                          rotulo={t('form.treeBackground')}
+                        />
+                      </div>
                     </div>
-                    <label className="flex cursor-pointer items-center gap-2 text-[11px] text-suave">
-                      <input
-                        type="checkbox"
-                        checked={arvoreCorAtiva}
-                        onChange={(evento) => setArvoreCorAtiva(evento.target.checked)}
-                        className="size-3.5 accent-[var(--marca)]"
-                      />
-                      {t('form.treeFontColor')}
-                    </label>
-                    <div className={arvoreCorAtiva ? '' : 'pointer-events-none opacity-40'}>
-                      <SeletorCor
-                        valor={arvoreCor}
-                        aoMudar={setArvoreCor}
-                        coresPersonalizadas={coresPersonalizadas}
-                        aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
-                        rotulo={t('form.treeFontColor')}
-                      />
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="flex cursor-pointer items-center gap-2 text-[11px] text-suave">
+                        <input
+                          type="checkbox"
+                          checked={arvoreCorAtiva}
+                          onChange={(evento) => alternarCorFonte(evento.target.checked)}
+                          className="size-3.5 accent-[var(--marca)]"
+                        />
+                        {t('form.treeFontColor')}
+                      </label>
+                      <div className={arvoreCorAtiva ? '' : 'pointer-events-none opacity-40'}>
+                        <SeletorCor
+                          valor={arvoreCor}
+                          aoMudar={(cor) => {
+                            setArvoreCor(cor)
+                            setArvoreCorManual(true)
+                          }}
+                          coresPersonalizadas={coresPersonalizadas}
+                          aoMudarCoresPersonalizadas={aoMudarCoresPersonalizadas}
+                          rotulo={t('form.treeFontColor')}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>

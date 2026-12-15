@@ -8,6 +8,7 @@ import {
   normalizarHex,
   normalizarListaCores,
   removerCorDaLista,
+  corDeContraste,
   substituirCorNaLista
 } from '../src/shared/cores.ts'
 
@@ -57,4 +58,12 @@ test('gerencia a lista de cores personalizadas', () => {
     substituirCorNaLista(['#123456', '#abcdef'], '#123456', '#abcdef'),
     ['#abcdef']
   )
+})
+
+test('corDeContraste escolhe texto legivel sobre o fundo', () => {
+  assert.equal(corDeContraste('#ffffff'), '#1f2430')
+  assert.equal(corDeContraste('#98c379'), '#1f2430')
+  assert.equal(corDeContraste('#20242e'), '#f5f7fa')
+  assert.equal(corDeContraste('#000000'), '#f5f7fa')
+  assert.equal(corDeContraste('invalida'), '#f5f7fa')
 })

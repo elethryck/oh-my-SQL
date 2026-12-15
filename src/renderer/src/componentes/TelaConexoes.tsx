@@ -300,7 +300,7 @@ export default function TelaConexoes({
       }}
       onKeyDown={aoTeclar}
     >
-      <div className="flex h-[min(80vh,600px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(88vh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-3 border-b border-borda px-4 py-3">
           <Server size={16} className="text-marca" />
           <div className="min-w-0">
