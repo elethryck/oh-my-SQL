@@ -720,8 +720,9 @@ src/renderer/    React + Tailwind
   `(Binary/Image)`/`(Binary)` (como no SQLyog) em vez dos bytes crus, com o
   tamanho real ao lado — para caber na prévia de 24 bytes, o processo
   principal sufixa o total como `…[total]` (`tamanhoDoPreviewBinario`). Janelas modais seguem dois
-  tamanhos: leitura/conteúdo (`DialogoAtualizacao`, `DialogoNovidades`,
-  `DialogoConteudoCelula`) em `max-h-[min(90vh,860px)] w-full max-w-4xl`
+  tamanhos: leitura/conteúdo (`DialogoAtualizacao`, `DialogoConteudoCelula`)
+  em `max-h-[min(90vh,860px)] w-full max-w-4xl` e o `DialogoNovidades` no
+  tamanho das telas grandes (`h-[90vh] w-full max-w-5xl`)
   (o de conteúdo com altura fixa `h-[min(90vh,860px)]` e abas
   **Imagem/Texto** quando o BLOB é imagem) e formulários grandes
   (dump/cópia/importar/ajuda) em `h-[90vh] max-w-5xl`; as

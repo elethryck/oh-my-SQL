@@ -61,7 +61,7 @@ export default function DialogoNovidades({
         role="dialog"
         aria-modal="true"
         aria-label={t('whatsNew.title')}
-        className="flex max-h-[min(90vh,860px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
+        className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
       >
         <header className="flex items-center gap-2.5 border-b border-borda px-4 py-3">
           <Sparkles size={16} className="text-marca" />
