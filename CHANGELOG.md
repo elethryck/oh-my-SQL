@@ -91,6 +91,13 @@
 
 ### Correções
 
+- **Menu de contexto preso à tela e Expandir em primeiro (F11)**
+  (2026-12-14): o menu media a altura por estimativa (30px/item) e, perto
+  da borda inferior, abria para fora escondendo as últimas opções — agora
+  mede a caixa real e prende na viewport (com rolagem se passar da altura).
+  O item Expandir/Restaurar do editor foi para o primeiro da lista com
+  atalho F11.
+
 - **Fixtures do formatador quebravam no Windows (CRLF)** (2026-12-14): o
   checkout do Windows converte os `.sql` das fixtures para CRLF e o
   comentário de bloco do formatador preservava o `\r`; o teste agora
