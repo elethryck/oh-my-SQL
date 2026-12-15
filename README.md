@@ -32,6 +32,9 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
   temporária. Chegou na 0.76.0 e evolui a cada versão.
 - **Comparação de linhas** — marque registros na grade e veja lado a lado apenas
   os campos diferentes, inclusive com edições pendentes.
+- **Plano de execução visual** — EXPLAIN em tabela (acesso, chave, linhas,
+  custo), com alerta para produto cartesiano e filesort; em servidor antigo,
+  o DML é explicado pela forma convertida em SELECT, sem executar nada.
 - **Workspace sob controle** — salvar e restaurar independentes, descarte,
   proteção a cada execução e recuperação após queda abrupta.
 - **SSH com jump host e porta local** — túnel para o banco e opção de expor a
@@ -46,7 +49,7 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.81.0** — atualizada em 14/12/2026 e validada contra MariaDB 12.3.4 e
+**Versão 0.82.0** — atualizada em 15/12/2026 e validada contra MariaDB 12.3.4 e
 11.8 reais. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
 compatível com MySQL 5.1.
 

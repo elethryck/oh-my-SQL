@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.82.0 — 2026-12-15
 
 ### Novidades
 
@@ -62,6 +62,21 @@
   `ArvoreObjetos.tsx`, `BarraLateral.tsx`, `main/perfis.ts`,
   `shared/cores.ts`.
 
+### Correções
+
+- **Perfil novo sem senha era bloqueado pelo formulário** (2026-12-15):
+  a validação exigia senha não vazia em cadastro novo, impedindo conectar
+  em servidores locais sem senha (ex.: MySQL descartável de teste).
+  Senha vazia agora é aceita e grava sem senha cifrada.
+  `ModalPerfil.tsx`.
+
+- **Menu de contexto preso à tela e Expandir em primeiro (F11)**
+  (2026-12-14): o menu media a altura por estimativa (30px/item) e, perto
+  da borda inferior, abria para fora escondendo as últimas opções — agora
+  mede a caixa real e prende na viewport (com rolagem se passar da altura).
+  O item Expandir/Restaurar do editor foi para o primeiro da lista com
+  atalho F11.
+
 ## 0.81.0 — 2026-12-14
 
 ### Novidades
@@ -90,19 +105,6 @@
   `DialogoConteudoCelula.tsx`.
 
 ### Correções
-
-- **Perfil novo sem senha era bloqueado pelo formulário** (2026-12-15):
-  a validação exigia senha não vazia em cadastro novo, impedindo conectar
-  em servidores locais sem senha (ex.: MySQL descartável de teste).
-  Senha vazia agora é aceita e grava sem senha cifrada.
-  `ModalPerfil.tsx`.
-
-- **Menu de contexto preso à tela e Expandir em primeiro (F11)**
-  (2026-12-14): o menu media a altura por estimativa (30px/item) e, perto
-  da borda inferior, abria para fora escondendo as últimas opções — agora
-  mede a caixa real e prende na viewport (com rolagem se passar da altura).
-  O item Expandir/Restaurar do editor foi para o primeiro da lista com
-  atalho F11.
 
 - **Fixtures do formatador quebravam no Windows (CRLF)** (2026-12-14): o
   checkout do Windows converte os `.sql` das fixtures para CRLF e o

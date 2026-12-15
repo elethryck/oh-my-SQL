@@ -684,7 +684,13 @@ export default function App(): JSX.Element {
   // Preferências vivem no config.json do processo principal (gravação síncrona).
   useEffect(() => {
     if (!prefsCarregadas) return
-    void window.ohMySql.config.definir(preferencias)
+    // versaoNovidadesVista fica fora do round-trip: o snapshot carregado no
+    // arranque traz a versão antiga e regravaria por cima do registro que o
+    // efeito de novidades acabou de gravar, reabrindo o diálogo a cada
+    // lançamento. Sem o campo, o processo principal preserva o atual.
+    const resto = { ...preferencias }
+    delete resto.versaoNovidadesVista
+    void window.ohMySql.config.definir(resto)
   }, [preferencias, prefsCarregadas])
 
   /* ------------------------------- perfis e temas ------------------------------- */
