@@ -4,6 +4,12 @@
 
 ### Novidades
 
+- **Tamanho único de janela (o do Dump)** (2026-12-14): configurações,
+  importar SQL/CSV, listas de conexões e favoritos, cadastro de conexões,
+  cadastro de favoritos e copiar banco passaram ao tamanho do dump de
+  banco (`h-[min(92vh,760px)]`, `max-w-5xl`); o cadastro de favorito virou
+  formulário em coluna com áreas roláveis nesse quadro.
+
 - **Aparência da árvore por conexão** (2026-12-14): o formulário de conexão
   ganhou a seção **Aparência** (última da sidebar) com linhas próprias para
   a cor de fundo e a cor da fonte da árvore de objetos daquela conexão —

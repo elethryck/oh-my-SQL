@@ -127,7 +127,7 @@ export default function DialogoFavorito({
         if (evento.target === evento.currentTarget) aoFechar()
       }}
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div className="flex h-[min(92vh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
         <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
           <Star size={16} className="text-marca" />
           <h2 className="text-sm font-semibold">
@@ -142,7 +142,7 @@ export default function DialogoFavorito({
           </button>
         </header>
 
-        <div className="space-y-3 px-5 py-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
           <div>
             <label className={rotulo} htmlFor="favorito-titulo">
               {t('favorites.name')}
@@ -249,9 +249,9 @@ export default function DialogoFavorito({
             )}
           </div>
 
-          <div>
+          <div className="flex min-h-0 flex-col">
             <p className={rotulo}>{t('favorites.script')}</p>
-            <pre className="max-h-28 overflow-auto rounded-md border border-borda bg-fundo px-2.5 py-2 font-mono text-[11px] leading-relaxed text-suave">
+            <pre className="min-h-24 flex-1 overflow-auto rounded-md border border-borda bg-fundo px-2.5 py-2 font-mono text-[11px] leading-relaxed text-suave">
               {sql.trim().slice(0, 600) || '—'}
             </pre>
           </div>
