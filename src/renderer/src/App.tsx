@@ -3629,7 +3629,8 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
-      if (evento.key === 'F1') {
+      // Ctrl/Cmd+F1 é do EXPLAIN visual no editor; F1 puro alterna a ajuda.
+      if (evento.key === 'F1' && !evento.ctrlKey && !evento.metaKey) {
         evento.preventDefault()
         setTelaAjuda((valor) => (valor ? null : ajudaContextual()))
         return

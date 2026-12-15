@@ -939,6 +939,14 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             return true
           },
           keydown: (evento, vm) => {
+            // Ctrl/Cmd+F1: EXPLAIN visual da seleção/instrução (não executa).
+            if (evento.key === 'F1' && (evento.ctrlKey || evento.metaKey)) {
+              evento.preventDefault()
+              evento.stopPropagation()
+              explicarRef.current?.(alvoExecucao(vm).texto)
+              return true
+            }
+
             if (evento.key === 'F12') {
               evento.preventDefault()
               evento.stopPropagation()
@@ -1267,11 +1275,6 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
           aoClicar: () => acoesMenuRef.current?.executarAlvo()
         },
         {
-          rotulo: t('editor.explain'),
-          icone: ListTree,
-          aoClicar: () => acoesMenuRef.current?.explicarAlvo()
-        },
-        {
           rotulo: t('query.runAll'),
           icone: Play,
           atalho: 'Shift+F9',
@@ -1290,6 +1293,13 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
           rotulo: t('editor.formatScript'),
           icone: WandSparkles,
           aoClicar: () => acoesMenuRef.current?.formatarScript()
+        },
+        {
+          rotulo: t('editor.explain'),
+          icone: ListTree,
+          atalho: 'Ctrl+F1',
+          separadorAntes: true,
+          aoClicar: () => acoesMenuRef.current?.explicarAlvo()
         },
         {
           rotulo: t('editor.search.find'),

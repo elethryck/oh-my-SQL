@@ -18,8 +18,12 @@
   próprio, enquanto BNL com condição vira selo “join buffer”; confronto
   com base realista (JOINs internos/LEFT, índices e CROSS JOIN) conferiu
   o plano contra o EXPLAIN direto do cliente. A apresentação é em tabela
-  na ordem do join (como o EXPLAIN nativo), com o excedente do JSON
-  (`filtered`, condições, loops) nos detalhes expansíveis por linha. A
+  compacta na ordem do join (como o EXPLAIN nativo, com loops, filtrado,
+  custo e condição em colunas e o excedente do JSON nos detalhes
+  expansíveis por linha), com atalho **Ctrl+F1** e item no menu de
+  contexto depois de Formatar script — longe dos executar. A base
+  sintética de confronto virou fixture versionada
+  (`tests/fixtures/explain-teste.sql`). A
   tela de **ajuda** entrou no tamanho padrão
   (`h-[90vh]`, `max-w-5xl`). `shared/explain.ts`, `DialogoExplain.tsx`,
   `EditorSQL.tsx`, `PainelConexao.tsx`, `App.tsx`, `DialogoAjuda.tsx`;

@@ -67,6 +67,7 @@ const GRUPOS: Grupo[] = [
       { acao: 'help.runEdit', teclas: ['F8'] },
       { acao: 'help.runScriptEdit', teclas: ['Shift+F8'] },
       { acao: 'help.format', teclas: ['F12'] },
+      { acao: 'help.explain', teclas: ['Ctrl+F1'] },
       { acao: 'help.search', teclas: ['Ctrl+F'] },
       { acao: 'help.replace', teclas: ['Ctrl+H'] },
       { acao: 'help.save', teclas: ['Ctrl+S'] },

@@ -188,9 +188,9 @@ export default function DialogoExplain({
       aria-label={t('explain.title')}
     >
       <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
-        <header className="flex shrink-0 items-center gap-2.5 border-b border-borda px-5 py-3">
-          <ListTree size={16} className="text-marca" />
-          <h2 className="text-sm font-semibold">{t('explain.title')}</h2>
+        <header className="flex shrink-0 items-center gap-2.5 border-b border-borda px-4 py-2.5">
+          <ListTree size={15} className="text-marca" />
+          <h2 className="text-[13px] font-semibold">{t('explain.title')}</h2>
           {tabular && !carregando && (
             <span className="rounded bg-alerta/15 px-2 py-0.5 text-[11px] font-semibold text-alerta">
               {t('explain.tabular')}
@@ -217,7 +217,7 @@ export default function DialogoExplain({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-auto px-5 py-3">
+        <div className="min-h-0 flex-1 overflow-auto px-3 py-2">
           {carregando ? (
             <p className="text-[12px] text-suave">{t('explain.loading')}</p>
           ) : erro ? (
@@ -225,7 +225,7 @@ export default function DialogoExplain({
           ) : arvore ? (
             <>
               {cartesianos(arvore).length > 0 && (
-                <div className="mb-3 rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[12px] text-erro">
+                <div className="mb-2 rounded-md border border-erro/40 bg-erro/10 px-3 py-1.5 text-[11px] text-erro">
                   <span className="font-semibold">
                     {t('explain.cartesianTables', {
                       tables: cartesianos(arvore).map((item) => item.rotulo).join(', ')
@@ -234,28 +234,32 @@ export default function DialogoExplain({
                 </div>
               )}
               {primeiraMensagem(arvore) && (
-                <div className="mb-3 rounded-md border border-alerta/40 bg-alerta/10 px-3 py-2 text-[12px] text-alerta">
+                <div className="mb-2 rounded-md border border-alerta/40 bg-alerta/10 px-3 py-1.5 text-[11px] text-alerta">
                   <span className="font-semibold">{primeiraMensagem(arvore)}</span>{' '}
                   <span>{t('explain.impossible')}</span>
                 </div>
               )}
               {custoTotal && (
-                <p className="mb-2 text-[11px] text-suave">
+                <p className="mb-1.5 text-[10px] text-suave">
                   {t('explain.totalCost', { cost: custoTotal })}
                 </p>
               )}
               {entradas.length > 0 ? (
-                <div className="overflow-hidden rounded-lg border border-borda">
-                  <table className="w-full border-collapse text-[11px]">
+                <div className="overflow-x-auto rounded-lg border border-borda">
+                  <table className="w-full border-collapse text-[10px]">
                     <thead>
                       <tr className="bg-painel2 text-left text-suave">
-                        <th className="w-8 px-2 py-2" aria-label={t('explain.details')} />
-                        <th className="px-2 py-2 font-semibold">{t('explain.colTable')}</th>
-                        <th className="px-2 py-2 font-semibold">{t('explain.colAccess')}</th>
-                        <th className="px-2 py-2 font-semibold">{t('explain.colKey')}</th>
-                        <th className="px-2 py-2 text-right font-semibold">{t('explain.colRows')}</th>
-                        <th className="px-2 py-2 font-semibold">{t('explain.colRef')}</th>
-                        <th className="px-2 py-2 font-semibold">{t('explain.colExtra')}</th>
+                        <th className="w-6 px-1 py-1" aria-label={t('explain.details')} />
+                        <th className="px-1.5 py-1 font-semibold">{t('explain.colTable')}</th>
+                        <th className="px-1.5 py-1 font-semibold">{t('explain.colAccess')}</th>
+                        <th className="px-1.5 py-1 font-semibold">{t('explain.colKey')}</th>
+                        <th className="px-1.5 py-1 text-right font-semibold">{t('explain.colRows')}</th>
+                        <th className="px-1.5 py-1 text-right font-semibold">{t('explain.colLoops')}</th>
+                        <th className="px-1.5 py-1 text-right font-semibold">{t('explain.colFiltered')}</th>
+                        <th className="px-1.5 py-1 font-semibold">{t('explain.colRef')}</th>
+                        <th className="px-1.5 py-1 text-right font-semibold">{t('explain.colCost')}</th>
+                        <th className="px-1.5 py-1 font-semibold">{t('explain.colCondition')}</th>
+                        <th className="px-1.5 py-1 font-semibold">{t('explain.colExtra')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -268,6 +272,12 @@ export default function DialogoExplain({
                           detalhe(no, 'rows_produced_per_join') ||
                           detalhe(no, 'rows_examined_per_scan')
                         const extrasLinha = extras(no)
+                        const keyLen = detalhe(no, 'key_length')
+                        const filtrado = detalhe(no, 'filtered')
+                        const condicao =
+                          detalhe(no, 'attached_condition') ||
+                          detalhe(no, 'index_condition') ||
+                          detalhe(no, 'condition')
                         const aberto = abertos.has(caminho)
                         return (
                           <Fragment key={caminho || no.rotulo}>
@@ -286,15 +296,15 @@ export default function DialogoExplain({
                               )}
                             </td>
                             <td
-                              className="px-2 py-1.5"
-                              style={{ paddingLeft: 8 + profundidade * 16 }}
+                              className="px-1.5 py-1"
+                              style={{ paddingLeft: 6 + profundidade * 14 }}
                             >
                               <span className="font-mono font-semibold text-texto">{no.rotulo}</span>
                               {no.subtitulo && (
                                 <span className="ml-1 font-mono text-suave">({no.subtitulo})</span>
                               )}
                             </td>
-                            <td className="px-2 py-1.5">
+                            <td className="px-1.5 py-1">
                               {selo ? (
                                 <span
                                   className={`inline-block rounded px-1.5 py-px font-mono text-[10px] font-semibold ${selo.classe}`}
@@ -315,25 +325,45 @@ export default function DialogoExplain({
                                 </span>
                               )}
                             </td>
-                            <td className="px-2 py-1.5 font-mono">
+                            <td className="px-1.5 py-1 font-mono">
                               {chave && chave !== 'NULL' ? (
                                 chave
                               ) : (
                                 <span className="text-suave/50">—</span>
                               )}
                               {possiveis && (
-                                <span className="block text-[10px] text-suave/80">
+                                <span className="block text-[9px] text-suave/80">
                                   ({possiveis})
                                 </span>
                               )}
+                              {keyLen && (
+                                <span className="block text-[9px] text-suave/70">
+                                  len {keyLen}
+                                </span>
+                              )}
                             </td>
-                            <td className="px-2 py-1.5 text-right font-mono">
+                            <td className="px-1.5 py-1 text-right font-mono">
                               {linhas || <span className="text-suave/50">—</span>}
                             </td>
-                            <td className="max-w-[220px] px-2 py-1.5 font-mono break-all">
+                            <td className="px-1.5 py-1 text-right font-mono">
+                              {detalhe(no, 'loops') || <span className="text-suave/50">—</span>}
+                            </td>
+                            <td className="px-1.5 py-1 text-right font-mono">
+                              {filtrado ? `${filtrado}%` : <span className="text-suave/50">—</span>}
+                            </td>
+                            <td className="max-w-[180px] px-1.5 py-1 font-mono break-all">
                               {detalhe(no, 'ref') || <span className="text-suave/50">—</span>}
                             </td>
-                            <td className="px-2 py-1.5 text-suave">
+                            <td className="px-1.5 py-1 text-right font-mono">
+                              {detalhe(no, 'cost') || <span className="text-suave/50">—</span>}
+                            </td>
+                            <td
+                              className="max-w-[200px] truncate px-1.5 py-1 font-mono"
+                              title={condicao || undefined}
+                            >
+                              {condicao || <span className="text-suave/50">—</span>}
+                            </td>
+                            <td className="px-1.5 py-1 text-suave">
                               {no.mensagem
                                 ? 'Impossible WHERE…'
                                 : extrasLinha.join('; ') || <span className="text-suave/50">—</span>}
@@ -341,7 +371,7 @@ export default function DialogoExplain({
                           </tr>,
                           {aberto && (
                                 <tr className="border-t border-borda/30 bg-painel2/40">
-                                  <td colSpan={7} className="px-3 py-2.5">
+                                  <td colSpan={11} className="px-2.5 py-2">
                                     <dl className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-1.5">
                                       {no.detalhes
                                         .filter(

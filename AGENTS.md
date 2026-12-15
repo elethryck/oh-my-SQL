@@ -128,6 +128,10 @@ src/renderer/    React + Tailwind
   descarte de workspace fecha direto, sem perguntar por aba. `sqlSalvo` é de
   sessão: ao restaurar o workspace, o SQL carregado vira a base (aba limpa).
 - **EXPLAIN visual**: o item **Explicar** do menu de contexto do editor
+  (depois de **Format script**, longe dos itens de executar — escorregão
+  ali não pode rodar a instrução analisada) e o atalho **Ctrl/Cmd+F1** no
+  editor (o F1 puro continua sendo a ajuda; o handler global a ignora com
+  modificador)
   (`EditorSQL.aoExplain` → `PainelConexao` → `App.explicarEstavel`) converte
   a seleção/instrução com `converterParaExplain` (`shared/explain.ts`) e
   tenta o **EXPLAIN nativo da instrução original primeiro** (`EXPLAIN
