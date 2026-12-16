@@ -23,8 +23,9 @@
   (*N de M executadas; K falharam*) e a lista das que falharam com a
   linha de cada uma no painel acima da grade; o histórico registra como
   “falha” com o resumo. `ALTER TABLE ADD COLUMN` de coluna já existente
-  (1060) e `DROP COLUMN` de coluna inexistente (1091) contam como
-  executados (o estado já é o desejado) e não disparam restauração.
+  (1060) e `DROP COLUMN` de coluna inexistente (1091) aparecem no painel
+  como qualquer erro, mas não param o lote nem disparam a restauração de
+  objetos tocados (o estado já é o desejado).
   Cancelar (KILL) ou perder a conexão interrompe o
   lote e descarta o parcial. Scripts com DDL também continuam — se objetos
   de rotina/view tiverem sido tocados, são restaurados ao final quando

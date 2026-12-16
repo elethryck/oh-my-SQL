@@ -627,6 +627,8 @@ export async function executarScriptSeguro(
   const erros: ErroInstrucao[] = []
   let restantes = 0
   let falhaFatal: unknown = null
+  // Erro idempotente de ALTER entra no painel, mas não pede restauração.
+  let erroExigeRestauracao = false
 
   // Como no lote normal: erro de instrução não para o script — registra e
   // segue. Cancelamento (KILL) e queda de conexão interrompem (sem
@@ -646,10 +648,7 @@ export async function executarScriptSeguro(
       comandosExecutados++
       if (alvo) tocados.add(chaveAlvo(alvo.alvo))
     } catch (falha) {
-      if (ehAlterIdempotente(texto, falha)) {
-        comandosExecutados++
-        continue
-      }
+      const benigno = ehAlterIdempotente(texto, falha)
       const codigo = (falha as { code?: string })?.code
       if (codigo === 'ER_QUERY_INTERRUPTED') {
         restantes = comandos.length - indice
@@ -660,6 +659,7 @@ export async function executarScriptSeguro(
         declaracao: previaDeclaracao(comando),
         mensagem: falha instanceof Error ? falha.message : String(falha)
       })
+      if (!benigno) erroExigeRestauracao = true
       if (ehFalhaDeConexao(falha)) {
         falhaFatal = falha
         restantes = comandos.length - indice - 1
@@ -710,7 +710,7 @@ export async function executarScriptSeguro(
 
   // Houve erro (ou interrupção) com objetos tocados: restaura antes de
   // responder. Se a restauração falhar, mantém o erro composto de antes.
-  if ((erros.length > 0 || restantes > 0) && tocados.size > 0) {
+  if ((erroExigeRestauracao || restantes > 0) && tocados.size > 0) {
     const { falhas } = await restaurarTocados()
     if (falhas.length > 0) {
       const detalhe =
