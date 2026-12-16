@@ -1171,6 +1171,14 @@ src/renderer/    React + Tailwind
   aprovação manual, revogação), `PRIVACY.md`, `CODE_OF_CONDUCT.md` e
   `docs/assinatura-signpath.md` (checklist + modelo de workflow com
   `signpath/github-action-submit-signing-request@v2`).
+- **Monitor da janela**: `criarJanela` abre no último monitor usado
+  (`ultimoMonitor` no `config.json`, id + geometria; `escolherMonitor` em
+  `shared/monitor.ts` tenta id → geometria exata → centro dentro do
+  monitor → principal) e grava o monitor atual a cada `move`/`resize`/
+  `maximize`/`unmaximize`/fullscreen (com debounce; também no `close`). A
+  splash centraliza no mesmo monitor. Validado em E2E de duas fases:
+  grava no `config.json` e, com monitor salvo inexistente, abre na
+  principal e corrige o registro.
 - **Atualizações**: `src/main/atualizacoes.ts` usa `electron-updater` com
   `publish: github` (`elethryck/oh-my-SQL`) e `autoDownload = false`. O app
   verifica no arranque (15 s) e a cada 24 h; builds com `-` na versão usam

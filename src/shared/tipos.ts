@@ -8,6 +8,16 @@ import type {
   TriggerConvertida
 } from './instrumentador-procedure'
 
+export interface MonitorSalvo {
+  /** Id do display no Electron (pode mudar entre sessões). */
+  id?: number
+  x: number
+  y: number
+  width: number
+  height: number
+  scaleFactor?: number
+}
+
 export type SshAutenticacao = 'senha' | 'chave' | 'agente'
 
 /**

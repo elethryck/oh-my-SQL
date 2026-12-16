@@ -1,5 +1,17 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+
+- **Reabre no último monitor usado** (2026-12-16): a janela principal
+  guarda no `config.json` (`ultimoMonitor`: id + geometria de fallback) o
+  monitor em que foi movida/maximizada por último e reabre nele; se o
+  monitor não existir mais (desconectado ou geometria mudou), cai na tela
+  principal e corrige o registro. A splash abre centralizada no mesmo
+  monitor. `main/index.ts`, `main/config.ts`, `shared/monitor.ts`; testes
+  em `tests/monitor.test.ts`.
+
 ## 0.87.0 — 2026-12-16
 
 ### Novidades

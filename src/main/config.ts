@@ -3,13 +3,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from '../shared/i18n'
 import { normalizarListaCores } from '../shared/cores'
-import type { Preferencias, PreferenciasDump } from '../shared/tipos'
+import type { MonitorSalvo, Preferencias, PreferenciasDump } from '../shared/tipos'
+import { sanearMonitorSalvo } from '../shared/monitor'
 import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '../shared/fontes'
 
 interface Config extends Preferencias {
   idioma: Idioma
   /** Versão que o usuário pediu para não avisar novamente. */
   versaoIgnorada?: string
+  /** Monitor onde a janela principal abriu/maximizou por último. */
+  ultimoMonitor?: MonitorSalvo
 }
 
 const PADRAO: Preferencias = {
@@ -124,7 +127,8 @@ export function lerConfig(): Config {
             ? bruto.versaoNovidadesVista
             : undefined,
         versaoIgnorada:
-          typeof bruto.versaoIgnorada === 'string' ? bruto.versaoIgnorada : undefined
+          typeof bruto.versaoIgnorada === 'string' ? bruto.versaoIgnorada : undefined,
+        ultimoMonitor: sanearMonitorSalvo(bruto.ultimoMonitor)
       }
     } else {
       cache = { idioma: IDIOMA_PADRAO, ...PADRAO }
@@ -134,6 +138,28 @@ export function lerConfig(): Config {
   }
 
   return cache
+}
+
+export function ultimoMonitor(): MonitorSalvo | undefined {
+  return lerConfig().ultimoMonitor
+}
+
+export function definirUltimoMonitor(monitor: MonitorSalvo | null): void {
+  const atual = lerConfig()
+  const salvo = atual.ultimoMonitor
+  const igual =
+    (monitor === null && salvo === undefined) ||
+    (monitor !== null &&
+      salvo !== undefined &&
+      monitor.id === salvo.id &&
+      monitor.x === salvo.x &&
+      monitor.y === salvo.y &&
+      monitor.width === salvo.width &&
+      monitor.height === salvo.height &&
+      monitor.scaleFactor === salvo.scaleFactor)
+  if (igual) return
+  cache = { ...atual, ultimoMonitor: monitor ?? undefined }
+  gravar()
 }
 
 export function idiomaAtual(): Idioma {

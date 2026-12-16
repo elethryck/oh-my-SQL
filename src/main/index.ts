@@ -1,9 +1,16 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, shell, type Display } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
 import { migrarSegredosLegados } from './perfis'
 import { encerrarSessao, gravarAgora, iniciarSessao } from './workspace'
-import { gravarConfigAgora, idiomaAtual, lerConfig } from './config'
+import {
+  definirUltimoMonitor,
+  gravarConfigAgora,
+  idiomaAtual,
+  lerConfig,
+  ultimoMonitor
+} from './config'
+import { escolherMonitor, monitorSalvoDe } from '../shared/monitor'
 import { montarMenu } from './menu'
 import { aoPerderConexao, fecharTodas } from './db/sessoes'
 import {
@@ -31,6 +38,9 @@ process.on('uncaughtException', (erro) => {
 
 let janela: BrowserWindow | null = null
 let splash: BrowserWindow | null = null
+/** Monitor escolhido para a janela (último usado ou principal). */
+let monitorAlvo: Display | null = null
+let timerLembreteMonitor: ReturnType<typeof setTimeout> | null = null
 let inicioAbertura = Date.now()
 let janelaExibida = false
 let janelaPronta = false
@@ -46,15 +56,34 @@ aoPerderConexao((conexaoId, erro) => {
 
 const SPLASH_MINIMO = 300
 
+function lembrarMonitorDaJanela(): void {
+  if (!janela || janela.isDestroyed() || janela.isMinimized()) return
+  const monitor = screen.getDisplayMatching(janela.getBounds())
+  definirUltimoMonitor(monitorSalvoDe(monitor))
+}
+
+function agendarLembreteMonitor(): void {
+  if (timerLembreteMonitor) clearTimeout(timerLembreteMonitor)
+  timerLembreteMonitor = setTimeout(() => {
+    timerLembreteMonitor = null
+    lembrarMonitorDaJanela()
+  }, 350)
+}
+
 function criarSplash(): void {
+  const area = (monitorAlvo ?? screen.getPrimaryDisplay()).workArea
+  const largura = 720
+  const altura = 480
   splash = new BrowserWindow({
-    width: 720,
-    height: 480,
+    width: largura,
+    height: altura,
+    x: Math.round(area.x + (area.width - largura) / 2),
+    y: Math.round(area.y + (area.height - altura) / 2),
     frame: false,
     resizable: false,
     movable: false,
     show: true,
-    center: true,
+    center: false,
     skipTaskbar: true,
     alwaysOnTop: true,
     transparent: true,
@@ -93,6 +122,7 @@ function exibirJanela(): void {
   janela.maximize()
   janela.show()
   janela.maximize()
+  agendarLembreteMonitor()
 }
 
 /**
@@ -122,9 +152,17 @@ if (process.argv.includes('--sem-gpu') || process.env.OH_MY_SQL_SEM_GPU === '1')
 }
 
 function criarJanela(): void {
+  // Reabre no monitor em que a janela esteve por último; se ele sumiu
+  // (desconectado, geometria mudou), cai na tela principal.
+  const alvo = monitorAlvo ?? screen.getPrimaryDisplay()
+  const area = alvo.workArea
+  const largura = Math.min(1400, area.width)
+  const altura = Math.min(900, area.height)
   janela = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    width: largura,
+    height: altura,
+    x: Math.round(area.x + (area.width - largura) / 2),
+    y: Math.round(area.y + (area.height - altura) / 2),
     minWidth: 1000,
     minHeight: 620,
     show: false,
@@ -162,8 +200,20 @@ function criarJanela(): void {
     marcarPronta()
   })
 
+  janela.on('move', agendarLembreteMonitor)
+  janela.on('resize', agendarLembreteMonitor)
+  janela.on('maximize', agendarLembreteMonitor)
+  janela.on('unmaximize', agendarLembreteMonitor)
+  janela.on('enter-full-screen', agendarLembreteMonitor)
+  janela.on('leave-full-screen', agendarLembreteMonitor)
+  janela.on('close', lembrarMonitorDaJanela)
+
   janela.on('closed', () => {
     clearTimeout(prazo)
+    if (timerLembreteMonitor) {
+      clearTimeout(timerLembreteMonitor)
+      timerLembreteMonitor = null
+    }
     janela = null
   })
 
@@ -213,6 +263,11 @@ app.whenReady().then(() => {
     }
   })
   montarMenu(idiomaAtual())
+  monitorAlvo = escolherMonitor(
+    ultimoMonitor(),
+    screen.getAllDisplays(),
+    screen.getPrimaryDisplay()
+  )
   criarSplash()
   criarJanela()
   iniciarAtualizacoes()
