@@ -186,3 +186,66 @@ test('alteração detecta prefixo e expressão novos', () => {
   assert.match(sql, /ADD INDEX `idx_nome` \(`nome`\(10\)\)/)
   assert.match(sql, /ADD INDEX `idx_obs` \(`obs`\(50\)\)/)
 })
+
+function comOriginais(base: EstruturaDesign): EstruturaDesign {
+  return {
+    ...base,
+    colunas: base.colunas.map((coluna) => ({ ...coluna, original: coluna.nome }))
+  }
+}
+
+test('reordenar colunas emite MODIFY com FIRST/AFTER só nas que mudam de predecessor', () => {
+  const original = comOriginais(estrutura())
+  const colunas = original.colunas
+  const novo = comOriginais(
+    estrutura({ colunas: [colunas[2], colunas[0], colunas[1]] })
+  )
+  const sql = gerarAlter(original, novo)
+  assert.match(sql, /MODIFY COLUMN `obs`[^;]*FIRST/)
+  // id: predecessor original era nenhum (era a primeira), novo é obs
+  assert.match(sql, /MODIFY COLUMN `id`[^;]*AFTER `obs`/)
+  // nome: predecessor continua id nos dois lados — sem cláusula
+  assert.ok(!/MODIFY COLUMN `nome`/.test(sql))
+})
+
+test('coluna nova no meio nasce com AFTER; no começo, com FIRST', () => {
+  const original = comOriginais(estrutura())
+  const meio = comOriginais(
+    estrutura({
+      colunas: [
+        original.colunas[0],
+        { nome: 'nova', tipo: 'INT', nulo: true, chavePrimaria: false, autoIncremento: false, padrao: '', comentario: '' },
+        original.colunas[1],
+        original.colunas[2]
+      ]
+    })
+  )
+  const sqlMeio = gerarAlter(original, meio)
+  assert.match(sqlMeio, /ADD COLUMN `nova` INT NULL AFTER `id`/)
+  // quem vinha depois também ganha AFTER dela (predecessor mudou)
+  assert.match(sqlMeio, /MODIFY COLUMN `nome`[^;]*AFTER `nova`/)
+
+  const inicio = comOriginais(
+    estrutura({
+      colunas: [
+        { nome: 'primeira', tipo: 'INT', nulo: true, chavePrimaria: false, autoIncremento: false, padrao: '', comentario: '' },
+        ...original.colunas
+      ]
+    })
+  )
+  assert.match(gerarAlter(original, inicio), /ADD COLUMN `primeira` INT NULL FIRST/)
+})
+
+test('renomear e mover combina CHANGE com a posição', () => {
+  const original = comOriginais(estrutura())
+  const colunas = original.colunas
+  const novo = estrutura({
+    colunas: [
+      { ...colunas[1], nome: 'titulo', original: 'nome' },
+      { ...colunas[0], original: 'id' },
+      { ...colunas[2], original: 'obs' }
+    ]
+  })
+  const sql = gerarAlter(original, novo)
+  assert.match(sql, /CHANGE COLUMN `nome` `titulo` VARCHAR\(200\) NULL FIRST/)
+})

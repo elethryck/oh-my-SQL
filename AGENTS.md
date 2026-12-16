@@ -831,7 +831,11 @@ src/renderer/    React + Tailwind
   abrir a aba de chaves estrangeiras. O diálogo mantém
   tamanho fixo (`h-[min(94vh,760px)]` × `w-[min(96vw,72rem)]`) ao trocar de aba.
   `shared/designer-sql.ts` valida e gera CREATE/ALTER (comparando original e
-  novo, com CHANGE em renomeações). Índices usam `IndiceDesign.partes`
+  novo, com CHANGE em renomeações e `FIRST`/`AFTER` quando a ordem das
+  colunas muda — só nas que mudam de predecessor, inclusive `ADD COLUMN`
+  no meio). A aba Colunas reordena por **arraste** (alça à esquerda,
+  `data-alca-coluna`), pelos botões **↑/↓** à direita (ao lado da lixeira)
+  e por **Ordenar A–Z**. Índices usam `IndiceDesign.partes`
   (`ParteIndice`: coluna + `prefixo` opcional ou `expressao`) e viram
   `` `col`(50) `` / `((lower(col)))` no DDL; `main/db/designer.ts` lê `Sub_part`
   e `Expression` do `SHOW KEYS`. A validação bloqueia prefixo em coluna não

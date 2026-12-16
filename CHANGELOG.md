@@ -1,5 +1,17 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+
+- **Reordenar colunas no designer de tabelas** (2026-12-16): a aba Colunas
+  ganhou alça de arraste à esquerda de cada linha, botões ↑/↓ à direita
+  (ao lado da lixeira) e **Ordenar A–Z**. O `gerarAlter` emite
+  `FIRST`/`AFTER` nas colunas cuja posição muda (só nelas, e também em
+  `ADD COLUMN` no meio/começo e `CHANGE COLUMN` renomeado+movido), sem
+  reescrever a tabela inteira. `DialogoDesignerTabela.tsx`,
+  `designer-sql.ts`, `i18n.ts`; testes em `tests/designer-indice.test.ts`.
+
 ## 0.86.1 — 2026-12-16
 
 ### Correções

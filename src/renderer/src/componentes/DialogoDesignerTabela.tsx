@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import {
   AlertTriangle,
+  ArrowDownAZ,
   ChevronDown,
+  ChevronUp,
+  GripVertical,
   Code2,
   Columns3,
   Copy,
@@ -240,6 +243,9 @@ export default function DialogoDesignerTabela({
   const [aplicando, setAplicando] = useState(false)
   const [filtroColunas, setFiltroColunas] = useState('')
   const [indiceFocado, setIndiceFocado] = useState<number | null>(null)
+  const [arrastandoColuna, setArrastandoColuna] = useState<number | null>(null)
+  const arrastandoColunaRef = useRef<number | null>(null)
+  const [colunaSobre, setColunaSobre] = useState<number | null>(null)
   const filtroColunasRef = useRef<HTMLInputElement>(null)
 
   // O esquema completo (todas as colunas da base) só é necessário para as
@@ -420,6 +426,38 @@ export default function DialogoDesignerTabela({
         ]
       }
     })
+  }
+
+  function moverColunaPara(origem: number, destino: number): void {
+    if (origem === destino) return
+    setEstrutura((atual) => {
+      if (
+        origem < 0 ||
+        destino < 0 ||
+        origem >= atual.colunas.length ||
+        destino >= atual.colunas.length
+      ) {
+        return atual
+      }
+      const colunas = [...atual.colunas]
+      const [coluna] = colunas.splice(origem, 1)
+      colunas.splice(destino, 0, coluna)
+      return { ...atual, colunas }
+    })
+    setIndiceFocado(destino)
+  }
+
+  function moverColuna(indice: number, direcao: -1 | 1): void {
+    moverColunaPara(indice, indice + direcao)
+  }
+
+  function ordenarColunas(): void {
+    setEstrutura((atual) => ({
+      ...atual,
+      colunas: [...atual.colunas].sort((a, b) =>
+        a.nome.toLowerCase().localeCompare(b.nome.toLowerCase())
+      )
+    }))
   }
 
   function removerColuna(indice: number): void {
@@ -730,7 +768,8 @@ export default function DialogoDesignerTabela({
                 )}
               </div>
 
-              <div className="mb-1 grid grid-cols-[1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_2rem] gap-1.5 px-1">
+              <div className="mb-1 grid grid-cols-[1.25rem_1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] gap-1.5 px-1">
+                <span />
                 <span className={cabecalho}>{t('designer.colName')}</span>
                 <span className={cabecalho}>{t('designer.colType')}</span>
                 <span className={cabecalho}>{t('designer.colNull')}</span>
@@ -747,8 +786,53 @@ export default function DialogoDesignerTabela({
                     key={indice}
                     data-coluna={indice}
                     onFocus={() => setIndiceFocado(indice)}
-                    className="grid grid-cols-[1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_2rem] items-center gap-1.5"
+                    onDragOver={(evento) => {
+                      if (arrastandoColunaRef.current === null) return
+                      evento.preventDefault()
+                      evento.dataTransfer.dropEffect = 'move'
+                      if (colunaSobre !== indice) setColunaSobre(indice)
+                    }}
+                    onDragLeave={() => {
+                      if (colunaSobre === indice) setColunaSobre(null)
+                    }}
+                    onDrop={(evento) => {
+                      evento.preventDefault()
+                      const origem =
+                        arrastandoColunaRef.current ??
+                        Number(evento.dataTransfer.getData('text/plain'))
+                      arrastandoColunaRef.current = null
+                      setArrastandoColuna(null)
+                      setColunaSobre(null)
+                      if (Number.isInteger(origem)) moverColunaPara(origem, indice)
+                    }}
+                    className={`grid grid-cols-[1.25rem_1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] items-center gap-1.5 rounded ${
+                      arrastandoColuna === indice ? 'opacity-40' : ''
+                    } ${
+                      colunaSobre === indice && arrastandoColuna !== null && arrastandoColuna !== indice
+                        ? 'bg-marca/10 ring-1 ring-inset ring-marca/50'
+                        : ''
+                    }`}
                   >
+                    <span
+                      draggable
+                      data-alca-coluna={indice}
+                      onDragStart={(evento) => {
+                        arrastandoColunaRef.current = indice
+                        setArrastandoColuna(indice)
+                        evento.dataTransfer.effectAllowed = 'move'
+                        evento.dataTransfer.setData('text/plain', String(indice))
+                      }}
+                      onDragEnd={() => {
+                        arrastandoColunaRef.current = null
+                        setArrastandoColuna(null)
+                        setColunaSobre(null)
+                      }}
+                      title={t('designer.dragColumn')}
+                      aria-label={t('designer.dragColumn')}
+                      className="grid size-5 cursor-grab place-items-center rounded text-suave/50 transition hover:bg-painel2 hover:text-texto active:cursor-grabbing"
+                    >
+                      <GripVertical size={13} />
+                    </span>
                     <input
                       value={coluna.nome}
                       onChange={(evento) => mudarColuna(indice, { nome: evento.target.value })}
@@ -809,13 +893,33 @@ export default function DialogoDesignerTabela({
                       }
                       className={entrada}
                     />
-                    <button
-                      onClick={() => removerColuna(indice)}
-                      className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
-                      title={t('designer.removeColumn')}
-                    >
-                      <Trash2 size={12} />
-                    </button>
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        onClick={() => moverColuna(indice, -1)}
+                        disabled={indice === 0}
+                        className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-texto disabled:opacity-30 disabled:hover:bg-transparent"
+                        title={t('designer.moveUp')}
+                        aria-label={t('designer.moveUp')}
+                      >
+                        <ChevronUp size={12} />
+                      </button>
+                      <button
+                        onClick={() => moverColuna(indice, 1)}
+                        disabled={indice === estrutura.colunas.length - 1}
+                        className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-texto disabled:opacity-30 disabled:hover:bg-transparent"
+                        title={t('designer.moveDown')}
+                        aria-label={t('designer.moveDown')}
+                      >
+                        <ChevronDown size={12} />
+                      </button>
+                      <button
+                        onClick={() => removerColuna(indice)}
+                        className="grid size-6 place-items-center rounded text-suave/60 transition hover:bg-painel2 hover:text-erro"
+                        title={t('designer.removeColumn')}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   </div>
                 ))}
                 {termoColunas && colunasVisiveis.length === 0 && (
@@ -823,12 +927,21 @@ export default function DialogoDesignerTabela({
                 )}
               </div>
 
-              <button
-                onClick={adicionarColuna}
-                className="mt-2 flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
-              >
-                <Plus size={12} /> {t('designer.addColumn')}
-              </button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  onClick={adicionarColuna}
+                  className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+                >
+                  <Plus size={12} /> {t('designer.addColumn')}
+                </button>
+                <button
+                  onClick={ordenarColunas}
+                  className="flex items-center gap-1.5 rounded-md border border-borda px-2.5 py-1.5 text-[11px] text-suave transition hover:border-marca hover:text-texto"
+                  title={t('designer.sortColumns')}
+                >
+                  <ArrowDownAZ size={12} /> {t('designer.sortColumns')}
+                </button>
+              </div>
             </div>
           )}
 

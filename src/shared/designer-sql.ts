@@ -352,25 +352,49 @@ export function gerarAlter(original: EstruturaDesign, novo: EstruturaDesign): st
     }
   }
 
-  for (const coluna of novo.colunas) {
+  // Posição: a sucessora de uma coluna na ordem nova só precisa de
+  // FIRST/AFTER quando o predecessor muda em relação às sobreviventes na
+  // ordem original — mover uma coluna emite MODIFY só nela (e em quem
+  // muda de predecessor), sem reescrever a tabela inteira.
+  const sobreviventes = original.colunas
+    .filter((coluna) => novosOriginais.has(coluna.nome))
+    .map((coluna) => mapa.get(coluna.nome) ?? coluna.nome)
+
+  const clausulaPosicao = (indiceNovo: number): string =>
+    indiceNovo > 0
+      ? ` AFTER ${id(novo.colunas[indiceNovo - 1].nome)}`
+      : ' FIRST'
+
+  const posicaoMudou = (coluna: ColunaDesign, indiceNovo: number): boolean => {
+    const anteriorNovo =
+      indiceNovo > 0 ? novo.colunas[indiceNovo - 1].nome : null
+    const posOriginal = sobreviventes.indexOf(coluna.nome)
+    const anteriorOriginal =
+      posOriginal > 0 ? sobreviventes[posOriginal - 1] : null
+    return anteriorNovo !== anteriorOriginal
+  }
+
+  for (let indice = 0; indice < novo.colunas.length; indice++) {
+    const coluna = novo.colunas[indice]
     if (!coluna.original) {
-      colunas.push(`ADD COLUMN ${definicaoColuna(coluna)}`)
+      colunas.push(`ADD COLUMN ${definicaoColuna(coluna)}${clausulaPosicao(indice)}`)
       continue
     }
 
     const antiga = originalColunas.get(coluna.original)
     if (!antiga) {
-      colunas.push(`ADD COLUMN ${definicaoColuna(coluna)}`)
+      colunas.push(`ADD COLUMN ${definicaoColuna(coluna)}${clausulaPosicao(indice)}`)
       continue
     }
 
     const atributosAntigos = atributosColuna(antiga)
     const atributosNovos = atributosColuna(coluna)
+    const posicao = posicaoMudou(coluna, indice) ? clausulaPosicao(indice) : ''
 
     if (antiga.nome !== coluna.nome) {
-      colunas.push(`CHANGE COLUMN ${id(antiga.nome)} ${definicaoColuna(coluna)}`)
-    } else if (atributosAntigos !== atributosNovos) {
-      colunas.push(`MODIFY COLUMN ${definicaoColuna(coluna)}`)
+      colunas.push(`CHANGE COLUMN ${id(antiga.nome)} ${definicaoColuna(coluna)}${posicao}`)
+    } else if (atributosAntigos !== atributosNovos || posicao) {
+      colunas.push(`MODIFY COLUMN ${definicaoColuna(coluna)}${posicao}`)
     }
   }
 
