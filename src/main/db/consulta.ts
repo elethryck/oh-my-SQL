@@ -22,6 +22,7 @@ import {
 import { idiomaAtual } from '../config'
 import type {
   ColunaResultado,
+  ErroInstrucao,
   ResultadoConsulta,
   TipoObjeto,
   ValorCelula
@@ -131,6 +132,112 @@ export interface OpcoesConsulta {
   abaId?: string
 }
 
+/** Prévia de uma instrução para a lista de falhas do lote. */
+function previaDeclaracao(declaracao: string): string {
+  const limpa = declaracao.replace(/\s+/g, ' ').trim()
+  return limpa.length > 80 ? `${limpa.slice(0, 80)}…` : limpa
+}
+
+interface ExtrasResultado {
+  erros?: ErroInstrucao[]
+  /** Instruções não tentadas (cancelamento/queda de conexão no meio do lote). */
+  restantes?: number
+  totalComandos?: number
+  limitesPorIndice?: Array<number | undefined>
+}
+
+function montarResultado(
+  partes: unknown[],
+  listaCampos: unknown[] | undefined,
+  multiInstrucao: boolean,
+  tempoMs: number,
+  limite: number,
+  ilimitado: boolean,
+  extras: ExtrasResultado = {}
+): ResultadoConsulta {
+  const conjuntos: Array<Conjunto & { indiceComando: number }> = []
+  let linhasAfetadas: number | null = null
+
+  partes.forEach((parte, indice) => {
+    if (parte === null || parte === undefined) return
+    if (Array.isArray(parte)) {
+      const camposDaParte = multiInstrucao
+        ? (listaCampos?.[indice] as Campo[] | undefined)
+        : (listaCampos as unknown as Campo[] | undefined)
+      conjuntos.push({
+        linhas: parte,
+        campos: camposDaParte ?? [],
+        indiceComando: indice
+      })
+    } else if (ehCabecalho(parte)) {
+      linhasAfetadas = Number(parte.affectedRows)
+    }
+  })
+
+  const cabecalho = (total: number): ResultadoConsulta => ({
+    colunas: [],
+    linhas: [],
+    linhasAfetadas,
+    aviso:
+      extras.erros?.length
+        ? undefined
+        : total > 1
+          ? traduzir(idiomaAtual(), 'query.commandsNoRows', { n: total })
+          : undefined,
+    tempoMs,
+    comandos: extras.totalComandos ?? total,
+    truncado: false,
+    ...(extras.erros?.length ? { erros: extras.erros } : {}),
+    ...(extras.restantes ? { restantes: extras.restantes } : {})
+  })
+
+  if (conjuntos.length === 0) return cabecalho(partes.length)
+
+  const resultados: ResultadoConsulta[] = conjuntos.map((conjunto) => {
+    const limConjunto = extras.limitesPorIndice?.[conjunto.indiceComando] ?? limite
+    const ilimConjunto = ilimitado || limConjunto <= 0
+    const nomes = colunasPorNome(conjunto.campos)
+    const truncado = !ilimConjunto && conjunto.linhas.length > limConjunto
+
+    const linhas = (ilimConjunto
+      ? conjunto.linhas
+      : conjunto.linhas.slice(0, limConjunto)
+    ).map((linha) => {
+      if (Array.isArray(linha)) return linha.map(normalizar)
+      const registro = linha as Record<string, unknown>
+      return nomes.map((nome) => normalizar(registro[nome]))
+    })
+
+    return {
+      colunas: colunasDe(conjunto.campos),
+      linhas,
+      linhasAfetadas: null,
+      aviso: truncado
+        ? traduzir(idiomaAtual(), 'query.truncated', {
+            n: limConjunto.toLocaleString()
+          })
+        : undefined,
+      tempoMs: 0,
+      comandos: 1,
+      truncado,
+      indiceComando: conjunto.indiceComando
+    }
+  })
+
+  resultados[resultados.length - 1].linhasAfetadas = linhasAfetadas
+
+  const ultimo = resultados[resultados.length - 1]
+  return {
+    ...ultimo,
+    linhasAfetadas,
+    tempoMs,
+    comandos: extras.totalComandos ?? partes.length,
+    ...(resultados.length > 1 ? { resultados } : {}),
+    ...(extras.erros?.length ? { erros: extras.erros } : {}),
+    ...(extras.restantes ? { restantes: extras.restantes } : {})
+  }
+}
+
 export async function executar(
   perfilId: string,
   sql: string,
@@ -153,6 +260,88 @@ export async function executar(
       ? (adicionarLimite(sql, limite + 1) ?? sql)
       : sql
   const inicio = performance.now()
+
+  // Lote com várias instruções: uma a uma na mesma conexão, continuando
+  // após erros de instrução. Só para/tabagem em cancelamento (KILL) ou
+  // queda de conexão — o resto é contabilizado em `erros`/`restantes`.
+  const declaracoes = dividirDeclaracoes(sql).filter((declaracao) =>
+    temCodigo(sql.slice(declaracao.inicio, declaracao.fim))
+  )
+  if (declaracoes.length > 1) {
+    let conexao = opcoes.abaId
+      ? await conexaoDaAba(perfilId, opcoes.abaId, opcoes.banco)
+      : obter(perfilId).conexao
+    if (!opcoes.abaId && opcoes.banco) {
+      const identificador = `\`${opcoes.banco.replace(/`/g, '``')}\``
+      await conexao.query(`USE ${identificador}`)
+    }
+
+    const partes: unknown[] = []
+    const listaCampos: unknown[] = []
+    const limitesPorIndice: Array<number | undefined> = []
+    const erros: ErroInstrucao[] = []
+    let restantes = 0
+
+    for (let indice = 0; indice < declaracoes.length; indice++) {
+      const trecho = sql
+        .slice(declaracoes[indice].inicio, declaracoes[indice].fim)
+        .trim()
+      const declaradoStmt = limiteDaConsulta(trecho)
+      limitesPorIndice[indice] = declaradoStmt ?? undefined
+      const stmtEfetivo =
+        declaradoStmt === null && !ilimitado
+          ? (adicionarLimite(trecho, limite + 1) ?? trecho)
+          : trecho
+
+      let tentativas = 0
+      for (;;) {
+        try {
+          const [resultadoStmt, camposStmt] = await conexao.query({
+            sql: stmtEfetivo,
+            rowsAsArray: true
+          })
+          partes.push(resultadoStmt)
+          listaCampos.push(camposStmt)
+          break
+        } catch (erro) {
+          const codigo = (erro as { code?: string })?.code
+          if (codigo === 'ER_QUERY_INTERRUPTED') {
+            restantes = declaracoes.length - indice
+            partes.push(null)
+            listaCampos.push(undefined)
+            break
+          }
+          if (opcoes.abaId && tentativas === 0 && ehConexaoFechada(erro)) {
+            tentativas++
+            descartarConexaoAba(perfilId, opcoes.abaId)
+            conexao = await conexaoDaAba(perfilId, opcoes.abaId, opcoes.banco)
+            continue
+          }
+          erros.push({
+            indice,
+            declaracao: previaDeclaracao(trecho),
+            mensagem: erro instanceof Error ? erro.message : String(erro)
+          })
+          partes.push(null)
+          listaCampos.push(undefined)
+          if (ehFalhaDeConexao(erro)) {
+            marcarPerdida(perfilId, erro)
+            restantes = declaracoes.length - indice - 1
+          }
+          break
+        }
+      }
+      if (restantes > 0) break
+    }
+
+    return montarResultado(partes, listaCampos, true, Math.round(performance.now() - inicio), limite, ilimitado, {
+      erros,
+      restantes,
+      totalComandos: declaracoes.length,
+      limitesPorIndice
+    })
+  }
+
   let resultado: unknown
   let campos: unknown
 
@@ -203,79 +392,7 @@ export async function executar(
     ? (resultado as unknown[])
     : [resultado]
 
-  const conjuntos: Array<Conjunto & { indiceComando: number }> = []
-  let linhasAfetadas: number | null = null
-
-  partes.forEach((parte, indice) => {
-    if (Array.isArray(parte)) {
-      const camposDaParte = multiInstrucao
-        ? (listaCampos?.[indice] as Campo[] | undefined)
-        : (campos as unknown as Campo[] | undefined)
-
-      conjuntos.push({
-        linhas: parte,
-        campos: camposDaParte ?? [],
-        indiceComando: indice
-      })
-    } else if (ehCabecalho(parte)) {
-      linhasAfetadas = Number(parte.affectedRows)
-    }
-  })
-
-  if (conjuntos.length === 0) {
-    return {
-      colunas: [],
-      linhas: [],
-      linhasAfetadas,
-      aviso:
-        partes.length > 1
-          ? traduzir(idiomaAtual(), 'query.commandsNoRows', { n: partes.length })
-          : undefined,
-      tempoMs,
-      comandos: partes.length,
-      truncado: false
-    }
-  }
-
-  // Cada conjunto vira uma grade própria. O tempo é total do script; os
-  // conjuntos individuais ficam com 0 para a grade não repetir o total.
-  const resultados: ResultadoConsulta[] = conjuntos.map((conjunto) => {
-    const nomes = colunasPorNome(conjunto.campos)
-    const truncado = !ilimitado && conjunto.linhas.length > limite
-
-    const linhas = (ilimitado ? conjunto.linhas : conjunto.linhas.slice(0, limite)).map(
-      (linha) => {
-        if (Array.isArray(linha)) return linha.map(normalizar)
-        const registro = linha as Record<string, unknown>
-        return nomes.map((nome) => normalizar(registro[nome]))
-      }
-    )
-
-    return {
-      colunas: colunasDe(conjunto.campos),
-      linhas,
-      linhasAfetadas: null,
-      aviso: truncado
-        ? traduzir(idiomaAtual(), 'query.truncated', { n: limite.toLocaleString() })
-        : undefined,
-      tempoMs: 0,
-      comandos: 1,
-      truncado,
-      indiceComando: conjunto.indiceComando
-    }
-  })
-
-  // O último conjunto herda as linhas afetadas por comandos (DML) do script.
-  resultados[resultados.length - 1].linhasAfetadas = linhasAfetadas
-
-  const ultimo = resultados[resultados.length - 1]
-  return {
-    ...ultimo,
-    linhasAfetadas,
-    tempoMs,
-    comandos: partes.length,
-    ...(resultados.length > 1 ? { resultados } : {})
-  }
+  return montarResultado(partes, listaCampos, multiInstrucao, tempoMs, limite, ilimitado)
 }
 
 interface AlvoDdl {

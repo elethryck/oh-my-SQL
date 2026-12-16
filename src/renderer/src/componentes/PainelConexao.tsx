@@ -773,6 +773,37 @@ export default function PainelConexao({
                 </div>
               </div>
             )}
+            {aba.errosExecucao && aba.errosExecucao.length > 0 && (
+              <div className="shrink-0 border-b border-erro/30 bg-erro/10 px-3 py-2 text-[11px] text-erro">
+                <p className="font-semibold">
+                  {t('query.batchSummary', {
+                    ok:
+                      (aba.resultado?.comandos ?? 0) -
+                      aba.errosExecucao.length -
+                      (aba.resultado?.restantes ?? 0),
+                    total: aba.resultado?.comandos ?? 0,
+                    falhas: aba.errosExecucao.length
+                  })}
+                </p>
+                {!!aba.resultado?.restantes && (
+                  <p className="mt-0.5">
+                    {t('query.batchRemaining', { n: aba.resultado.restantes })}
+                  </p>
+                )}
+                <ul className="mt-1 space-y-0.5 font-mono">
+                  {aba.errosExecucao.map((falha, indice) => (
+                    <li
+                      key={indice}
+                      className="truncate"
+                      title={`${falha.declaracao} — ${falha.mensagem}`}
+                    >
+                      {falha.linha !== undefined ? `L${falha.linha} — ` : ''}
+                      {falha.declaracao} — {falha.mensagem}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="min-h-0 flex-1 overflow-hidden">
             {aba.erro && (
               <div className="h-full overflow-auto bg-erro/5 p-4">

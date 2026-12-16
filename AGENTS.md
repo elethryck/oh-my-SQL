@@ -178,6 +178,13 @@ src/renderer/    React + Tailwind
   subselect dependente na ordem do plano — 6/6 no E2E dirigido. Arrays de escalares (`possible_keys`,
   `used_key_parts`, `ref`) viram detalhes no parser. Sem IPC novo.
 - **Execução**: a ordem é seleção → instrução sob o cursor → documento.
+  Com várias instruções, o main executa **uma a uma** na conexão da aba e
+  **continua após erros** (`montarResultado` com `erros[]`/`restantes` em
+  `ResultadoConsulta`): o renderer mapeia cada falha para a origem
+  (`errosExecucao` na aba) e mostra o painel de resumo acima da grade;
+  cancelar via KILL (`ER_QUERY_INTERRUPTED`) ou queda de conexão
+  interrompe e o renderer descarta o parcial. Scripts seguros com DDL
+  seguem abortando com restauração compensatória.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
   result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)
   e somente leitura. O main monta `ResultadoConsulta.resultados` com

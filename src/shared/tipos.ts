@@ -210,6 +210,14 @@ export interface ColunaResultado {
 
 export type ValorCelula = string | number | null
 
+export interface ErroInstrucao {
+  /** Índice da instrução no lote executado (0-based, na ordem do SQL). */
+  indice: number
+  /** Prévia da instrução que falhou. */
+  declaracao: string
+  mensagem: string
+}
+
 export interface ResultadoConsulta {
   colunas: ColunaResultado[]
   linhas: ValorCelula[][]
@@ -220,6 +228,10 @@ export interface ResultadoConsulta {
   truncado: boolean
   /** Índice da instrução que gerou o conjunto no script executado. */
   indiceComando?: number
+  /** Falhas de instruções individuais num lote que continuou executando. */
+  erros?: ErroInstrucao[]
+  /** Instruções não tentadas após cancelamento/queda de conexão no lote. */
+  restantes?: number
   /**
    * Todos os conjuntos com linhas, na ordem do script, quando a execução
    * retornou mais de um (vários SELECTs ou um CALL com vários result sets).

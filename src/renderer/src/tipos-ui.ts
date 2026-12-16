@@ -29,6 +29,8 @@ export interface AbaConsulta {
   sqlResultado?: string
   /** Origem de cada result set, paralela a `resultado.resultados`. */
   resultadosOrigem?: ExecucaoResultado[]
+  /** Falhas de instruções do lote executado (com a linha de cada uma). */
+  errosExecucao?: Array<{ linha?: number; declaracao: string; mensagem: string }>
   /** Texto do último save/abertura; diferente de `sql` indica alterações. */
   sqlSalvo?: string
   /** Intervalo do SQL executado no documento, para localizá-lo no editor. */

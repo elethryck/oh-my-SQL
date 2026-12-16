@@ -1953,7 +1953,11 @@ export default function App(): JSX.Element {
 
       protegerWorkspace()
       const token = iniciarExecucao(perfilId, abaId)
-      atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
+      atualizarAba(perfilId, abaId, {
+        executando: true,
+        erro: undefined,
+        errosExecucao: undefined
+      })
 
       const bancosDaConexao = conexao.bancoSelecionado
       const banco = aba?.banco ?? bancosDaConexao ?? undefined
@@ -2001,6 +2005,10 @@ export default function App(): JSX.Element {
               })
             )
         if (!execucaoAtual(perfilId, abaId, token)) return
+        if (canceladas.current.delete(`${perfilId}:${abaId}`)) {
+          atualizarAba(perfilId, abaId, { executando: false })
+          return
+        }
 
         let resultadoFinal = resultado
         let paginacaoFinal = paginacaoBase
@@ -2043,10 +2051,24 @@ export default function App(): JSX.Element {
             )
           : resultadoFinal.linhas.length
 
+        const errosExecucao = resultadoFinal.erros?.map((erroItem) => {
+          const origemErro =
+            origensComando[erroItem.indice] ??
+            origensComando[Math.min(erroItem.indice, origensComando.length - 1)] ??
+            origensComando[0] ??
+            origemPadrao
+          return {
+            linha: origemErro.linha,
+            declaracao: erroItem.declaracao,
+            mensagem: erroItem.mensagem
+          }
+        })
+
         atualizarAba(perfilId, abaId, {
           executando: false,
           resultado: resultadoFinal,
           resultadosOrigem: origensResultado,
+          errosExecucao,
           sqlResultado: sql,
           sqlInicio,
           sqlFim,
@@ -2085,12 +2107,23 @@ export default function App(): JSX.Element {
             origem: 'editor',
             banco,
             sql,
-            sucesso: true,
+            sucesso: !resultadoFinal.erros?.length,
             tempoMs:
               resultadoFinal.tempoMs ||
               Math.max(1, Math.round(performance.now() - inicioExecucao)),
             linhas: resultadoFinal.linhasAfetadas ?? totalLinhas,
-            aviso: resultadoFinal.aviso
+            aviso:
+              resultadoFinal.aviso ??
+              (resultadoFinal.erros?.length
+                ? t('query.batchSummary', {
+                    ok:
+                      resultadoFinal.comandos -
+                      resultadoFinal.erros.length -
+                      (resultadoFinal.restantes ?? 0),
+                    total: resultadoFinal.comandos,
+                    falhas: resultadoFinal.erros.length
+                  })
+                : undefined)
           })
         }
       } catch (falha) {
@@ -2303,7 +2336,11 @@ export default function App(): JSX.Element {
       }
 
       const token = iniciarExecucao(perfilId, abaId)
-      atualizarAba(perfilId, abaId, { executando: true, erro: undefined })
+      atualizarAba(perfilId, abaId, {
+        executando: true,
+        erro: undefined,
+        errosExecucao: undefined
+      })
 
       try {
         const resultado = await desembrulhar(

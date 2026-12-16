@@ -17,6 +17,16 @@
 
 ### Correções
 
+- **Lote continua após erro de instrução** (2026-12-15): executar vários
+  comandos de uma vez (seleção ou script inteiro) agora roda **todos**,
+  mesmo com falhas no meio — o resultado traz a contagem
+  (*N de M executadas; K falharam*) e a lista das que falharam com a
+  linha de cada uma no painel acima da grade; o histórico registra como
+  “falha” com o resumo. Cancelar (KILL) ou perder a conexão interrompe o
+  lote e descarta o parcial. Scripts seguros com DDL mantêm o
+  comportamento anterior (abortam e restauram). `db/consulta.ts`,
+  `App.tsx`, `PainelConexao.tsx`.
+
 - **Dock de túneis agrupado por conexão** (2026-12-15): em vez de uma
   linha solta por túnel, o dock mostra um card por conexão (nome da
   conexão no cabeçalho) com os encaminhamentos dela dentro (porta colorida
