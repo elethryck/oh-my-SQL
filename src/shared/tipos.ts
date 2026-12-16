@@ -750,15 +750,40 @@ export interface ResultadoCopiaBanco {
   cancelado?: boolean
 }
 
+export interface AnaliseImportacaoSql {
+  /** Bancos citados em `USE` no início do arquivo, em ordem, sem repetir. */
+  bancosUse: string[]
+  /** Bancos citados em `CREATE DATABASE/SCHEMA`, em ordem. */
+  bancosCriados: string[]
+  /** Bancos citados em `DROP DATABASE/SCHEMA`, em ordem. */
+  bancosApagados: string[]
+  /** Bancos de nomes qualificados (`banco.tabela`) vistos na amostra. */
+  bancosQualificados: string[]
+  /** Charset de um `SET NAMES` no início, quando houver. */
+  charset?: string
+  /** Versão do servidor de origem, do cabeçalho do dump, quando houver. */
+  versaoServidor?: string
+  /** O arquivo usa a diretiva `DELIMITER`. */
+  temDelimiter: boolean
+}
+
 export interface ArquivoImportacao {
   caminho: string
   nome: string
   tamanho: number
+  /** Instante da última modificação do arquivo (ISO). */
+  modificadoEm?: string
+  /** Leitura do início do arquivo (bancos/charset/versão), quando possível. */
+  analise?: AnaliseImportacaoSql
 }
 
 export interface PedidoImportacao {
   perfilId: string
-  /** Banco inicial opcional; o próprio script pode usar CREATE DATABASE/USE. */
+  /**
+   * Banco de destino escolhido: tem prioridade sobre os
+   * `USE`/`CREATE DATABASE`/`DROP DATABASE` do arquivo (ignorados) e é
+   * criado se não existir. Ausente: valem os comandos do próprio script.
+   */
   banco?: string
   caminho: string
   pararNoErro: boolean
@@ -778,6 +803,8 @@ export interface ResultadoImportacao {
   duracaoMs: number
   erros: string[]
   cancelado?: boolean
+  /** Banco onde a importação terminou (destino efetivo). */
+  bancoUtilizado?: string
 }
 
 /** Arquivo escolhido para importação de CSV/TSV. */

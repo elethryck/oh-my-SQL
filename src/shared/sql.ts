@@ -1,4 +1,4 @@
-import type { TipoObjeto } from './tipos'
+import type { AnaliseImportacaoSql, TipoObjeto } from './tipos'
 
 /**
  * Divisão de scripts SQL em instruções.
@@ -844,6 +844,109 @@ export function bancoDoUse(texto: string): string | null {
       ? encontrado[1].replace(/``/g, '`')
       : encontrado[2]
   return nome?.trim() || null
+}
+
+function nomeIdentificador(bruto: string | undefined, simples: string | undefined): string | null {
+  const nome = (
+    bruto !== undefined ? bruto.replace(/``/g, '`') : (simples ?? '')
+  ).trim()
+  return nome || null
+}
+
+function coletarNomes(
+  texto: string,
+  padrao: RegExp,
+  destino: string[],
+  limite = 12
+): void {
+  padrao.lastIndex = 0
+  let achado: RegExpExecArray | null
+  while ((achado = padrao.exec(texto)) !== null && destino.length < limite) {
+    const nome = nomeIdentificador(achado[1], achado[2])
+    if (nome && !destino.includes(nome)) destino.push(nome)
+    if (padrao.lastIndex === achado.index) padrao.lastIndex++
+  }
+}
+
+const IDENT = String.raw`(?:` + '`((?:``|[^`])*)`' + String.raw`|([A-Za-z0-9_$]+))`
+
+/**
+ * Lê o início de um dump para explicar o arquivo antes de importar:
+ * bancos de `USE`/`CREATE DATABASE`/`DROP DATABASE` (qualquer forma —
+ * crases, espaços, quebras, comentários antes), bancos de nomes
+ * qualificados, charset do `SET NAMES` e a versão do servidor de origem
+ * do cabeçalho. Strings e comentários são mascarados antes da busca, para
+ * um `USE` dentro de texto não contar.
+ */
+export function analisarDumpSql(texto: string): AnaliseImportacaoSql {
+  const limpo = texto.replace(/^\uFEFF/, '')
+  const mascarado = mascararSql(limpo)
+  const comTextos = mascararSql(limpo, true)
+
+  const bancosUse: string[] = []
+  coletarNomes(mascarado, new RegExp(String.raw`\buse\s+` + IDENT, 'gi'), bancosUse)
+
+  const bancosCriados: string[] = []
+  coletarNomes(
+    mascarado,
+    new RegExp(
+      String.raw`\bcreate\s+(?:database|schema)\s+(?:if\s+not\s+exists\s+)?` + IDENT,
+      'gi'
+    ),
+    bancosCriados
+  )
+
+  const bancosApagados: string[] = []
+  coletarNomes(
+    mascarado,
+    new RegExp(
+      String.raw`\bdrop\s+(?:database|schema)\s+(?:if\s+exists\s+)?` + IDENT,
+      'gi'
+    ),
+    bancosApagados
+  )
+
+  const bancosQualificados: string[] = []
+  coletarNomes(
+    mascarado,
+    new RegExp(
+      String.raw`(?:` + '`((?:``|[^`])+)`' + String.raw`|([A-Za-z_][A-Za-z0-9_$]*))\s*\.\s*(?:` + '`(?:(?:``|[^`])+)`' + String.raw`|[A-Za-z_][A-Za-z0-9_$]*)`,
+      'g'
+    ),
+    bancosQualificados
+  )
+
+  const charset =
+    /\bset\s+names\s+['"`]?([A-Za-z0-9_]+)/i.exec(comTextos)?.[1] ?? undefined
+  const versaoServidor =
+    /server version\s+([^\s\r\n]+)/i.exec(limpo)?.[1] ??
+    /\bdistrib\s+([^\s,]+)/i.exec(limpo)?.[1] ??
+    undefined
+
+  return {
+    bancosUse,
+    bancosCriados,
+    bancosApagados,
+    bancosQualificados,
+    charset,
+    versaoServidor,
+    temDelimiter: /^\s*delimiter\s+\S+/im.test(mascarado)
+  }
+}
+
+/**
+ * O comando (sozinho) troca o banco da sessão? Usado na importação com
+ * banco de destino escolhido, em que `USE`/`CREATE`/`DROP DATABASE` do
+ * arquivo devem ser ignorados em vez de obedecer.
+ */
+export function tipoComandoBanco(
+  texto: string
+): 'use' | 'create' | 'drop' | null {
+  const limpo = mascararSql(texto).trim()
+  if (/^use\s+(?:`|[A-Za-z0-9_$])/i.test(limpo)) return 'use'
+  if (/^create\s+(?:database|schema)\b/i.test(limpo)) return 'create'
+  if (/^drop\s+(?:database|schema)\b/i.test(limpo)) return 'drop'
+  return null
 }
 
 /**

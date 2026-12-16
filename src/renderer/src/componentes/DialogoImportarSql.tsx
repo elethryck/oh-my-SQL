@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from 'react'
+import { useEffect, useRef, useState, type JSX } from 'react'
 import { AlertTriangle, Check, FileCode, Loader2, Upload, X } from 'lucide-react'
 import type {
   ArquivoImportacao,
@@ -26,6 +26,77 @@ function tamanho(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
+function AnaliseArquivo({
+  arquivo,
+  bancoEfetivo,
+  novoBanco
+}: {
+  arquivo: ArquivoImportacao
+  bancoEfetivo: string
+  novoBanco: boolean
+}): JSX.Element {
+  const { t } = useI18n()
+  const analise = arquivo.analise
+  if (!analise) return <></>
+
+  const lista = (nomes: string[]): string =>
+    nomes.length > 0 ? nomes.map((nome) => `\`${nome}\``).join(', ') : t('import.analysisNone')
+
+  const mesmoDoArquivo =
+    Boolean(bancoEfetivo) && analise.bancosUse[0] === bancoEfetivo
+  const efeito = novoBanco
+    ? t('import.targetNewHint')
+    : !bancoEfetivo
+      ? analise.bancosUse.length > 0 || analise.bancosCriados.length > 0
+        ? t('import.targetFileHint')
+        : t('import.targetNoUse')
+      : mesmoDoArquivo
+        ? t('import.targetSameAsFile', { banco: bancoEfetivo })
+        : t('import.targetSelectedWins', { banco: bancoEfetivo })
+
+  const qualificados = analise.bancosQualificados.filter(
+    (nome) => nome !== bancoEfetivo
+  )
+  const extras = [
+    arquivo.modificadoEm
+      ? `${t('import.analysisModified')}: ${new Date(arquivo.modificadoEm).toLocaleString()}`
+      : null,
+    analise.charset ? `${t('import.analysisCharset')}: \`${analise.charset}\`` : null,
+    analise.versaoServidor
+      ? `${t('import.analysisServerVersion')}: \`${analise.versaoServidor}\``
+      : null,
+    analise.temDelimiter ? t('import.analysisDelimiter') : null
+  ].filter(Boolean)
+
+  return (
+    <div className="space-y-1 rounded-md border border-borda bg-fundo/60 px-3 py-2 text-[11px] leading-relaxed text-suave">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-texto">
+        {t('import.analysis')}
+      </p>
+      <p>
+        {t('import.analysisUse')}: <span className="font-mono text-texto">{lista(analise.bancosUse)}</span>
+      </p>
+      <p>
+        {t('import.analysisCreate')}:{' '}
+        <span className="font-mono text-texto">{lista(analise.bancosCriados)}</span>
+      </p>
+      {analise.bancosApagados.length > 0 && (
+        <p className="text-erro">
+          {t('import.analysisDrop')}:{' '}
+          <span className="font-mono font-medium">{lista(analise.bancosApagados)}</span>
+        </p>
+      )}
+      {extras.length > 0 && <p>{extras.join(' · ')}</p>}
+      {qualificados.length > 0 && (
+        <p className="text-alerta">
+          {t('import.analysisQualified', { bancos: qualificados.join(', ') })}
+        </p>
+      )}
+      <p className="font-medium text-texto">{efeito}</p>
+    </div>
+  )
+}
+
 export default function DialogoImportarSql({
   conexoes,
   perfilInicial,
@@ -41,6 +112,11 @@ export default function DialogoImportarSql({
   )
   const [bancos, setBancos] = useState<string[]>([])
   const [banco, setBanco] = useState('')
+  const [novoBanco, setNovoBanco] = useState(false)
+  const [nomeNovoBanco, setNomeNovoBanco] = useState('')
+  // Escolha manual do select de banco: sem ela, o USE detectado no arquivo
+  // é pré-selecionado quando existe no servidor.
+  const bancoManualRef = useRef(false)
   const [pararNoErro, setPararNoErro] = useState(true)
 
   const [importando, setImportando] = useState(false)
@@ -69,6 +145,19 @@ export default function DialogoImportarSql({
     }
   }, [perfilDestino])
 
+  useEffect(() => {
+    if (
+      bancoManualRef.current ||
+      novoBanco ||
+      banco ||
+      !arquivo?.analise?.bancosUse.length
+    ) {
+      return
+    }
+    const detectado = arquivo.analise.bancosUse[0]
+    if (bancos.includes(detectado)) setBanco(detectado)
+  }, [arquivo, bancos, banco, novoBanco])
+
   useEffect(() => window.ohMySql.importar.aoProgresso(setProgresso), [])
 
   useEffect(() => {
@@ -91,6 +180,10 @@ export default function DialogoImportarSql({
       if (escolhido) {
         setArquivo(escolhido)
         setResultado(null)
+        bancoManualRef.current = false
+        setBanco('')
+        setNovoBanco(false)
+        setNomeNovoBanco('')
       }
     } catch (falha) {
       setErro(mensagemDe(falha))
@@ -112,6 +205,16 @@ export default function DialogoImportarSql({
       return
     }
 
+    const bancoEfetivo = novoBanco ? nomeNovoBanco.trim() : banco
+    if (novoBanco && !bancoEfetivo) {
+      setErro(t('import.newDatabaseRequired'))
+      return
+    }
+    if (novoBanco && /[/\\.\u0000-\u001f]/.test(bancoEfetivo)) {
+      setErro(t('import.invalidDatabaseName'))
+      return
+    }
+
     setImportando(true)
     setErro(null)
     setResultado(null)
@@ -121,14 +224,16 @@ export default function DialogoImportarSql({
       const resposta = await desembrulhar(
         window.ohMySql.importar.sql({
           perfilId: perfilDestino,
-          banco: banco || undefined,
+          banco: bancoEfetivo || undefined,
           caminho: arquivo.caminho,
           pararNoErro
         })
       )
 
       setResultado(resposta)
-      if (!resposta.cancelado) aoConcluir(perfilDestino, banco || undefined)
+      if (!resposta.cancelado) {
+        aoConcluir(perfilDestino, resposta.bancoUtilizado ?? (bancoEfetivo || undefined))
+      }
     } catch (falha) {
       setErro(mensagemDe(falha))
     } finally {
@@ -213,6 +318,14 @@ export default function DialogoImportarSql({
             </div>
           </div>
 
+          {arquivo?.analise && (
+            <AnaliseArquivo
+              arquivo={arquivo}
+              bancoEfetivo={novoBanco ? nomeNovoBanco.trim() : banco}
+              novoBanco={novoBanco}
+            />
+          )}
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-suave">
@@ -223,6 +336,9 @@ export default function DialogoImportarSql({
                 onChange={(evento) => {
                   setPerfilDestino(evento.target.value)
                   setBanco('')
+                  setNovoBanco(false)
+                  setNomeNovoBanco('')
+                  bancoManualRef.current = false
                 }}
                 disabled={importando}
                 className={campo}
@@ -240,8 +356,27 @@ export default function DialogoImportarSql({
                 {t('import.database')}
               </label>
               <select
-                value={banco}
-                onChange={(evento) => setBanco(evento.target.value)}
+                value={novoBanco ? '__novo__' : banco}
+                onChange={(evento) => {
+                  bancoManualRef.current = true
+                  if (evento.target.value === '__novo__') {
+                    setNovoBanco(true)
+                    const detectado =
+                      arquivo?.analise?.bancosUse[0] ??
+                      arquivo?.analise?.bancosCriados[0] ??
+                      ''
+                    setNomeNovoBanco((atual) =>
+                      atual.trim()
+                        ? atual
+                        : detectado && bancos.includes(detectado)
+                          ? `${detectado}_import`
+                          : detectado
+                    )
+                  } else {
+                    setNovoBanco(false)
+                    setBanco(evento.target.value)
+                  }
+                }}
                 disabled={importando}
                 className={campo}
               >
@@ -251,7 +386,19 @@ export default function DialogoImportarSql({
                     {nome}
                   </option>
                 ))}
+                <option value="__novo__">{t('import.newDatabase')}</option>
               </select>
+              {novoBanco && (
+                <input
+                  autoFocus
+                  value={nomeNovoBanco}
+                  onChange={(evento) => setNomeNovoBanco(evento.target.value)}
+                  disabled={importando}
+                  placeholder={t('import.newDatabaseName')}
+                  aria-label={t('import.newDatabaseName')}
+                  className={`${campo} mt-2`}
+                />
+              )}
             </div>
           </div>
 

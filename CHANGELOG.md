@@ -1,5 +1,22 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+
+- **Importação de dump respeita o banco escolhido e analisa o arquivo**
+  (2026-12-16): ao escolher o arquivo, a tela mostra o que foi detectado
+  no início dele — bancos de `USE`/`CREATE DATABASE`/`DROP DATABASE` (em
+  qualquer forma: crases, espaços, comentários), nomes qualificados,
+  charset (`SET NAMES`), versão do servidor de origem e data de
+  modificação — e explica o efeito da seleção. Banco **selecionado** (ou
+  **novo**, digitado na hora e criado se não existir) tem prioridade: os
+  `USE`/`CREATE`/`DROP DATABASE` do arquivo são ignorados em vez de
+  trocar o destino no meio; sem seleção, valem os comandos do script. O
+  `USE` detectado existente é pré-selecionado. `main/importar/sql.ts`,
+  `shared/sql.ts`, `DialogoImportarSql.tsx`; testes em
+  `tests/dump-importacao.test.ts`.
+
 ## 0.85.0 — 2026-12-16
 
 ### Novidades

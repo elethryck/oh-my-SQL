@@ -8,7 +8,7 @@ import * as designer from './db/designer'
 import { cancelarDump, exportarBanco } from './dump/banco'
 import { lembrarPasta, pastaInicial } from './pastas'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
-import { cancelarImportacao, importarSql } from './importar/sql'
+import { analisarInicioDoArquivo, cancelarImportacao, importarSql } from './importar/sql'
 import {
   cancelarImportacaoCsv,
   importarCsv,
@@ -545,7 +545,14 @@ export function registrarIpc(): void {
       const caminho = filePaths[0]
       lembrarPasta('importarSql', caminho)
       const informacao = await stat(caminho)
-      return { caminho, nome: basename(caminho), tamanho: informacao.size }
+      const analise = await analisarInicioDoArquivo(caminho).catch(() => undefined)
+      return {
+        caminho,
+        nome: basename(caminho),
+        tamanho: informacao.size,
+        modificadoEm: informacao.mtime.toISOString(),
+        analise
+      }
     })
   )
 

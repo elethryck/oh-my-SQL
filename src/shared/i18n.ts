@@ -1414,7 +1414,31 @@ const en = {
   'import.database': 'Database (optional)',
   'import.noneDatabase': 'None (use the script)',
   'import.targetHint':
-    'The script runs on the selected connection. Choose a database only if the script does not contain USE/CREATE DATABASE.',
+    'A selected database wins over the script’s USE/CREATE DATABASE. Leave “None” to let the script decide.',
+  'import.analysis': 'File analysis',
+  'import.analysisModified': 'Modified',
+  'import.analysisUse': 'USE found',
+  'import.analysisCreate': 'CREATE DATABASE found',
+  'import.analysisDrop': 'DROP DATABASE found',
+  'import.analysisNone': 'none detected at the start of the file',
+  'import.analysisCharset': 'Charset (SET NAMES)',
+  'import.analysisServerVersion': 'Source server version',
+  'import.analysisDelimiter': 'Uses DELIMITER (routines)',
+  'import.analysisQualified':
+    'Qualified names in other databases: {bancos} — these keep pointing there even with a selected target.',
+  'import.targetFileHint':
+    'No database selected — the script’s USE/CREATE DATABASE (if any) decides where it runs.',
+  'import.targetNoUse':
+    'No database selected and no USE/CREATE DATABASE was detected at the start of the file — it runs in the connection’s current database.',
+  'import.targetSelectedWins':
+    'Selected database wins: the script’s USE/CREATE DATABASE will be ignored; everything runs in {banco}.',
+  'import.targetSameAsFile': 'Selected database is the same as the script’s USE ({banco}).',
+  'import.targetNewHint':
+    'The new database will be created if it does not exist and used as the target; the script’s USE/CREATE DATABASE will be ignored.',
+  'import.newDatabase': 'New database…',
+  'import.newDatabaseName': 'New database name',
+  'import.newDatabaseRequired': 'Enter the name of the new database.',
+  'import.invalidDatabaseName': 'Invalid database name (avoid / \ . and control characters).',
   'import.stopOnError': 'Stop on first error',
   'import.import': 'Import',
   'import.importing': 'Importing…',
@@ -3042,7 +3066,31 @@ const ptBR: Record<ChaveI18n, string> = {
   'import.database': 'Banco (opcional)',
   'import.noneDatabase': 'Nenhum (usar o script)',
   'import.targetHint':
-    'O script roda na conexão escolhida. Selecione um banco apenas se o script não tiver USE/CREATE DATABASE.',
+    'O banco selecionado tem prioridade sobre o USE/CREATE DATABASE do script. Deixe “Nenhum” para o script decidir.',
+  'import.analysis': 'Análise do arquivo',
+  'import.analysisModified': 'Modificado em',
+  'import.analysisUse': 'USE encontrado',
+  'import.analysisCreate': 'CREATE DATABASE encontrado',
+  'import.analysisDrop': 'DROP DATABASE encontrado',
+  'import.analysisNone': 'nenhum detectado no início do arquivo',
+  'import.analysisCharset': 'Charset (SET NAMES)',
+  'import.analysisServerVersion': 'Versão do servidor de origem',
+  'import.analysisDelimiter': 'Usa DELIMITER (rotinas)',
+  'import.analysisQualified':
+    'Nomes qualificados em outros bancos: {bancos} — continuam apontando para eles mesmo com destino selecionado.',
+  'import.targetFileHint':
+    'Sem banco selecionado — valem o USE/CREATE DATABASE do próprio script (se houver).',
+  'import.targetNoUse':
+    'Sem banco selecionado e nenhum USE/CREATE DATABASE detectado no início do arquivo — roda no banco atual da conexão.',
+  'import.targetSelectedWins':
+    'O banco selecionado tem prioridade: USE/CREATE DATABASE do arquivo serão ignorados e tudo roda em {banco}.',
+  'import.targetSameAsFile': 'O banco selecionado é o mesmo do USE do arquivo ({banco}).',
+  'import.targetNewHint':
+    'O novo banco será criado (se não existir) e usado como destino; USE/CREATE DATABASE do arquivo serão ignorados.',
+  'import.newDatabase': 'Novo banco…',
+  'import.newDatabaseName': 'Nome do novo banco',
+  'import.newDatabaseRequired': 'Informe o nome do novo banco.',
+  'import.invalidDatabaseName': 'Nome de banco inválido (evite / \ . e caracteres de controle).',
   'import.stopOnError': 'Parar no primeiro erro',
   'import.import': 'Importar',
   'import.importing': 'Importando…',

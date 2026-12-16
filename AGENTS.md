@@ -857,8 +857,15 @@ src/renderer/    React + Tailwind
 - **Importar SQL**: `src/main/importar/divisor.ts` divide o arquivo em comandos
   respeitando strings, comentários e `DELIMITER`; `importar/sql.ts` lê em
   streaming, executa comando a comando e envia `importar:progresso`. Opção de
-  parar no primeiro erro; `importar:cancelar` usa `sessoes.cancelar`. O diálogo
-  `DialogoImportarSql` escolhe arquivo/conexão/banco inicial.
+  parar no primeiro erro; `importar:cancelar` usa `sessoes.cancelar`. O
+  diálogo `DialogoImportarSql` escolhe arquivo/conexão/banco; ao escolher
+  o arquivo, o main lê o primeiro 1 MiB (`analisarInicioDoArquivo` →
+  `analisarDumpSql` em `shared/sql.ts`) e a tela explica bancos de
+  USE/CREATE/DROP detectados, qualificados, charset e versão de origem.
+  Banco selecionado (inclusive **Novo banco…**, criado sob demanda no
+  `ER_BAD_DB_ERROR`) **vence**: `tipoComandoBanco` faz o executor ignorar
+  USE/CREATE/DROP DATABASE do arquivo; sem seleção, o script manda. O USE
+  detectado existente é pré-selecionado.
 - **Barra superior**: além de conexões/favoritos/executar, tem **criar banco**,
   **backup**, **importar** e **copiar**, atuando na conexão/banco ativo. Backup
   e cópia exigem sessão aberta (`podeGerenciar`) e banco selecionado

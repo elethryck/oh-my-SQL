@@ -2,10 +2,12 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type {
+  AnaliseImportacaoSql,
   PedidoImportacao,
   ProgressoImportacao,
   ResultadoImportacao
 } from '../../shared/tipos'
+import { analisarDumpSql, tipoComandoBanco } from '../../shared/sql'
 import { obter } from '../db/sessoes'
 import { identificador } from '../dump/sql'
 import { DivisorSql, type ComandoSql } from './divisor'
@@ -17,6 +19,29 @@ export function cancelarImportacao(): void {
 }
 
 class ImportacaoCancelada extends Error {}
+
+/** Quantos bytes do início são lidos para a análise exibida na tela. */
+const LIMITE_ANALISE_BYTES = 1024 * 1024
+
+/**
+ * Lê só o começo do arquivo para a análise mostrada na tela (bancos de
+ * USE/CREATE, charset, versão de origem). Dumps grandes não são varridos
+ * inteiros só para montar o resumo.
+ */
+export async function analisarInicioDoArquivo(
+  caminho: string
+): Promise<AnaliseImportacaoSql> {
+  const fluxo = createReadStream(caminho, { encoding: 'utf8' })
+  let texto = ''
+  for await (const bloco of fluxo) {
+    texto += String(bloco)
+    if (texto.length >= LIMITE_ANALISE_BYTES) {
+      fluxo.destroy()
+      break
+    }
+  }
+  return analisarDumpSql(texto.slice(0, LIMITE_ANALISE_BYTES))
+}
 
 function descreverErro(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
@@ -36,13 +61,31 @@ export async function importarSql(
   const erros: string[] = []
   const divisor = new DivisorSql()
 
+  // Banco escolhido na tela tem prioridade: CREATE/USE/DROP do arquivo são
+  // ignorados (não trocam o destino no meio da importação).
+  const destinoEscolhido = pedido.banco?.trim() || undefined
+  let bancoAtual = destinoEscolhido
+
   const executar = async (comando: ComandoSql): Promise<void> => {
     if (comando.tipo === 'delimiter') return
     if (cancelado) throw new ImportacaoCancelada()
 
+    if (destinoEscolhido && tipoComandoBanco(comando.valor)) {
+      comandos += 1
+      return
+    }
+
     try {
       await conexao.query(comando.valor)
       comandos += 1
+      if (!destinoEscolhido) {
+        const tipo = tipoComandoBanco(comando.valor)
+        if (tipo === 'use' || tipo === 'create') {
+          const achado = analisarDumpSql(comando.valor)
+          const nome = achado.bancosUse[0] ?? achado.bancosCriados[0]
+          if (nome) bancoAtual = nome
+        }
+      }
     } catch (falha) {
       const mensagem = `Comando ${comandos + 1}: ${descreverErro(falha)}\n${comando.valor.slice(0, 220)}`
 
@@ -59,8 +102,19 @@ export async function importarSql(
     }
   }
 
-  if (pedido.banco) {
-    await conexao.query(`USE ${identificador(pedido.banco)}`)
+  if (destinoEscolhido) {
+    try {
+      await conexao.query(`USE ${identificador(destinoEscolhido)}`)
+    } catch (falha) {
+      const codigo = (falha as { code?: string })?.code
+      const errno = (falha as { errno?: number })?.errno
+      if (codigo !== 'ER_BAD_DB_ERROR' && errno !== 1049) throw falha
+      // Destino novo ("Novo banco…" da tela): cria e volta a usar.
+      await conexao.query(
+        `CREATE DATABASE IF NOT EXISTS ${identificador(destinoEscolhido)}`
+      )
+      await conexao.query(`USE ${identificador(destinoEscolhido)}`)
+    }
   }
 
   try {
@@ -93,7 +147,8 @@ export async function importarSql(
       comandos,
       bytes,
       duracaoMs: Math.round(performance.now() - inicio),
-      erros
+      erros,
+      bancoUtilizado: bancoAtual
     }
   } catch (falha) {
     if (falha instanceof ImportacaoCancelada || cancelado) {
@@ -104,7 +159,8 @@ export async function importarSql(
         bytes,
         duracaoMs: Math.round(performance.now() - inicio),
         erros,
-        cancelado: true
+        cancelado: true,
+        bancoUtilizado: bancoAtual
       }
     }
     throw falha
