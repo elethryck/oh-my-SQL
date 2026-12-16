@@ -20,8 +20,10 @@
   (ou num túnel) da conexão no dock de túneis oferece **Abrir SSH no
   terminal** — abre o emulador do sistema (konsole/gnome-terminal/…)
   já conectado pelo salto e com a chave do perfil, para comandar no
-  servidor — e **Copiar comando SSH**, sem os forwards (eles já estão
-  ativos no app). Nada de terminal embutido. `db/ssh-terminal.ts`,
+  servidor (sem `-L`/`-R`, já ativos no app) — e **Copiar comando SSH**,
+  esse sim com jump e todos os forwards ativos, reproduzindo a sessão
+  completa colada num terminal. Nada de terminal embutido.
+  `db/ssh-terminal.ts`,
   `db/sessoes.ts`, `DockTuneis.tsx`, `shared/tunel.ts`.
 
 - **Duplicar conexão existente** (2026-12-16): botão de duplicar na lista
