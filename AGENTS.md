@@ -1271,7 +1271,12 @@ src/renderer/    React + Tailwind
   `sincronizarInfoTunel` recalcula `encaminhamentoLocal` dos ativos — sem
   isso o primeiro `-L` aparecia duas vezes e desligar o registrado deixava
   um fantasma sem controle; com cadastrados, o form manual some do
-  diálogo.
+  diálogo. Botão direito no card/item do dock abre o **terminal do
+  sistema** já no `ssh` da conexão (`ssh:abrirTerminal` →
+  `db/ssh-terminal.ts`: salto `-J`, chave temporária 0600 quando o perfil
+  usa chave, senha nunca embutida) e **Copiar comando SSH**
+  (`ssh:comandoTerminal`) — sem `-L`/`-R`, que já estão ativos no app;
+  nada de terminal embutido.
   Porta de escuta ocupada não derruba o encaminhamento: o motor procura a
   próxima livre (`EADDRINUSE` no `-L`, recusa no `-R`) e usa a efetiva,
   avisada no diálogo (`ssh.portAdjusted`) — validado com a porta ocupada
