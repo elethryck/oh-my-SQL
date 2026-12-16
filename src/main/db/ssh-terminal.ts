@@ -134,7 +134,9 @@ export async function abrirTerminalSsh(
     } else if (process.platform === 'win32') {
       const wt = await tentarAbrir('wt.exe', comandoMontado.argv)
       if (wt) {
-        limpar()
+        // O wt.exe sai rápido após delegar à janela: segura as chaves até
+        // o ssh da nova aba conseguir lê-las.
+        setTimeout(limpar, 30_000).unref?.()
         return
       }
       const ps = await tentarAbrir('powershell.exe', [
