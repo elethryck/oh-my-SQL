@@ -19,6 +19,14 @@
 
 ### Correções
 
+- **Salvar sem extensão anexa a do formato** (2026-12-16): o diálogo
+  nativo de salvar devolvia o nome digitado sem extensão (no Linux), e o
+  arquivo exportado ficava sem `.xlsx`/`.sql`/`.ohmysql` mesmo com o
+  filtro informando o tipo. O wrapper de salvar anexa a extensão do
+  `defaultPath` quando o caminho não tem nenhuma (extensão digitada é
+  respeitada). `dialogo-nativo.ts`, `dialogo-nativo-electron.ts`,
+  `arquivo.ts`.
+
 - **Campos numéricos do resultado voltam como números** (2026-12-16): a
   conexão usa `bigNumberStrings`, então DECIMAL/BIGINT chegavam como
   texto — sem alinhamento à direita na grade e como célula de texto no

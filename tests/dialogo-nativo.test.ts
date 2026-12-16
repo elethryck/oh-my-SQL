@@ -38,3 +38,33 @@ test('libera a trava quando o diálogo lança erro', async () => {
     'depois'
   )
 })
+
+import { garantirExtensaoPadrao } from '../src/main/dialogo-nativo.ts'
+
+test('anexa a extensão do padrão quando o caminho digitado não tem nenhuma', () => {
+  assert.equal(
+    garantirExtensaoPadrao('/home/u/relatorio', '/home/u/relatorio.xlsx'),
+    '/home/u/relatorio.xlsx'
+  )
+  assert.equal(
+    garantirExtensaoPadrao('/home/u/minha.pasta/consulta', '/x/consulta.sql'),
+    '/home/u/minha.pasta/consulta.sql'
+  )
+})
+
+test('extensão digitada pelo usuário é respeitada', () => {
+  assert.equal(
+    garantirExtensaoPadrao('/home/u/relatorio.csv', '/home/u/relatorio.xlsx'),
+    '/home/u/relatorio.csv'
+  )
+  assert.equal(
+    garantirExtensaoPadrao('/home/u/relatorio.XLSX', '/home/u/relatorio.xlsx'),
+    '/home/u/relatorio.XLSX'
+  )
+})
+
+test('sem padrão com extensão, nada muda', () => {
+  assert.equal(garantirExtensaoPadrao('/home/u/relatorio', '/home/u'), '/home/u/relatorio')
+  assert.equal(garantirExtensaoPadrao('/home/u/relatorio', undefined), '/home/u/relatorio')
+  assert.equal(garantirExtensaoPadrao('', '/home/u/relatorio.xlsx'), '')
+})

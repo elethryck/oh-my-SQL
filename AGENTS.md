@@ -99,7 +99,9 @@ src/renderer/    React + Tailwind
   `dialogo-nativo-electron.ts` envolve `showOpenDialog`/`showSaveDialog` e
   passa a janela ativa como pai (diálogo modal). Abrir/salvar/importar/backup/
   tema/TLS/SSH usam os wrappers; chamadas concorrentes recebem `canceled` e não
-  abrem outra janela do SO.
+  abrem outra janela do SO. O salvar anexa a extensão do `defaultPath` quando
+  o caminho digitado não tem nenhuma (`garantirExtensaoPadrao`) — o diálogo
+  nativo (Linux) devolvia o nome cru e o arquivo saía sem extensão.
 - **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via
   `abrirDialogoNativo`/`salvarDialogoNativo` (IPC
   `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do

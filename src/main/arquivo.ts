@@ -10,6 +10,12 @@ function t(chave: ChaveI18n): string {
   return traduzir(idiomaAtual(), chave)
 }
 
+/** Nome sugerido do save-as já com `.sql` (título de aba pode não ter). */
+function nomeArquivoSql(nomeSugerido: string | undefined): string {
+  const base = nomeSugerido?.trim() || 'consulta.sql'
+  return extname(base).toLowerCase() === '.sql' ? base : `${base}.sql`
+}
+
 function filtros(): Electron.FileFilter[] {
   return [
     { name: t('file.filterSql'), extensions: ['sql'] },
@@ -43,10 +49,7 @@ export async function salvarArquivo(
   if (!caminho) {
     const resultado = await salvarDialogoNativo({
       title: t('file.saveDialog'),
-      defaultPath: caminhoInicial(
-        'sql',
-        pedido.nomeSugerido?.trim() || 'consulta.sql'
-      ),
+      defaultPath: caminhoInicial('sql', nomeArquivoSql(pedido.nomeSugerido)),
       filters: [{ name: t('file.filterSql'), extensions: ['sql'] }]
     })
 
