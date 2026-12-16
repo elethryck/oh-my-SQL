@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.86.0 — 2026-12-16
 
 ### Novidades
 
