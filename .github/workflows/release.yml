@@ -25,7 +25,7 @@ jobs:
 
     services:
       mariadb:
-        image: mariadb:11
+        image: public.ecr.aws/docker/library/mariadb:11
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
         ports:
@@ -60,7 +60,7 @@ jobs:
 
     services:
       mysql:
-        image: mysql:8.0
+        image: public.ecr.aws/docker/library/mysql:8.0
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
         ports:
