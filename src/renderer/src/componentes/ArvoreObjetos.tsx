@@ -78,6 +78,8 @@ interface Props {
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
+  /** Duplo clique num nó: copia o nome e insere no editor ativo. */
+  aoInserirNoEditor?: (texto: string) => void
   aoCriarTabela: (banco: string) => void
   aoEditarTabela: (
     banco: string,
@@ -207,6 +209,7 @@ export default function ArvoreObjetos({
   aoNovaConsultaEm,
   aoDumpBanco,
   aoCopiarBanco,
+  aoInserirNoEditor,
   aoCriarTabela,
   aoEditarTabela,
   aoSolicitarExclusao,
@@ -631,6 +634,14 @@ export default function ArvoreObjetos({
     setDetalheSelecionado(null)
     setGrupoSelecionado({ banco, tipo })
     aoSelecionarBanco(banco)
+  }
+
+  /** Duplo clique: copia o nome (clipboard do processo principal) e insere no editor. */
+  function copiarEInserirNome(nome: string): void {
+    void window.ohMySql.areaTransferencia
+      .escreverTexto(nome)
+      .catch(() => navigator.clipboard.writeText(nome).catch(() => undefined))
+    aoInserirNoEditor?.(nome)
   }
 
   function selecionarObjeto(banco: string, objeto: ObjetoBanco): void {
@@ -1499,6 +1510,7 @@ export default function ArvoreObjetos({
                 <button
                   onClick={() => selecionarBanco(banco)}
                   onFocus={() => focarBanco(banco)}
+                  onDoubleClick={() => copiarEInserirNome(banco)}
                   disabled={bancoTravado}
                   className={`flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left text-xs ${
                     bancoTravado ? 'cursor-not-allowed opacity-50' : ''
@@ -1744,8 +1756,6 @@ export default function ArvoreObjetos({
                             )}
 
                             {itensVisiveis.map((objeto) => {
-                              const abreDados =
-                                objeto.tipo === 'tabela' || objeto.tipo === 'view'
                               const chaveTabela = `${banco}:${objeto.nome}`
                               const tabelaAberta = tabelasAbertas.has(chaveTabela)
                               const detalhe = detalhes[chaveTabela]
@@ -1809,11 +1819,7 @@ export default function ArvoreObjetos({
                                     <button
                                       onClick={() => selecionarObjeto(banco, objeto)}
                                       onFocus={() => selecionarObjeto(banco, objeto)}
-                                      onDoubleClick={() =>
-                                        abreDados
-                                          ? aoAbrirTabela(banco, objeto.nome)
-                                          : aoAbrirDefinicao(banco, objeto)
-                                      }
+                                      onDoubleClick={() => copiarEInserirNome(objeto.nome)}
                                       onContextMenu={(evento) =>
                                         abrirMenu(evento, { tipo: 'objeto', banco, objeto })
                                       }
@@ -1823,9 +1829,9 @@ export default function ArvoreObjetos({
                                           ? 'text-texto'
                                           : 'text-suave hover:text-texto')
                                       }`}
-                                      title={`${banco}.${objeto.nome} — ${
-                                        abreDados ? t('tree.data') : t('tree.definition')
-                                      }${statusEvento ? ` · ${statusEvento}` : ''}`}
+                                      title={`${banco}.${objeto.nome} — ${t(
+                                        'tree.copyInsertHint'
+                                      )}${statusEvento ? ` · ${statusEvento}` : ''}`}
                                       data-arvore={`objeto:${banco}:${objeto.tipo}:${objeto.nome}`}
                                       data-arvore-pai={`grupo:${banco}:${tipo}`}
                                       data-arvore-expansivel={
@@ -2033,6 +2039,7 @@ export default function ArvoreObjetos({
                                                       coluna.nome
                                                     )
                                                   }
+                                                  onDoubleClick={() => copiarEInserirNome(coluna.nome)}
                                                   data-arvore={`coluna:${banco}:${objeto.nome}:${coluna.nome}`}
                                                   data-arvore-pai={`secao:${banco}:${objeto.nome}:colunas`}
                                                   className={`flex w-full items-center gap-1.5 py-[1px] pl-5 pr-1 text-left text-[10.5px] transition-colors ${
@@ -2135,16 +2142,7 @@ export default function ArvoreObjetos({
                                                       indice
                                                     })
                                                   }
-                                                  onDoubleClick={() =>
-                                                    aoEditarTabela(banco, objeto.nome, {
-                                                      aba: indice.primario
-                                                        ? 'colunas'
-                                                        : 'indices',
-                                                      indiceFoco: indice.primario
-                                                        ? undefined
-                                                        : indice.nome
-                                                    })
-                                                  }
+                                                  onDoubleClick={() => copiarEInserirNome(indice.nome)}
                                                   title={t('tree.indexActions')}
                                                 >
                                                   <KeyRound
@@ -2226,9 +2224,7 @@ export default function ArvoreObjetos({
                                                       trigger
                                                     )
                                                   }
-                                                  onDoubleClick={() =>
-                                                    aoAbrirDefinicao(banco, objetoTrigger)
-                                                  }
+                                                  onDoubleClick={() => copiarEInserirNome(trigger)}
                                                   onContextMenu={(evento) =>
                                                     abrirMenu(evento, {
                                                       tipo: 'objeto',
@@ -2244,7 +2240,7 @@ export default function ArvoreObjetos({
                                                       : 'text-suave hover:bg-painel2 hover:text-texto'
                                                   }`}
                                                   title={`${banco}.${trigger} — ${t(
-                                                    'tree.definition'
+                                                    'tree.copyInsertHint'
                                                   )}`}
                                                 >
                                                   <Zap

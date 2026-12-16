@@ -66,6 +66,8 @@ interface Props {
   aoCancelar: (abaId: string) => void
   aoReexecutarResultado: (abaId: string) => void
   aoEditarRotina: (banco: string, nome: string) => void
+  /** Handle do editor exposto ao App (duplo clique na árvore insere nele). */
+  editorRef?: { current: EditorSQLHandle | null }
   /** EXPLAIN visual da seleção/instrução do editor (não roda o resultado na grade). */
   aoExplain: (abaId: string, sql: string) => void
   historico: HistoricoOperacao[]
@@ -135,6 +137,7 @@ export default function PainelConexao({
   aoCancelar,
   aoReexecutarResultado,
   aoEditarRotina,
+  editorRef: editorRefExterno,
   aoExplain,
   historico,
   aoLimparHistorico,
@@ -158,7 +161,8 @@ export default function PainelConexao({
   linhaDebug
 }: Props): JSX.Element {
   const { t } = useI18n()
-  const editorRef = useRef<EditorSQLHandle>(null)
+  const editorRefInterno = useRef<EditorSQLHandle>(null)
+  const editorRef = editorRefExterno ?? editorRefInterno
   const [alturaEditor, setAlturaEditor] = useState(ALTURA_INICIAL)
   const [editorExpandido, setEditorExpandido] = useState(false)
   const [resultadoExpandido, setResultadoExpandido] = useState(false)

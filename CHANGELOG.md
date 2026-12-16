@@ -4,6 +4,13 @@
 
 ### Novidades
 
+- **Duplo clique na árvore copia o nome para o editor** (2026-12-16):
+  duplo clique em banco, tabela/view, rotina, trigger, coluna ou índice
+  agora copia o nome para a área de transferência e insere no editor da
+  aba ativa (sem editor montado, abre consulta nova com o texto). Abrir
+  dados/definição segue no **Enter** (e no menu de contexto).
+  `ArvoreObjetos.tsx`, `BarraLateral.tsx`, `PainelConexao.tsx`, `App.tsx`.
+
 - **Importação de dump respeita o banco escolhido e analisa o arquivo**
   (2026-12-16): ao escolher o arquivo, a tela mostra o que foi detectado
   no início dele — bancos de `USE`/`CREATE DATABASE`/`DROP DATABASE` (em

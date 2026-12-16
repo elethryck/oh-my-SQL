@@ -98,6 +98,7 @@ import DialogoCriarBanco from './componentes/DialogoCriarBanco'
 import DialogoAtualizacao from './componentes/DialogoAtualizacao'
 import DialogoNovidades from './componentes/DialogoNovidades'
 import DialogoExplain from './componentes/DialogoExplain'
+import type { EditorSQLHandle } from './componentes/EditorSQL'
 import {
   converterParaExplain,
   parseExplainJson,
@@ -510,6 +511,8 @@ export default function App(): JSX.Element {
   })
 
   const conexoesRef = useRef<ConexaoAberta[]>([])
+  /** EditorSQL da aba ativa (o duplo clique na árvore insere nele). */
+  const editorAtivoRef = useRef<EditorSQLHandle | null>(null)
   const conexaoAtivaRef = useRef<string | null>(null)
   const avisoTimer = useRef<number | null>(null)
   /** Token por aba: descarta resultados/erros de uma execução já substituída. */
@@ -1383,6 +1386,22 @@ export default function App(): JSX.Element {
       )
     },
     [t]
+  )
+
+  /**
+   * Duplo clique na árvore: insere o nome no editor ativo; sem editor
+   * montado (aba de histórico/dados), abre uma consulta nova com o texto.
+   */
+  const inserirTextoNoEditor = useCallback(
+    (texto: string): void => {
+      if (editorAtivoRef.current) {
+        editorAtivoRef.current.inserir(texto)
+        editorAtivoRef.current.focar()
+        return
+      }
+      abrirSqlDoHistorico(texto)
+    },
+    [abrirSqlDoHistorico]
   )
 
   const podeSelecionarBanco = useCallback(
@@ -4585,6 +4604,7 @@ export default function App(): JSX.Element {
           aoNovaConsultaEm={novaConsultaEm}
           aoDumpBanco={dumpBancoEstavel}
           aoCopiarBanco={copiarBancoEstavel}
+          aoInserirNoEditor={inserirTextoNoEditor}
           aoCriarTabela={criarTabelaEstavel}
           aoEditarTabela={editarTabelaEstavel}
           aoSolicitarExclusao={setExclusao}
@@ -4640,6 +4660,7 @@ export default function App(): JSX.Element {
               aoCancelar={cancelarEstavel}
               aoReexecutarResultado={reexecutarEstavel}
               aoEditarRotina={editarRotinaEstavel}
+              editorRef={editorAtivoRef}
               aoExplain={explicarEstavel}
               historico={historicoAtivo}
               aoLimparHistorico={limparHistoricoEstavel}
