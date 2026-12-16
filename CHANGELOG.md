@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.86.1 — 2026-12-16
+
+### Correções
+
+- **Importação com destino escolhido reescreve nomes qualificados**
+  (2026-12-16): dumps do próprio app qualificam INSERTs e triggers com o
+  banco de origem (`` `banco_origem`.`tabela` ``); ao importar para um
+  banco novo/selecionado, esses comandos iam para o banco original —
+  chave duplicada lá, “tabela não existe” no destino. Agora os
+  qualificadores dos bancos do próprio arquivo são reescritos para o
+  destino. `main/importar/sql.ts`, `shared/sql.ts`.
+
 ## 0.86.0 — 2026-12-16
 
 ### Novidades
