@@ -412,7 +412,8 @@ No menu do banco, **New table (designer)…**; no menu de uma tabela,
 **Design table…**. Abas:
 
 - **Colunas** — nome, tipo, NULL, default, AUTO_INCREMENT, PK e comentário;
-  o parâmetro do tipo usa um editor próprio: `ENUM`/`SET` têm uma janela de
+  o seletor de tipo é pesquisável (digite para filtrar a lista), e o
+  parâmetro do tipo usa um editor próprio: `ENUM`/`SET` têm uma janela de
   valores (adicionar, substituir, remover, subir/descer e OK/Cancelar),
   `DECIMAL` separa precisão e escala, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY`
   pedem o tamanho, `BIT` os bits (1–64), `TIME`/`DATETIME`/`TIMESTAMP` os

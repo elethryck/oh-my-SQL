@@ -48,9 +48,9 @@ A lateral esquerda é só de objetos — as conexões ficam em abas no topo.
 
 ### Designer de tabelas (`F6`)
 
-Na aba **Colunas**, o tipo tem um seletor com os tipos do MySQL/MariaDB
-conectado (`json` só aparece em 5.7+/MariaDB 10.2+) e um editor próprio para
-o parâmetro: `ENUM`/`SET` abrem a janela de valores (adicionar, substituir,
+Na aba **Colunas**, o tipo tem um seletor pesquisável com os tipos do
+MySQL/MariaDB conectado (digite para filtrar; `json` só aparece em
+5.7+/MariaDB 10.2+) e um editor próprio para o parâmetro: `ENUM`/`SET` abrem a janela de valores (adicionar, substituir,
 remover, reordenar e OK/Cancelar; `Esc` fecha só a janela), `DECIMAL` separa
 **precisão** e **escala**, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY` pedem o
 **tamanho**, `BIT` os bits (1–64), `TIME`/`DATETIME`/`TIMESTAMP` os **segundos

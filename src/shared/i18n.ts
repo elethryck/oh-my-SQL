@@ -1357,6 +1357,8 @@ const en = {
   'designer.enumRemove': 'Remove',
   'designer.enumEmpty': 'No values yet.',
   'designer.enumHint': 'Select a value to replace, remove or reorder it.',
+  'designer.typeSearch': 'Search type…',
+  'designer.typeNotFound': 'No types found.',
   'designer.filterColumns': 'Filter columns…',
   'designer.indexName': 'Index',
   'designer.indexPartsHint':
@@ -3034,6 +3036,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'designer.enumRemove': 'Remover',
   'designer.enumEmpty': 'Nenhum valor ainda.',
   'designer.enumHint': 'Selecione um valor para substituir, remover ou reordenar.',
+  'designer.typeSearch': 'Buscar tipo…',
+  'designer.typeNotFound': 'Nenhum tipo encontrado.',
   'designer.filterColumns': 'Filtrar colunas…',
   'designer.indexName': 'Índice',
   'designer.indexPartsHint':

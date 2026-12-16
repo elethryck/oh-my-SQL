@@ -4,6 +4,12 @@
 
 ### Novidades
 
+- **Busca no seletor de tipo do designer** (2026-12-16): o dropdown de tipo
+  agora abre com um campo de busca focado (`data-seletor-tipo-busca`), filtra
+  os tipos enquanto digita (inclusive `unsigned`), aceita `↑`/`↓`/`Enter`,
+  mostra "Nenhum tipo encontrado." quando a busca não casa e fecha com `Esc`
+  ou clique fora. `DialogoDesignerTabela.tsx`, `i18n.ts`; validado em E2E com
+  clique real, busca, teclado e SQL gerado.
 - **Formulário de tipo específico no designer de tabelas** (2026-12-16): a
   edição do tipo na aba Colunas agora se adapta ao tipo escolhido — `ENUM`/`SET`
   abrem o editor de valores (lista com adicionar, substituir, remover,

@@ -857,8 +857,9 @@ src/renderer/    React + Tailwind
   lidos de `COLUMN_TYPE` em `separarInfoColuna`) e `float`/`double` precisão;
   tipos sem parâmetro não mostram campo extra. O seletor do tipo é um
   dropdown próprio (`SeletorTipo`, `data-seletor-tipo`/`data-seletor-tipo-botao`/
-  `data-seletor-tipo-opcao`) aberto por clique em qualquer ponto do campo,
-  com ↑/↓/Enter, `Esc` fechando só o menu e portal em `body` — não usa o
+  `data-seletor-tipo-busca`/`data-seletor-tipo-opcao`) aberto por clique em
+  qualquer ponto do campo, com campo de busca focado e filtro ao digitar,
+  ↑/↓/Enter, `Esc` fechando só o menu e portal em `body` — não usa o
   `<select>` nativo, cujo popup no Electron/Linux podia fechar sozinho ao
   clicar no meio do campo. O trio base/parâmetro/modificador vem do
   `information_schema.COLUMNS` (`DATA_TYPE` + tamanho/precisão/escala), não de
