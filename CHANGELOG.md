@@ -20,7 +20,9 @@
   **novo**, digitado na hora e criado se não existir) tem prioridade: os
   `USE`/`CREATE`/`DROP DATABASE` do arquivo são ignorados em vez de
   trocar o destino no meio; sem seleção, valem os comandos do script. O
-  `USE` detectado existente é pré-selecionado. `main/importar/sql.ts`,
+  `USE` detectado existente é pré-selecionado; nomes qualificados só contam
+  em posição de tabela (FROM/JOIN) — `@@GLOBAL.*` de cabeçalho e
+  `alias.coluna` não são bancos. `main/importar/sql.ts`,
   `shared/sql.ts`, `DialogoImportarSql.tsx`; testes em
   `tests/dump-importacao.test.ts`.
 
