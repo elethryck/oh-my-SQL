@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.87.0 — 2026-12-16
 
 ### Novidades
 
@@ -11,22 +11,6 @@
   `ADD COLUMN` no meio/começo e `CHANGE COLUMN` renomeado+movido), sem
   reescrever a tabela inteira. `DialogoDesignerTabela.tsx`,
   `designer-sql.ts`, `i18n.ts`; testes em `tests/designer-indice.test.ts`.
-
-## 0.86.1 — 2026-12-16
-
-### Correções
-
-- **Importação com destino escolhido reescreve nomes qualificados**
-  (2026-12-16): dumps do próprio app qualificam INSERTs e triggers com o
-  banco de origem (`` `banco_origem`.`tabela` ``); ao importar para um
-  banco novo/selecionado, esses comandos iam para o banco original —
-  chave duplicada lá, “tabela não existe” no destino. Agora os
-  qualificadores dos bancos do próprio arquivo são reescritos para o
-  destino. `main/importar/sql.ts`, `shared/sql.ts`.
-
-## 0.86.0 — 2026-12-16
-
-### Novidades
 
 - **Abrir SSH no terminal pelo dock** (2026-12-16): botão direito no card
   (ou num túnel) da conexão no dock de túneis oferece **Abrir SSH no
@@ -46,6 +30,38 @@
   nenhum — e **Cancelar** descarta a cópia na hora (salvar/conectar a
   mantêm). `perfis.ts`, `ipc.ts`, `preload/index.ts`, `TelaConexoes.tsx`,
   `App.tsx`.
+
+### Correções
+
+- **Banco fantasma da aba não trava mais a execução** (2026-12-16):
+  aba restaurada com banco que não existe mais cai para o selecionado ao
+  conectar; erro 1049 (`Unknown database`) na execução relê a lista de
+  bancos e limpa o banco morto das abas, e trocar de banco na árvore
+  limpa o erro anterior. `App.tsx`.
+
+- **BLOB com texto abre como texto editável** (2026-12-16): o diálogo de
+  conteúdo decidia “binário” só pelo tipo da coluna, então BLOB guardando
+  texto mostrava dump hexadecimal somente-leitura (a grade e o hint já
+  exibiam o texto certo). Agora o conteúdo manda: texto UTF-8 legível
+  abre como editor (confirmar grava o texto de volta), imagem e binário
+  de verdade seguem no dump hex. `DialogoConteudoCelula.tsx`,
+  `GradeResultado.tsx`, `shared/hex-dump.ts`.
+
+## 0.86.1 — 2026-12-16
+
+### Correções
+
+- **Importação com destino escolhido reescreve nomes qualificados**
+  (2026-12-16): dumps do próprio app qualificam INSERTs e triggers com o
+  banco de origem (`` `banco_origem`.`tabela` ``); ao importar para um
+  banco novo/selecionado, esses comandos iam para o banco original —
+  chave duplicada lá, “tabela não existe” no destino. Agora os
+  qualificadores dos bancos do próprio arquivo são reescritos para o
+  destino. `main/importar/sql.ts`, `shared/sql.ts`.
+
+## 0.86.0 — 2026-12-16
+
+### Novidades
 
 - **Duplo clique na árvore copia o nome para o editor** (2026-12-16):
   duplo clique em banco, tabela/view, rotina, trigger, coluna ou índice
@@ -74,20 +90,6 @@
   `tests/dump-importacao.test.ts`.
 
 ### Correções
-
-- **Banco fantasma da aba não trava mais a execução** (2026-12-16):
-  aba restaurada com banco que não existe mais cai para o selecionado ao
-  conectar; erro 1049 (`Unknown database`) na execução relê a lista de
-  bancos e limpa o banco morto das abas, e trocar de banco na árvore
-  limpa o erro anterior. `App.tsx`.
-
-- **BLOB com texto abre como texto editável** (2026-12-16): o diálogo de
-  conteúdo decidia “binário” só pelo tipo da coluna, então BLOB guardando
-  texto mostrava dump hexadecimal somente-leitura (a grade e o hint já
-  exibiam o texto certo). Agora o conteúdo manda: texto UTF-8 legível
-  abre como editor (confirmar grava o texto de volta), imagem e binário
-  de verdade seguem no dump hex. `DialogoConteudoCelula.tsx`,
-  `GradeResultado.tsx`, `shared/hex-dump.ts`.
 
 - **CREATE/DROP DATABASE atualiza a árvore sozinho** (2026-12-16):
   `bancoDoDdl` reconhece o nome do banco nesses comandos, o App relê a

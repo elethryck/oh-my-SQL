@@ -212,6 +212,9 @@ e comentário, com abas e prévia do SQL. A aba **Columns** tem filtro por nome,
 tipo ou comentário, contador de resultados, `Ctrl+F` para focar e `Esc` para
 limpar. A linha em edição continua visível mesmo que deixe de casar com o
 filtro; o índice original é preservado para editar/remover a coluna certa.
+As colunas podem ser reordenadas por **arraste** (alça à esquerda), pelos
+botões **↑/↓** ou por **Ordenar A–Z**; o `ALTER` gerado usa
+`FIRST`/`AFTER` só nas colunas que mudam de posição.
 
 ## Backup, cópia e importação
 
@@ -263,7 +266,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão publicada 0.86.1** — atualizada em 16/12/2026 e validada contra
+**Versão publicada 0.87.0** — atualizada em 16/12/2026 e validada contra
 MariaDB 12.3.4 e 11.8 reais; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e
 8.0.46, com SQL compatível com MySQL 5.1. O código atual inclui também o que
 está nesta versão:
@@ -282,8 +285,8 @@ está nesta versão:
   `Ctrl+C`, `Del`) e detalhes de tabela (Columns, Indexes, Triggers) com
   seleção, busca de colunas e navegação por setas. A exclusão de objetos pede
   confirmação pelo nome e protege os schemas do sistema.
-- Designer de tabelas com abas (Colunas/Índices/FKs/Opções/SQL), busca de
-  colunas, validação e geração de `CREATE`/`ALTER`.
+- Designer de tabelas com abas (Colunas/Índices/FKs/Opções/SQL), busca e
+  reordenação de colunas (arraste/↑↓/A–Z), validação e geração de `CREATE`/`ALTER`.
 - Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema, execução
   por seleção/instrução/script, formatação Oracle, palavras-chave em maiúsculas
   ao digitar e busca/substituição localizada (`Ctrl+F`/`Ctrl+H`), inclusive em
