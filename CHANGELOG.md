@@ -44,6 +44,12 @@
 
 ### Correções
 
+- **Banco fantasma da aba não trava mais a execução** (2026-12-16):
+  aba restaurada com banco que não existe mais cai para o selecionado ao
+  conectar; erro 1049 (`Unknown database`) na execução relê a lista de
+  bancos e limpa o banco morto das abas, e trocar de banco na árvore
+  limpa o erro anterior. `App.tsx`.
+
 - **BLOB com texto abre como texto editável** (2026-12-16): o diálogo de
   conteúdo decidia “binário” só pelo tipo da coluna, então BLOB guardando
   texto mostrava dump hexadecimal somente-leitura (a grade e o hint já
