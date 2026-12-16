@@ -4,6 +4,17 @@
 
 ### Novidades
 
+- **Formulário de tipo específico no designer de tabelas** (2026-12-16): a
+  edição do tipo na aba Colunas agora se adapta ao tipo escolhido — `ENUM`/`SET`
+  abrem o editor de valores (lista com adicionar, substituir, remover,
+  reordenar, OK/Cancelar; `Esc` fecha só o editor), `DECIMAL` tem campos
+  separados de precisão e escala, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY` têm
+  tamanho, `BIT` tem bits (1–64), `TIME`/`DATETIME`/`TIMESTAMP` aceitam
+  segundos fracionários (0–6), `FLOAT`/`DOUBLE` têm precisão e tipos sem
+  parâmetro não mostram campo extra. Valores de `ENUM`/`SET` agora são
+  lidos/gravados com aspas duplicadas e um único valor é aceito na validação.
+  `shared/designer-tipo.ts`, `DialogoDesignerTabela.tsx`, `i18n.ts`; testes em
+  `tests/designer-tipo.test.ts` e E2E dirigido com tabela real.
 - **Reabre no último monitor usado** (2026-12-16): a janela principal
   guarda no `config.json` (`ultimoMonitor`: id + geometria de fallback) o
   monitor em que foi movida/maximizada por último e reabre nele; se o

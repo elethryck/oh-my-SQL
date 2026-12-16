@@ -846,9 +846,17 @@ src/renderer/    React + Tailwind
   seletor de charset inclui `utf8`. O diálogo tem abas Colunas/Índices/FKs/
   Opções/SQL e aplica via `consulta.executar`, atualizando a árvore. A aba
   O tipo da coluna usa `select` (tipos do servidor, com `unsigned` para
-  numéricos) + campo de tamanho/precisão validado antes de aplicar
+  numéricos) + editor específico por tipo, validado antes de aplicar
   (`shared/designer-tipo.ts`: `separarTipo`, `separarInfoColuna`, `montarTipo`,
-  `validarTipo`, `tiposDisponiveis`). O trio base/parâmetro/modificador vem do
+  `validarTipo`, `tiposDisponiveis`, `separarValoresEnum`,
+  `montarParametroEnum`): `enum`/`set` abrem um editor de valores em modal
+  (lista com adicionar/substituir/remover/reordenar, `Esc` fecha só ele e não
+  o designer; `data-editor-valores`/`data-enum-*`), `decimal` mostra precisão
+  e escala separadas, `char`/`varchar`/`binary`/`varbinary` tamanho, `bit`
+  bits (1–64), `time`/`datetime`/`timestamp` segundos fracionários (0–6,
+  lidos de `COLUMN_TYPE` em `separarInfoColuna`) e `float`/`double` precisão;
+  tipos sem parâmetro não mostram campo extra. O trio
+  base/parâmetro/modificador vem do
   `information_schema.COLUMNS` (`DATA_TYPE` + tamanho/precisão/escala), não de
   parsear `SHOW FULL FIELDS.Type`; `tipo` continua canônico para o DDL. Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
   linha em foco durante a edição (`indiceFocado`) e preserva o índice original

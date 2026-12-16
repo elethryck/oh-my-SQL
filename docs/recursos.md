@@ -214,7 +214,10 @@ limpar. A linha em edição continua visível mesmo que deixe de casar com o
 filtro; o índice original é preservado para editar/remover a coluna certa.
 As colunas podem ser reordenadas por **arraste** (alça à esquerda), pelos
 botões **↑/↓** ou por **Ordenar A–Z**; o `ALTER` gerado usa
-`FIRST`/`AFTER` só nas colunas que mudam de posição.
+`FIRST`/`AFTER` só nas colunas que mudam de posição. A edição do tipo muda
+conforme o tipo: `ENUM`/`SET` abrem o editor de valores, `DECIMAL` separa
+precisão/escala, tipos de texto pedem o tamanho, `BIT` os bits e
+`TIME`/`DATETIME`/`TIMESTAMP` os segundos fracionários.
 
 ## Backup, cópia e importação
 

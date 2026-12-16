@@ -47,12 +47,14 @@ const COM_TAMANHO = new Set<string>([
   'char',
   'varchar',
   'binary',
-  'varbinary',
-  'bit'
+  'varbinary'
 ])
 
 /** Tipos com precisão/escala (`decimal(10,2)`) ou lista simples (`float(10)`). */
 const COM_PRECISAO = new Set<string>(['decimal', 'float', 'double'])
+
+/** Tipos que aceitam precisão de segundos fracionários (`datetime(6)`). */
+const COM_FRACAO = new Set<string>(['time', 'datetime', 'timestamp'])
 
 export interface TipoSeparado {
   /** Tipo base em minúsculas (ex.: `varchar`). */
@@ -127,6 +129,9 @@ export function separarInfoColuna(info: {
     // Valores literais só existem em COLUMN_TYPE; o resto é numérico.
     const dentro = /\(([\s\S]*)\)$/.exec(columnType)
     parametro = dentro ? dentro[1].trim() : ''
+  } else if (COM_FRACAO.has(dataType)) {
+    const dentro = /\((\d+)\)$/.exec(columnType)
+    parametro = dentro && Number(dentro[1]) > 0 ? dentro[1] : ''
   } else if (
     dataType === 'decimal' ||
     dataType === 'numeric' ||
@@ -176,6 +181,7 @@ export function aceitaParametro(base: string): boolean {
   return (
     COM_TAMANHO.has(nome) ||
     COM_PRECISAO.has(nome) ||
+    COM_FRACAO.has(nome) ||
     nome === 'enum' ||
     nome === 'set' ||
     nome === 'bit'
@@ -215,14 +221,24 @@ export function validarTipo(base: string, parametro: string): string | null {
 
   if (nome === 'enum' || nome === 'set') {
     if (!valor) return `Informe os valores de ${nome} (ex.: 'a','b').`
-    if (!/^\s*'([^']|'')*'(\s*,\s*'([^']|'')*')+\s*$/.test(valor)) {
+    if (!/^\s*'([^']|'')*'(\s*,\s*'([^']|'')*')*\s*$/.test(valor)) {
       return `Valores de ${nome} devem ser literais entre aspas separados por vírgula.`
     }
     return null
   }
 
   if (nome === 'bit') {
-    if (valor && !/^\d{1,2}$/.test(valor)) return 'bit aceita tamanho entre 1 e 64.'
+    if (valor && (!/^\d{1,2}$/.test(valor) || Number(valor) < 1 || Number(valor) > 64)) {
+      return 'bit aceita tamanho entre 1 e 64.'
+    }
+    return null
+  }
+
+  if (COM_FRACAO.has(nome)) {
+    if (!valor) return null
+    if (!/^[0-6]$/.test(valor)) {
+      return `${nome} aceita precisão de segundos entre 0 e 6.`
+    }
     return null
   }
 
@@ -255,4 +271,63 @@ export function tiposDisponiveis(versao: string | null | undefined): string[] {
     : maior > 5 || (maior === 5 && menor >= 7)
   if (temJson) return [...TIPOS_COLUNA]
   return TIPOS_COLUNA.filter((tipo) => tipo !== 'json')
+}
+
+/**
+ * Valores de ENUM/SET a partir do parâmetro do tipo (`'a','b'`): aceita aspas
+ * duplicadas (`''`) e backslash (como o servidor devolve em COLUMN_TYPE) e
+ * ignora espaços/vírgulas extras. Tolerante: um trecho sem aspas vira valor
+ * literal também.
+ */
+export function separarValoresEnum(parametro: string): string[] {
+  const texto = parametro ?? ''
+  const valores: string[] = []
+  let i = 0
+
+  while (i < texto.length) {
+    while (i < texto.length && /[\s,]/.test(texto[i])) i++
+    if (i >= texto.length) break
+
+    if (texto[i] !== "'") {
+      const proxima = texto.indexOf(',', i)
+      const bruto = (proxima < 0 ? texto.slice(i) : texto.slice(i, proxima)).trim()
+      if (bruto) valores.push(bruto)
+      i = proxima < 0 ? texto.length : proxima + 1
+      continue
+    }
+
+    i++
+    let valor = ''
+    while (i < texto.length) {
+      const atual = texto[i]
+      if (atual === '\\' && i + 1 < texto.length) {
+        valor += texto[i + 1]
+        i += 2
+        continue
+      }
+      if (atual === "'") {
+        if (texto[i + 1] === "'") {
+          valor += "'"
+          i += 2
+          continue
+        }
+        i++
+        break
+      }
+      valor += atual
+      i++
+    }
+    valores.push(valor)
+  }
+
+  return valores
+}
+
+/** Monta o parâmetro do ENUM/SET com cada valor entre aspas simples. */
+export function montarParametroEnum(valores: string[]): string {
+  return valores
+    .map(
+      (valor) => `'${valor.replace(/\\/g, '\\\\').replace(/'/g, "''")}'`
+    )
+    .join(',')
 }

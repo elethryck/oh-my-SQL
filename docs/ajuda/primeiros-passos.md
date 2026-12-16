@@ -49,11 +49,15 @@ A lateral esquerda é só de objetos — as conexões ficam em abas no topo.
 ### Designer de tabelas (`F6`)
 
 Na aba **Colunas**, o tipo tem um seletor com os tipos do MySQL/MariaDB
-conectado (`json` só aparece em 5.7+/MariaDB 10.2+) e um campo separado para
-**tamanho/precisão**: `120` em `varchar`, `10,2` em `decimal`, `'a','b'` em
-`enum`/`set`. O campo fica desabilitado em tipos sem parâmetro. Os tipos são
-**validados antes de aplicar** (tamanho obrigatório, escala ≤ precisão,
-literais de `enum` etc.), e o erro aparece no rodapé apontando a coluna.
+conectado (`json` só aparece em 5.7+/MariaDB 10.2+) e um editor próprio para
+o parâmetro: `ENUM`/`SET` abrem a janela de valores (adicionar, substituir,
+remover, reordenar e OK/Cancelar; `Esc` fecha só a janela), `DECIMAL` separa
+**precisão** e **escala**, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY` pedem o
+**tamanho**, `BIT` os bits (1–64), `TIME`/`DATETIME`/`TIMESTAMP` os **segundos
+fracionários** (0–6) e `FLOAT`/`DOUBLE` a precisão. Tipos sem parâmetro não
+mostram campo extra. Os tipos são **validados antes de aplicar** (tamanho
+obrigatório, escala ≤ precisão, literais de `enum` etc.), e o erro aparece no
+rodapé apontando a coluna.
 
 ## Editor
 

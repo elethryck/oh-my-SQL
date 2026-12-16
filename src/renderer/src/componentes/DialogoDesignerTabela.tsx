@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { createPortal } from 'react-dom'
 import {
   AlertTriangle,
   ArrowDownAZ,
+  Check,
   ChevronDown,
   ChevronUp,
   GripVertical,
@@ -124,8 +126,10 @@ function novaEstrutura(
 
 import {
   aceitaParametro,
+  montarParametroEnum,
   montarTipo,
   separarTipo,
+  separarValoresEnum,
   tiposDisponiveis,
   validarTipo
 } from '@shared/designer-tipo'
@@ -144,7 +148,246 @@ const INTEIROS = new Set([
 const entrada =
   'h-7 w-full min-w-0 rounded border border-borda bg-fundo px-1.5 text-[11px] text-texto outline-none transition focus:border-marca'
 
-/** Tipo da coluna: seletor do tipo base + campo de tamanho/precisão. */
+/** Editor de valores de ENUM/SET (lista, ordem e inclusão/substituição). */
+function EditorValoresEnum({
+  tipo,
+  valoresIniciais,
+  aoConfirmar,
+  aoFechar
+}: {
+  tipo: 'enum' | 'set'
+  valoresIniciais: string[]
+  aoConfirmar: (valores: string[]) => void
+  aoFechar: () => void
+}): JSX.Element {
+  const { t } = useI18n()
+  const [valores, setValores] = useState<string[]>(valoresIniciais)
+  const [selecionado, setSelecionado] = useState<number | null>(
+    valoresIniciais.length > 0 ? 0 : null
+  )
+  const [entrada, setEntrada] = useState('')
+  const entradaRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    entradaRef.current?.focus()
+  }, [])
+
+  function adicionar(): void {
+    if (entrada.length === 0) return
+    const proximo = [...valores, entrada]
+    setValores(proximo)
+    setSelecionado(proximo.length - 1)
+    setEntrada('')
+    entradaRef.current?.focus()
+  }
+
+  function substituir(): void {
+    if (selecionado === null || entrada.length === 0) return
+    setValores(valores.map((valor, indice) => (indice === selecionado ? entrada : valor)))
+    setEntrada('')
+    entradaRef.current?.focus()
+  }
+
+  function remover(): void {
+    if (selecionado === null) return
+    const proximo = valores.filter((_, indice) => indice !== selecionado)
+    setValores(proximo)
+    setSelecionado(proximo.length === 0 ? null : Math.min(selecionado, proximo.length - 1))
+  }
+
+  function mover(direcao: -1 | 1): void {
+    if (selecionado === null) return
+    const destino = selecionado + direcao
+    if (destino < 0 || destino >= valores.length) return
+    const proximo = [...valores]
+    ;[proximo[selecionado], proximo[destino]] = [proximo[destino], proximo[selecionado]]
+    setValores(proximo)
+    setSelecionado(destino)
+  }
+
+  const conteudo = (
+    <div
+      data-editor-valores={tipo}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('designer.enumTitle', { tipo: tipo.toUpperCase() })}
+      className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4"
+      onMouseDown={(evento) => {
+        if (evento.target === evento.currentTarget) {
+          evento.stopPropagation()
+          aoFechar()
+        }
+      }}
+      onKeyDown={(evento) => {
+        if (evento.key === 'Escape') {
+          evento.preventDefault()
+          evento.stopPropagation()
+          aoFechar()
+        }
+      }}
+    >
+      <div className="flex w-full max-w-md flex-col rounded-xl border border-borda bg-painel shadow-2xl">
+        <header className="flex items-center justify-between border-b border-borda px-4 py-2.5">
+          <h3 className="text-xs font-semibold">
+            {t('designer.enumTitle', { tipo: tipo.toUpperCase() })}
+          </h3>
+          <button
+            type="button"
+            onClick={aoFechar}
+            className="rounded p-1 text-suave transition hover:bg-painel2 hover:text-texto"
+            aria-label={t('form.cancel')}
+          >
+            <X size={14} />
+          </button>
+        </header>
+
+        <div className="p-4">
+          <p className="mb-2 text-[10px] text-suave/80">{t('designer.enumHint')}</p>
+          <div className="flex gap-1.5">
+            <div className="h-44 min-w-0 flex-1 overflow-auto rounded-md border border-borda bg-fundo p-1">
+              {valores.length === 0 ? (
+                <p className="px-1 py-2 text-[11px] text-suave/70">
+                  {t('designer.enumEmpty')}
+                </p>
+              ) : (
+                <ul role="listbox" aria-label={t('designer.enumTitle', { tipo: tipo.toUpperCase() })}>
+                  {valores.map((valor, indice) => (
+                    <li key={indice}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selecionado === indice}
+                        data-enum-item={indice}
+                        onClick={() => setSelecionado(indice)}
+                        onDoubleClick={() => {
+                          setSelecionado(indice)
+                          setEntrada(valor)
+                          entradaRef.current?.focus()
+                        }}
+                        title={valor}
+                        className={`flex h-6 w-full items-center rounded px-1.5 text-left font-mono text-[11px] transition ${
+                          selecionado === indice
+                            ? 'bg-marca/20 text-texto ring-1 ring-inset ring-marca/60'
+                            : 'text-suave hover:bg-painel2 hover:text-texto'
+                        }`}
+                      >
+                        <span className="truncate">{valor}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="flex shrink-0 flex-col gap-1">
+              <button
+                type="button"
+                data-enum-up
+                onClick={() => mover(-1)}
+                disabled={selecionado === null || selecionado === 0}
+                className="grid size-7 place-items-center rounded border border-borda text-suave transition hover:border-marca hover:text-texto disabled:opacity-30 disabled:hover:border-borda disabled:hover:text-suave"
+                title={t('designer.moveUp')}
+                aria-label={t('designer.moveUp')}
+              >
+                <ChevronUp size={13} />
+              </button>
+              <button
+                type="button"
+                data-enum-down
+                onClick={() => mover(1)}
+                disabled={selecionado === null || selecionado === valores.length - 1}
+                className="grid size-7 place-items-center rounded border border-borda text-suave transition hover:border-marca hover:text-texto disabled:opacity-30 disabled:hover:border-borda disabled:hover:text-suave"
+                title={t('designer.moveDown')}
+                aria-label={t('designer.moveDown')}
+              >
+                <ChevronDown size={13} />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-2 flex items-center gap-1.5">
+            <input
+              ref={entradaRef}
+              data-enum-input
+              value={entrada}
+              onChange={(evento) => setEntrada(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Enter') {
+                  evento.preventDefault()
+                  evento.stopPropagation()
+                  adicionar()
+                }
+              }}
+              placeholder={t('designer.enumValuePlaceholder')}
+              className={`${entrada} font-mono`}
+            />
+          </div>
+
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              data-enum-add
+              onClick={adicionar}
+              disabled={entrada.length === 0}
+              className="flex h-7 items-center justify-center gap-1 rounded border border-borda text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-35 disabled:hover:border-borda disabled:hover:text-suave"
+            >
+              <Plus size={11} /> {t('designer.enumAdd')}
+            </button>
+            <button
+              type="button"
+              data-enum-replace
+              onClick={substituir}
+              disabled={selecionado === null || entrada.length === 0}
+              className="flex h-7 items-center justify-center gap-1 rounded border border-borda text-[11px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-35 disabled:hover:border-borda disabled:hover:text-suave"
+            >
+              {t('designer.enumReplace')}
+            </button>
+            <button
+              type="button"
+              data-enum-remove
+              onClick={remover}
+              disabled={selecionado === null}
+              className="flex h-7 items-center justify-center gap-1 rounded border border-borda text-[11px] text-suave transition hover:border-erro hover:text-erro disabled:opacity-35 disabled:hover:border-borda disabled:hover:text-suave"
+            >
+              <Trash2 size={11} /> {t('designer.enumRemove')}
+            </button>
+          </div>
+        </div>
+
+        <footer className="flex justify-end gap-1.5 border-t border-borda px-4 py-2.5">
+          <button
+            type="button"
+            data-enum-cancel
+            onClick={aoFechar}
+            className="rounded-md border border-borda px-3 py-1.5 text-[11px] text-suave transition hover:text-texto"
+          >
+            {t('form.cancel')}
+          </button>
+          <button
+            type="button"
+            data-enum-ok
+            disabled={valores.length === 0}
+            onClick={() => aoConfirmar(valores)}
+            className="flex items-center gap-1 rounded-md bg-marca px-3 py-1.5 text-[11px] font-medium text-[var(--texto-marca)] transition disabled:opacity-40"
+          >
+            <Check size={12} /> {t('form.ok')}
+          </button>
+        </footer>
+      </div>
+    </div>
+  )
+
+  return createPortal(conteudo, document.body)
+}
+
+const TIPOS_COM_TAMANHO = new Set(['char', 'varchar', 'binary', 'varbinary'])
+const TIPOS_COM_FRACAO = new Set(['time', 'datetime', 'timestamp'])
+const TIPOS_COM_LARGURA = new Set(['tinyint', 'smallint', 'mediumint', 'int', 'bigint'])
+
+function apenasDigitos(valor: string): string {
+  return valor.replace(/[^0-9]/g, '')
+}
+
+/** Tipo da coluna: seletor do tipo base + editor específico do parâmetro. */
 function CampoTipo({
   valor,
   base,
@@ -161,6 +404,7 @@ function CampoTipo({
   aoMudar: (tipo: string) => void
 }): JSX.Element {
   const { t } = useI18n()
+  const [editandoEnum, setEditandoEnum] = useState(false)
   // O designer carrega o tipo estruturado do information_schema; o parse de
   // `valor` é apenas fallback (coluna nova digitada à mão).
   const separado = base
@@ -181,17 +425,35 @@ function CampoTipo({
     opcoes.unshift(baseComModificador)
   }
 
+  const ehEnum = separado.base === 'enum' || separado.base === 'set'
+  const ehDecimal = separado.base === 'decimal'
+  const ehPrecisao = separado.base === 'float' || separado.base === 'double'
+  const ehTamanho = TIPOS_COM_TAMANHO.has(separado.base)
+  const ehFracao = TIPOS_COM_FRACAO.has(separado.base)
+  const ehBit = separado.base === 'bit'
+  const ehLargura = TIPOS_COM_LARGURA.has(separado.base)
+  const [precisao, escala = ''] = separado.parametro.split(',')
+  const valoresEnum = ehEnum ? separarValoresEnum(separado.parametro) : []
+
+  function trocarTipo(escolhido: string): void {
+    const [novaBase, ...resto] = escolhido.split(' ')
+    const manterParametro =
+      aceitaParametro(novaBase) && validarTipo(novaBase, separado.parametro) === null
+    setEditandoEnum(false)
+    aoMudar(
+      montarTipo(
+        novaBase,
+        manterParametro ? separado.parametro : '',
+        resto.join(' ')
+      )
+    )
+  }
+
   return (
     <div className="flex min-w-[190px] gap-1">
       <select
         value={baseComModificador}
-        onChange={(evento) => {
-          const escolhido = evento.target.value
-          const [base, ...resto] = escolhido.split(' ')
-          aoMudar(
-            montarTipo(base, aceitaParametro(base) ? separado.parametro : '', resto.join(' '))
-          )
-        }}
+        onChange={(evento) => trocarTipo(evento.target.value)}
         className="h-7 min-w-0 flex-1 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
       >
         {opcoes.map((tipo) => (
@@ -200,22 +462,186 @@ function CampoTipo({
           </option>
         ))}
       </select>
-      <input
-        value={separado.parametro}
-        onChange={(evento) =>
-          aoMudar(montarTipo(separado.base, evento.target.value, separado.modificador))
-        }
-        disabled={!aceitaParametro(separado.base)}
-        placeholder={
-          aceitaParametro(separado.base)
-            ? separado.base === 'decimal'
-              ? '10,2'
-              : '10'
-            : ''
-        }
-        title={t('designer.tipoParametro')}
-        className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca disabled:opacity-40"
-      />
+
+      {ehEnum && (
+        <button
+          type="button"
+          data-tipo-enum={separado.base}
+          onClick={() => setEditandoEnum(true)}
+          title={
+            valoresEnum.length > 0
+              ? valoresEnum.join(', ')
+              : t('designer.enumEdit')
+          }
+          className={`flex h-7 min-w-0 flex-1 items-center justify-between gap-1 rounded border border-borda bg-fundo px-1.5 text-left text-[11px] outline-none transition hover:border-marca focus:border-marca ${
+            valoresEnum.length > 0 ? 'text-texto' : 'text-suave'
+          }`}
+        >
+          <span className={`truncate ${valoresEnum.length > 0 ? 'font-mono' : ''}`}>
+            {valoresEnum.length > 0
+              ? valoresEnum.join(', ')
+              : t('designer.enumEdit')}
+          </span>
+          <ChevronDown size={11} className="shrink-0 text-suave" />
+        </button>
+      )}
+
+      {ehDecimal && (
+        <>
+          <input
+            value={precisao ?? ''}
+            onChange={(evento) => {
+              const proxima = apenasDigitos(evento.target.value).slice(0, 4)
+              const escalaAtual = escala
+              aoMudar(
+                montarTipo(
+                  separado.base,
+                  proxima
+                    ? escalaAtual
+                      ? `${proxima},${escalaAtual}`
+                      : proxima
+                    : '',
+                  separado.modificador
+                )
+              )
+            }}
+            placeholder="10"
+            maxLength={4}
+            title={t('designer.paramPrecision')}
+            aria-label={t('designer.paramPrecision')}
+            className="h-7 w-9 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca"
+          />
+          <span className="self-center font-mono text-[11px] text-suave">,</span>
+          <input
+            value={precisao ? escala : ''}
+            disabled={!precisao}
+            onChange={(evento) => {
+              const proxima = apenasDigitos(evento.target.value).slice(0, 4)
+              aoMudar(
+                montarTipo(
+                  separado.base,
+                  proxima ? `${precisao},${proxima}` : precisao ?? '',
+                  separado.modificador
+                )
+              )
+            }}
+            placeholder="2"
+            maxLength={4}
+            title={t('designer.paramScale')}
+            aria-label={t('designer.paramScale')}
+            className="h-7 w-9 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca disabled:opacity-40"
+          />
+        </>
+      )}
+
+      {ehPrecisao && (
+        <input
+          value={separado.parametro}
+          onChange={(evento) =>
+            aoMudar(
+              montarTipo(
+                separado.base,
+                evento.target.value.replace(/[^0-9,]/g, ''),
+                separado.modificador
+              )
+            )
+          }
+          placeholder="10"
+          title={t('designer.paramPrecision')}
+          aria-label={t('designer.paramPrecision')}
+          className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
+        />
+      )}
+
+      {ehTamanho && (
+        <input
+          value={separado.parametro}
+          onChange={(evento) =>
+            aoMudar(
+              montarTipo(
+                separado.base,
+                apenasDigitos(evento.target.value),
+                separado.modificador
+              )
+            )
+          }
+          placeholder={separado.base === 'bit' ? '1–64' : '120'}
+          title={t('designer.paramLength')}
+          aria-label={t('designer.paramLength')}
+          className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
+        />
+      )}
+
+      {ehBit && (
+        <input
+          value={separado.parametro}
+          onChange={(evento) =>
+            aoMudar(
+              montarTipo(
+                separado.base,
+                apenasDigitos(evento.target.value).slice(0, 2),
+                separado.modificador
+              )
+            )
+          }
+          placeholder="1–64"
+          title={t('designer.paramBits')}
+          aria-label={t('designer.paramBits')}
+          className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
+        />
+      )}
+
+      {ehFracao && (
+        <input
+          value={separado.parametro}
+          onChange={(evento) =>
+            aoMudar(
+              montarTipo(
+                separado.base,
+                apenasDigitos(evento.target.value).slice(0, 1),
+                separado.modificador
+              )
+            )
+          }
+          placeholder="0–6"
+          maxLength={1}
+          title={t('designer.paramFraction')}
+          aria-label={t('designer.paramFraction')}
+          className="h-7 w-12 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca"
+        />
+      )}
+
+      {ehLargura && (
+        <input
+          value={separado.parametro}
+          disabled
+          placeholder="—"
+          title={t('designer.paramDisplayWidth')}
+          aria-label={t('designer.paramDisplayWidth')}
+          className="h-7 w-12 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca disabled:opacity-40"
+        />
+      )}
+
+      {editandoEnum &&
+        (separado.base === 'enum' || separado.base === 'set') &&
+        createPortal(
+          <EditorValoresEnum
+            tipo={separado.base}
+            valoresIniciais={valoresEnum}
+            aoFechar={() => setEditandoEnum(false)}
+            aoConfirmar={(valores) => {
+              setEditandoEnum(false)
+              aoMudar(
+                montarTipo(
+                  separado.base,
+                  montarParametroEnum(valores),
+                  separado.modificador
+                )
+              )
+            }}
+          />,
+          document.body
+        )}
     </div>
   )
 }
@@ -308,6 +734,9 @@ export default function DialogoDesignerTabela({
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key === 'Escape' && !aplicando) {
+        // O editor de valores de ENUM/SET trata o próprio Esc (fecha só ele).
+        const alvo = evento.target instanceof Element ? evento.target : null
+        if (alvo?.closest('[data-editor-valores]')) return
         // Captura porque o foco pode continuar na árvore atrás do diálogo;
         // sem isso o Esc também limparia o filtro de lá.
         evento.preventDefault()

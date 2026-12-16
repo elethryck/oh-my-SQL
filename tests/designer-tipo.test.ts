@@ -141,3 +141,41 @@ test('usa information_schema.COLUMNS como fonte estruturada', () => {
     { base: 'double', parametro: '22', modificador: '' }
   )
 })
+
+import { montarParametroEnum, separarValoresEnum } from '../src/shared/designer-tipo.ts'
+
+test('valores de enum: separa, desescapa e recompõe', () => {
+  assert.deepEqual(separarValoresEnum("'a','b','c'"), ['a', 'b', 'c'])
+  assert.deepEqual(separarValoresEnum(" 'a' , 'b, com virgula' "), ['a', 'b, com virgula'])
+  assert.deepEqual(separarValoresEnum("'d''agua','c\\\\d'"), ["d'agua", 'c\\d'])
+  assert.deepEqual(separarValoresEnum(''), [])
+  assert.equal(montarParametroEnum(['a', 'b']), "'a','b'")
+  assert.equal(
+    montarParametroEnum(["d'agua", 'c\\d']),
+    "'d''agua','c\\\\d'"
+  )
+  assert.deepEqual(
+    separarValoresEnum(montarParametroEnum(["d'agua", 'x,y', ''])),
+    ["d'agua", 'x,y', '']
+  )
+})
+
+test('enum aceita um único valor e datetime aceita segundos fracionários', () => {
+  assert.equal(validarTipo('enum', "'a'"), null)
+  assert.equal(validarTipo('set', "'a','b'"), null)
+  assert.notEqual(validarTipo('enum', ''), null)
+  assert.equal(validarTipo('datetime', '6'), null)
+  assert.equal(validarTipo('time', ''), null)
+  assert.notEqual(validarTipo('datetime', '7'), null)
+  assert.notEqual(validarTipo('date', '3'), null)
+  assert.equal(validarTipo('bit', '64'), null)
+  assert.notEqual(validarTipo('bit', '65'), null)
+  assert.deepEqual(
+    separarInfoColuna({ dataType: 'datetime', columnType: 'datetime(6)' }),
+    { base: 'datetime', parametro: '6', modificador: '' }
+  )
+  assert.deepEqual(
+    separarInfoColuna({ dataType: 'datetime', columnType: 'datetime' }),
+    { base: 'datetime', parametro: '', modificador: '' }
+  )
+})
