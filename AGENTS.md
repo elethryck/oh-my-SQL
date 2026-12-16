@@ -671,7 +671,12 @@ src/renderer/    React + Tailwind
   `data-filtro-grupo`) e `focarFiltroPrincipal` no nó do banco ou fora da
   árvore. Índices/triggers de tabela caem no filtro do grupo Tables. Se o foco
   já está num input de busca, só seleciona o texto. `Ctrl+C` no nó focado copia
-  o nome (banco, objeto, coluna, índice ou trigger). `Delete`/`Backspace`
+  o nome (banco, objeto, coluna, índice ou trigger). **Duplo clique** num nó
+  com nome (banco inclusive) copia o nome para o clipboard
+  (`areaTransferencia.escreverTexto`) e insere no editor da aba ativa
+  (`aoInserirNoEditor` → `editorAtivoRef`/`inserir` do `EditorSQL`; sem editor
+  montado, `abrirSqlDoHistorico` abre consulta nova); abrir dados/definição
+  segue no **Enter**. `Delete`/`Backspace`
   abre o `DialogoExcluirObjeto` para o nó focado (tabela, view, rotina,
   trigger, evento ou índice): o diálogo mostra o SQL de `comandoExclusao`
   (`shared/exclusao-arvore.ts`), avisa que a ação é irreversível e exige digitar
