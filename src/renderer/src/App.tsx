@@ -51,6 +51,7 @@ import {
   adicionarLimite,
   adicionarPaginacao,
   alteraEventScheduler,
+  analisarDumpSql,
   bancoDoDdl,
   bancoDoUse,
   contemDdl,
@@ -2174,19 +2175,66 @@ export default function App(): JSX.Element {
         // CREATE/DROP/ALTER/RENAME mudam a lista de objetos; recarrega a base
         // afetada e invalida o cache de autocomplete.
         if (ddl) {
+          const analiseBanco = analisarDumpSql(sql)
+          const criados = analiseBanco.bancosCriados
+          const apagados = analiseBanco.bancosApagados
+
+          if (criados.length > 0 || apagados.length > 0) {
+            // CREATE/DROP DATABASE muda a lista de bancos da conexão:
+            // relê a lista (e limpa a seleção se o banco sumiu), senão o nó
+            // criado não aparece e o dropado fica pedindo leitura até o
+            // erro 1049 grudar na árvore. O esquema em cache dos dois sai.
+            setEsquemas((atual) => {
+              const proximo = { ...atual }
+              let mudou = false
+              for (const nomeBanco of [...criados, ...apagados]) {
+                const chave = `${perfilId}:${nomeBanco}`
+                if (chave in proximo) {
+                  delete proximo[chave]
+                  mudou = true
+                }
+              }
+              return mudou ? proximo : atual
+            })
+            void (async () => {
+              try {
+                const lista = await desembrulhar(
+                  window.ohMySql.schema.bancos(perfilId)
+                )
+                atualizarConexao(perfilId, (atual) => ({
+                  ...atual,
+                  bancos: lista,
+                  bancoSelecionado:
+                    atual.bancoSelecionado &&
+                    lista.includes(atual.bancoSelecionado)
+                      ? atual.bancoSelecionado
+                      : null
+                }))
+              } catch {
+                // A árvore se recupera no próximo recarregar manual.
+              }
+            })()
+          }
+
           const bancoDdl = bancoDoDdl(sql, banco ?? conexao.bancoSelecionado ?? null)
           const tipo = tipoDoDdl(sql) ?? undefined
+          // DROP DATABASE: revisar o banco apagado é pedir leitura dele
+          // (erro grudado); revisa o contexto que sobrou.
+          const bancoRevisao =
+            bancoDdl && apagados.includes(bancoDdl)
+              ? (banco ?? conexao.bancoSelecionado ?? null)
+              : bancoDdl
 
-          if (bancoDdl) {
+          if (bancoRevisao && !apagados.includes(bancoRevisao)) {
             setRevisaoArvore((atual) => ({
               perfilId,
-              banco: bancoDdl,
+              banco: bancoRevisao,
               tipo,
               versao: (atual?.versao ?? 0) + 1
             }))
 
             setEsquemas((atual) => {
-              const chave = `${perfilId}:${bancoDdl}`
+              const chave = `${perfilId}:${bancoRevisao}`
               if (!(chave in atual)) return atual
               const proximo = { ...atual }
               delete proximo[chave]
@@ -2198,6 +2246,7 @@ export default function App(): JSX.Element {
     },
     [
       atualizarAba,
+      atualizarConexao,
       preferencias.limiteResultados,
       protegerWorkspace,
       registrarHistorico

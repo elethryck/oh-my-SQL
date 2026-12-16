@@ -28,6 +28,14 @@
 
 ### Correções
 
+- **CREATE/DROP DATABASE atualiza a árvore sozinho** (2026-12-16):
+  `bancoDoDdl` reconhece o nome do banco nesses comandos, o App relê a
+  lista de bancos da conexão (e limpa a seleção/esquema se o banco sumiu)
+  e a árvore poda o estado de bancos fora da lista — o nó criado aparece
+  e o dropado some sem recarregar, e um DROP feito por fora não deixa
+  mais o erro *Unknown database* grudado a cada reload. `sql.ts`,
+  `App.tsx`, `ArvoreObjetos.tsx`.
+
 - **Salvar sem extensão anexa a do formato** (2026-12-16): o diálogo
   nativo de salvar devolvia o nome digitado sem extensão (no Linux), e o
   arquivo exportado ficava sem `.xlsx`/`.sql`/`.ohmysql` mesmo com o

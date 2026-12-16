@@ -431,7 +431,22 @@ export default function ArvoreObjetos({
         }
         return lista
       } catch (falha) {
-        setErro(mensagemDe(falha))
+        const mensagem = mensagemDe(falha)
+        if (/Unknown database/i.test(mensagem)) {
+          // Banco sumiu por baixo (DROP DATABASE sem a lista atualizar a
+          // tempo): poda o estado dele em silêncio — erro aqui virava
+          // banner permanente a cada recarregar.
+          delete objetosRef.current[banco]
+          setObjetos({ ...objetosRef.current })
+          setBancosAbertos((atual) => {
+            if (!atual.has(banco)) return atual
+            const proximo = new Set(atual)
+            proximo.delete(banco)
+            return proximo
+          })
+          return []
+        }
+        setErro(mensagem)
         return []
       } finally {
         setCarregando((atual) => {
@@ -520,9 +535,15 @@ export default function ArvoreObjetos({
       setErro(mensagemDe(falha))
     }
 
-    const bases = new Set(Object.keys(objetos))
-    for (const banco of bancosAbertos) bases.add(banco)
-    if (bancoSelecionado) bases.add(bancoSelecionado)
+    // Só relê bancos que ainda estão na lista da conexão: um DROP por fora
+    // (outro cliente/editor) não pode virar erro permanente a cada reload.
+    const bases = new Set(
+      [
+        ...Object.keys(objetos),
+        ...bancosAbertos,
+        ...(bancoSelecionado ? [bancoSelecionado] : [])
+      ].filter((nomeBanco) => bancos.includes(nomeBanco))
+    )
 
     setTabelasAbertas(new Set())
     setDetalhes({})
@@ -543,6 +564,7 @@ export default function ArvoreObjetos({
     aoLimparEsquema,
     aoRecarregarBancos,
     bancoSelecionado,
+    bancos,
     bancosAbertos,
     carregar,
     objetos,
@@ -563,6 +585,56 @@ export default function ArvoreObjetos({
     ultimaRevisaoMetadados.current = versao
     void recarregarMetadadosRef.current()
   }, [revisaoMetadados, perfilId])
+
+  // A lista de bancos da conexão mudou (CREATE/DROP DATABASE): poda o
+  // estado local do que sumiu, senão o nó fantasma continua pedindo
+  // leitura e o erro não sai da tela.
+  useEffect(() => {
+    if (bancos.length === 0) return
+    const validos = new Set(bancos)
+    let podou = false
+
+    const podarConjunto = (atual: Set<string>): Set<string> => {
+      const proximo = new Set(
+        [...atual].filter((chave) => validos.has(chave.split(':')[0]))
+      )
+      if (proximo.size !== atual.size) podou = true
+      return proximo.size === atual.size ? atual : proximo
+    }
+    setBancosAbertos(podarConjunto)
+    setSecoesAbertas(podarConjunto)
+    setTabelasAbertas(podarConjunto)
+
+    const podarMapa = <T,>(atual: Record<string, T>): Record<string, T> => {
+      const entradas = Object.entries(atual).filter(([chave]) =>
+        validos.has(chave.split(':')[0])
+      )
+      if (entradas.length !== Object.keys(atual).length) podou = true
+      return entradas.length === Object.keys(atual).length
+        ? atual
+        : Object.fromEntries(entradas)
+    }
+    objetosRef.current = podarMapa(objetosRef.current)
+    setObjetos((atual) => podarMapa(atual))
+    setDetalhes(podarMapa)
+
+    setObjetoSelecionado((atual) => {
+      if (atual && !validos.has(atual.banco)) {
+        podou = true
+        return null
+      }
+      return atual
+    })
+    setDetalheSelecionado((atual) => {
+      if (atual && !validos.has(atual.banco)) {
+        podou = true
+        return null
+      }
+      return atual
+    })
+
+    if (podou) setErro(null)
+  }, [bancos])
 
   const revisaoDoScheduler = `${revisaoMetadados[perfilId] ?? 0}:${
     revisaoEventScheduler[perfilId] ?? 0

@@ -991,8 +991,12 @@ src/renderer/    React + Tailwind
 - **Árvore após DDL**: ao executar instruções com `CREATE`/`DROP`/`ALTER`/
   `RENAME`, o `App` publica uma `RevisaoArvore` (perfil, banco, tipo); a
   `ArvoreObjetos` recarrega o banco e abre o grupo. O banco sai de
-  `bancoDoDdl` (nome qualificado) ou do contexto da aba. O cache de
-  `EsquemaCompletacao` daquele banco é invalidado.
+  `bancoDoDdl` (nome qualificado ou o do próprio
+  `CREATE`/`DROP DATABASE`) ou do contexto da aba. O cache de
+  `EsquemaCompletacao` daquele banco é invalidado. `CREATE`/`DROP
+  DATABASE` também relê a lista de bancos da conexão (seleção limpa se
+  sumiu) e a `ArvoreObjetos` poda o estado local de bancos fora da lista
+  — o 1049 (`Unknown database`) poda em silêncio em vez de grudar o erro.
 - **Scripts .sql seguros**: toda execução com DDL (arquivo aberto, script
   colado no editor ou aba de edição de objeto) usa
   `consulta:executarScriptSeguro` → `consulta.executarScriptSeguro`. A função

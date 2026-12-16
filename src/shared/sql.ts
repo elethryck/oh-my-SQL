@@ -1014,6 +1014,17 @@ export function tipoDoDdl(texto: string): TipoObjeto | null {
  */
 export function bancoDoDdl(texto: string, bancoPadrao?: string | null): string | null {
   const mascarado = mascararSql(texto)
+
+  // CREATE/DROP/ALTER DATABASE: o banco afetado é o nome do comando, não o
+  // contexto — sem isso a revisão da árvore recarregava o banco errado e o
+  // sumido continuava listado pedindo leitura (erro 1049 grudado).
+  const deBanco = /\b(?:create|drop|alter)\s+(?:database|schema)\s+(?:if\s+(?:not\s+)?exists\s+)?/i.exec(
+    mascarado
+  )
+  if (deBanco) {
+    const nome = lerIdentificador(mascarado, deBanco.index + deBanco[0].length)
+    if (nome) return semCrase(nome.nome)
+  }
   const tipo = /\b(table|view|procedure|function|trigger|event)\b/i.exec(mascarado)
   if (!tipo) return bancoPadrao ?? null
 
