@@ -874,8 +874,10 @@ src/renderer/    React + Tailwind
   USE/CREATE/DROP detectados, qualificados, charset e versão de origem.
   Banco selecionado (inclusive **Novo banco…**, criado sob demanda no
   `ER_BAD_DB_ERROR`) **vence**: `tipoComandoBanco` faz o executor ignorar
-  USE/CREATE/DROP DATABASE do arquivo; sem seleção, o script manda. O USE
-  detectado existente é pré-selecionado.
+  USE/CREATE/DROP DATABASE do arquivo e qualificadores
+  `` `banco_do_arquivo`.`tabela` `` são reescritos para o destino
+  (`reescreverBancoQualificado` sobre a máscara de strings/comentários);
+  sem seleção, o script manda. O USE detectado existente é pré-selecionado.
 - **Barra superior**: além de conexões/favoritos/executar, tem **criar banco**,
   **backup**, **importar** e **copiar**, atuando na conexão/banco ativo. Backup
   e cópia exigem sessão aberta (`podeGerenciar`) e banco selecionado

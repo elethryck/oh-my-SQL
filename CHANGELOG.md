@@ -22,7 +22,11 @@
   trocar o destino no meio; sem seleção, valem os comandos do script. O
   `USE` detectado existente é pré-selecionado; nomes qualificados só contam
   em posição de tabela (FROM/JOIN) — `@@GLOBAL.*` de cabeçalho e
-  `alias.coluna` não são bancos. `main/importar/sql.ts`,
+  `alias.coluna` não são bancos — e, com destino escolhido, os qualificadores
+  dos bancos do próprio arquivo são **reescritos** para o destino (INSERTs e
+  triggers de dumps como o nosso vêm como `` `banco_origem`.`tabela` `` e
+  antes iam para o banco original: chave duplicada lá, “tabela não existe”
+  no destino). `main/importar/sql.ts`,
   `shared/sql.ts`, `DialogoImportarSql.tsx`; testes em
   `tests/dump-importacao.test.ts`.
 
