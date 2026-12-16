@@ -1,6 +1,6 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Copy, Image as ImageIcon, Loader2, Type, X } from 'lucide-react'
-import { formatarHexDump } from '@shared/hex-dump'
+import { formatarHexDump, hexParaTextoLegivel } from '@shared/hex-dump'
 import { detectarImagem, hexParaDataUrl } from '@shared/imagem-blob'
 import { useI18n } from '../i18n'
 
@@ -49,7 +49,29 @@ export default function DialogoConteudoCelula({
   aoDefinirNull
 }: Props): JSX.Element {
   const { t } = useI18n()
-  const [texto, setTexto] = useState(valor)
+
+  // Binário pelo conteúdo, não só pelo tipo da coluna: BLOB com texto
+  // guardado (a grade já mostra o texto decodificado) abre como editor de
+  // texto; imagem e binário de verdade seguem no dump hexadecimal.
+  const ehPreviewHex = /^0x[0-9a-fA-F]+(…(\[\d+\])?)?$/.test(valor.trim())
+  const hex =
+    hexCompleto ??
+    (ehPreviewHex ? valor.replace(/^0x/i, '').replace(/…(\[\d+\])?$/, '') : '')
+  const bytes = Math.floor(hex.replace(/[^0-9a-fA-F]/g, '').length / 2)
+  const imagem = binario && !valorNulo ? detectarImagem(hex) : null
+  const textoDoHex =
+    binario && !valorNulo && !imagem ? hexParaTextoLegivel(hex) : null
+  const textoLegivel = valorNulo
+    ? ''
+    : !binario
+      ? null
+      : imagem
+        ? null
+        : (textoDoHex ?? (!ehPreviewHex ? valor : null))
+  const binarioEfetivo =
+    binario && !valorNulo && (imagem !== null || textoLegivel === null)
+
+  const [texto, setTexto] = useState(textoLegivel ?? valor)
   const [dimensoes, setDimensoes] = useState<{ largura: number; altura: number } | null>(null)
   // A imagem carrega no tamanho real (com rolagem se passar da janela);
   // clicar alterna para caber na janela e vice-versa.
@@ -57,8 +79,8 @@ export default function DialogoConteudoCelula({
   const [imagemQuebrou, setImagemQuebrou] = useState(false)
 
   useEffect(() => {
-    setTexto(valor)
-  }, [valor])
+    setTexto(textoLegivel ?? valor)
+  }, [valor, textoLegivel])
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -67,10 +89,6 @@ export default function DialogoConteudoCelula({
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [aoFechar])
-
-  const hex = hexCompleto ?? valor.replace(/^0x/i, '').replace(/…$/, '')
-  const bytes = Math.floor(hex.replace(/[^0-9a-fA-F]/g, '').length / 2)
-  const imagem = binario && !valorNulo ? detectarImagem(hex) : null
 
   // Aba inicial: imagem quando o BLOB já é detectado como imagem (a prévia
   // da grade traz os magic bytes), senão texto.
@@ -120,7 +138,7 @@ export default function DialogoConteudoCelula({
               {tipo ? `${tipo} · ` : ''}
               {valorNulo
                 ? t('cellContent.nullValue')
-                : binario
+                : binarioEfetivo
                   ? buscandoHex
                     ? t('cellContent.loading')
                     : t('cellContent.bytes', { n: bytes })
@@ -180,7 +198,7 @@ export default function DialogoConteudoCelula({
                 {` · ${t(tamanhoReal ? 'cellContent.fitHint' : 'cellContent.actualHint')}`}
               </p>
             </div>
-          ) : binario ? (
+          ) : binarioEfetivo ? (
             buscandoHex ? (
               <p className="flex items-center gap-2 text-[11px] text-suave">
                 <Loader2 size={13} className="animate-spin text-marca" />
@@ -217,7 +235,7 @@ export default function DialogoConteudoCelula({
         </div>
 
         <footer className="flex shrink-0 items-center gap-2 border-t border-borda px-4 py-2.5">
-          {binario && !valorNulo && (
+          {binarioEfetivo && !valorNulo && (
             <button
               onClick={() => void copiarHex()}
               className="flex items-center gap-1.5 rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto"
@@ -225,7 +243,7 @@ export default function DialogoConteudoCelula({
               <Copy size={12} /> {t('cellContent.copyHex')}
             </button>
           )}
-          {editavel && permiteNull && !binario && aba === 'texto' && (
+          {editavel && permiteNull && !binarioEfetivo && aba === 'texto' && (
             <button
               onClick={aoDefinirNull}
               className="rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-erro hover:text-erro"
@@ -238,9 +256,9 @@ export default function DialogoConteudoCelula({
               onClick={aoFechar}
               className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
             >
-              {editavel && !binario && aba === 'texto' ? t('form.cancel') : t('update.close')}
+              {editavel && !binarioEfetivo && aba === 'texto' ? t('form.cancel') : t('update.close')}
             </button>
-            {editavel && !binario && aba === 'texto' && (
+            {editavel && !binarioEfetivo && aba === 'texto' && (
               <button
                 onClick={() => aoConfirmar?.(texto)}
                 className="rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte"

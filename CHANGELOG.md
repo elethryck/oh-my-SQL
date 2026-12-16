@@ -44,6 +44,14 @@
 
 ### Correções
 
+- **BLOB com texto abre como texto editável** (2026-12-16): o diálogo de
+  conteúdo decidia “binário” só pelo tipo da coluna, então BLOB guardando
+  texto mostrava dump hexadecimal somente-leitura (a grade e o hint já
+  exibiam o texto certo). Agora o conteúdo manda: texto UTF-8 legível
+  abre como editor (confirmar grava o texto de volta), imagem e binário
+  de verdade seguem no dump hex. `DialogoConteudoCelula.tsx`,
+  `GradeResultado.tsx`, `shared/hex-dump.ts`.
+
 - **CREATE/DROP DATABASE atualiza a árvore sozinho** (2026-12-16):
   `bancoDoDdl` reconhece o nome do banco nesses comandos, o App relê a
   lista de bancos da conexão (e limpa a seleção/esquema se o banco sumiu)

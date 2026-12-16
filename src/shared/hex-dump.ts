@@ -12,6 +12,34 @@ export function tamanhoDoPreviewBinario(valor: string): number | null {
 }
 
 /**
+ * Decodifica um hex para texto quando o conteúdo é texto UTF-8 legível
+ * (sem bytes de controle além de tab/quebra de linha). BLOB com texto
+ * guardado (legado comum) abre como texto editável, não como dump hex;
+ * binário de verdade (imagem apartada, executável etc.) devolve `null`.
+ */
+export function hexParaTextoLegivel(hex: string): string | null {
+  const limpo = hex.replace(/[^0-9a-fA-F]/g, '')
+  if (limpo.length % 2 !== 0) return null
+  const bytes = new Uint8Array(limpo.length / 2)
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = Number.parseInt(limpo.slice(i * 2, i * 2 + 2), 16)
+  }
+  let texto: string
+  try {
+    texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return null
+  }
+  for (const caractere of texto) {
+    const codigo = caractere.codePointAt(0) ?? 0
+    if ((codigo < 0x20 && codigo !== 0x09 && codigo !== 0x0a && codigo !== 0x0d) || codigo === 0x7f) {
+      return null
+    }
+  }
+  return texto
+}
+
+/**
  * Dump hexadecimal de um BLOB para visualização na grade: 16 bytes por linha
  * com offset e versão ASCII ao lado, como nas ferramentas de dump.
  */

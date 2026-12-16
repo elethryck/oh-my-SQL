@@ -709,9 +709,15 @@ function GradeResultado({
     }
 
     const valor = valorAtual(referencia, coluna)
+    // A busca no main compara com HEX(coluna): prévia binária já é hex;
+    // texto puro (BLOB com texto decodificado pela grade) vira hex aqui.
     const prefixo =
-      typeof valor === 'string'
-        ? valor.replace(/^0x/i, '').split('…')[0]
+      typeof valor === 'string' && valor
+        ? /^0x[0-9a-fA-F]+(…(\[\d+\])?)?$/.test(valor.trim())
+          ? valor.replace(/^0x/i, '').split('…')[0]
+          : [...new TextEncoder().encode(valor).subarray(0, 24)]
+              .map((byte) => byte.toString(16).padStart(2, '0'))
+              .join('')
         : ''
 
     let chave: LinhaChave = {}

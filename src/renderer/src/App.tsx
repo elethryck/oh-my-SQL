@@ -843,18 +843,29 @@ export default function App(): JSX.Element {
         const bancos = bancosDoPerfilVisiveis(perfil, todos)
         const inicial = bancoInicialDoPerfil(perfil, bancos)
 
-        alterar((conexao) => ({
-          ...conexao,
-          perfil,
-          sessao,
-          bancos,
-          estado: 'conectada',
-          erro: undefined,
-          bancoSelecionado:
+        alterar((conexao) => {
+          const selecionado =
             conexao.bancoSelecionado && bancos.includes(conexao.bancoSelecionado)
               ? conexao.bancoSelecionado
               : inicial
-        }))
+          return {
+            ...conexao,
+            perfil,
+            sessao,
+            bancos,
+            estado: 'conectada',
+            erro: undefined,
+            bancoSelecionado: selecionado,
+            // Aba restaurada com banco que não existe mais no servidor (ex.:
+            // workspace/teste antigo): cai para o selecionado em vez de
+            // falhar 1049 a cada execução.
+            abas: conexao.abas.map((aba) =>
+              aba.banco && !aba.bancoFixo && !bancos.includes(aba.banco)
+                ? { ...aba, banco: selecionado ?? undefined }
+                : aba
+            )
+          }
+        })
 
         setEsquemas((atual) => {
           const prefixo = `${conexaoId}:`
@@ -1081,7 +1092,11 @@ export default function App(): JSX.Element {
           bancoSelecionado: banco,
           abas: conexao.abas.map((aba) =>
             aba.tipo === 'consulta' && aba.bancoFixo !== true
-              ? { ...aba, banco }
+              ? aba.banco === banco
+                ? aba
+                : // O erro era do contexto anterior (ex.: 1049 de banco
+                  // dropado): com o banco novo, ele não descreve mais a aba.
+                  { ...aba, banco, erro: undefined }
               : aba
           )
         }
@@ -2156,6 +2171,48 @@ export default function App(): JSX.Element {
               ? { executando: false }
               : { executando: false, erro: mensagemDe(falha) }
           )
+
+          if (!cancelada) {
+            const morto = /Unknown database '([^']+)'/i.exec(mensagemDe(falha))?.[1]
+            if (morto) {
+              void (async () => {
+                try {
+                  const lista = await desembrulhar(
+                    window.ohMySql.schema.bancos(perfilId)
+                  )
+                  const atual = conexoesRef.current.find(
+                    (item) => item.id === perfilId
+                  )
+                  const selecao =
+                    atual?.bancoSelecionado &&
+                    atual.bancoSelecionado !== morto &&
+                    lista.includes(atual.bancoSelecionado)
+                      ? atual.bancoSelecionado
+                      : null
+                  atualizarConexao(perfilId, (conexao) => ({
+                    ...conexao,
+                    bancos: lista,
+                    bancoSelecionado: selecao,
+                    abas: conexao.abas.map((aba) =>
+                      aba.banco === morto && !aba.bancoFixo
+                        ? { ...aba, banco: selecao ?? undefined }
+                        : aba
+                    )
+                  }))
+                  if (selecao) {
+                    setRevisaoArvore((revisao) => ({
+                      perfilId,
+                      banco: selecao,
+                      versao: (revisao?.versao ?? 0) + 1
+                    }))
+                  }
+                } catch {
+                  // O erro original já está na aba; a lista se recupera
+                  // no próximo reload.
+                }
+              })()
+            }
+          }
 
           if (registrar && !cancelada) {
             registrarHistorico(perfilId, {

@@ -789,8 +789,10 @@ src/renderer/    React + Tailwind
   mais de uma linha (`edicao:previa`) interrompe o salvamento. Colunas
   TEXT/BLOB/JSON abrem o `DialogoConteudoCelula` em vez do input de uma
   linha (Enter/F2/digitar ou *Ver conteúdo…* do menu): texto multilinha é
-  editável com Ctrl+Enter para confirmar; BLOB binário é somente leitura em
-  dump hexadecimal (`shared/hex-dump.ts`) com o hex completo buscado por
+  editável com Ctrl+Enter para confirmar; BLOB com texto UTF-8 legível abre como editor de texto
+  (`hexParaTextoLegivel` em `shared/hex-dump.ts` — a decisão é pelo
+  conteúdo, não só pelo tipo da coluna); binário de verdade é somente
+  leitura em dump hexadecimal com o hex completo buscado por
   `edicao:valorCelula` (pela PK quando ela está no resultado; sem PK —
   ex.: `SELECT foto FROM sef` — localiza pelo prefixo da prévia de 24
   bytes) — a grade só guarda prévia de

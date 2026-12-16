@@ -31,3 +31,20 @@ test('tamanhoDoPreviewBinario: marcador de total e contagem direta', () => {
   assert.equal(tamanhoDoPreviewBinario('texto comum'), null)
   assert.equal(tamanhoDoPreviewBinario('0xzz'), null)
 })
+
+import { hexParaTextoLegivel } from '../src/shared/hex-dump.ts'
+
+test('hexParaTextoLegivel decodifica texto UTF-8 (inclusive acentos)', () => {
+  const hexDe = (t: string) =>
+    [...new TextEncoder().encode(t)].map((b) => b.toString(16).padStart(2, '0')).join('')
+  assert.equal(hexParaTextoLegivel(hexDe('ola mundo blob')), 'ola mundo blob')
+  assert.equal(hexParaTextoLegivel(hexDe('coração\nlinha2\tfim')), 'coração\nlinha2\tfim')
+  assert.equal(hexParaTextoLegivel(''), '')
+})
+
+test('hexParaTextoLegivel rejeita binário e controle', () => {
+  assert.equal(hexParaTextoLegivel('89504e47'), null) // PNG
+  assert.equal(hexParaTextoLegivel('fffe00'), null)
+  assert.equal(hexParaTextoLegivel('610162'), null) // a \x01 b
+  assert.equal(hexParaTextoLegivel('abc'), null) // ímpar
+})
