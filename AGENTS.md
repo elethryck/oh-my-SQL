@@ -186,7 +186,10 @@ src/renderer/    React + Tailwind
   interrompe e o renderer descarta o parcial. Scripts seguros (DDL)
   também continuam instrução a instrução; havendo erro com objetos de
   rotina/view tocados, restauram-nos ao final e devolvem o resultado com
-  `erros[]` (falha na restauração lança o erro composto de antes).
+  `erros[]` (falha na restauração lança o erro composto de antes);
+  `ALTER … ADD COLUMN` duplicada (1060) e `DROP COLUMN` inexistente (1091)
+  são idempotentes (`ehAlterIdempotente`): contam como executadas, sem
+  painel de falha nem restauração.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
   result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)
   e somente leitura. O main monta `ResultadoConsulta.resultados` com

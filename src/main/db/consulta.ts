@@ -133,6 +133,31 @@ export interface OpcoesConsulta {
 }
 
 /** Prévia de uma instrução para a lista de falhas do lote. */
+
+/**
+ * Erros de ALTER TABLE em que o estado desejado já é o atual: adicionar
+ * coluna que já existe (1060) ou dropar a que não existe (1091). Para
+ * scripts reexecutáveis (o padrão de quem monta lotes de migração à mão)
+ * deram certo ou não dá no mesmo — não são falhas nem disparam a
+ * restauração. Tabela/coluna não têm backup de qualquer forma.
+ */
+function ehAlterIdempotente(textoLimpo: string, erro: unknown): boolean {
+  const codigo = (erro as { code?: string })?.code
+  const errno = (erro as { errno?: number })?.errno
+  if (
+    (codigo === 'ER_DUP_FIELDNAME' || errno === 1060) &&
+    /^alter\s+table\b[^;]*\badd\s+(column\s+)?/i.test(textoLimpo)
+  ) {
+    return true
+  }
+  if (
+    (codigo === 'ER_CANT_DROP_FIELD_OR_KEY' || errno === 1091) &&
+    /^alter\s+table\b[^;]*\bdrop\s+(column\s+)?/i.test(textoLimpo)
+  ) {
+    return true
+  }
+  return false
+}
 function previaDeclaracao(declaracao: string): string {
   const limpa = declaracao.replace(/\s+/g, ' ').trim()
   return limpa.length > 80 ? `${limpa.slice(0, 80)}…` : limpa
@@ -621,6 +646,10 @@ export async function executarScriptSeguro(
       comandosExecutados++
       if (alvo) tocados.add(chaveAlvo(alvo.alvo))
     } catch (falha) {
+      if (ehAlterIdempotente(texto, falha)) {
+        comandosExecutados++
+        continue
+      }
       const codigo = (falha as { code?: string })?.code
       if (codigo === 'ER_QUERY_INTERRUPTED') {
         restantes = comandos.length - indice

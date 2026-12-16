@@ -22,7 +22,10 @@
   mesmo com falhas no meio — o resultado traz a contagem
   (*N de M executadas; K falharam*) e a lista das que falharam com a
   linha de cada uma no painel acima da grade; o histórico registra como
-  “falha” com o resumo. Cancelar (KILL) ou perder a conexão interrompe o
+  “falha” com o resumo. `ALTER TABLE ADD COLUMN` de coluna já existente
+  (1060) e `DROP COLUMN` de coluna inexistente (1091) contam como
+  executados (o estado já é o desejado) e não disparam restauração.
+  Cancelar (KILL) ou perder a conexão interrompe o
   lote e descarta o parcial. Scripts com DDL também continuam — se objetos
   de rotina/view tiverem sido tocados, são restaurados ao final quando
   houve erro (falha na restauração volta a lançar o erro composto).
