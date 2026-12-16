@@ -36,6 +36,7 @@ const api: ApiOhMySql = {
     listar: () => ipcRenderer.invoke('perfis:listar'),
     salvar: (perfil: Perfil) => ipcRenderer.invoke('perfis:salvar', perfil),
     remover: (id: string) => ipcRenderer.invoke('perfis:remover', id),
+    duplicar: (id: string) => ipcRenderer.invoke('perfis:duplicar', id),
     pastas: () => ipcRenderer.invoke('perfis:pastas'),
     salvarPasta: (entrada: EntradaPastaConexao) =>
       ipcRenderer.invoke('perfis:salvarPasta', entrada),

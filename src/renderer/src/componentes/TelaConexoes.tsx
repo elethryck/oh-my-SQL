@@ -10,6 +10,7 @@ import {
   ArrowDown,
   ArrowUp,
   CircleHelp,
+  Copy,
   Folder,
   Keyboard,
   List,
@@ -36,6 +37,7 @@ interface Props {
   abertas: Record<string, EstadoConexao>
   aoAbrir: (perfil: PerfilPublico) => Promise<boolean>
   aoEditar: (perfil: PerfilPublico) => void
+  aoDuplicar: (perfil: PerfilPublico) => void
   aoRemover: (perfil: PerfilPublico) => void
   aoSalvarPasta: (
     nome: string,
@@ -66,6 +68,7 @@ export default function TelaConexoes({
   abertas,
   aoAbrir,
   aoEditar,
+  aoDuplicar,
   aoRemover,
   aoSalvarPasta,
   aoRemoverPasta,
@@ -655,6 +658,19 @@ export default function TelaConexoes({
                     )}
 
                     <div className="flex shrink-0 items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                      <button
+                        onClick={(evento) => {
+                          evento.stopPropagation()
+                          aoDuplicar(perfil)
+                        }}
+                        className={`rounded text-suave hover:bg-painel hover:text-texto ${
+                          compacta ? 'p-1' : 'p-1.5'
+                        }`}
+                        title={t('conn.duplicate')}
+                        aria-label={t('conn.duplicate')}
+                      >
+                        <Copy size={compacta ? 12 : 13} />
+                      </button>
                       <button
                         onClick={(evento) => {
                           evento.stopPropagation()

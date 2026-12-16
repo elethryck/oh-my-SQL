@@ -16,6 +16,14 @@
 
 ### Novidades
 
+- **Duplicar conexão existente** (2026-12-16): botão de duplicar na lista
+  de conexões (entre editar e remover) cria uma cópia completa no processo
+  principal — senha, chave SSH e TLS herdados, nome `… (cópia)` /
+  `… (cópia 2)`, logo abaixo da origem — e já abre o formulário da cópia
+  para ajustar host/usuário/SSH antes de conectar, sem redigitar segredo
+  nenhum. `perfis.ts`, `ipc.ts`, `preload/index.ts`, `TelaConexoes.tsx`,
+  `App.tsx`.
+
 - **Duplo clique na árvore copia o nome para o editor** (2026-12-16):
   duplo clique em banco, tabela/view, rotina, trigger, coluna ou índice
   agora copia o nome para a área de transferência e insere no editor da

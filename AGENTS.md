@@ -1115,7 +1115,11 @@ src/renderer/    React + Tailwind
   sempre uma nova aba (`abrirConexao` não foca a existente); salvar uma conexão
   nova abre a aba automaticamente. A barra sufixa abas repetidas com `(1)`,
   `(2)`.
-- **Lista de conexões**: `TelaConexoes` recebe `abertas` como mapa
+- **Lista de conexões**: o botão de duplicar (`perfis:duplicar` →
+  `perfis.duplicar`) clona o registro guardado no processo principal
+  (segredos SSH/TLS herdados sem cruzar a ponte), com id novo, nome
+  `… (cópia)`/`… (cópia 2)` (`nomeParaCopia`) logo abaixo da origem, e o
+  App já abre o `ModalPerfil` da cópia para ajustar. `TelaConexoes` recebe `abertas` como mapa
   perfil → `EstadoConexao` (prioridade conectada > conectando > fechada); o
   selo OPEN e o ponto ficam verdes conectados, âmbar conectando e vermelhos
   quando a aba está aberta mas a sessão caiu. A lista usa a mesma sidebar de

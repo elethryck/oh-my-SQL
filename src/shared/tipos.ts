@@ -1136,6 +1136,7 @@ export interface ApiOhMySql {
   perfis: {
     listar: () => Promise<Resposta<PerfilPublico[]>>
     salvar: (perfil: Perfil) => Promise<Resposta<PerfilPublico>>
+    duplicar: (id: string) => Promise<Resposta<PerfilPublico>>
     remover: (id: string) => Promise<Resposta<void>>
     pastas: () => Promise<Resposta<PastaConexao[]>>
     salvarPasta: (entrada: EntradaPastaConexao) => Promise<Resposta<PastaConexao>>

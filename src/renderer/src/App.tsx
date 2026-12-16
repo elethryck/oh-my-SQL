@@ -809,6 +809,23 @@ export default function App(): JSX.Element {
     [avisar, t]
   )
 
+  /**
+   * Duplica uma conexão salva (cópia feita no processo principal, com os
+   * segredos) e já abre o formulário da cópia para ajustar o que muda.
+   */
+  const duplicarConexao = useCallback(
+    async (perfil: PerfilPublico): Promise<void> => {
+      try {
+        const nova = await desembrulhar(window.ohMySql.perfis.duplicar(perfil.id))
+        await recarregarPerfis()
+        setModal({ aberto: true, perfil: nova })
+      } catch (falha) {
+        avisar('erro', mensagemDe(falha))
+      }
+    },
+    [avisar, recarregarPerfis]
+  )
+
   const conectarPerfil = useCallback(
     async (
       perfil: PerfilPublico,
@@ -4909,6 +4926,7 @@ export default function App(): JSX.Element {
           abertas={estadosConexoes}
           aoAbrir={abrirConexao}
           aoEditar={(perfil) => setModal({ aberto: true, perfil })}
+          aoDuplicar={(perfil) => void duplicarConexao(perfil)}
           aoRemover={(perfil) => void removerPerfil(perfil)}
           aoSalvarPasta={salvarPastaConexao}
           aoRemoverPasta={removerPastaConexao}

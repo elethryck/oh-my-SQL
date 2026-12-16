@@ -95,6 +95,10 @@ export function registrarIpc(): void {
     responder(() => perfis.salvar(perfil))
   )
 
+  ipcMain.handle('perfis:duplicar', (_evento, id: string) =>
+    responder(() => perfis.duplicar(id))
+  )
+
   ipcMain.handle('perfis:remover', (_evento, id: string) =>
     responder(async () => {
       await sessoes.fechar(id)

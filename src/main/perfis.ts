@@ -830,6 +830,47 @@ export async function substituir(
   }
 }
 
+/** Nome da cópia: `Nome (cópia)`, `Nome (cópia 2)`… conforme o que já existe. */
+export function nomeParaCopia(nome: string, existentes: string[]): string {
+  const base = nome.trim() || 'Conexão'
+  let candidato = `${base} (cópia)`
+  let numero = 2
+  while (existentes.includes(candidato)) {
+    candidato = `${base} (cópia ${numero})`
+    numero++
+  }
+  return candidato
+}
+
+/**
+ * Duplica uma conexão salva: clone interno (segredos SSH/TLS e senha
+ * decifradas apenas aqui, no processo principal) com id novo, logo abaixo
+ * da origem na lista. O renderer só recebe o perfil público da cópia —
+ * a senha/chave não cruzam a ponte, então duplicar SSH por aqui mantém
+ * a autenticação sem redigitar nada.
+ */
+export function duplicar(id: string): PerfilPublico {
+  const atual = dados()
+  const indice = atual.perfis.findIndex((p) => p.id === id)
+  if (indice < 0) {
+    throw new Error(traduzir(idiomaAtual(), 'error.profileNotFound'))
+  }
+
+  const copia: PerfilArmazenado = structuredClone(atual.perfis[indice])
+  copia.id = randomUUID()
+  copia.nome = nomeParaCopia(copia.nome, atual.perfis.map((p) => p.nome))
+
+  const senhaSessao = senhasSessao.get(id)
+  if (senhaSessao) senhasSessao.set(copia.id, senhaSessao)
+
+  atual.perfis.splice(indice + 1, 0, copia)
+  gravar()
+
+  const publica = listarPublicos().find((p) => p.id === copia.id)
+  if (!publica) throw new Error(traduzir(idiomaAtual(), 'error.profileNotFound'))
+  return publica
+}
+
 export function remover(id: string): void {
   senhasSessao.delete(id)
   const atual = dados()
