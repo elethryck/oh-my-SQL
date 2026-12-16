@@ -1,21 +1,8 @@
 # Changelog
 
-## 0.84.0 — 2026-12-15
+## 0.85.0 — 2026-12-16
 
 ### Novidades
-
-- **Destino escolhível no túnel manual do diálogo** (2026-12-15): o
-  formulário de ativar túnel avulso no diálogo do túnel SSH agora tem
-  endereço/porta de **destino** editáveis (pré-preenchidos com o banco do
-  perfil), em vez de sempre apontar para o banco — e o dock mostra o
-  destino efetivo escolhido, com as duas portas coloridas. Cada túnel
-  manual ativado vira um card igual aos cadastrados na lista do diálogo
-  (com liga/desliga próprio) e vários podem coexistir (ids `manual-*`); a
-  escuta virou seletor de três modos (loopback, `-g` ou IP específico) no
-  lugar do campo de IP livre. `DialogoTunel.tsx`,
-  `db/sessoes.ts`, `ipc.ts`, `preload/index.ts`.
-
-### Correções
 
 - **Lote continua após erro de instrução** (2026-12-15): executar vários
   comandos de uma vez (seleção ou script inteiro) agora roda **todos**,
@@ -32,6 +19,23 @@
   houve erro (falha na restauração volta a lançar o erro composto).
   `db/consulta.ts`,
   `App.tsx`, `PainelConexao.tsx`.
+
+## 0.84.0 — 2026-12-15
+
+### Novidades
+
+- **Destino escolhível no túnel manual do diálogo** (2026-12-15): o
+  formulário de ativar túnel avulso no diálogo do túnel SSH agora tem
+  endereço/porta de **destino** editáveis (pré-preenchidos com o banco do
+  perfil), em vez de sempre apontar para o banco — e o dock mostra o
+  destino efetivo escolhido, com as duas portas coloridas. Cada túnel
+  manual ativado vira um card igual aos cadastrados na lista do diálogo
+  (com liga/desliga próprio) e vários podem coexistir (ids `manual-*`); a
+  escuta virou seletor de três modos (loopback, `-g` ou IP específico) no
+  lugar do campo de IP livre. `DialogoTunel.tsx`,
+  `db/sessoes.ts`, `ipc.ts`, `preload/index.ts`.
+
+### Correções
 
 - **Dock de túneis agrupado por conexão** (2026-12-15): em vez de uma
   linha solta por túnel, o dock mostra um card por conexão (nome da
