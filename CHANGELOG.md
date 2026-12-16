@@ -23,6 +23,17 @@
   monitor. `main/index.ts`, `main/config.ts`, `shared/monitor.ts`; testes
   em `tests/monitor.test.ts`.
 
+### Correções
+
+- **Seletor de tipo do designer não usa mais o `<select>` nativo**
+  (2026-12-16): o popup nativo do Electron no Linux podia abrir e fechar na
+  mesma hora ao clicar no meio do campo (só a setinha funcionava). O tipo
+  agora usa um dropdown próprio (`SeletorTipo` em `DialogoDesignerTabela.tsx`,
+  `data-seletor-tipo`), aberto por clique em qualquer ponto do componente,
+  com rolagem estável, navegação por ↑/↓/Enter, `Esc` fechando só o menu e
+  fechamento por clique fora. Validado em E2E com clique real no centro do
+  campo.
+
 ## 0.87.0 — 2026-12-16
 
 ### Novidades

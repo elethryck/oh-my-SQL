@@ -387,6 +387,199 @@ function apenasDigitos(valor: string): string {
   return valor.replace(/[^0-9]/g, '')
 }
 
+/** Dropdown próprio do tipo: abre por clique em qualquer ponto do campo. */
+function SeletorTipo({
+  valor,
+  opcoes,
+  aoEscolher
+}: {
+  valor: string
+  opcoes: string[]
+  aoEscolher: (tipo: string) => void
+}): JSX.Element {
+  const [aberto, setAberto] = useState(false)
+  const [destaque, setDestaque] = useState(0)
+  const [posicao, setPosicao] = useState<{
+    left: number
+    top: number
+    width: number
+    height: number
+  } | null>(null)
+  const botaoRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!aberto) return
+
+    function posicionar(): void {
+      const botao = botaoRef.current
+      if (!botao) return
+      const retangulo = botao.getBoundingClientRect()
+      const largura = Math.max(retangulo.width, 160)
+      const espacoAbaixo = window.innerHeight - retangulo.bottom - 8
+      const espacoAcima = retangulo.top - 8
+      const abrirAcima = espacoAbaixo < 190 && espacoAcima > espacoAbaixo
+      const disponivel = Math.max(110, abrirAcima ? espacoAcima : espacoAbaixo)
+      const altura = Math.min(280, disponivel)
+      setPosicao({
+        left: Math.min(
+          Math.max(4, retangulo.left),
+          Math.max(4, window.innerWidth - largura - 4)
+        ),
+        top: abrirAcima
+          ? Math.max(4, retangulo.top - altura - 2)
+          : retangulo.bottom + 2,
+        width: largura,
+        height: altura
+      })
+    }
+
+    function clicarFora(evento: MouseEvent): void {
+      const alvo = evento.target as Node | null
+      if (!alvo) return
+      if (botaoRef.current?.contains(alvo) || menuRef.current?.contains(alvo)) return
+      setAberto(false)
+    }
+
+    function teclar(evento: KeyboardEvent): void {
+      if (evento.key !== 'Escape') return
+      evento.preventDefault()
+      evento.stopPropagation()
+      setAberto(false)
+      botaoRef.current?.focus()
+    }
+
+    posicionar()
+    document.addEventListener('mousedown', clicarFora, true)
+    window.addEventListener('keydown', teclar, true)
+    window.addEventListener('resize', posicionar)
+    window.addEventListener('scroll', posicionar, true)
+    return () => {
+      document.removeEventListener('mousedown', clicarFora, true)
+      window.removeEventListener('keydown', teclar, true)
+      window.removeEventListener('resize', posicionar)
+      window.removeEventListener('scroll', posicionar, true)
+    }
+    // `opcoes`/`valor` são estáveis enquanto o menu está aberto (a escolha fecha).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto])
+
+  function rolarPara(indice: number): void {
+    const item = menuRef.current?.querySelector<HTMLElement>(
+      `[data-indice-opcao="${indice}"]`
+    )
+    item?.scrollIntoView({ block: 'nearest' })
+  }
+
+  // Ao abrir, rola só uma vez até o tipo atual (mudar o destaque pelo mouse
+  // não pode mexer a rolagem debaixo do cursor).
+  useEffect(() => {
+    if (!aberto || !posicao) return
+    rolarPara(destaque)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto, posicao])
+
+  function abrirMenu(): void {
+    const atual = opcoes.indexOf(valor)
+    setDestaque(atual >= 0 ? atual : 0)
+    setPosicao(null)
+    setAberto(true)
+  }
+
+  function escolher(indice: number): void {
+    const tipo = opcoes[indice]
+    setAberto(false)
+    if (tipo !== undefined) aoEscolher(tipo)
+    botaoRef.current?.focus()
+  }
+
+  function aoTeclarNoBotao(evento: React.KeyboardEvent<HTMLButtonElement>): void {
+    if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+      evento.preventDefault()
+      if (!aberto) {
+        abrirMenu()
+        return
+      }
+      const passo = evento.key === 'ArrowDown' ? 1 : -1
+      const proximo = Math.min(opcoes.length - 1, Math.max(0, destaque + passo))
+      setDestaque(proximo)
+      rolarPara(proximo)
+      return
+    }
+
+    if (evento.key === 'Enter' || evento.key === ' ') {
+      if (!aberto) return
+      evento.preventDefault()
+      escolher(destaque)
+      return
+    }
+
+    if (evento.key === 'Tab' && aberto) setAberto(false)
+  }
+
+  const menu = posicao ? (
+    <div
+      ref={menuRef}
+      data-seletor-tipo-menu
+      role="listbox"
+      aria-label={valor}
+      className="fixed z-[55] overflow-auto rounded-md border border-borda bg-painel py-1 font-mono text-[11px] shadow-xl"
+      style={{
+        left: posicao.left,
+        top: posicao.top,
+        width: posicao.width,
+        maxHeight: posicao.height
+      }}
+    >
+      {opcoes.map((tipo, indice) => (
+        <button
+          key={tipo}
+          type="button"
+          role="option"
+          aria-selected={tipo === valor}
+          data-seletor-tipo-opcao={tipo}
+          data-indice-opcao={indice}
+          onMouseDown={(evento) => evento.preventDefault()}
+          onMouseEnter={() => setDestaque(indice)}
+          onClick={() => escolher(indice)}
+          className={`flex h-6 w-full items-center justify-between gap-1.5 px-2 text-left transition ${
+            indice === destaque
+              ? 'bg-marca/15 text-texto'
+              : tipo === valor
+                ? 'text-marca'
+                : 'text-suave hover:bg-painel2 hover:text-texto'
+          }`}
+        >
+          <span className="truncate">{tipo}</span>
+          {tipo === valor && <Check size={11} className="shrink-0" />}
+        </button>
+      ))}
+    </div>
+  ) : null
+
+  return (
+    <div data-seletor-tipo className="relative min-w-0 flex-1">
+      <button
+        ref={botaoRef}
+        type="button"
+        data-seletor-tipo-botao
+        aria-haspopup="listbox"
+        aria-expanded={aberto}
+        onClick={() => (aberto ? setAberto(false) : abrirMenu())}
+        onKeyDown={aoTeclarNoBotao}
+        className="flex h-7 w-full min-w-0 items-center justify-between gap-1 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition hover:border-marca focus:border-marca"
+      >
+        <span className="truncate">{valor}</span>
+        <ChevronDown
+          size={11}
+          className={`shrink-0 text-suave transition ${aberto ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {aberto && menu && createPortal(menu, document.body)}
+    </div>
+  )
+}
+
 /** Tipo da coluna: seletor do tipo base + editor específico do parâmetro. */
 function CampoTipo({
   valor,
@@ -451,17 +644,11 @@ function CampoTipo({
 
   return (
     <div className="flex min-w-[190px] gap-1">
-      <select
-        value={baseComModificador}
-        onChange={(evento) => trocarTipo(evento.target.value)}
-        className="h-7 min-w-0 flex-1 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
-      >
-        {opcoes.map((tipo) => (
-          <option key={tipo} value={tipo}>
-            {tipo}
-          </option>
-        ))}
-      </select>
+      <SeletorTipo
+        valor={baseComModificador}
+        opcoes={opcoes}
+        aoEscolher={trocarTipo}
+      />
 
       {ehEnum && (
         <button
@@ -734,9 +921,16 @@ export default function DialogoDesignerTabela({
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key === 'Escape' && !aplicando) {
-        // O editor de valores de ENUM/SET trata o próprio Esc (fecha só ele).
+        // O editor de ENUM/SET e o dropdown de tipo tratam o próprio Esc
+        // (fecham só eles, sem fechar o designer).
         const alvo = evento.target instanceof Element ? evento.target : null
-        if (alvo?.closest('[data-editor-valores]')) return
+        if (
+          alvo?.closest(
+            '[data-editor-valores], [data-seletor-tipo], [data-seletor-tipo-menu]'
+          )
+        ) {
+          return
+        }
         // Captura porque o foco pode continuar na árvore atrás do diálogo;
         // sem isso o Esc também limparia o filtro de lá.
         evento.preventDefault()

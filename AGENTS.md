@@ -855,8 +855,12 @@ src/renderer/    React + Tailwind
   e escala separadas, `char`/`varchar`/`binary`/`varbinary` tamanho, `bit`
   bits (1–64), `time`/`datetime`/`timestamp` segundos fracionários (0–6,
   lidos de `COLUMN_TYPE` em `separarInfoColuna`) e `float`/`double` precisão;
-  tipos sem parâmetro não mostram campo extra. O trio
-  base/parâmetro/modificador vem do
+  tipos sem parâmetro não mostram campo extra. O seletor do tipo é um
+  dropdown próprio (`SeletorTipo`, `data-seletor-tipo`/`data-seletor-tipo-botao`/
+  `data-seletor-tipo-opcao`) aberto por clique em qualquer ponto do campo,
+  com ↑/↓/Enter, `Esc` fechando só o menu e portal em `body` — não usa o
+  `<select>` nativo, cujo popup no Electron/Linux podia fechar sozinho ao
+  clicar no meio do campo. O trio base/parâmetro/modificador vem do
   `information_schema.COLUMNS` (`DATA_TYPE` + tamanho/precisão/escala), não de
   parsear `SHOW FULL FIELDS.Type`; `tipo` continua canônico para o DDL. Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
   linha em foco durante a edição (`indiceFocado`) e preserva o índice original
