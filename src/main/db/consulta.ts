@@ -599,25 +599,50 @@ export async function executarScriptSeguro(
   const tocados = new Set<string>()
   const inicio = performance.now()
   let comandosExecutados = 0
+  const erros: ErroInstrucao[] = []
+  let restantes = 0
+  let falhaFatal: unknown = null
 
-  try {
-    for (const comando of comandos) {
-      const texto = limparComando(comando)
-      const use = /^use\s+/i.exec(texto)
-      if (use) {
-        const identificador = lerIdentificador(texto.slice(use[0].length))
-        if (identificador) bancoAtual = identificador.banco ?? bancoAtual
-      }
+  // Como no lote normal: erro de instrução não para o script — registra e
+  // segue. Cancelamento (KILL) e queda de conexão interrompem (sem
+  // registrar a instrução interrompida como falha).
+  for (let indice = 0; indice < comandos.length; indice++) {
+    const comando = comandos[indice]
+    const texto = limparComando(comando)
+    const use = /^use\s+/i.exec(texto)
+    if (use) {
+      const identificador = lerIdentificador(texto.slice(use[0].length))
+      if (identificador) bancoAtual = identificador.banco ?? bancoAtual
+    }
 
-      const alvo = alvoDoComando(texto, bancoAtual)
+    const alvo = alvoDoComando(texto, bancoAtual)
+    try {
       await conexao.query({ sql: comando, rowsAsArray: true })
       comandosExecutados++
-
       if (alvo) tocados.add(chaveAlvo(alvo.alvo))
+    } catch (falha) {
+      const codigo = (falha as { code?: string })?.code
+      if (codigo === 'ER_QUERY_INTERRUPTED') {
+        restantes = comandos.length - indice
+        break
+      }
+      erros.push({
+        indice,
+        declaracao: previaDeclaracao(comando),
+        mensagem: falha instanceof Error ? falha.message : String(falha)
+      })
+      if (ehFalhaDeConexao(falha)) {
+        falhaFatal = falha
+        restantes = comandos.length - indice - 1
+        break
+      }
     }
-  } catch (falha) {
-    if (ehFalhaDeConexao(falha)) marcarPerdida(perfilId, falha)
+  }
 
+  const restaurarTocados = async (): Promise<{
+    restaurados: string[]
+    falhas: string[]
+  }> => {
     const restaurados: string[] = []
     const falhas: string[] = []
 
@@ -651,29 +676,41 @@ export async function executarScriptSeguro(
       }
     }
 
-    if (tocados.size === 0) throw falha
+    return { restaurados, falhas }
+  }
 
-    const detalhe = falha instanceof Error ? falha.message : String(falha)
-    const cabecalho =
-      falhas.length === 0
-        ? traduzir(idiomaAtual(), 'script.safeRestored')
-        : traduzir(idiomaAtual(), 'script.safeRestoreFailed')
-    const restauracao = falhas.length
-      ? `\n\n${falhas.join('\n')}`
-      : ''
-    const backups = [...tocados]
-      .map((chave) => snapshots.get(chave))
-      .filter((item): item is { alvo: AlvoDdl; definicao: string } => Boolean(item))
-      .map(
-        (item) =>
-          `-- ${item.alvo.tipo} ${item.alvo.banco}.${item.alvo.nome}\n${item.definicao};`
+  // Houve erro (ou interrupção) com objetos tocados: restaura antes de
+  // responder. Se a restauração falhar, mantém o erro composto de antes.
+  if ((erros.length > 0 || restantes > 0) && tocados.size > 0) {
+    const { falhas } = await restaurarTocados()
+    if (falhas.length > 0) {
+      const detalhe =
+        falhaFatal instanceof Error
+          ? falhaFatal.message
+          : erros[0]
+            ? `${erros[0].mensagem}`
+            : textoInterrompido(restantes)
+      const cabecalho = traduzir(idiomaAtual(), 'script.safeRestoreFailed')
+      const restauracao = `\n\n${falhas.join('\n')}`
+      const backups = [...tocados]
+        .map((chave) => snapshots.get(chave))
+        .filter((item): item is { alvo: AlvoDdl; definicao: string } => Boolean(item))
+        .map(
+          (item) =>
+            `-- ${item.alvo.tipo} ${item.alvo.banco}.${item.alvo.nome}\n${item.definicao};`
+        )
+        .join('\n\n')
+
+      throw new Error(
+        `${cabecalho}\n\n${detalhe}${restauracao}` +
+          (backups ? `\n\n${traduzir(idiomaAtual(), 'script.safeBackup')}\n${backups}` : '')
       )
-      .join('\n\n')
+    }
+  }
 
-    throw new Error(
-      `${cabecalho}\n\n${detalhe}${restauracao}` +
-        (backups ? `\n\n${traduzir(idiomaAtual(), 'script.safeBackup')}\n${backups}` : '')
-    )
+  if (falhaFatal) {
+    if (ehFalhaDeConexao(falhaFatal)) marcarPerdida(perfilId, falhaFatal)
+    throw falhaFatal
   }
 
   return {
@@ -681,11 +718,17 @@ export async function executarScriptSeguro(
     linhas: [],
     linhasAfetadas: null,
     aviso:
-      comandosExecutados > 1
+      erros.length === 0 && comandosExecutados > 1
         ? traduzir(idiomaAtual(), 'query.commandsNoRows', { n: comandosExecutados })
         : undefined,
     tempoMs: Math.round(performance.now() - inicio),
-    comandos: comandosExecutados,
-    truncado: false
+    comandos: comandos.length,
+    truncado: false,
+    ...(erros.length > 0 ? { erros } : {}),
+    ...(restantes > 0 ? { restantes } : {})
   }
+}
+
+function textoInterrompido(restantes: number): string {
+  return `${restantes} instrução(ões) não executada(s) (cancelado ou conexão perdida).`
 }

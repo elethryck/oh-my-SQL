@@ -183,8 +183,10 @@ src/renderer/    React + Tailwind
   `ResultadoConsulta`): o renderer mapeia cada falha para a origem
   (`errosExecucao` na aba) e mostra o painel de resumo acima da grade;
   cancelar via KILL (`ER_QUERY_INTERRUPTED`) ou queda de conexão
-  interrompe e o renderer descarta o parcial. Scripts seguros com DDL
-  seguem abortando com restauração compensatória.
+  interrompe e o renderer descarta o parcial. Scripts seguros (DDL)
+  também continuam instrução a instrução; havendo erro com objetos de
+  rotina/view tocados, restauram-nos ao final e devolvem o resultado com
+  `erros[]` (falha na restauração lança o erro composto de antes).
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
   result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)
   e somente leitura. O main monta `ResultadoConsulta.resultados` com
