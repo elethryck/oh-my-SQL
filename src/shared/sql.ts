@@ -906,12 +906,18 @@ export function analisarDumpSql(texto: string): AnaliseImportacaoSql {
     bancosApagados
   )
 
+  // Só posição de tabela (FROM/JOIN): `alias.coluna` em expressão e
+  // `@@GLOBAL.something` de cabeçalho de dump não são banco qualificado.
   const bancosQualificados: string[] = []
   coletarNomes(
     mascarado,
     new RegExp(
-      String.raw`(?:` + '`((?:``|[^`])+)`' + String.raw`|([A-Za-z_][A-Za-z0-9_$]*))\s*\.\s*(?:` + '`(?:(?:``|[^`])+)`' + String.raw`|[A-Za-z_][A-Za-z0-9_$]*)`,
-      'g'
+      String.raw`\b(?:from|join)\s+` +
+        IDENT +
+        String.raw`\s*\.\s*(?:` +
+        '`(?:(?:``|[^`])+)`' +
+        String.raw`|[A-Za-z_][A-Za-z0-9_$]*)`,
+      'gi'
     ),
     bancosQualificados
   )

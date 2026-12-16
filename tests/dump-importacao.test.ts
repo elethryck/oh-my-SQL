@@ -64,3 +64,18 @@ test('tipoComandoBanco classifica só o comando de troca de banco', () => {
   assert.equal(tipoComandoBanco('SELECT * FROM use_x'), null)
   assert.equal(tipoComandoBanco('USE_INNER JOIN t ON 1=1'), null)
 })
+
+test('@@GLOBAL de cabeçalho e alias.coluna não são bancos qualificados', () => {
+  const analise = analisarDumpSql(
+    "SET @@GLOBAL.GTID_PURGED='x';\nSET @@SESSION.sql_mode='';\nSELECT c.nome, p.total FROM clientes c JOIN pedidos p ON p.id = c.id;"
+  )
+  assert.deepEqual(analise.bancosQualificados, [])
+})
+
+test('qualificado em FROM/JOIN continua detectado', () => {
+  const analise = analisarDumpSql(
+    'SELECT * FROM outro_banco.tabela;\nINSERT INTO `app`.`pedidos` SELECT 1;\nJOIN matriz_clientes.enderecos e ON 1=1;'
+  )
+  // INSERT INTO qualificado não é posição FROM/JOIN: só os dois primeiros FROM/JOIN contam
+  assert.deepEqual(analise.bancosQualificados, ['outro_banco', 'matriz_clientes'])
+})
