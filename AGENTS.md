@@ -190,7 +190,10 @@ src/renderer/    React + Tailwind
   `ALTER … ADD COLUMN` duplicada (1060) e `DROP COLUMN` inexistente (1091)
   são alertadas no painel como qualquer erro, mas não param o lote nem
   disparam restauração (`ehAlterIdempotente` só tira o erro do gatilho de
-  restauração).
+  restauração). Valores DECIMAL/BIGINT chegam como texto
+  (`bigNumberStrings` na conexão) e são reconvertidos a número por tipo de
+  campo (`numeroDeCelula` em `shared/sql.ts`, só quando seguros) para
+  alinhar/ordenar na grade e sair numéricos no XLSX e nos INSERTs.
   Seleções/scripts com várias instruções que devolvem linhas abrem uma aba por
   result set (`query.resultSet`), cada uma com a origem própria (`L<n>`/prévia)
   e somente leitura. O main monta `ResultadoConsulta.resultados` com

@@ -11,6 +11,7 @@ import {
   adicionarLimite,
   dividirDeclaracoes,
   limiteDaConsulta,
+  numeroDeCelula,
   temCodigo
 } from '../../shared/sql'
 import { traduzir } from '../../shared/i18n'
@@ -228,9 +229,15 @@ function montarResultado(
       ? conjunto.linhas
       : conjunto.linhas.slice(0, limConjunto)
     ).map((linha) => {
-      if (Array.isArray(linha)) return linha.map(normalizar)
+      if (Array.isArray(linha)) {
+        return linha.map((valor, indice) =>
+          numeroDeCelula(normalizar(valor), conjunto.campos[indice]?.type ?? -1)
+        )
+      }
       const registro = linha as Record<string, unknown>
-      return nomes.map((nome) => normalizar(registro[nome]))
+      return nomes.map((nome, indice) =>
+        numeroDeCelula(normalizar(registro[nome]), conjunto.campos[indice]?.type ?? -1)
+      )
     })
 
     return {

@@ -1,4 +1,4 @@
-import type { AnaliseImportacaoSql, TipoObjeto } from './tipos'
+import type { AnaliseImportacaoSql, TipoObjeto, ValorCelula } from './tipos'
 
 /**
  * Divisão de scripts SQL em instruções.
@@ -947,6 +947,41 @@ export function tipoComandoBanco(
   if (/^create\s+(?:database|schema)\b/i.test(limpo)) return 'create'
   if (/^drop\s+(?:database|schema)\b/i.test(limpo)) return 'drop'
   return null
+}
+
+/**
+ * Converte o valor de uma célula numérica que chegou como texto — a conexão
+ * usa `bigNumberStrings`, então BIGINT/DECIMAL (e, em alguns drivers,
+ * inteiros) vêm como string — de volta a número, para a grade alinhar,
+ * ordenar e exportar como número. Só converte quando a conversão é exata
+ * o bastante: inteiro dentro do inteiro seguro do JS e decimal com até 15
+ * dígitos significativos (acima disso o texto fica intacto, sem arredondar
+ * dinheiro grande). Coluna de texto com cara de número ('00123') intocada:
+ * quem decide é o tipo do campo, não o conteúdo.
+ */
+export function numeroDeCelula(valor: ValorCelula, tipoMysql: number): ValorCelula {
+  if (typeof valor !== 'string') return valor
+  const texto = valor.trim()
+  if (!/^-?\d+(?:\.\d+)?$/.test(texto)) return valor
+
+  // DECIMAL=0, TINY=1, SHORT=2, LONG=3, FLOAT=4, DOUBLE=5, BIGINT=8,
+  // INT24=9, YEAR=13, NEWDECIMAL=246 (mysql_com.h).
+  const inteiro = tipoMysql === 1 || tipoMysql === 2 || tipoMysql === 3 || tipoMysql === 9 || tipoMysql === 13
+  if (inteiro || tipoMysql === 8) {
+    const numero = Number(texto)
+    return Number.isSafeInteger(numero) ? numero : valor
+  }
+  if (tipoMysql === 0 || tipoMysql === 246) {
+    const significativos = texto.replace('-', '').replace('.', '').replace(/^0+/, '').length
+    if (significativos > 15) return valor
+    const numero = Number(texto)
+    return Number.isFinite(numero) ? numero : valor
+  }
+  if (tipoMysql === 4 || tipoMysql === 5) {
+    const numero = Number(texto)
+    return Number.isFinite(numero) ? numero : valor
+  }
+  return valor
 }
 
 /**

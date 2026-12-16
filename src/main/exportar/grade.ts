@@ -66,7 +66,14 @@ export function gerarConteudo(pedido: PedidoExportacao): string | Buffer {
     return `${linhas.join('\n')}\n`
   }
 
-  const dados = [pedido.colunas, ...pedido.linhas.map((linha) => linha.map(texto))]
+  // Números como números: célula numérica no Excel (somar/ordenar lá),
+  // não texto formatado. Texto continua texto.
+  const dados = [
+    pedido.colunas,
+    ...pedido.linhas.map((linha) =>
+      linha.map((valor) => (typeof valor === 'number' ? valor : texto(valor)))
+    )
+  ]
   const planilha = XLSX.utils.aoa_to_sheet(dados)
   const pasta = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(pasta, planilha, 'Resultado')

@@ -17,6 +17,16 @@
   `shared/sql.ts`, `DialogoImportarSql.tsx`; testes em
   `tests/dump-importacao.test.ts`.
 
+### Correções
+
+- **Campos numéricos do resultado voltam como números** (2026-12-16): a
+  conexão usa `bigNumberStrings`, então DECIMAL/BIGINT chegavam como
+  texto — sem alinhamento à direita na grade e como célula de texto no
+  XLSX. A montagem do resultado reconverte por tipo de campo quando é
+  seguro (inteiro seguro / decimal com até 15 dígitos significativos;
+  acima disso o texto exato é preservado) e o XLSX grava célula
+  numérica. `db/consulta.ts`, `shared/sql.ts`, `exportar/grade.ts`.
+
 ## 0.85.0 — 2026-12-16
 
 ### Novidades
