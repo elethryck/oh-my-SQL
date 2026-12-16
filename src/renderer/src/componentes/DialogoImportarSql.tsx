@@ -54,8 +54,15 @@ function AnaliseArquivo({
         ? t('import.targetSameAsFile', { banco: bancoEfetivo })
         : t('import.targetSelectedWins', { banco: bancoEfetivo })
 
+  // Qualificados dos bancos do próprio arquivo são reescritos para o
+  // destino na importação; só os de outros bancos merecem o aviso.
+  const doArquivo = new Set(
+    [...analise.bancosUse, ...analise.bancosCriados, ...analise.bancosApagados].map(
+      (nome) => nome.toLowerCase()
+    )
+  )
   const qualificados = analise.bancosQualificados.filter(
-    (nome) => nome !== bancoEfetivo
+    (nome) => !doArquivo.has(nome.toLowerCase())
   )
   const extras = [
     arquivo.modificadoEm

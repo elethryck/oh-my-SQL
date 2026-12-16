@@ -991,6 +991,49 @@ export function numeroDeCelula(valor: ValorCelula, tipoMysql: number): ValorCelu
 }
 
 /**
+ * Reescreve qualificadores `banco.tabela` dos bancos `de` para o banco
+ * `para`, fora de strings/comentários (a máscara tem o mesmo comprimento do
+ * original, então os índices valem para os dois). É o que faz a importação
+ * com destino escolhido funcionar em dumps cujos INSERTs/triggers vêm
+ * qualificados com o banco de origem (`INSERT INTO \`origem\`.\`t\``,
+ * `CREATE TRIGGER ... ON \`origem\`.\`t\``): sem isso eles iriam para o
+ * banco original — chave duplicada lá, "tabela não existe" aqui. O
+ * caractere antes do qualificador não pode ser `@` (variáveis de sistema
+ * `@@GLOBAL.x`), letra/dígito/`$`/crase ou ponto (segunda parte de
+ * `a.b.c`, decimal). Qualificadores de outros bancos não são tocados.
+ */
+export function reescreverBancoQualificado(
+  texto: string,
+  de: string[],
+  para: string
+): string {
+  const destino = para.trim()
+  if (!de.length || !destino) return texto
+  const alvos = new Set(de.map((nome) => nome.toLowerCase()))
+  const mascarado = mascararSql(texto)
+  const padrao =
+    /(`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_$]*)\s*\.\s*(`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_$]*)/g
+
+  let saida = ''
+  let cursor = 0
+  let achado: RegExpExecArray | null
+  while ((achado = padrao.exec(mascarado)) !== null) {
+    const anterior = achado.index > 0 ? mascarado[achado.index - 1] : ''
+    if (anterior === '@' || /[A-Za-z0-9_$`.]/.test(anterior)) continue
+    const bruto = (achado[1] ?? '').trim()
+    const nome = bruto.startsWith('`')
+      ? bruto.slice(1, -1).replace(/``/g, '`')
+      : bruto
+    if (!alvos.has(nome.toLowerCase())) continue
+    const destinoSql = `\`${destino.replace(/`/g, '``')}\``
+    saida += texto.slice(cursor, achado.index)
+    saida += `${destinoSql}.${achado[2]}`
+    cursor = achado.index + achado[0].length
+  }
+  return cursor > 0 ? saida + texto.slice(cursor) : texto
+}
+
+/**
  * `SHOW CREATE ...` (tabela, view, rotina, trigger, evento): o resultado é a
  * definição em texto, exibida assim por padrão em vez da grade de uma linha.
  */

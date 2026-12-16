@@ -7,7 +7,11 @@ import type {
   ProgressoImportacao,
   ResultadoImportacao
 } from '../../shared/tipos'
-import { analisarDumpSql, tipoComandoBanco } from '../../shared/sql'
+import {
+  analisarDumpSql,
+  reescreverBancoQualificado,
+  tipoComandoBanco
+} from '../../shared/sql'
 import { obter } from '../db/sessoes'
 import { identificador } from '../dump/sql'
 import { DivisorSql, type ComandoSql } from './divisor'
@@ -62,21 +66,47 @@ export async function importarSql(
   const divisor = new DivisorSql()
 
   // Banco escolhido na tela tem prioridade: CREATE/USE/DROP do arquivo são
-  // ignorados (não trocam o destino no meio da importação).
+  // ignorados (não trocam o destino no meio da importação) e os nomes
+  // qualificados com os bancos do próprio arquivo são reescritos para o
+  // destino — dumps nossos qualificam INSERTs e triggers com a origem.
   const destinoEscolhido = pedido.banco?.trim() || undefined
   let bancoAtual = destinoEscolhido
+  const bancosDoArquivo = new Set<string>()
+  if (destinoEscolhido) {
+    try {
+      const inicial = await analisarInicioDoArquivo(pedido.caminho)
+      for (const nome of [
+        ...inicial.bancosUse,
+        ...inicial.bancosCriados,
+        ...inicial.bancosApagados
+      ]) {
+        bancosDoArquivo.add(nome)
+      }
+    } catch {
+      // Sem a leitura do início, os comandos USE/CREATE/DROP encontrados no
+      // fluxo entram no conjunto ao serem ignorados.
+    }
+  }
 
   const executar = async (comando: ComandoSql): Promise<void> => {
     if (comando.tipo === 'delimiter') return
     if (cancelado) throw new ImportacaoCancelada()
 
     if (destinoEscolhido && tipoComandoBanco(comando.valor)) {
+      const det = analisarDumpSql(comando.valor)
+      for (const nome of [...det.bancosUse, ...det.bancosCriados, ...det.bancosApagados]) {
+        bancosDoArquivo.add(nome)
+      }
       comandos += 1
       return
     }
 
+    const valorEfetivo = destinoEscolhido
+      ? reescreverBancoQualificado(comando.valor, [...bancosDoArquivo], destinoEscolhido)
+      : comando.valor
+
     try {
-      await conexao.query(comando.valor)
+      await conexao.query(valorEfetivo)
       comandos += 1
       if (!destinoEscolhido) {
         const tipo = tipoComandoBanco(comando.valor)

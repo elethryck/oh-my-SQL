@@ -79,3 +79,47 @@ test('qualificado em FROM/JOIN continua detectado', () => {
   // INSERT INTO qualificado não é posição FROM/JOIN: só os dois primeiros FROM/JOIN contam
   assert.deepEqual(analise.bancosQualificados, ['outro_banco', 'matriz_clientes'])
 })
+
+import { reescreverBancoQualificado } from '../src/shared/sql.ts'
+
+test('reescreve qualificador do banco do arquivo para o destino', () => {
+  assert.equal(
+    reescreverBancoQualificado('INSERT INTO `banco`.`t` VALUES (1)', ['banco'], 'novo'),
+    'INSERT INTO `novo`.`t` VALUES (1)'
+  )
+  assert.equal(
+    reescreverBancoQualificado('SELECT * FROM banco.tabela x', ['BANCO'], 'novo'),
+    'SELECT * FROM `novo`.tabela x'
+  )
+  assert.equal(
+    reescreverBancoQualificado(
+      'CREATE TRIGGER trg AFTER INSERT ON `banco`.`t` FOR EACH ROW SELECT 1',
+      ['banco'],
+      'novo'
+    ),
+    'CREATE TRIGGER trg AFTER INSERT ON `novo`.`t` FOR EACH ROW SELECT 1'
+  )
+})
+
+test('não toca string, comentário, outro banco nem @@GLOBAL', () => {
+  assert.equal(
+    reescreverBancoQualificado("INSERT INTO outro.t VALUES ('banco.foi')", ['banco'], 'novo'),
+    "INSERT INTO outro.t VALUES ('banco.foi')"
+  )
+  assert.equal(
+    reescreverBancoQualificado(
+      "-- banco.tabela nao conta\nSELECT * FROM banco.tabela",
+      ['banco'],
+      'novo'
+    ),
+    '-- banco.tabela nao conta\nSELECT * FROM `novo`.tabela'
+  )
+  assert.equal(
+    reescreverBancoQualificado('SET @@GLOBAL.GTID_PURGED=x', ['GLOBAL'], 'novo'),
+    'SET @@GLOBAL.GTID_PURGED=x'
+  )
+  assert.equal(
+    reescreverBancoQualificado('SELECT c.nome FROM clientes c', ['banco'], 'novo'),
+    'SELECT c.nome FROM clientes c'
+  )
+})
