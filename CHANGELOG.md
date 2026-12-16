@@ -21,7 +21,8 @@
   principal — senha, chave SSH e TLS herdados, nome `… (cópia)` /
   `… (cópia 2)`, logo abaixo da origem — e já abre o formulário da cópia
   para ajustar host/usuário/SSH antes de conectar, sem redigitar segredo
-  nenhum. `perfis.ts`, `ipc.ts`, `preload/index.ts`, `TelaConexoes.tsx`,
+  nenhum — e **Cancelar** descarta a cópia na hora (salvar/conectar a
+  mantêm). `perfis.ts`, `ipc.ts`, `preload/index.ts`, `TelaConexoes.tsx`,
   `App.tsx`.
 
 - **Duplo clique na árvore copia o nome para o editor** (2026-12-16):

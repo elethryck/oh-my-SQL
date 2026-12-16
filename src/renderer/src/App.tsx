@@ -514,6 +514,11 @@ export default function App(): JSX.Element {
   const conexoesRef = useRef<ConexaoAberta[]>([])
   /** EditorSQL da aba ativa (o duplo clique na árvore insere nele). */
   const editorAtivoRef = useRef<EditorSQLHandle | null>(null)
+  /**
+   * Cópia recém-duplicada ainda não confirmada (formulário aberto): salvar
+   * ou conectar a mantém; cancelar descarta (ver fecharModalPerfil).
+   */
+  const copiaPendenteRef = useRef<string | null>(null)
   const conexaoAtivaRef = useRef<string | null>(null)
   const avisoTimer = useRef<number | null>(null)
   /** Token por aba: descarta resultados/erros de uma execução já substituída. */
@@ -818,6 +823,7 @@ export default function App(): JSX.Element {
       try {
         const nova = await desembrulhar(window.ohMySql.perfis.duplicar(perfil.id))
         await recarregarPerfis()
+        copiaPendenteRef.current = nova.id
         setModal({ aberto: true, perfil: nova })
       } catch (falha) {
         avisar('erro', mensagemDe(falha))
@@ -825,6 +831,23 @@ export default function App(): JSX.Element {
     },
     [avisar, recarregarPerfis]
   )
+
+  /**
+   * Fechar o formulário pelo Cancelar/X/Esc: se era uma cópia recém-
+   * duplicada ainda não salva, descarta a cópia em vez de mantê-la na
+   * lista. Salvar/conectar fecham por outro caminho e limpam a pendência.
+   */
+  const fecharModalPerfil = useCallback((): void => {
+    const pendente = copiaPendenteRef.current
+    copiaPendenteRef.current = null
+    setModal({ aberto: false })
+    if (pendente) {
+      void window.ohMySql.perfis
+        .remover(pendente)
+        .then(() => recarregarPerfis())
+        .catch(() => undefined)
+    }
+  }, [recarregarPerfis])
 
   const conectarPerfil = useCallback(
     async (
@@ -2884,6 +2907,7 @@ export default function App(): JSX.Element {
   const salvarPerfil = useCallback(
     async (perfil: Perfil, conectar = true) => {
       const salvo = await desembrulhar(window.ohMySql.perfis.salvar(perfil))
+      copiaPendenteRef.current = null
 
       await recarregarPerfis()
       setModal({ aberto: false })
@@ -2929,6 +2953,7 @@ export default function App(): JSX.Element {
 
   const conectarDoFormulario = useCallback(
     async (perfil: Perfil) => {
+      copiaPendenteRef.current = null
       const idPerfil = perfil.id || novoIdConexao()
       const atual = perfis.find((item) => item.id === perfil.id)
       const publico: PerfilPublico = {
@@ -4743,9 +4768,10 @@ export default function App(): JSX.Element {
               ativa={conexaoAtivaId}
               aoSelecionar={setConexaoAtivaId}
               aoMover={reordenarConexao}
-              aoEditar={(conexao) =>
+              aoEditar={(conexao) => {
+                copiaPendenteRef.current = null
                 setModal({ aberto: true, perfil: conexao.perfil })
-              }
+              }}
               aoFechar={(perfilId) => void fecharConexao(perfilId)}
               aoAbrirTela={() => setTelaConexoes(true)}
               aoAbrirTunel={abrirTunel}
@@ -4925,7 +4951,10 @@ export default function App(): JSX.Element {
           pastas={pastasConexoes}
           abertas={estadosConexoes}
           aoAbrir={abrirConexao}
-          aoEditar={(perfil) => setModal({ aberto: true, perfil })}
+          aoEditar={(perfil) => {
+            copiaPendenteRef.current = null
+            setModal({ aberto: true, perfil })
+          }}
           aoDuplicar={(perfil) => void duplicarConexao(perfil)}
           aoRemover={(perfil) => void removerPerfil(perfil)}
           aoSalvarPasta={salvarPastaConexao}
@@ -4939,6 +4968,7 @@ export default function App(): JSX.Element {
             }))
           }
           aoNova={(pastaId) => {
+            copiaPendenteRef.current = null
             setTelaConexoes(false)
             setModal({ aberto: true, pastaInicial: pastaId })
           }}
@@ -5182,7 +5212,7 @@ export default function App(): JSX.Element {
           }
           aoSalvar={salvarPerfil}
           aoConectar={conectarDoFormulario}
-          aoFechar={() => setModal({ aberto: false })}
+          aoFechar={fecharModalPerfil}
         />
       )}
 
