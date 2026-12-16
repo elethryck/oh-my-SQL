@@ -1347,7 +1347,7 @@ export interface ApiOhMySql {
     ) => Promise<Resposta<{ host: string; porta: number } | null>>
     /** Abre o terminal do sistema já conectado pelo SSH da sessão. */
     abrirTerminal: (conexaoId: string) => Promise<Resposta<void>>
-    /** Comando `ssh` da sessão (jump + credenciais, sem forwards), para copiar. */
+    /** Comando `ssh` da sessão (jump + credenciais + forwards ativos), para copiar. */
     comandoTerminal: (conexaoId: string) => Promise<Resposta<string>>
   }
   atualizacoes: {

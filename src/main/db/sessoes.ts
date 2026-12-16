@@ -845,6 +845,7 @@ export async function pararEncaminhamentoRegistrado(
 
 async function sshCompletoDaSessao(conexaoId: string): Promise<{
   ssh: import('../../shared/tipos').SshConfig
+  ativos: import('../../shared/tipos').EncaminhamentoAtivo[]
 }> {
   const sessao = sessoes.get(conexaoId)
   if (!sessao) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
@@ -853,17 +854,18 @@ async function sshCompletoDaSessao(conexaoId: string): Promise<{
   if (!ssh?.host?.trim()) {
     throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
   }
-  return { ssh }
+  return { ssh, ativos: sessao.tunel?.encaminhamentosAtivos() ?? [] }
 }
 
 /**
- * Comando `ssh` da sessão para o terminal (jump + credenciais, **sem**
- * forwards: os túneis já estão ativos no app; o terminal é para comandar
- * no servidor).
+ * Comando `ssh` da sessão para copiar: jump + credenciais **e** os
+ * forwards ativos — colado num terminal, reproduz a sessão completa.
+ * (Abrir no terminal é sem forwards: eles já estão ativos no app e o
+ * terminal é para comandar no servidor.)
  */
 export async function comandoTerminalSsh(conexaoId: string): Promise<string> {
-  const { ssh } = await sshCompletoDaSessao(conexaoId)
-  return comandoSshParaCopiar(ssh, [])
+  const { ssh, ativos } = await sshCompletoDaSessao(conexaoId)
+  return comandoSshParaCopiar(ssh, ativos)
 }
 
 /** Abre o terminal do sistema já logado pelo SSH da sessão. */
