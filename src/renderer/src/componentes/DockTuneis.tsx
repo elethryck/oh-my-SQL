@@ -1,6 +1,8 @@
 import { useState, type JSX } from 'react'
-import { Cable, Plus, X } from 'lucide-react'
+import { Cable, Copy, Plus, Terminal, X } from 'lucide-react'
+import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import MenuContexto, { type ItemMenu } from './MenuContexto'
 
 export interface TunelAtivo {
   conexaoId: string
@@ -16,15 +18,18 @@ interface Props {
   tuneis: TunelAtivo[]
   aoSelecionar: (conexaoId: string) => void
   aoAbrir: (conexaoId: string) => void
+  aoAvisar?: (tipo: 'erro' | 'info' | 'alerta', texto: string) => void
 }
 
 export default function DockTuneis({
   tuneis,
   aoSelecionar,
-  aoAbrir
+  aoAbrir,
+  aoAvisar
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [aberto, setAberto] = useState(true)
+  const [menu, setMenu] = useState<{ x: number; y: number; conexaoId: string } | null>(null)
 
   if (!aberto) {
     return (
@@ -98,6 +103,14 @@ export default function DockTuneis({
           <div
             key={grupo.conexaoId}
             className="mb-1.5 overflow-hidden rounded-md border border-borda/70 bg-fundo/60"
+            onContextMenu={(evento) => {
+              evento.preventDefault()
+              setMenu({
+                x: evento.clientX,
+                y: evento.clientY,
+                conexaoId: grupo.conexaoId
+              })
+            }}
           >
             <div className="flex items-center gap-1.5 border-b border-borda/50 px-2 py-1.5">
               <button
@@ -155,6 +168,47 @@ export default function DockTuneis({
           </div>
         ))}
       </div>
+
+      {menu && (
+        <MenuContexto
+          x={menu.x}
+          y={menu.y}
+          aoFechar={() => setMenu(null)}
+          itens={
+            [
+              {
+                rotulo: t('ssh.openInTerminal'),
+                icone: Terminal,
+                aoClicar: () => {
+                  void window.ohMySql.ssh
+                    .abrirTerminal(menu.conexaoId)
+                    .then((resposta) => {
+                      if (!resposta.ok) aoAvisar?.('erro', resposta.erro ?? '')
+                    })
+                    .catch(() => undefined)
+                }
+              },
+              {
+                rotulo: t('ssh.copyCommand'),
+                icone: Copy,
+                aoClicar: () => {
+                  void (async () => {
+                    try {
+                      const comando = await desembrulhar(
+                        window.ohMySql.ssh.comandoTerminal(menu.conexaoId)
+                      )
+                      await window.ohMySql.areaTransferencia.escreverTexto(comando)
+                      aoAvisar?.('info', t('ssh.commandCopied'))
+                    } catch (falha) {
+                      aoAvisar?.('erro', mensagemDe(falha))
+                    }
+                  })()
+                }
+              }
+            ] satisfies ItemMenu[]
+          }
+        />
+      )}
     </aside>
   )
 }

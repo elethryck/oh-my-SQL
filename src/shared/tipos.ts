@@ -1345,6 +1345,10 @@ export interface ApiOhMySql {
     estadoEncaminhamento: (
       conexaoId: string
     ) => Promise<Resposta<{ host: string; porta: number } | null>>
+    /** Abre o terminal do sistema já conectado pelo SSH da sessão. */
+    abrirTerminal: (conexaoId: string) => Promise<Resposta<void>>
+    /** Comando `ssh` da sessão (jump + credenciais, sem forwards), para copiar. */
+    comandoTerminal: (conexaoId: string) => Promise<Resposta<string>>
   }
   atualizacoes: {
     estado: () => Promise<Resposta<EstadoAtualizacao>>

@@ -4847,6 +4847,7 @@ export default function App(): JSX.Element {
               tuneis={tuneisAtivosLista}
               aoSelecionar={setConexaoAtivaId}
               aoAbrir={abrirTunel}
+              aoAvisar={avisar}
             />
           )}
         </div>

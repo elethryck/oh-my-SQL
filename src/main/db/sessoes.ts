@@ -10,6 +10,11 @@ import { resolverEncaminhamentos } from '../../shared/tunel'
 import { opcoesTlsPerfil } from '../../shared/tls'
 import { idiomaAtual } from '../config'
 import { abrirTunelSsh, type TunelSsh } from './ssh'
+import {
+  abrirTerminalSsh as abrirTerminalModulo,
+  comandoSshParaCopiar
+} from './ssh-terminal'
+import { obterComSenha } from '../perfis'
 
 interface Sessao {
   conexao: Connection
@@ -836,6 +841,35 @@ export async function pararEncaminhamentoRegistrado(
   if (!sessao?.tunel) return
   await sessao.tunel.pararEncaminhamento(id)
   sincronizarInfoTunel(conexaoId)
+}
+
+async function sshCompletoDaSessao(conexaoId: string): Promise<{
+  ssh: import('../../shared/tipos').SshConfig
+}> {
+  const sessao = sessoes.get(conexaoId)
+  if (!sessao) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
+  const completo = await obterComSenha(sessao.perfil.id).catch(() => undefined)
+  const ssh = completo?.ssh ?? sessao.perfil.ssh
+  if (!ssh?.host?.trim()) {
+    throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
+  }
+  return { ssh }
+}
+
+/**
+ * Comando `ssh` da sessão para o terminal (jump + credenciais, **sem**
+ * forwards: os túneis já estão ativos no app; o terminal é para comandar
+ * no servidor).
+ */
+export async function comandoTerminalSsh(conexaoId: string): Promise<string> {
+  const { ssh } = await sshCompletoDaSessao(conexaoId)
+  return comandoSshParaCopiar(ssh, [])
+}
+
+/** Abre o terminal do sistema já logado pelo SSH da sessão. */
+export async function abrirTerminalSshSessao(conexaoId: string): Promise<void> {
+  const { ssh } = await sshCompletoDaSessao(conexaoId)
+  await abrirTerminalModulo(ssh, [])
 }
 
 export async function pararEncaminhamento(conexaoId: string): Promise<void> {
