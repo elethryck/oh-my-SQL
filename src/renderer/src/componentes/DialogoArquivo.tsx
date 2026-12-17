@@ -173,6 +173,12 @@ function ConteudoSeletor({
   async function criarPasta(): Promise<void> {
     const nome = nomeNovaPasta.trim()
     if (!nome) return
+    // Ponte antiga (janela aberta antes desta versão, comum em dev com HMR):
+    // o preload só carrega na abertura — avisa em vez do erro cru de tipo.
+    if (typeof window.ohMySql.seletorArquivo.criarPasta !== 'function') {
+      setErro(t('filePicker.restartApp'))
+      return
+    }
     try {
       const novoCaminho = await desembrulhar(
         window.ohMySql.seletorArquivo.criarPasta(diretorio, nome)

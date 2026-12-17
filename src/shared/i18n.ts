@@ -1087,6 +1087,8 @@ const en = {
   'filePicker.folderExists': 'A folder with that name already exists here.',
   'filePicker.invalidFolderName':
     'Enter a folder name without path separators.',
+  'filePicker.restartApp':
+    'Restart the app to create folders (the interface was updated without restarting it).',
   'file.filterAll': 'All files',
 
   'query.new': 'New query',
@@ -2826,6 +2828,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'filePicker.folderExists': 'Já existe uma pasta com esse nome aqui.',
   'filePicker.invalidFolderName':
     'Informe um nome de pasta, sem separadores de caminho.',
+  'filePicker.restartApp':
+    'Reinicie o app para criar pastas (a interface foi atualizada sem reiniciá-lo).',
   'file.filterAll': 'Todos os arquivos',
 
   'query.new': 'Nova consulta',
