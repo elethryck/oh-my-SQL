@@ -68,6 +68,53 @@ export function abrirDialogoNativo(
   )
 }
 
+/**
+ * Escolhe uma pasta existente: seletor próprio em modo `pasta` (padrão) ou
+ * o diálogo nativo com `OHMY_DIALOGO_NATIVO=1`/sem janela.
+ */
+export async function escolherPastaDialogo(opcoes: {
+  title?: string
+  defaultPath?: string
+}): Promise<{ canceled: boolean; caminho: string | null }> {
+  const janela = janelaDoDialogo()
+  if (usarNativo() || !janela) {
+    const resultado = await dialogoNativoUnico(
+      () =>
+        janela
+          ? dialog.showOpenDialog(janela, {
+              title: opcoes.title,
+              defaultPath: opcoes.defaultPath,
+              properties: ['openDirectory', 'createDirectory']
+            })
+          : dialog.showOpenDialog({
+              title: opcoes.title,
+              defaultPath: opcoes.defaultPath,
+              properties: ['openDirectory', 'createDirectory']
+            }),
+      { canceled: true, filePaths: [] as string[] }
+    )
+    return {
+      canceled: resultado.canceled,
+      caminho: resultado.canceled ? null : (resultado.filePaths[0] ?? null)
+    }
+  }
+
+  const alvo = janela
+  return dialogoNativoUnico(
+    async () => {
+      const inicial = resolverInicialSeletor(opcoes.defaultPath ?? '')
+      const caminho = await pedirSeletorArquivo(alvo, {
+        modo: 'pasta',
+        titulo: opcoes.title,
+        diretorioInicial: inicial.diretorio,
+        filtros: []
+      })
+      return { canceled: !caminho, caminho }
+    },
+    { canceled: true, caminho: null }
+  )
+}
+
 export async function salvarDialogoNativo(
   opcoes: SaveDialogOptions
 ): Promise<SaveDialogReturnValue> {

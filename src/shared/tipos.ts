@@ -1193,12 +1193,31 @@ export interface ListagemSeletorArquivo {
 /** Pedido de seletor de arquivos do processo principal para o renderer. */
 export interface PedidoSeletorArquivo {
   id: string
-  modo: 'abrir' | 'salvar'
+  modo: 'abrir' | 'salvar' | 'pasta'
   titulo?: string
   rotuloBotao?: string
   diretorioInicial: string
   nomeSugerido?: string
   filtros: FiltroSeletorArquivo[]
+}
+
+/** Configuração pública do backup automático (a senha nunca cruza a ponte).
+ * O backup roda sempre que o app fecha; esta é a configuração persistida em
+ * `backup-automatico.json` (pasta + senha cifrada), fora do `config.json`. */
+export interface ConfigBackupAutomatico {
+  ativo: boolean
+  pasta: string | null
+  temSenha: boolean
+  ultimaExecucao: string | null
+  ultimoErro: string | null
+}
+
+export interface DefinirConfigBackupAutomatico {
+  ativo?: boolean
+  pasta?: string | null
+  /** Nova senha a guardar cifrada; omitir mantém a atual. */
+  senha?: string
+  limparSenha?: boolean
 }
 
 export interface ApiOhMySql {
@@ -1508,6 +1527,12 @@ export interface ApiOhMySql {
   backup: {
     exportar: (senha: string) => Promise<Resposta<{ caminho: string } | null>>
     importar: (senha: string) => Promise<Resposta<ResumoBackup | null>>
+    escolherPasta: () => Promise<Resposta<string | null>>
+    automaticoObter: () => Promise<Resposta<ConfigBackupAutomatico>>
+    automaticoDefinir: (
+      parcial: DefinirConfigBackupAutomatico
+    ) => Promise<Resposta<ConfigBackupAutomatico>>
+    automaticoExecutarAgora: () => Promise<Resposta<{ caminho: string } | null>>
   }
   arquivo: {
     abrir: () => Promise<Resposta<ArquivoSql | null>>

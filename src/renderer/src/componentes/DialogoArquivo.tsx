@@ -64,6 +64,7 @@ function ConteudoSeletor({
 }): JSX.Element {
   const { t } = useI18n()
   const salvar = pedido.modo === 'salvar'
+  const escolherPasta = pedido.modo === 'pasta'
   const [listagem, setListagem] = useState<ListagemSeletorArquivo | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
@@ -187,6 +188,14 @@ function ConteudoSeletor({
   }
 
   async function confirmarEscolha(): Promise<void> {
+    if (escolherPasta) {
+      aoResponder(
+        entradaSelecionada?.tipo === 'pasta'
+          ? juntar(diretorio, entradaSelecionada.nome)
+          : diretorio
+      )
+      return
+    }
     if (!salvar) {
       if (!entradaSelecionada || entradaSelecionada.tipo !== 'arquivo') return
       aoResponder(juntar(diretorio, entradaSelecionada.nome))
@@ -260,10 +269,23 @@ function ConteudoSeletor({
     (listagem?.raizes[0] !== undefined && listagem.raizes[0] !== '/')
 
   const titulo =
-    pedido.titulo ?? t(salvar ? 'file.saveDialog' : 'file.openDialog')
+    pedido.titulo ??
+    t(
+      escolherPasta
+        ? 'filePicker.selectFolder'
+        : salvar
+          ? 'file.saveDialog'
+          : 'file.openDialog'
+    )
   const rotuloBotao =
     pedido.rotuloBotao ??
-    t(salvar ? 'filePicker.save' : 'filePicker.open')
+    t(
+      escolherPasta
+        ? 'filePicker.selectFolderButton'
+        : salvar
+          ? 'filePicker.save'
+          : 'filePicker.open'
+    )
 
   const botaoLugar =
     'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto'
@@ -512,9 +534,15 @@ function ConteudoSeletor({
               />
             ) : (
               <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-suave">
-                {entradaSelecionada?.tipo === 'arquivo'
-                  ? entradaSelecionada.nome
-                  : '—'}
+                {escolherPasta
+                  ? `${t('filePicker.currentFolder')}: ${
+                      entradaSelecionada?.tipo === 'pasta'
+                        ? juntar(diretorio, entradaSelecionada.nome)
+                        : diretorio
+                    }`
+                  : entradaSelecionada?.tipo === 'arquivo'
+                    ? entradaSelecionada.nome
+                    : '—'}
               </span>
             )}
             <button
@@ -530,7 +558,9 @@ function ConteudoSeletor({
               data-seletor-confirmar
               disabled={
                 carregando ||
-                (!salvar && entradaSelecionada?.tipo !== 'arquivo')
+                (!salvar &&
+                  !escolherPasta &&
+                  entradaSelecionada?.tipo !== 'arquivo')
               }
               onClick={() => void confirmarEscolha()}
               className="shrink-0 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition outline-none hover:opacity-90 focus-visible:ring-1 focus-visible:ring-marca disabled:opacity-40"

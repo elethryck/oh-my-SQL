@@ -207,7 +207,7 @@ const en = {
     'Restore a large dump or load a spreadsheet export into a table without freezing the interface.',
   'help.screen.backup.title': 'Backup',
   'help.screen.backup.desc':
-    'Exports and imports an .ohmysql with profiles, passwords, folders, favorites, workspace, config and themes.',
+    'Exports and imports an .ohmysql with profiles, passwords, folders, favorites, workspace, config and themes, and can save an automatic backup to a folder every time the app closes.',
   'help.screen.backup.use':
     'Move your connections and favorites to another computer with a passphrase.',
   'help.screen.debug.title': 'Debugger',
@@ -561,6 +561,23 @@ const en = {
   'settings.backupHint':
     'Includes connections (with passwords and SSH keys), favorites, workspace, settings and themes. The file is protected by a password.',
   'settings.exportBackup': 'Export backup',
+  'settings.autoBackup': 'Automatic backup',
+  'settings.autoBackupHint':
+    'Saves a backup to the folder below every time the app closes. Keeps the 30 newest copies.',
+  'settings.autoBackupFolder': 'Backup folder',
+  'settings.chooseFolder': 'Choose folder…',
+  'settings.autoBackupPassword': 'Backup password',
+  'settings.autoBackupPasswordHint':
+    'Stored encrypted on this computer and used by automatic backups. Leave empty to keep the saved password.',
+  'settings.autoBackupPasswordSaved': 'Password saved on this computer.',
+  'settings.autoBackupNoPassword':
+    'No password: anyone with access to the backup folder can read all saved passwords and secrets. Not recommended.',
+  'settings.removePassword': 'Remove saved password',
+  'settings.backupNow': 'Back up now',
+  'settings.lastBackup': 'Last automatic backup: {when}',
+  'settings.lastBackupNever': 'No automatic backup has run yet.',
+  'settings.lastBackupError': 'Last automatic backup failed: {error}',
+  'settings.autoBackupFolderNeeded': 'Choose the backup folder first.',
   'settings.importBackup': 'Import backup',
   'settings.close': 'Close',
 
@@ -1007,7 +1024,7 @@ const en = {
   'backup.password': 'Backup password',
   'backup.confirmPassword': 'Confirm password',
   'backup.passwordHint':
-    'Use at least 8 characters. Without this password the backup cannot be restored.',
+    'Use at least 8 characters. Without this password the backup cannot be restored. Leave empty to export without a password (not recommended).',
   'backup.secretsWarning':
     'The file includes connection passwords and SSH keys, protected by this password.',
   'backup.exportAction': 'Export',
@@ -1025,6 +1042,10 @@ const en = {
   'backup.saveTitle': 'Save backup',
   'backup.openTitle': 'Open backup',
   'backup.filter': 'oh-my-SQL backup',
+  'backup.noPasswordWarning':
+    'Export without a password? Anyone with access to this file can read all saved passwords and secrets in the backup. This is not recommended.',
+  'backup.exportWithoutPassword': 'Export without password',
+  'backup.automaticNoFolder': 'Choose the automatic backup folder first.',
 
   'file.open': 'Open SQL file…',
   'file.save': 'Save (Ctrl+S)',
@@ -1057,6 +1078,9 @@ const en = {
   'filePicker.overwrite': 'A file named "{name}" already exists here. Replace it?',
   'filePicker.overwriteConfirm': 'Replace',
   'filePicker.cannotRead': 'Cannot open this folder.',
+  'filePicker.selectFolder': 'Select folder',
+  'filePicker.selectFolderButton': 'Select this folder',
+  'filePicker.currentFolder': 'Current folder',
   'file.filterAll': 'All files',
 
   'query.new': 'New query',
@@ -1917,7 +1941,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Restaure um dump grande em um banco de teste sem travar a interface.',
   'help.screen.backup.title': 'Backup',
   'help.screen.backup.desc':
-    'Exporta e importa um .ohmysql com perfis, senhas, pastas, favoritos, workspace, config e temas.',
+    'Exporta e importa um .ohmysql com perfis, senhas, pastas, favoritos, workspace, config e temas, e salva um backup automático numa pasta toda vez que o app fecha.',
   'help.screen.backup.use':
     'Leve suas conexões e favoritos para outro computador com uma passphrase.',
   'help.screen.debug.title': 'Debugger',
@@ -2271,6 +2295,23 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.backupHint':
     'Inclui conexões (com senhas e chaves SSH), favoritos, workspace, configurações e temas. O arquivo é protegido por uma senha.',
   'settings.exportBackup': 'Exportar backup',
+  'settings.autoBackup': 'Backup automático',
+  'settings.autoBackupHint':
+    'Salva um backup na pasta abaixo sempre que o app fecha. Mantém as 30 cópias mais recentes.',
+  'settings.autoBackupFolder': 'Pasta do backup',
+  'settings.chooseFolder': 'Escolher pasta…',
+  'settings.autoBackupPassword': 'Senha do backup',
+  'settings.autoBackupPasswordHint':
+    'Guardada cifrada neste computador e usada pelos backups automáticos. Deixe vazio para manter a senha salva.',
+  'settings.autoBackupPasswordSaved': 'Senha salva neste computador.',
+  'settings.autoBackupNoPassword':
+    'Sem senha: qualquer pessoa com acesso à pasta do backup consegue ler todas as senhas e segredos salvos. Não é recomendado.',
+  'settings.removePassword': 'Remover a senha salva',
+  'settings.backupNow': 'Fazer backup agora',
+  'settings.lastBackup': 'Último backup automático: {when}',
+  'settings.lastBackupNever': 'Nenhum backup automático foi executado ainda.',
+  'settings.lastBackupError': 'O último backup automático falhou: {error}',
+  'settings.autoBackupFolderNeeded': 'Escolha primeiro a pasta do backup.',
   'settings.importBackup': 'Importar backup',
   'settings.close': 'Fechar',
 
@@ -2716,7 +2757,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'backup.password': 'Senha do backup',
   'backup.confirmPassword': 'Confirmar senha',
   'backup.passwordHint':
-    'Use pelo menos 8 caracteres. Sem essa senha o backup não pode ser restaurado.',
+    'Use pelo menos 8 caracteres. Sem essa senha o backup não pode ser restaurado. Deixe vazio para exportar sem senha (não recomendado).',
   'backup.secretsWarning':
     'O arquivo inclui senhas de conexão e chaves SSH, protegidas por essa senha.',
   'backup.exportAction': 'Exportar',
@@ -2734,6 +2775,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'backup.saveTitle': 'Salvar backup',
   'backup.openTitle': 'Abrir backup',
   'backup.filter': 'Backup do oh-my-SQL',
+  'backup.noPasswordWarning':
+    'Exportar sem senha? Qualquer pessoa com acesso a este arquivo consegue ler todas as senhas e segredos salvos no backup. Não é recomendado.',
+  'backup.exportWithoutPassword': 'Exportar sem senha',
+  'backup.automaticNoFolder': 'Escolha primeiro a pasta do backup automático.',
 
   'file.open': 'Abrir arquivo SQL…',
   'file.save': 'Salvar (Ctrl+S)',
@@ -2766,6 +2811,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'filePicker.overwrite': 'Já existe um arquivo "{name}" aqui. Substituir?',
   'filePicker.overwriteConfirm': 'Substituir',
   'filePicker.cannotRead': 'Não foi possível abrir esta pasta.',
+  'filePicker.selectFolder': 'Selecionar pasta',
+  'filePicker.selectFolderButton': 'Selecionar esta pasta',
+  'filePicker.currentFolder': 'Pasta atual',
   'file.filterAll': 'Todos os arquivos',
 
   'query.new': 'Nova consulta',

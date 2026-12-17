@@ -4,6 +4,19 @@
 
 ### Novidades
 
+- **Backup automático ao fechar o app** (2026-12-16): Configurações → Backup
+  ganhou a opção de salvar um backup automaticamente **toda vez que o app
+  fecha**, numa pasta escolhida no seletor próprio, mantendo as 30 cópias
+  automáticas mais recentes (`oh-my-sql-automatico-<data-hora>.ohmysql`). A
+  senha fica guardada cifrada só no processo principal (`backup-automatico.json`,
+  fora do backup); sem senha o arquivo sai em `kdf: none` (gzip+base64) —
+  manual e automático mostram o aviso de não recomendado antes. A tela mostra
+  a última execução/erro e tem **Fazer backup agora** para testar na hora.
+  `main/backup-automatico.ts`, `main/backup.ts`, `main/index.ts`
+  (`before-quit`), `main/ipc.ts`, `DialogoArquivo.tsx` (modo pasta),
+  `DialogoBackup.tsx`, `TelaConfiguracoes.tsx`, `i18n.ts`; validado em E2E
+  (ativar sem pasta, aviso sem senha, backup sem/com senha, importar o sem
+  senha e backup gerado ao fechar a janela).
 - **Seletor de arquivos próprio no tema do app** (2026-12-16): abrir/salvar um
   arquivo (`.sql`, CSV, PEM, chave SSH, tema, dump, exportações e backup
   `.ohmysql`) agora usa `DialogoArquivo` em vez do picker do sistema

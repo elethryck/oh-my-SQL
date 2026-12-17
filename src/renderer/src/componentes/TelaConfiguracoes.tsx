@@ -1,11 +1,13 @@
-import { useMemo, useState, type JSX } from 'react'
+import { useEffect, useMemo, useState, type JSX } from 'react'
 import {
   Archive,
   Bug,
   Check,
   CircleHelp,
   Download,
+  FolderOpen,
   Languages,
+  Loader2,
   LayoutGrid,
   Palette,
   RefreshCw,
@@ -17,7 +19,11 @@ import {
   X
 } from 'lucide-react'
 import { IDIOMAS, type ChaveI18n } from '@shared/i18n'
-import type { Preferencias } from '@shared/tipos'
+import type {
+  ConfigBackupAutomatico,
+  DefinirConfigBackupAutomatico,
+  Preferencias
+} from '@shared/tipos'
 import {
   FONTES_EDITOR,
   FONTES_INTERFACE,
@@ -25,7 +31,9 @@ import {
   TAMANHO_INTERFACE
 } from '@shared/fontes'
 import { useI18n } from '../i18n'
+import { desembrulhar, mensagemDe } from '../lib/api'
 import SeletorPesquisavel from './SeletorPesquisavel'
+import { confirmar } from './ProvedorMensagem'
 
 interface Props {
   preferencias: Preferencias
@@ -123,6 +131,11 @@ const AJUSTES: Ajuste[] = [
     detalhe: 'settings.themeEditorHint'
   },
   {
+    categoria: 'backup',
+    titulo: 'settings.autoBackup',
+    detalhe: 'settings.autoBackupHint'
+  },
+  {
     categoria: 'workspace',
     titulo: 'settings.saveOnExit',
     detalhe: 'settings.saveOnExitHint'
@@ -178,6 +191,117 @@ export default function TelaConfiguracoes({
   const { idioma, definirIdioma, t } = useI18n()
   const [categoria, setCategoria] = useState<CategoriaConfig>('geral')
   const [busca, setBusca] = useState('')
+  const [autoBackup, setAutoBackup] = useState<ConfigBackupAutomatico | null>(null)
+  const [senhaAuto, setSenhaAuto] = useState('')
+  const [erroAuto, setErroAuto] = useState<string | null>(null)
+  const [salvandoAuto, setSalvandoAuto] = useState(false)
+
+  async function recarregarAuto(): Promise<ConfigBackupAutomatico | null> {
+    try {
+      const atualizada = await desembrulhar(
+        window.ohMySql.backup.automaticoObter()
+      )
+      setAutoBackup(atualizada)
+      return atualizada
+    } catch {
+      return null
+    }
+  }
+
+  useEffect(() => {
+    let ativo = true
+    void (async () => {
+      const atualizada = await recarregarAuto()
+      if (!ativo) return
+      setAutoBackup(atualizada)
+    })()
+    return () => {
+      ativo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function definirAuto(
+    parcial: DefinirConfigBackupAutomatico
+  ): Promise<ConfigBackupAutomatico | null> {
+    try {
+      const resposta = await desembrulhar(
+        window.ohMySql.backup.automaticoDefinir(parcial)
+      )
+      setAutoBackup(resposta)
+      setErroAuto(null)
+      return resposta
+    } catch (falha) {
+      setErroAuto(mensagemDe(falha))
+      return null
+    }
+  }
+
+  async function escolherPastaAuto(): Promise<string | null> {
+    try {
+      return await desembrulhar(window.ohMySql.backup.escolherPasta())
+    } catch (falha) {
+      setErroAuto(mensagemDe(falha))
+      return null
+    }
+  }
+
+  async function alternarAutoBackup(): Promise<void> {
+    if (!autoBackup || salvandoAuto) return
+    if (autoBackup.ativo) {
+      await definirAuto({ ativo: false })
+      return
+    }
+
+    let pasta = autoBackup.pasta
+    if (!pasta) {
+      pasta = await escolherPastaAuto()
+      if (!pasta) return
+    }
+
+    const senhaDigitada = senhaAuto.trim()
+    const temSenhaEfetiva = autoBackup.temSenha || Boolean(senhaDigitada)
+    if (!temSenhaEfetiva) {
+      const confirmado = await confirmar(t('backup.noPasswordWarning'), {
+        titulo: t('settings.autoBackup'),
+        perigo: true
+      })
+      if (!confirmado) return
+    }
+
+    const resposta = await definirAuto({
+      ativo: true,
+      pasta,
+      ...(senhaDigitada ? { senha: senhaDigitada } : {})
+    })
+    if (resposta) setSenhaAuto('')
+  }
+
+  async function salvarSenhaAuto(): Promise<void> {
+    const senha = senhaAuto.trim()
+    if (!senha) return
+    const resposta = await definirAuto({ senha })
+    if (resposta) setSenhaAuto('')
+  }
+
+  async function fazerBackupAgora(): Promise<void> {
+    setSalvandoAuto(true)
+    setErroAuto(null)
+    try {
+      if (senhaAuto.trim()) {
+        const salva = await definirAuto({ senha: senhaAuto.trim() })
+        if (!salva) return
+        setSenhaAuto('')
+      }
+      await desembrulhar(window.ohMySql.backup.automaticoExecutarAgora())
+      await recarregarAuto()
+    } catch (falha) {
+      setErroAuto(mensagemDe(falha))
+      await recarregarAuto()
+    } finally {
+      setSalvandoAuto(false)
+    }
+  }
 
   const ajuste = 'text-xs font-medium'
   const detalhe = 'mt-0.5 text-[11px] leading-relaxed text-suave'
@@ -441,15 +565,144 @@ export default function TelaConfiguracoes({
   )
 
   const conteudoBackup = (
-    <div className="rounded-lg border border-borda p-3">
-      <p className={detalhe}>{t('settings.backupHint')}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button onClick={aoExportarBackup} className={botaoAcao}>
-          <Download size={12} /> {t('settings.exportBackup')}
-        </button>
-        <button onClick={aoImportarBackup} className={botaoAcao}>
-          <Upload size={12} /> {t('settings.importBackup')}
-        </button>
+    <div className="space-y-3">
+      <div className="rounded-lg border border-borda p-3">
+        <p className={detalhe}>{t('settings.backupHint')}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button onClick={aoExportarBackup} className={botaoAcao}>
+            <Download size={12} /> {t('settings.exportBackup')}
+          </button>
+          <button onClick={aoImportarBackup} className={botaoAcao}>
+            <Upload size={12} /> {t('settings.importBackup')}
+          </button>
+        </div>
+      </div>
+
+      <div className="divide-y divide-borda rounded-lg border border-borda px-3">
+        <div className={linha}>
+          <div>
+            <p className={ajuste}>{t('settings.autoBackup')}</p>
+            <p className={detalhe}>{t('settings.autoBackupHint')}</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoBackup?.ativo ?? false}
+            disabled={!autoBackup}
+            onClick={() => void alternarAutoBackup()}
+            className={`mt-0.5 h-5 w-9 shrink-0 rounded-full border transition disabled:opacity-40 ${
+              autoBackup?.ativo
+                ? 'border-marca bg-marca'
+                : 'border-borda bg-painel2'
+            }`}
+          >
+            <span
+              className={`block size-3.5 rounded-full bg-white transition ${
+                autoBackup?.ativo
+                  ? 'translate-x-[18px]'
+                  : 'translate-x-[3px]'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="py-3">
+          <p className={ajuste}>{t('settings.autoBackupFolder')}</p>
+          <div className="mt-1.5 flex items-center gap-2">
+            <span
+              className="min-w-0 flex-1 truncate font-mono text-[11px] text-suave"
+              title={autoBackup?.pasta ?? undefined}
+            >
+              {autoBackup?.pasta ?? '—'}
+            </span>
+            <button
+              type="button"
+              disabled={!autoBackup}
+              onClick={async () => {
+                const pasta = await escolherPastaAuto()
+                if (pasta) await definirAuto({ pasta })
+              }}
+              className={botaoAcao}
+            >
+              <FolderOpen size={12} /> {t('settings.chooseFolder')}
+            </button>
+          </div>
+        </div>
+
+        <div className="py-3">
+          <label className={ajuste} htmlFor="backup-auto-senha">
+            {t('settings.autoBackupPassword')}
+          </label>
+          <input
+            id="backup-auto-senha"
+            data-auto-backup-senha
+            type="password"
+            value={senhaAuto}
+            onChange={(evento) => setSenhaAuto(evento.target.value)}
+            onBlur={() => void salvarSenhaAuto()}
+            onKeyDown={(evento) => {
+              if (evento.key === 'Enter') {
+                evento.preventDefault()
+                void salvarSenhaAuto()
+              }
+            }}
+            className={`${campo} mt-1.5 w-full`}
+          />
+          <p className={detalhe}>{t('settings.autoBackupPasswordHint')}</p>
+          {autoBackup?.temSenha ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-suave">
+                {t('settings.autoBackupPasswordSaved')}
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await definirAuto({ limparSenha: true })
+                }}
+                className="text-[11px] text-erro transition hover:underline"
+              >
+                {t('settings.removePassword')}
+              </button>
+            </div>
+          ) : (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-alerta">
+              {t('settings.autoBackupNoPassword')}
+            </p>
+          )}
+        </div>
+
+        <div className={linha}>
+          <div className="min-w-0">
+            {autoBackup?.ultimoErro ? (
+              <p className="text-[11px] leading-relaxed text-erro">
+                {t('settings.lastBackupError', {
+                  error: autoBackup.ultimoErro
+                })}
+              </p>
+            ) : autoBackup?.ultimaExecucao ? (
+              <p className={detalhe}>
+                {t('settings.lastBackup', {
+                  when: new Date(autoBackup.ultimaExecucao).toLocaleString()
+                })}
+              </p>
+            ) : (
+              <p className={detalhe}>{t('settings.lastBackupNever')}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={!autoBackup?.pasta || salvandoAuto}
+            onClick={() => void fazerBackupAgora()}
+            className={botaoAcao}
+          >
+            {salvandoAuto && <Loader2 size={12} className="animate-spin" />}
+            <Download size={12} /> {t('settings.backupNow')}
+          </button>
+        </div>
+
+        {erroAuto && (
+          <p className="py-2 text-[11px] text-erro">{erroAuto}</p>
+        )}
       </div>
     </div>
   )

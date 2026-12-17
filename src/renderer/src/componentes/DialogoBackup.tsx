@@ -34,19 +34,24 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
   }, [aoFechar, salvando])
 
   async function executar(): Promise<void> {
-    if (!senha) {
-      setErro(t('backup.needPassword'))
-      return
-    }
-
-    if (modo === 'exportar' && senha.trim().length < 8) {
+    if (modo === 'exportar' && senha && senha.trim().length < 8) {
       setErro(t('backup.weakPassword'))
       return
     }
 
-    if (modo === 'exportar' && senha !== confirmacao) {
+    if (modo === 'exportar' && senha && senha !== confirmacao) {
       setErro(t('backup.passwordMismatch'))
       return
+    }
+
+    // Exportar sem senha (ou importar backup sem senha) é permitido, mas
+    // pede confirmação com o aviso na exportação.
+    if (modo === 'exportar' && !senha) {
+      const semSenha = await confirmar(t('backup.noPasswordWarning'), {
+        confirmar: t('backup.exportWithoutPassword'),
+        perigo: true
+      })
+      if (!semSenha) return
     }
 
     if (

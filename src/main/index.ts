@@ -22,6 +22,10 @@ import { destruirJanelaDebug, registrarJanelaDebug } from './janela-debug'
 import { ehErroZlibSsh2 } from '../shared/erros-ssh'
 import { traduzir } from '../shared/i18n'
 import { perguntarMensagem } from './mensagem-app'
+import {
+  backupAutomaticoAtivo,
+  executarBackupAoFechar
+} from './backup-automatico'
 
 /**
  * O ssh2 lança `Invalid Zlib instance` sem captura ao fechar canais depois
@@ -325,6 +329,8 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
+let backupAoFecharFeito = false
+
 app.on('before-quit', (evento) => {
   encerrandoPeloApp = true
   gravarConfigAgora()
@@ -336,6 +342,16 @@ app.on('before-quit', (evento) => {
     encerrandoDebug = true
     void encerrarTodasSessoesDebug().finally(() => {
       void fecharTodas()
+      app.quit()
+    })
+    return
+  }
+
+  // Backup automático ao fechar: segura o quit só para a escrita terminar.
+  if (!backupAoFecharFeito && backupAutomaticoAtivo()) {
+    evento.preventDefault()
+    backupAoFecharFeito = true
+    void executarBackupAoFechar().finally(() => {
       app.quit()
     })
     return

@@ -23,6 +23,12 @@ import * as consulta from './db/consulta'
 import * as debug from './db/debug'
 import * as arquivo from './arquivo'
 import * as backup from './backup'
+import {
+  definirConfigBackupAutomatico,
+  executarBackupAutomatico,
+  obterConfigBackupAutomatico
+} from './backup-automatico'
+import { escolherPastaDialogo } from './dialogo-nativo-electron'
 import { exportarGrade } from './exportar/grade'
 import * as temas from './temas/repositorio'
 import * as favoritos from './favoritos'
@@ -74,7 +80,8 @@ import type {
   Preferencias,
   TipoObjeto,
   WorkspaceSalvo,
-  AbasConexaoSalvas
+  AbasConexaoSalvas,
+  DefinirConfigBackupAutomatico
 } from '../shared/tipos'
 
 /** Executa o handler e transforma exceções em resposta de erro legível pela UI. */
@@ -486,6 +493,33 @@ export function registrarIpc(): void {
 
   ipcMain.handle('backup:exportar', (_evento, senha: string) =>
     responder(() => backup.exportar(senha))
+  )
+
+  ipcMain.handle('backup:escolherPasta', () =>
+    responder(async () => {
+      const resultado = await escolherPastaDialogo({
+        title: traduzir(idiomaAtual(), 'filePicker.selectFolder'),
+        defaultPath: pastaInicial('backup')
+      })
+      return resultado.canceled ? null : resultado.caminho
+    })
+  )
+
+  ipcMain.handle('backup:automaticoObter', () =>
+    responder(() => obterConfigBackupAutomatico())
+  )
+
+  ipcMain.handle(
+    'backup:automaticoDefinir',
+    (_evento, parcial: DefinirConfigBackupAutomatico) =>
+      responder(() => definirConfigBackupAutomatico(parcial ?? {}))
+  )
+
+  ipcMain.handle('backup:automaticoExecutarAgora', () =>
+    responder(async () => {
+      const caminho = await executarBackupAutomatico()
+      return { caminho }
+    })
   )
 
   ipcMain.handle('backup:importar', (_evento, senha: string) =>

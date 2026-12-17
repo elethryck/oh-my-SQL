@@ -51,7 +51,8 @@ interface DadosBackup {
 interface EnvelopeBackup {
   formato: string
   versao: number
-  kdf: 'scrypt'
+  /** `none` = sem senha: dados só em gzip+base64 (exportação sem proteção). */
+  kdf: 'scrypt' | 'none'
   salt: string
   iv: string
   tag: string
@@ -150,10 +151,60 @@ async function coletarDados(): Promise<DadosBackup> {
   }
 }
 
+/**
+ * Grava o backup em `destino` já resolvido (cria a pasta-pai). Senha vazia
+ * grava `kdf: 'none'` (só gzip+base64) — uso do backup automático sem senha
+ * e da exportação manual confirmada pelo usuário.
+ */
+export async function exportarParaArquivo(
+  destino: string,
+  senha: string | null
+): Promise<{ caminho: string }> {
+  const dados = await gzipAsync(
+    Buffer.from(JSON.stringify(await coletarDados()), 'utf8')
+  )
+
+  let envelope: EnvelopeBackup
+  if (senha) {
+    const salt = randomBytes(16)
+    const iv = randomBytes(12)
+    const chave = await derivar(senha, salt)
+    const cipher = createCipheriv('aes-256-gcm', chave, iv)
+    const cifrado = Buffer.concat([cipher.update(dados), cipher.final()])
+    envelope = {
+      formato: FORMATO_BACKUP,
+      versao: VERSAO,
+      kdf: 'scrypt',
+      salt: salt.toString('base64'),
+      iv: iv.toString('base64'),
+      tag: cipher.getAuthTag().toString('base64'),
+      dados: cifrado.toString('base64'),
+      criadoEm: new Date().toISOString(),
+      versaoApp: app.getVersion()
+    }
+  } else {
+    envelope = {
+      formato: FORMATO_BACKUP,
+      versao: VERSAO,
+      kdf: 'none',
+      salt: '',
+      iv: '',
+      tag: '',
+      dados: dados.toString('base64'),
+      criadoEm: new Date().toISOString(),
+      versaoApp: app.getVersion()
+    }
+  }
+
+  mkdirSync(dirname(destino), { recursive: true })
+  writeFileSync(destino, JSON.stringify(envelope, null, 2), 'utf8')
+  return { caminho: destino }
+}
+
 export async function exportar(
   senha: string
 ): Promise<{ caminho: string } | null> {
-  if (!senha || senha.trim().length < SENHA_MINIMA) {
+  if (senha && senha.trim().length < SENHA_MINIMA) {
     throw new Error(t('backup.weakPassword'))
   }
 
@@ -170,29 +221,7 @@ export async function exportar(
   let destino = resultado.filePath
   if (!extname(destino)) destino += '.ohmysql'
 
-  const dados = await gzipAsync(
-    Buffer.from(JSON.stringify(await coletarDados()), 'utf8')
-  )
-  const salt = randomBytes(16)
-  const iv = randomBytes(12)
-  const chave = await derivar(senha, salt)
-  const cipher = createCipheriv('aes-256-gcm', chave, iv)
-  const cifrado = Buffer.concat([cipher.update(dados), cipher.final()])
-
-  const envelope: EnvelopeBackup = {
-    formato: FORMATO_BACKUP,
-    versao: VERSAO,
-    kdf: 'scrypt',
-    salt: salt.toString('base64'),
-    iv: iv.toString('base64'),
-    tag: cipher.getAuthTag().toString('base64'),
-    dados: cifrado.toString('base64'),
-    criadoEm: new Date().toISOString(),
-    versaoApp: app.getVersion()
-  }
-
-  writeFileSync(destino, JSON.stringify(envelope, null, 2), 'utf8')
-  return { caminho: destino }
+  return exportarParaArquivo(destino, senha || null)
 }
 
 export async function importar(senha: string): Promise<ResumoBackup | null> {
@@ -214,21 +243,26 @@ export async function importar(senha: string): Promise<ResumoBackup | null> {
     if (
       envelope?.formato !== FORMATO_BACKUP ||
       envelope.versao !== VERSAO ||
-      envelope.kdf !== 'scrypt'
+      (envelope.kdf !== 'scrypt' && envelope.kdf !== 'none')
     ) {
       throw new Error('formato inválido')
     }
 
-    const salt = Buffer.from(envelope.salt, 'base64')
-    const iv = Buffer.from(envelope.iv, 'base64')
-    const tag = Buffer.from(envelope.tag, 'base64')
-    const chave = await derivar(senha, salt)
-    const decipher = createDecipheriv('aes-256-gcm', chave, iv)
-    decipher.setAuthTag(tag)
-    const texto = Buffer.concat([
-      decipher.update(Buffer.from(envelope.dados, 'base64')),
-      decipher.final()
-    ])
+    let texto: Buffer
+    if (envelope.kdf === 'none') {
+      texto = Buffer.from(envelope.dados, 'base64')
+    } else {
+      const salt = Buffer.from(envelope.salt, 'base64')
+      const iv = Buffer.from(envelope.iv, 'base64')
+      const tag = Buffer.from(envelope.tag, 'base64')
+      const chave = await derivar(senha, salt)
+      const decipher = createDecipheriv('aes-256-gcm', chave, iv)
+      decipher.setAuthTag(tag)
+      texto = Buffer.concat([
+        decipher.update(Buffer.from(envelope.dados, 'base64')),
+        decipher.final()
+      ])
+    }
     dados = JSON.parse((await gunzipAsync(texto)).toString('utf8')) as DadosBackup
   } catch {
     throw new Error(t('backup.invalid'))

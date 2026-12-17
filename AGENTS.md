@@ -598,7 +598,15 @@ src/renderer/    React + Tailwind
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
-  pede reinício via `app:reiniciar`. Caminhos `arquivo` do workspace que não
+  pede reinício via `app:reiniciar`. **Backup automático ao fechar**:
+  `main/backup-automatico.ts` guarda em `backup-automatico.json` (userData,
+  fora do backup) pasta, senha cifrada com safeStorage (`s1:`/`b64:`),
+  última execução/erro; o `before-quit` segura o quit, gera
+  `oh-my-sql-automatico-<data-hora>.ohmysql` na pasta e poda para as 30
+  cópias mais recentes (botão **Fazer backup agora** usa a mesma escrita).
+  Sem senha guardada o envelope sai `kdf: 'none'` (só gzip+base64, importação
+  ignora a senha digitada); a decifragem da senha guardada falhar aborta em
+  vez de rebaixar para sem senha. Caminhos `arquivo` do workspace que não
   existem no destino são limpos. O `config.json` leva as cores personalizadas
   (`coresPersonalizadas`), então elas vão no backup e voltam na importação.
   IPC `backup:exportar/importar`; UI em

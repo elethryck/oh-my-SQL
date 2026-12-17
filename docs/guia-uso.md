@@ -117,7 +117,8 @@ correspondente.
   e do editor SQL, com prévia, além do editor de tema;
 - **Workspace** — salvar ao fechar, restaurar ao abrir e descartar o workspace
   salvo (scripts não salvos são perdidos);
-- **Backup** — exportar/importar o `.ohmysql`;
+- **Backup** — exportar/importar o `.ohmysql` e o backup automático ao fechar
+  (pasta e senha definidos ali);
 - **Debugger** — preset de atalhos **Clássico** (F7/F8/F9/F10, com Shift+F8 e
   Shift+F5) ou **estilo VS** (F11/F10/F5/Ctrl+F10, com Shift+F11 e Shift+F5);
 - **Atualizações** — versão instalada, verificação manual e **O que há de novo?**
@@ -948,7 +949,14 @@ Abas também podem ser renomeadas com **duplo clique no título**.
 
 ## Backup e restauração
 
-Em **Configurações → Backup** há **Export backup** e **Import backup**:
+Em **Configurações → Backup** há **Export backup** e **Import backup**, mais o
+**backup automático**: ligado, o app salva um backup na pasta escolhida
+**toda vez que fecha** (mantém as 30 cópias automáticas mais recentes), com a
+senha guardada neste computador — ou **sem senha** quando nenhuma é definida,
+sempre com o aviso de que qualquer pessoa com acesso à pasta consegue ler as
+senhas do backup. A tela mostra a última execução (ou o erro) e o botão
+**Fazer backup agora** gera uma cópia na hora; a exportação manual também
+aceita ficar sem senha, com a mesma confirmação:
 
 - o backup é um único arquivo `.ohmysql`;
 - inclui conexões (hosts, usuários, senhas, chaves SSH e pastas com cores),
@@ -956,7 +964,8 @@ Em **Configurações → Backup** há **Export backup** e **Import backup**:
   personalizadas) e temas importados;
 - o conteúdo é comprimido e cifrado com **AES-256-GCM**, usando uma chave
   derivada da sua **passphrase** (`scrypt`); sem a passphrase o arquivo não pode
-  ser aberto;
+  ser aberto — exceto o backup **sem senha** (`kdf: none`, só gzip), que
+  qualquer pessoa com o arquivo consegue abrir e por isso pede confirmação;
 - na importação, os dados substituem os atuais e cada segredo é re-cifrado com o
   `safeStorage` da máquina de destino; o app pede reinício para aplicar.
 
