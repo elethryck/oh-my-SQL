@@ -302,7 +302,7 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
               <button
                 data-backup-voltar
                 onClick={() => void voltarAoAnterior()}
-                disabled={voltando}
+                disabled={voltando || veioDeVolta}
                 className="mr-auto flex items-center gap-1.5 rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
               >
                 {voltando ? (

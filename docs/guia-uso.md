@@ -972,7 +972,7 @@ aceita ficar sem senha, com a mesma confirmação:
 - na importação, os dados substituem os atuais e cada segredo é re-cifrado com o
   `safeStorage` da máquina de destino; o app pede reinício para aplicar.
   Antes de substituir, o app salva automaticamente o estado atual (em
-  `pre-restauracao` dentro dos dados do app, mantendo os 5 mais recentes):
+  `pre-restauracao` dentro dos dados do app, mantendo só o mais recente):
   se você restaurar o arquivo errado, **Voltar ao estado anterior** — na tela
   de conclusão ou em **Configurações → Backup** — restaura esse estado na
   hora; feita a volta, esse aviso sai da tela (o snapshot é consumido).

@@ -273,7 +273,7 @@ export async function escolherArquivoRestaurar(): Promise<{
   }
 }
 
-const PRE_RESTAURACOES_MANTIDAS = 5
+const PRE_RESTAURACOES_MANTIDAS = 1
 
 interface PreRestauracao {
   nome: string
@@ -374,23 +374,27 @@ async function criarPreRestauracao(): Promise<void> {
 }
 
 export function listarPreRestauracoes(): Array<{ nome: string; criadoEm: string }> {
+  // Só o snapshot mais recente conta: importar de novo substitui o anterior
+  // e voltar consome tudo — nada de aviso de restaurações já resolvidas.
   return lerIndicePreRestauracoes()
     .filter((item) => existsSync(join(pastaPreRestauracoes(), item.nome)))
+    .slice(0, 1)
     .map((item) => ({ nome: item.nome, criadoEm: item.criadoEm }))
 }
 
-function removerPreRestauracao(nome: string): void {
-  gravarIndicePreRestauracoes(
-    lerIndicePreRestauracoes().filter((item) => item.nome !== nome)
-  )
-  rmSync(join(pastaPreRestauracoes(), nome), { force: true })
+function limparPreRestauracoes(): void {
+  const pasta = pastaPreRestauracoes()
+  for (const item of lerIndicePreRestauracoes()) {
+    rmSync(join(pasta, item.nome), { force: true })
+  }
+  gravarIndicePreRestauracoes([])
 }
 
 /**
- * Volta ao estado salvo antes da última restauração e CONSOME o snapshot:
- * refeita a volta, o aviso sai da tela (não fica sugerindo de novo o que já
- * foi feito). Snapshots de restaurações anteriores continuam disponíveis.
- * Não fotografa o estado atual antes — a volta é a operação única de desfazer.
+ * Volta ao estado salvo antes da última restauração e limpa TODOS os
+ * snapshots: refeita a volta, o aviso sai da tela (não fica sugerindo de
+ * novo o que já foi feito, nem snapshots de restaurações antigas). Não
+ * fotografa o estado atual antes — a volta é a operação única de desfazer.
  */
 export async function voltarPreRestauracao(): Promise<ResumoBackup> {
   const lista = lerIndicePreRestauracoes().filter((item) =>
@@ -403,7 +407,7 @@ export async function voltarPreRestauracao(): Promise<ResumoBackup> {
     join(pastaPreRestauracoes(), alvo.nome),
     senha
   )
-  removerPreRestauracao(alvo.nome)
+  limparPreRestauracoes()
   return resumo
 }
 

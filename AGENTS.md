@@ -605,9 +605,11 @@ src/renderer/    React + Tailwind
   o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. Antes de
   importar, `criarPreRestauracao` fotografa o estado atual em
   `userData/pre-restauracao/` (envelope com senha aleatória guardada cifrada
-  no índice da pasta; mantém 5; falha ao fotografar cancela a restauração) e
+  no índice da pasta; mantém só o mais recente; falha ao fotografar cancela
+  a restauração) e
   `voltarPreRestauracao` reaplica esse snapshot e o CONSOME (a volta é
-  única; o aviso some da tela), exposto em Configurações → Backup (relê a
+  única e limpa todos os snapshots; o aviso some da tela), exposto em
+  Configurações → Backup (relê a
   lista ao abrir a aba) e no concluído de
   `DialogoBackup`. A importação
   valida o envelope, substitui os arquivos (`perfis.substituir`,

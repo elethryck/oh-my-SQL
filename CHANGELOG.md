@@ -22,8 +22,8 @@
   (clique fora mantém aberto, Cancelar/`Esc` fecham).
 - **Restaurar backup errado tem volta** (2026-12-16): antes de qualquer
   restauração, o app salva o estado atual em `userData/pre-restauracao/`
-  (cifrado com senha aleatória guardada no cofre do sistema; mantém os 5
-  mais recentes) e, se algo falhar na decifragem, cancela a restauração em
+  (cifrado com senha aleatória guardada no cofre do sistema; mantém só o
+  mais recente) e, se algo falhar na decifragem, cancela a restauração em
   vez de substituir. Concluída a restauração, **Voltar ao estado anterior**
   restaura esse snapshot na hora (também em Configurações → Backup, mesmo
   depois de reiniciar). Voltar consome o snapshot: feita a volta, o aviso
