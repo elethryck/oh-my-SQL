@@ -1239,6 +1239,102 @@ export interface PreRestauracaoInfo {
   criadoEm: string
 }
 
+/** ----- Gerenciador de usuários do banco ----- */
+
+export interface PrivilegioServidor {
+  /** Nome canônico maiúsculo (ex.: SELECT, BINLOG ADMIN, BACKUP_ADMIN). */
+  nome: string
+  /** Contexto original do SHOW PRIVILEGES (ex.: Tables, Databases). */
+  contexto: string
+  /** Comentário original do SHOW PRIVILEGES. */
+  comentario: string
+}
+
+export interface ListasPrivilegios {
+  /** Privilégios globais (todos, menos USAGE/PROXY). */
+  globais: string[]
+  /** Aplicáveis a `db.*`. */
+  banco: string[]
+  /** Aplicáveis a `db.tabela` (tabelas/views). */
+  objeto: string[]
+  /** Aplicáveis a `db.tabela.coluna` (SELECT/INSERT/UPDATE/REFERENCES). */
+  coluna: string[]
+  /** Aplicáveis a PROCEDURE/FUNCTION `db.rotina`. */
+  rotina: string[]
+}
+
+export type TipoEscopoPrivilegio =
+  | 'banco'
+  | 'objeto'
+  | 'coluna'
+  | 'procedure'
+  | 'function'
+
+export interface EscopoPrivilegio {
+  tipo: TipoEscopoPrivilegio
+  banco: string
+  objeto?: string
+  coluna?: string
+}
+
+export interface PrivilegioEscopo {
+  escopo: EscopoPrivilegio
+  privilegios: string[]
+}
+
+export interface PrivilegiosUsuario {
+  globais: string[]
+  escopos: PrivilegioEscopo[]
+}
+
+export interface ContaUsuario {
+  usuario: string
+  host: string
+}
+
+export interface UsuarioBancoLista extends ContaUsuario {
+  plugin: string
+}
+
+export interface ListaUsuariosBanco {
+  usuarios: UsuarioBancoLista[]
+  privilegios: PrivilegioServidor[]
+  versao: string
+  usuarioAtual: ContaUsuario | null
+  plugins: string[]
+  mariaDb: boolean
+  /** Se o servidor aceita trocar plugin com senha em texto (MySQL 5.7+/MariaDB 10.4+). */
+  suportaPlugin: boolean
+}
+
+export interface DadosContaUsuario extends ContaUsuario {
+  plugin: string
+  maxQueriesPorHora: number
+  maxUpdatesPorHora: number
+  maxConexoesPorHora: number
+  maxConexoesUsuario: number
+}
+
+export interface DetalhesUsuarioBanco {
+  conta: DadosContaUsuario
+  privilegios: PrivilegiosUsuario
+}
+
+export interface SalvarUsuarioBancoPedido {
+  /** Conta antes da edição; `null` cria uma conta nova. */
+  original: ContaUsuario | null
+  usuario: string
+  host: string
+  plugin: string
+  /** Nova senha; ausente/vazia mantém a atual (ou deixa vazia ao criar). */
+  senha?: string
+  maxQueriesPorHora: number
+  maxUpdatesPorHora: number
+  maxConexoesPorHora: number
+  maxConexoesUsuario: number
+  privilegios: PrivilegiosUsuario
+}
+
 export interface ApiOhMySql {
   perfis: {
     listar: () => Promise<Resposta<PerfilPublico[]>>
@@ -1595,6 +1691,19 @@ export interface ApiOhMySql {
   config: {
     obter: () => Promise<Resposta<Preferencias>>
     definir: (parcial: Partial<Preferencias>) => Promise<Resposta<void>>
+  }
+  usuarios: {
+    listar: (perfilId: string) => Promise<Resposta<ListaUsuariosBanco>>
+    detalhes: (
+      perfilId: string,
+      usuario: string,
+      host: string
+    ) => Promise<Resposta<DetalhesUsuarioBanco>>
+    salvar: (
+      perfilId: string,
+      pedido: SalvarUsuarioBancoPedido
+    ) => Promise<Resposta<DetalhesUsuarioBanco>>
+    remover: (perfilId: string, usuario: string, host: string) => Promise<Resposta<void>>
   }
   seletorArquivo: {
     /** Seletor abrir/salvar no tema do app, dirigido pelo processo principal. */

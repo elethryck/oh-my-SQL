@@ -42,6 +42,10 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
   conexão para ERP ou scripts.
 - **Temas e editor de tema** — temas nativos, importação do VS Code/VSCodium e
   prévia ao vivo.
+- **Gerenciador de usuários** — contas e privilégios por escopo (global, banco,
+  tabela/view, coluna, rotina), com o catálogo de privilégios lido do servidor
+  (inclui dinâmicos do MySQL 8) e edição só das diferenças. Detalhes em
+  [Gerenciador de usuários](docs/gerenciador-usuarios.md).
 - **Operações seguras** — execução de scripts DDL com restauração de objetos,
   backup portátil `.ohmysql` com senha e confirmação antes de instruções
   destrutivas em conexão marcada como produção.

@@ -123,6 +123,7 @@ import ModalPerfil from './componentes/ModalPerfil'
 const DialogoDesignerTabela = lazy(() => import('./componentes/DialogoDesignerTabela'))
 const DialogoCopiarBanco = lazy(() => import('./componentes/DialogoCopiarBanco'))
 const DialogoDumpBanco = lazy(() => import('./componentes/DialogoDumpBanco'))
+const GerenciadorUsuarios = lazy(() => import('./componentes/GerenciadorUsuarios'))
 const DialogoImportarSql = lazy(() => import('./componentes/DialogoImportarSql'))
 const DialogoImportarCsv = lazy(() => import('./componentes/DialogoImportarCsv'))
 const DialogoAjuda = lazy(() => import('./componentes/DialogoAjuda'))
@@ -431,6 +432,10 @@ export default function App(): JSX.Element {
   const [breakpointsPorRotina, setBreakpointsPorRotina] = useState<
     Record<string, BreakpointDebug[]>
   >(() => carregarBreakpoints())
+  const [gerenciadorUsuarios, setGerenciadorUsuarios] = useState<{
+    perfilId: string
+    nome: string
+  } | null>(null)
   const [dialogoFavorito, setDialogoFavorito] = useState<{
     aberto: boolean
     favoritoId?: string
@@ -4741,6 +4746,13 @@ export default function App(): JSX.Element {
           if (!conexaoAtiva?.sessao || !bancoAtivo) return
           setCopiarBanco({ perfilId: conexaoAtiva.id, banco: bancoAtivo })
         }}
+        aoUsuarios={() => {
+          if (!conexaoAtiva?.sessao) return
+          setGerenciadorUsuarios({
+            perfilId: conexaoAtiva.id,
+            nome: rotuloConexao(conexaoAtiva)
+          })
+        }}
       />
 
       {debugJanelaStatus && (
@@ -5147,6 +5159,16 @@ export default function App(): JSX.Element {
               if (perfilId === conexaoAtivaId) abrirTabela(banco, tabela)
             }}
             aoFechar={() => setImportarCsv(false)}
+          />
+        </Suspense>
+      )}
+
+      {gerenciadorUsuarios && (
+        <Suspense fallback={null}>
+          <GerenciadorUsuarios
+            perfilId={gerenciadorUsuarios.perfilId}
+            nomeConexao={gerenciadorUsuarios.nome}
+            aoFechar={() => setGerenciadorUsuarios(null)}
           />
         </Suspense>
       )}

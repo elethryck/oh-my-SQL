@@ -601,6 +601,32 @@ src/renderer/    React + Tailwind
   `docs/poc-trace-rotinas.md`; plano da janela separada/editor em
   `docs/debugger-ui.md`; pendências e guardrails em
   `docs/debugger-pendencias.md`.
+- **Gerenciador de usuários**: botão `Users` da `BarraSuperior` (ativo com
+  sessão) abre `GerenciadorUsuarios.tsx` (modal `z-[72]`,
+  `data-gerenciador-usuarios`), lazy no `App`. IPC `usuarios:listar/detalhes/salvar/remover` →
+  `main/db/usuarios.ts`. O catálogo de privilégios vem de `SHOW PRIVILEGES` do
+  servidor (`normalizarPrivilegio` + `listasDePrivilegios` em
+  `shared/usuarios.ts`, derivando global/banco/objeto/rotina pelo Context;
+  coluna fixa `INSERT/REFERENCES/SELECT/UPDATE`; `GRANT OPTION` incluso,
+  `USAGE`/`PROXY` fora; dinâmicos do MySQL 8 e novos do MariaDB entram
+  automaticamente). O parser de `SHOW GRANTS` (`analisarShowGrants`) trata
+  `ALL PRIVILEGES` expandido (sem dinâmicos nem GRANT OPTION), `(colunas)`,
+  `PROCEDURE/FUNCTION`, `WITH GRANT OPTION` (em coluna vira GRANT OPTION da
+  tabela), aliases pelo catálogo, linha MariaDB com `IDENTIFIED BY PASSWORD`/
+  `MAX_*` e ignora `PROXY`/roles/`REVOKE` parciais. O salvar (`gerarComandos-
+  Privilegios`) emite só o diff `GRANT/REVOKE`; conta nova `CREATE USER`,
+  renomear `RENAME USER`, senha/plugin `ALTER USER ... IDENTIFIED WITH/VIA`
+  (MySQL: `WITH plugin BY`; MariaDB: `VIA plugin USING PASSWORD`), limites
+  `ALTER USER ... WITH MAX_*` com fallback `GRANT USAGE ... WITH MAX_*`
+  (MySQL 5.5), fallback `SET PASSWORD FOR ... = PASSWORD(...)` para
+  `ALTER USER` legado e `IDENTIFIED BY` quando plugin em texto não é suportado
+  (`suportaPluginPorVersao` expõe `suportaPlugin` e desabilita o seletor no
+  MySQL <5.7/MariaDB <10.4). A árvore reusa `schema.bancos/objetos/
+  complementos/colunas` (lazy por banco/tabela), marca ✓ nós com privilégios,
+  filtra por escopos quando **Mostrar apenas objetos com privilégios** e tem
+  ajuda interna. Testes em `tests/usuarios.test.ts`; detalhes/limites
+  (roles, PROXY, packages, partial revokes) em `docs/gerenciador-usuarios.md`;
+  E2E real em MariaDB 11.8, MySQL 8.0.46 e MySQL 5.5.62.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas) e suas pastas/cores, favoritos/pastas,
   workspace, config e temas;

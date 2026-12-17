@@ -25,6 +25,7 @@ import type {
   PedidoEdicao,
   PedidoExportacao,
   PedidoMensagemApp,
+  SalvarUsuarioBancoPedido,
   PedidoSeletorArquivo,
   PedidoSalvarArquivo,
   Perfil,
@@ -252,6 +253,15 @@ const api: ApiOhMySql = {
       ipcRenderer.on('atualizacoes:estado', manipulador)
       return () => ipcRenderer.removeListener('atualizacoes:estado', manipulador)
     }
+  },
+  usuarios: {
+    listar: (perfilId: string) => ipcRenderer.invoke('usuarios:listar', perfilId),
+    detalhes: (perfilId: string, usuario: string, host: string) =>
+      ipcRenderer.invoke('usuarios:detalhes', perfilId, usuario, host),
+    salvar: (perfilId: string, pedido: SalvarUsuarioBancoPedido) =>
+      ipcRenderer.invoke('usuarios:salvar', perfilId, pedido),
+    remover: (perfilId: string, usuario: string, host: string) =>
+      ipcRenderer.invoke('usuarios:remover', perfilId, usuario, host)
   },
   seletorArquivo: {
     aoPedir: (callback: (pedido: PedidoSeletorArquivo) => void) => {

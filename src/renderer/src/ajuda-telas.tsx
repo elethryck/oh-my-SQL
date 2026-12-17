@@ -12,6 +12,7 @@ import {
   Star,
   Table2,
   Upload,
+  Users,
   Wrench
 } from 'lucide-react'
 import type { ChaveI18n } from '@shared/i18n'
@@ -27,6 +28,7 @@ export type TelaAjudaId =
   | 'designer'
   | 'importar'
   | 'backup'
+  | 'usuarios'
   | 'debug'
   | 'tema'
   | 'historico'
@@ -109,6 +111,13 @@ export const TELAS_AJUDA: TelaAjuda[] = [
     descricao: 'help.screen.backup.desc',
     casoUso: 'help.screen.backup.use',
     icone: <Download size={14} />
+  },
+  {
+    id: 'usuarios',
+    titulo: 'help.screen.usuarios.title',
+    descricao: 'help.screen.usuarios.desc',
+    casoUso: 'help.screen.usuarios.use',
+    icone: <Users size={14} />
   },
   {
     id: 'debug',

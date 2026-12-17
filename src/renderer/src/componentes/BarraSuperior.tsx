@@ -15,7 +15,8 @@ import {
   Settings,
   Square,
   Star,
-  Upload
+  Upload,
+  Users
 } from 'lucide-react'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { useI18n } from '../i18n'
@@ -52,6 +53,7 @@ interface Props {
   aoImportar: () => void
   aoImportarCsv: () => void
   aoCopiarBanco: () => void
+  aoUsuarios: () => void
 }
 
 export default function BarraSuperior({
@@ -84,7 +86,8 @@ export default function BarraSuperior({
   aoBackup,
   aoImportar,
   aoImportarCsv,
-  aoCopiarBanco
+  aoCopiarBanco,
+  aoUsuarios
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [menuImportar, setMenuImportar] = useState(false)
@@ -257,6 +260,16 @@ export default function BarraSuperior({
         aria-label={t('app.copyDatabase')}
       >
         <Copy size={14} />
+      </button>
+
+      <button
+        onClick={aoUsuarios}
+        disabled={!podeGerenciar}
+        className={botao}
+        data-tip={t('users.title')}
+        aria-label={t('users.title')}
+      >
+        <Users size={14} />
       </button>
 
       <div className="ml-auto flex items-center gap-1.5">

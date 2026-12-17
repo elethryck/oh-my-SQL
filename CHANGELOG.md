@@ -1,5 +1,32 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+
+- **Gerenciador de usuários do banco** (2026-12-17): botão **Users** na barra
+  superior (conexão aberta) abre uma tela organizada para escolher/criar/excluir
+  contas `usuario@host`, editar nome/host/senha/plugin e os quatro limites de
+  recursos (`0` = sem limite), e conceder/revogar privilégios por escopo:
+  global (`*.*`), banco (`db.*`), tabela/view, **coluna**
+  (`SELECT/INSERT/UPDATE/REFERENCES`), procedimento e função. A árvore lista
+  bancos → Tabelas/Views/Procedimentos/Funções → tabelas/views → Colunas, marca
+  os nós privilegiados e tem **Mostrar apenas objetos com privilégios**. O
+  catálogo vem de `SHOW PRIVILEGES` do servidor (inclui dinâmicos do MySQL 8 e
+  novos do MariaDB 11; `GRANT OPTION` incluso, sem `USAGE`/`PROXY`) e as listas
+  são derivadas pelo contexto; o estado vem do parser de `SHOW GRANTS`
+  (`ALL PRIVILEGES` expandido, colunas, `PROCEDURE/FUNCTION`, `WITH GRANT
+  OPTION`, aliases e linhas legadas com `IDENTIFIED BY PASSWORD`/`MAX_*`). O
+  salvar gera só o diff `GRANT`/`REVOKE`; fallbacks para servidores antigos
+  (MySQL 5.5: `SET PASSWORD`, `GRANT USAGE ... WITH MAX_*` e sem troca de plugin
+  em texto, que fica desabilitada). `GerenciadorUsuarios.tsx`,
+  `main/db/usuarios.ts`, `shared/usuarios.ts`, `shared/tipos.ts`,
+  `main/ipc.ts`, `preload/index.ts`, `BarraSuperior.tsx`, `App.tsx`,
+  `ajuda-telas.tsx`, `i18n.ts`, `docs/gerenciador-usuarios.md`; testes em
+  `tests/usuarios.test.ts` (325) e E2E real em MariaDB 11.8.10, MySQL 8.0.46 e
+  MySQL 5.5.62 (criar/editar/renomear/senha/limites, todos os níveis,
+  recarregar, cancelar, validação, ajuda e exclusão).
+
 ## 0.88.0 — 2026-12-17
 
 ### Novidades

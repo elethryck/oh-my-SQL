@@ -222,6 +222,20 @@ bits e `TIME`/`DATETIME`/`TIMESTAMP` os segundos fracionários. O seletor de
 tipo fica em coluna fixa ao lado do parâmetro (sem o efeito zig-zag) e é
 pesquisável, assim como todos os demais seletores do app.
 
+## Gerenciador de usuários
+
+O botão de usuários na barra superior abre o gerenciador de contas do servidor:
+cria/edita/exclui usuários (`usuario@host`), troca senha e plugin (quando o
+servidor suporta), define os quatro limites de recursos e concede/revoga
+privilégios numa árvore por escopo — global (`*.*`), banco (`db.*`),
+tabela/view, **coluna** (`SELECT/INSERT/UPDATE/REFERENCES`), procedimento e
+função — com **Salvar alterações** (diff de `GRANT`/`REVOKE`), **Cancelar
+alterações**, filtro de objetos privilegiados e ajuda interna. O catálogo vem de
+`SHOW PRIVILEGES` do próprio servidor (inclui dinâmicos do MySQL 8 e os novos do
+MariaDB), e o estado é lido de `SHOW GRANTS`; servidores antigos (MySQL 5.5)
+usam `SET PASSWORD`/`GRANT USAGE ... WITH MAX_*` como fallback. Detalhes em
+[Gerenciador de usuários](gerenciador-usuarios.md).
+
 ## Backup, cópia e importação
 
 - Dump SQL por objeto, com estrutura/dados/ambos, DROP, INSERT em lote ou linha

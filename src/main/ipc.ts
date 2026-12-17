@@ -10,6 +10,7 @@ import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
 import * as edicao from './db/edicao'
 import * as designer from './db/designer'
+import * as usuarios from './db/usuarios'
 import { cancelarDump, exportarBanco } from './dump/banco'
 import { lembrarPasta, pastaInicial } from './pastas'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
@@ -86,7 +87,8 @@ import type {
   TipoObjeto,
   WorkspaceSalvo,
   AbasConexaoSalvas,
-  DefinirConfigBackupAutomatico
+  DefinirConfigBackupAutomatico,
+  SalvarUsuarioBancoPedido
 } from '../shared/tipos'
 
 /** Executa o handler e transforma exceções em resposta de erro legível pela UI. */
@@ -283,6 +285,28 @@ export function registrarIpc(): void {
 
   ipcMain.handle('schema:criarBanco', (_evento, perfilId: string, nome: string) =>
     responder(() => metadados.criarBanco(perfilId, nome))
+  )
+
+  ipcMain.handle('usuarios:listar', (_evento, perfilId: string) =>
+    responder(() => usuarios.listar(perfilId))
+  )
+
+  ipcMain.handle(
+    'usuarios:detalhes',
+    (_evento, perfilId: string, usuario: string, host: string) =>
+      responder(() => usuarios.detalhes(perfilId, usuario, host))
+  )
+
+  ipcMain.handle(
+    'usuarios:salvar',
+    (_evento, perfilId: string, pedido: SalvarUsuarioBancoPedido) =>
+      responder(() => usuarios.salvar(perfilId, pedido))
+  )
+
+  ipcMain.handle(
+    'usuarios:remover',
+    (_evento, perfilId: string, usuario: string, host: string) =>
+      responder(() => usuarios.remover(perfilId, usuario, host))
   )
 
   ipcMain.handle('designer:estrutura', (_evento, perfilId: string, banco: string, tabela: string) =>

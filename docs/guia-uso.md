@@ -98,6 +98,8 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - executar — conforme o contexto (seleção ou instrução do cursor);
 - executar script — o documento inteiro;
 - cancelar — aparece apenas com consulta em andamento;
+- banco/backup/importar/copiar/usuários — atuam na conexão e no banco ativos
+  (o botão de usuários abre o **Gerenciador de usuários**);
 - à direita, seletor de temas (o lápis no topo do dropdown abre o editor do
   tema atual na hora) e configurações.
 
@@ -363,6 +365,26 @@ antes de rodar:
 
 Isso cobre a execução **manual dentro do oh-my-SQL**. Também não há restauração
 de dados para `DROP TABLE`/`ALTER TABLE`; nesses casos continue usando backup.
+
+## Gerenciador de usuários
+
+O botão de **usuários** da barra superior (com uma conexão aberta) abre o
+**Gerenciador de usuários**: escolha a conta em `usuario@host` ou crie uma nova,
+edite nome/host/senha/plugin e os limites de recursos (`0` = sem limite), e
+conceda ou revogue privilégios na árvore à esquerda + painel à direita:
+
+- **Privilégios globais** (`*.*`): catálogo lido do servidor (`SHOW PRIVILEGES`),
+  incluindo dinâmicos do MySQL 8 e novos do MariaDB 11 — `GRANT OPTION` incluso,
+  sem `USAGE`/`PROXY`;
+- **Privilégios por objeto**: banco (`db.*`), tabela/view (`db.tabela`),
+  **coluna** (`SELECT`, `INSERT`, `UPDATE`, `REFERENCES`), procedimento e função
+  (`EXECUTE`, `ALTER ROUTINE`, `GRANT OPTION`, …), cada qual com suas permissões
+  específicas;
+- **Mostrar apenas objetos com privilégios** filtra a árvore; **Salvar
+  alterações** envia só os `GRANT`/`REVOKE` necessários e **Cancelar alterações**
+  descarta o que não foi salvo. Triggers/eventos usam `TRIGGER`/`EVENT` no banco
+  ou global (não há privilégio por objeto). Mais detalhes e a lista completa de
+  privilégios por nível em [Gerenciador de usuários](gerenciador-usuarios.md).
 
 ## Backup e exportação
 
