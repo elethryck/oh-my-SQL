@@ -3,6 +3,7 @@ import { Download, Loader2, Undo2, Upload, X } from 'lucide-react'
 import type { BackupParaRestaurar, ResumoBackup } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import type { ChaveI18n } from '@shared/i18n'
 import { confirmar } from './ProvedorMensagem'
 
 interface Props {
@@ -263,9 +264,29 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
               ) : (
                 <p>
                   {t('backup.restored', {
-                    perfis: concluido.resumo.perfis,
-                    favoritos: concluido.resumo.favoritos,
-                    pastas: concluido.resumo.pastas
+                    resumo: ([
+                      [
+                        concluido.resumo.perfis,
+                        'backup.countConnectionsOne',
+                        'backup.countConnectionsMany'
+                      ],
+                      [
+                        concluido.resumo.favoritos,
+                        'backup.countFavoritesOne',
+                        'backup.countFavoritesMany'
+                      ],
+                      [
+                        concluido.resumo.pastas,
+                        'backup.countFoldersOne',
+                        'backup.countFoldersMany'
+                      ]
+                    ] as Array<[number, ChaveI18n, ChaveI18n]>)
+                      .map(([quantidade, um, muitos]) =>
+                        quantidade === 1
+                          ? `${quantidade} ${t(um)}`
+                          : `${quantidade} ${t(muitos)}`
+                      )
+                      .join(', ')
                   })}
                 </p>
               )}

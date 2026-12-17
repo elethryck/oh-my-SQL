@@ -4,6 +4,14 @@
 
 ### Novidades
 
+- **Ordenação por colunas no seletor de arquivos** (2026-12-17): cabeçalhos
+  **Nome**, **Modificado** e **Tamanho** clicáveis (clique alterna a direção,
+  pastas sempre primeiro), com a data de modificação vindo da listagem do
+  processo principal e a contagem da pasta pluralizada pela quantidade
+  encontrada (“1 item” / “N itens”). A mensagem de backup restaurado também
+  deixou o padrão “(ões)/(s)” e passou a montar cada parcela pela quantidade.
+  `DialogoArquivo.tsx`, `main/seletor-arquivo.ts`, `DialogoBackup.tsx`,
+  `i18n.ts`; validado em E2E (data crescente/decrescente, nome e contagem).
 - **Seletor de arquivos modal de verdade** (2026-12-17): clicar fora do
   diálogo não fecha mais (só Cancelar/X/`Esc`), ele é sempre entregue à
   janela principal (registrada na criação) com foco trazido para frente, e

@@ -8,7 +8,9 @@ import {
   type ReactNode
 } from 'react'
 import {
+  ArrowDown,
   ArrowUp,
+  ArrowUpDown,
   Eye,
   EyeOff,
   File,
@@ -63,7 +65,7 @@ function ConteudoSeletor({
   pedido: PedidoSeletorArquivo
   aoResponder: (caminho: string | null) => void
 }): JSX.Element {
-  const { t } = useI18n()
+  const { idioma, t } = useI18n()
   const salvar = pedido.modo === 'salvar'
   const escolherPasta = pedido.modo === 'pasta'
   const [listagem, setListagem] = useState<ListagemSeletorArquivo | null>(null)
@@ -78,6 +80,10 @@ function ConteudoSeletor({
   const [nomeArquivo, setNomeArquivo] = useState(pedido.nomeSugerido ?? '')
   const [criandoPasta, setCriandoPasta] = useState(false)
   const [nomeNovaPasta, setNomeNovaPasta] = useState('')
+  const [ordenacao, setOrdenacao] = useState<{
+    campo: 'nome' | 'data' | 'tamanho'
+    direcao: 1 | -1
+  }>({ campo: 'nome', direcao: 1 })
   const listaRef = useRef<HTMLDivElement>(null)
   const nomeRef = useRef<HTMLInputElement>(null)
   const novaPastaRef = useRef<HTMLInputElement>(null)
@@ -147,7 +153,7 @@ function ConteudoSeletor({
     if (!listagem) return []
     const termo = normalizarBusca(busca.trim())
     const extensoes = filtro?.extensoes.map((ext) => ext.toLowerCase())
-    return listagem.entradas.filter((entrada) => {
+    const filtradas = listagem.entradas.filter((entrada) => {
       if (!mostrarOcultos && entrada.nome.startsWith('.')) return false
       if (termo && !normalizarBusca(entrada.nome).includes(termo)) return false
       if (entrada.tipo === 'arquivo' && extensoes) {
@@ -160,11 +166,49 @@ function ConteudoSeletor({
       }
       return true
     })
-  }, [listagem, busca, filtro, mostrarOcultos])
+    // Pastas primeiro; dentro do grupo, o critério da coluna clicada.
+    const { campo, direcao } = ordenacao
+    return [...filtradas].sort((a, b) => {
+      if (a.tipo !== b.tipo) return a.tipo === 'pasta' ? -1 : 1
+      let comparacao = 0
+      if (campo === 'nome') {
+        comparacao = a.nome.localeCompare(b.nome, undefined, {
+          sensitivity: 'base'
+        })
+      } else if (campo === 'data') {
+        comparacao =
+          (a.modificadoEm ? Date.parse(a.modificadoEm) : 0) -
+          (b.modificadoEm ? Date.parse(b.modificadoEm) : 0)
+      } else {
+        comparacao = (a.tamanho ?? 0) - (b.tamanho ?? 0)
+      }
+      if (comparacao !== 0) return comparacao * direcao
+      return a.nome.localeCompare(b.nome, undefined, { sensitivity: 'base' })
+    })
+  }, [listagem, busca, filtro, mostrarOcultos, ordenacao])
 
   const entradaSelecionada = entradasVisiveis.find(
     (entrada) => entrada.nome === selecionado
   )
+
+  function alternarOrdenacao(campo: 'nome' | 'data' | 'tamanho'): void {
+    setOrdenacao((atual) =>
+      atual.campo === campo
+        ? { campo, direcao: atual.direcao === 1 ? -1 : 1 }
+        : { campo, direcao: 1 }
+    )
+  }
+
+  function indicadorOrdenacao(campo: 'nome' | 'data' | 'tamanho'): JSX.Element {
+    if (ordenacao.campo !== campo) {
+      return <ArrowUpDown size={10} className="shrink-0 opacity-40" />
+    }
+    return ordenacao.direcao === 1 ? (
+      <ArrowUp size={10} className="shrink-0 text-marca" />
+    ) : (
+      <ArrowDown size={10} className="shrink-0 text-marca" />
+    )
+  }
 
   function navegarPara(destino: string): void {
     void carregar(destino)
@@ -497,6 +541,44 @@ function ConteudoSeletor({
               </p>
             )}
 
+            <div className="flex items-center gap-2 border-b border-borda px-3 py-1.5 text-[10px] font-medium uppercase tracking-wide text-suave/80">
+              <span className="w-[14px] shrink-0" />
+              <button
+                type="button"
+                data-seletor-coluna="nome"
+                onClick={() => alternarOrdenacao('nome')}
+                className="flex min-w-0 flex-1 items-center gap-1 text-left transition hover:text-texto"
+              >
+                <span className="truncate">{t('filePicker.columnName')}</span>
+                {indicadorOrdenacao('nome')}
+              </button>
+              <button
+                type="button"
+                data-seletor-coluna="data"
+                onClick={() => alternarOrdenacao('data')}
+                className="hidden w-44 shrink-0 items-center justify-end gap-1 text-right transition hover:text-texto md:flex"
+              >
+                {t('filePicker.columnModified')}
+                {indicadorOrdenacao('data')}
+              </button>
+              <button
+                type="button"
+                data-seletor-coluna="tamanho"
+                onClick={() => alternarOrdenacao('tamanho')}
+                className="flex w-20 shrink-0 items-center justify-end gap-1 text-right transition hover:text-texto"
+              >
+                {t('filePicker.columnSize')}
+                {indicadorOrdenacao('tamanho')}
+              </button>
+            </div>
+            {listagem && (
+              <p className="border-b border-borda px-3 py-1 text-[10px] text-suave/70">
+                {entradasVisiveis.length === 1
+                  ? t('filePicker.countOne')
+                  : t('filePicker.countMany', { n: entradasVisiveis.length })}
+              </p>
+            )}
+
             <div
               ref={listaRef}
               className="min-h-0 flex-1 overflow-y-auto p-1.5"
@@ -581,6 +663,11 @@ function ConteudoSeletor({
                   )}
                   <span className="min-w-0 flex-1 truncate font-mono">
                     {entrada.nome}
+                  </span>
+                  <span className="hidden w-44 shrink-0 text-right text-[10px] text-suave/70 md:block">
+                    {entrada.modificadoEm
+                      ? new Date(entrada.modificadoEm).toLocaleString(idioma)
+                      : '—'}
                   </span>
                   {entrada.tipo === 'arquivo' &&
                     entrada.tamanho !== undefined && (

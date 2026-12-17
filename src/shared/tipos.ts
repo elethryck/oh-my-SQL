@@ -1175,6 +1175,8 @@ export interface EntradaSeletorArquivo {
   nome: string
   tipo: 'arquivo' | 'pasta'
   tamanho?: number
+  /** Última modificação (ISO) para a coluna de data do seletor. */
+  modificadoEm?: string
 }
 
 /** Listagem de um diretório para o seletor de arquivos próprio do app. */

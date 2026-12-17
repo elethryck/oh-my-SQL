@@ -79,14 +79,16 @@ export function listarDiretorioSeletor(caminho: string): ListagemSeletorArquivo 
     const completo = join(alvo, item.name)
     let tipo: EntradaSeletorArquivo['tipo'] = 'arquivo'
     let tamanho: number | undefined
+    let modificadoEm: string | undefined
     try {
       const info = statSync(completo)
       tipo = info.isDirectory() ? 'pasta' : 'arquivo'
       if (tipo === 'arquivo') tamanho = info.size
+      modificadoEm = info.mtime.toISOString()
     } catch {
       // Symlink quebrado ou sem permissão: lista como arquivo, sem tamanho.
     }
-    entradas.push({ nome: item.name, tipo, tamanho })
+    entradas.push({ nome: item.name, tipo, tamanho, modificadoEm })
   }
 
   entradas.sort((a, b) => {

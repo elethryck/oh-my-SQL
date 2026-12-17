@@ -116,7 +116,9 @@ src/renderer/    React + Tailwind
   principal à frente via `registrarJanelaPrincipal` em `mensagem-app.ts`, sem
   o que um pedido à janela de debug travaria a fila para sempre); listagem
   só de metadados no processo principal, filtros
-  por extensão, caminho editável, botão Nova pasta no salvar/selecionar
+  por extensão, caminho editável, ordenação clicável por nome/data/tamanho
+  (`modificadoEm` na listagem; contagem pluralizada), botão Nova pasta no
+  salvar/selecionar
   pasta, sobrescrita confirmada no tema, janela fixa em
   80% da largura × 70% da altura do modal de Dump, até `51.2rem` × `63vh`);
   o nativo do SO
