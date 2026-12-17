@@ -1,4 +1,5 @@
 import { app, safeStorage } from 'electron'
+import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type {
@@ -130,7 +131,9 @@ function nomeArquivoAutomatico(data = new Date()): string {
   const dois = (valor: number): string => String(valor).padStart(2, '0')
   const dia = `${data.getFullYear()}${dois(data.getMonth() + 1)}${dois(data.getDate())}`
   const hora = `${dois(data.getHours())}${dois(data.getMinutes())}${dois(data.getSeconds())}`
-  return `${PREFIXO}${dia}-${hora}.ohmysql`
+  const milis = String(data.getMilliseconds()).padStart(3, '0')
+  const sufixo = randomBytes(3).toString('hex')
+  return `${PREFIXO}${dia}-${hora}${milis}-${sufixo}.ohmysql`
 }
 
 /** Mantém só as cópias automáticas mais recentes (backup manual não entra). */

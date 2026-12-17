@@ -1232,6 +1232,11 @@ export interface BackupParaRestaurar {
   versaoApp?: string
 }
 
+export interface PreRestauracaoInfo {
+  nome: string
+  criadoEm: string
+}
+
 export interface ApiOhMySql {
   perfis: {
     listar: () => Promise<Resposta<PerfilPublico[]>>
@@ -1549,6 +1554,8 @@ export interface ApiOhMySql {
       parcial: DefinirConfigBackupAutomatico
     ) => Promise<Resposta<ConfigBackupAutomatico>>
     automaticoExecutarAgora: () => Promise<Resposta<{ caminho: string } | null>>
+    preRestauracoesObter: () => Promise<Resposta<PreRestauracaoInfo[]>>
+    preRestauracaoVoltar: () => Promise<Resposta<ResumoBackup>>
   }
   arquivo: {
     abrir: () => Promise<Resposta<ArquivoSql | null>>

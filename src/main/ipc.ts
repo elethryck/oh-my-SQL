@@ -532,6 +532,14 @@ export function registrarIpc(): void {
     responder(() => backup.escolherArquivoRestaurar())
   )
 
+  ipcMain.handle('backup:preRestauracoesObter', () =>
+    responder(() => backup.listarPreRestauracoes())
+  )
+
+  ipcMain.handle('backup:preRestauracaoVoltar', () =>
+    responder(() => backup.voltarPreRestauracao())
+  )
+
   ipcMain.handle(
     'backup:importarArquivo',
     (_evento, caminho: string, senha: string) =>

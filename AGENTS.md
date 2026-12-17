@@ -596,7 +596,13 @@ src/renderer/    React + Tailwind
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas) e suas pastas/cores, favoritos/pastas,
   workspace, config e temas;
-  o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. A importação
+  o JSON é gzip + AES-256-GCM com chave `scrypt` da passphrase. Antes de
+  importar, `criarPreRestauracao` fotografa o estado atual em
+  `userData/pre-restauracao/` (envelope com senha aleatória guardada cifrada
+  no índice da pasta; mantém 5; falha ao fotografar cancela a restauração) e
+  `voltarPreRestauracao` reaplica esse snapshot (também fotografando antes —
+  toggle), exposto em Configurações → Backup e no concluído de
+  `DialogoBackup`. A importação
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
   pede reinício via `app:reiniciar`. **Backup automático ao fechar**:

@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react'
-import { Download, Loader2, Upload, X } from 'lucide-react'
+import { Download, Loader2, Undo2, Upload, X } from 'lucide-react'
 import type { BackupParaRestaurar, ResumoBackup } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
@@ -22,6 +22,8 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
   const [erro, setErro] = useState<string | null>(null)
   const [concluido, setConcluido] = useState<Concluido | null>(null)
   const [arquivoSel, setArquivoSel] = useState<BackupParaRestaurar | null>(null)
+  const [voltando, setVoltando] = useState(false)
+  const [veioDeVolta, setVeioDeVolta] = useState(false)
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -108,6 +110,20 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
       setErro(mensagemDe(falha))
     } finally {
       setSalvando(false)
+    }
+  }
+
+  async function voltarAoAnterior(): Promise<void> {
+    setVoltando(true)
+    setErro(null)
+    try {
+      const resumo = await desembrulhar(window.ohMySql.backup.preRestauracaoVoltar())
+      setConcluido({ tipo: 'importar', resumo })
+      setVeioDeVolta(true)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    } finally {
+      setVoltando(false)
     }
   }
 
@@ -237,14 +253,19 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
 
           {concluido?.tipo === 'importar' && (
             <div className="space-y-2 text-xs leading-relaxed text-suave">
-              <p>
-                {t('backup.restored', {
-                  perfis: concluido.resumo.perfis,
-                  favoritos: concluido.resumo.favoritos,
-                  pastas: concluido.resumo.pastas
-                })}
-              </p>
+              {veioDeVolta ? (
+                <p>{t('backup.reverted')}</p>
+              ) : (
+                <p>
+                  {t('backup.restored', {
+                    perfis: concluido.resumo.perfis,
+                    favoritos: concluido.resumo.favoritos,
+                    pastas: concluido.resumo.pastas
+                  })}
+                </p>
+              )}
               <p className="text-alerta">{t('backup.restartHint')}</p>
+              {erro && <p className="text-erro">{erro}</p>}
             </div>
           )}
         </div>
@@ -252,6 +273,19 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
         <footer className="flex items-center justify-end gap-2 border-t border-borda bg-painel2/50 px-5 py-3">
           {concluido?.tipo === 'importar' ? (
             <>
+              <button
+                data-backup-voltar
+                onClick={() => void voltarAoAnterior()}
+                disabled={voltando}
+                className="mr-auto flex items-center gap-1.5 rounded-md border border-borda px-3 py-1.5 text-xs text-suave transition hover:border-marca hover:text-texto disabled:opacity-50"
+              >
+                {voltando ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Undo2 size={12} />
+                )}
+                {t('backup.restorePrevious')}
+              </button>
               <button
                 onClick={aoFechar}
                 className="rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"

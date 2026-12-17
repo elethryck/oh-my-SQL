@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, safeStorage } from 'electron'
 import { abrirDialogoNativo, salvarDialogoNativo } from './dialogo-nativo-electron'
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto'
 import { promisify } from 'node:util'
@@ -273,7 +273,140 @@ export async function escolherArquivoRestaurar(): Promise<{
   }
 }
 
+const PRE_RESTAURACOES_MANTIDAS = 5
+
+interface PreRestauracao {
+  nome: string
+  senhaCifrada: string
+  criadoEm: string
+}
+
+function pastaPreRestauracoes(): string {
+  return join(app.getPath('userData'), 'pre-restauracao')
+}
+
+function lerIndicePreRestauracoes(): PreRestauracao[] {
+  try {
+    const alvo = join(pastaPreRestauracoes(), 'indice.json')
+    if (!existsSync(alvo)) return []
+    const bruto = JSON.parse(readFileSync(alvo, 'utf8')) as PreRestauracao[]
+    return Array.isArray(bruto) ? bruto : []
+  } catch {
+    return []
+  }
+}
+
+function gravarIndicePreRestauracoes(lista: PreRestauracao[]): void {
+  const pasta = pastaPreRestauracoes()
+  mkdirSync(pasta, { recursive: true })
+  writeFileSync(
+    join(pasta, 'indice.json'),
+    JSON.stringify(lista, null, 2),
+    'utf8'
+  )
+}
+
+async function cofreDisponivel(): Promise<boolean> {
+  try {
+    return await safeStorage.isAsyncEncryptionAvailable()
+  } catch {
+    return false
+  }
+}
+
+async function cifrarTextoSeguro(valor: string): Promise<string> {
+  if (await cofreDisponivel()) {
+    return `s1:${(await safeStorage.encryptStringAsync(valor)).toString('base64')}`
+  }
+  return `b64:${Buffer.from(valor, 'utf8').toString('base64')}`
+}
+
+async function decifrarTextoSeguro(valor: string): Promise<string> {
+  if (valor.startsWith('s1:')) {
+    const dados = Buffer.from(valor.slice(3), 'base64')
+    try {
+      const primeira = await safeStorage.decryptStringAsync(dados)
+      if (!primeira.shouldReEncrypt) return primeira.result
+      const segunda = await safeStorage.decryptStringAsync(dados)
+      return segunda.result
+    } catch {
+      return safeStorage.decryptString(dados)
+    }
+  }
+  if (valor.startsWith('b64:')) {
+    return Buffer.from(valor.slice(4), 'base64').toString('utf8')
+  }
+  return ''
+}
+
+function nomePreRestauracao(data = new Date()): string {
+  const dois = (valor: number): string => String(valor).padStart(2, '0')
+  const dia = `${data.getFullYear()}${dois(data.getMonth() + 1)}${dois(data.getDate())}`
+  const hora = `${dois(data.getHours())}${dois(data.getMinutes())}${dois(data.getSeconds())}`
+  const milis = String(data.getMilliseconds()).padStart(3, '0')
+  const sufixo = randomBytes(3).toString('hex')
+  return `pre-restauracao-${dia}-${hora}${milis}-${sufixo}.ohmysql`
+}
+
+/**
+ * Salva o estado atual (cifrado com senha aleatória guardada no cofre do
+ * sistema) antes de qualquer substituição — restaurar o backup errado não
+ * perde o que estava aqui. Mantém os 5 snapshots mais recentes.
+ */
+async function criarPreRestauracao(): Promise<void> {
+  const pasta = pastaPreRestauracoes()
+  mkdirSync(pasta, { recursive: true })
+  const nome = nomePreRestauracao()
+  const senhaAleatoria = randomBytes(32).toString('base64')
+  await exportarParaArquivo(join(pasta, nome), senhaAleatoria)
+
+  const lista = lerIndicePreRestauracoes().filter((item) => item.nome !== nome)
+  lista.unshift({
+    nome,
+    senhaCifrada: await cifrarTextoSeguro(senhaAleatoria),
+    criadoEm: new Date().toISOString()
+  })
+  const mantidas = lista.slice(0, PRE_RESTAURACOES_MANTIDAS)
+  for (const antiga of lista.slice(PRE_RESTAURACOES_MANTIDAS)) {
+    rmSync(join(pasta, antiga.nome), { force: true })
+  }
+  gravarIndicePreRestauracoes(mantidas)
+}
+
+export function listarPreRestauracoes(): Array<{ nome: string; criadoEm: string }> {
+  return lerIndicePreRestauracoes()
+    .filter((item) => existsSync(join(pastaPreRestauracoes(), item.nome)))
+    .map((item) => ({ nome: item.nome, criadoEm: item.criadoEm }))
+}
+
+/**
+ * Volta ao estado salvo antes da última restauração. Também fotografa o
+ * estado atual antes — dá para ir e voltar entre os dois estados.
+ */
+export async function voltarPreRestauracao(): Promise<ResumoBackup> {
+  const lista = lerIndicePreRestauracoes().filter((item) =>
+    existsSync(join(pastaPreRestauracoes(), item.nome))
+  )
+  const alvo = lista[0]
+  if (!alvo) throw new Error(t('backup.noPreRestore'))
+  const senha = await decifrarTextoSeguro(alvo.senhaCifrada)
+  await criarPreRestauracao()
+  return aplicarBackup(join(pastaPreRestauracoes(), alvo.nome), senha)
+}
+
 export async function importarDeArquivo(
+  origem: string,
+  senha: string
+): Promise<ResumoBackup> {
+  try {
+    await criarPreRestauracao()
+  } catch {
+    throw new Error(t('backup.snapshotFailed'))
+  }
+  return aplicarBackup(origem, senha)
+}
+
+async function aplicarBackup(
   origem: string,
   senha: string
 ): Promise<ResumoBackup> {

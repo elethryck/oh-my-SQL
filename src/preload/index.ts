@@ -380,7 +380,11 @@ const api: ApiOhMySql = {
     automaticoDefinir: (parcial) =>
       ipcRenderer.invoke('backup:automaticoDefinir', parcial),
     automaticoExecutarAgora: () =>
-      ipcRenderer.invoke('backup:automaticoExecutarAgora')
+      ipcRenderer.invoke('backup:automaticoExecutarAgora'),
+    preRestauracoesObter: () =>
+      ipcRenderer.invoke('backup:preRestauracoesObter'),
+    preRestauracaoVoltar: () =>
+      ipcRenderer.invoke('backup:preRestauracaoVoltar')
   },
   arquivo: {
     abrir: () => ipcRenderer.invoke('arquivo:abrir'),

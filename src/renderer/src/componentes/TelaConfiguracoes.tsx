@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Languages,
   Loader2,
+  Undo2,
   LayoutGrid,
   Palette,
   RefreshCw,
@@ -22,6 +23,7 @@ import { IDIOMAS, type ChaveI18n } from '@shared/i18n'
 import type {
   ConfigBackupAutomatico,
   DefinirConfigBackupAutomatico,
+  PreRestauracaoInfo,
   Preferencias
 } from '@shared/tipos'
 import {
@@ -33,6 +35,7 @@ import {
 import { useI18n } from '../i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import SeletorPesquisavel from './SeletorPesquisavel'
+import { confirmar } from './ProvedorMensagem'
 
 interface Props {
   preferencias: Preferencias
@@ -193,8 +196,41 @@ export default function TelaConfiguracoes({
   const [autoBackup, setAutoBackup] = useState<ConfigBackupAutomatico | null>(null)
   const [senhaAuto, setSenhaAuto] = useState('')
   const [copiasTexto, setCopiasTexto] = useState<string | null>(null)
+  const [preRestauracoes, setPreRestauracoes] = useState<PreRestauracaoInfo[]>([])
+  const [msgAuto, setMsgAuto] = useState<string | null>(null)
   const [erroAuto, setErroAuto] = useState<string | null>(null)
   const [salvandoAuto, setSalvandoAuto] = useState(false)
+
+  async function recarregarPre(): Promise<void> {
+    try {
+      const lista = await desembrulhar(
+        window.ohMySql.backup.preRestauracoesObter()
+      )
+      setPreRestauracoes(lista)
+    } catch {
+      // Sem snapshots salvos a linha simplesmente não aparece.
+    }
+  }
+
+  async function voltarPreRestauracao(): Promise<void> {
+    const confirmado = await confirmar(
+      t('settings.restorePreviousConfirm'),
+      { perigo: true }
+    )
+    if (!confirmado) return
+    setSalvandoAuto(true)
+    setErroAuto(null)
+    setMsgAuto(null)
+    try {
+      await desembrulhar(window.ohMySql.backup.preRestauracaoVoltar())
+      setMsgAuto(t('backup.reverted'))
+      await recarregarPre()
+    } catch (falha) {
+      setErroAuto(mensagemDe(falha))
+    } finally {
+      setSalvandoAuto(false)
+    }
+  }
 
   async function recarregarAuto(): Promise<ConfigBackupAutomatico | null> {
     try {
@@ -212,8 +248,8 @@ export default function TelaConfiguracoes({
     let ativo = true
     void (async () => {
       const atualizada = await recarregarAuto()
-      if (!ativo) return
-      setAutoBackup(atualizada)
+      if (ativo) setAutoBackup(atualizada)
+      if (ativo) await recarregarPre()
     })()
     return () => {
       ativo = false
@@ -725,6 +761,31 @@ export default function TelaConfiguracoes({
             <Download size={12} /> {t('settings.backupNow')}
           </button>
         </div>
+
+        {preRestauracoes[0] && (
+          <div className={linha}>
+            <div className="min-w-0">
+              <p className={detalhe}>
+                {t('settings.lastPreRestore', {
+                  when: new Date(preRestauracoes[0].criadoEm).toLocaleString()
+                })}
+              </p>
+              {msgAuto && (
+                <p className="mt-0.5 text-[11px] text-marca">{msgAuto}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              data-auto-voltar
+              disabled={salvandoAuto}
+              onClick={() => void voltarPreRestauracao()}
+              className={botaoAcao}
+            >
+              {salvandoAuto && <Loader2 size={12} className="animate-spin" />}
+              <Undo2 size={12} /> {t('backup.restorePrevious')}
+            </button>
+          </div>
+        )}
 
         {erroAuto && (
           <p className="py-2 text-[11px] text-erro">{erroAuto}</p>

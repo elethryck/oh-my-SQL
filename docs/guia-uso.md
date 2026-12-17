@@ -970,6 +970,11 @@ aceita ficar sem senha, com a mesma confirmação:
   qualquer pessoa com o arquivo consegue abrir e por isso pede confirmação;
 - na importação, os dados substituem os atuais e cada segredo é re-cifrado com o
   `safeStorage` da máquina de destino; o app pede reinício para aplicar.
+  Antes de substituir, o app salva automaticamente o estado atual (em
+  `pre-restauracao` dentro dos dados do app, mantendo os 5 mais recentes):
+  se você restaurar o arquivo errado, **Voltar ao estado anterior** — na tela
+  de conclusão ou em **Configurações → Backup** — restaura esse estado na
+  hora, e dá para ir e voltar entre os dois.
 
 Um backup feito no **Linux pode ser importado no Windows** (e vice-versa), pois
 a cifra do arquivo não depende do sistema. Cuidados:

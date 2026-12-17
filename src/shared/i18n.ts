@@ -1051,6 +1051,15 @@ const en = {
   'backup.importPasswordHint':
     'Enter the password this backup was exported with.',
   'backup.automaticNoFolder': 'Choose the automatic backup folder first.',
+  'backup.restorePrevious': 'Restore previous state',
+  'backup.reverted':
+    'Previous state restored. Restart the app to apply it.',
+  'backup.snapshotFailed':
+    'Could not save the current state before restoring. The restore was cancelled.',
+  'backup.noPreRestore': 'There is no saved previous state to restore.',
+  'settings.lastPreRestore': 'State saved before the last restore: {when}',
+  'settings.restorePreviousConfirm':
+    'Restore the state saved before the last restore? Current data will be replaced.',
 
   'file.open': 'Open SQL file…',
   'file.save': 'Save (Ctrl+S)',
@@ -2797,6 +2806,16 @@ const ptBR: Record<ChaveI18n, string> = {
   'backup.importPasswordHint':
     'Digite a senha com que este backup foi exportado.',
   'backup.automaticNoFolder': 'Escolha primeiro a pasta do backup automático.',
+  'backup.restorePrevious': 'Voltar ao estado anterior',
+  'backup.reverted':
+    'Estado anterior restaurado. Reinicie o app para aplicar.',
+  'backup.snapshotFailed':
+    'Não foi possível salvar o estado atual antes de restaurar. A restauração foi cancelada.',
+  'backup.noPreRestore': 'Não há nenhum estado anterior salvo para restaurar.',
+  'settings.lastPreRestore':
+    'Estado salvo antes da última restauração: {when}',
+  'settings.restorePreviousConfirm':
+    'Restaurar o estado salvo antes da última restauração? Os dados atuais serão substituídos.',
 
   'file.open': 'Abrir arquivo SQL…',
   'file.save': 'Salvar (Ctrl+S)',
