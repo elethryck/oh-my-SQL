@@ -119,7 +119,9 @@ src/renderer/    React + Tailwind
   por extensão, caminho editável, ordenação clicável por nome/data/tamanho
   (`modificadoEm` na listagem; contagem pluralizada), botão Nova pasta no
   salvar/selecionar
-  pasta, sobrescrita confirmada no tema, janela fixa em
+  pasta, botão maximizar/restaurar, colunas Modificado/Tamanho
+  redimensionáveis com largura em `localStorage`, sobrescrita confirmada no
+  tema, janela fixa em
   80% da largura × 70% da altura do modal de Dump, até `51.2rem` × `63vh`);
   o nativo do SO
   é o fallback com `OHMY_DIALOGO_NATIVO=1` ou sem janela.

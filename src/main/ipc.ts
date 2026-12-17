@@ -799,6 +799,7 @@ export function registrarIpc(): void {
     responder(async () => {
       const resultado = await abrirDialogoNativo({
         title: traduzir(idiomaAtual(), 'form.sshKeyDialog'),
+        defaultPath: pastaInicial('chaveSsh'),
         properties: ['openFile'],
         filters: [
           { name: 'SSH keys', extensions: ['*'] }
@@ -806,7 +807,9 @@ export function registrarIpc(): void {
       })
 
       const caminho = resultado.canceled ? undefined : resultado.filePaths[0]
-      return caminho ? { caminho, nome: basename(caminho) } : null
+      if (!caminho) return null
+      lembrarPasta('chaveSsh', caminho)
+      return { caminho, nome: basename(caminho) }
     })
   )
 

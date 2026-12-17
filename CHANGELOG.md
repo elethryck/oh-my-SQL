@@ -4,6 +4,15 @@
 
 ### Novidades
 
+- **Maximizar e colunas redimensionáveis no seletor de arquivos**
+  (2026-12-17): botão de maximizar/restaurar no cabeçalho (ocupa a tela toda
+  menos a margem do modal e volta ao tamanho padrão) e as colunas
+  **Modificado** e **Tamanho** podem ser redimensionadas arrastando a borda
+  à esquerda do título, com largura persistida em
+  `localStorage` (`oh-my-sql:seletor-arquivo-colunas`). A pasta da chave SSH
+  também passou a ser lembrada entre aberturas (`chaveSsh` em `pastas.ts`).
+  `DialogoArquivo.tsx`, `i18n.ts`, `main/pastas.ts`, `main/ipc.ts`; validado
+  em E2E (maximizar/restaurar e arrasto alterando as larguras).
 - **Restaurar backup reinicia o app automaticamente** (2026-12-17): a
   confirmação de importar/voltar ao estado anterior agora avisa que o app
   será reiniciado e, concluída a restauração, o reinício acontece na hora,

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type JSX,
+  type PointerEvent as EventoPointer,
   type ReactNode
 } from 'react'
 import {
@@ -20,6 +21,8 @@ import {
   HardDrive,
   Home,
   Loader2,
+  Maximize2,
+  Minimize2,
   Save,
   Search,
   X
@@ -84,6 +87,29 @@ function ConteudoSeletor({
     campo: 'nome' | 'data' | 'tamanho'
     direcao: 1 | -1
   }>({ campo: 'nome', direcao: 1 })
+  const [maximizado, setMaximizado] = useState(false)
+  const [larguras, setLarguras] = useState<{ data: number; tamanho: number }>(
+    () => {
+      try {
+        const salvo = JSON.parse(
+          localStorage.getItem('oh-my-sql:seletor-arquivo-colunas') ?? 'null'
+        ) as { data?: number; tamanho?: number } | null
+        if (
+          salvo &&
+          Number.isFinite(salvo.data) &&
+          Number.isFinite(salvo.tamanho)
+        ) {
+          return {
+            data: Math.min(480, Math.max(100, Number(salvo.data))),
+            tamanho: Math.min(200, Math.max(56, Number(salvo.tamanho)))
+          }
+        }
+      } catch {
+        // Storage indisponível/corrompido: usa os padrões.
+      }
+      return { data: 176, tamanho: 80 }
+    }
+  )
   const listaRef = useRef<HTMLDivElement>(null)
   const nomeRef = useRef<HTMLInputElement>(null)
   const novaPastaRef = useRef<HTMLInputElement>(null)
@@ -131,6 +157,48 @@ function ConteudoSeletor({
   useEffect(() => {
     if (criandoPasta) novaPastaRef.current?.focus()
   }, [criandoPasta])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'oh-my-sql:seletor-arquivo-colunas',
+        JSON.stringify(larguras)
+      )
+    } catch {
+      // Sem localStorage: redimensionamento vale só nesta abertura.
+    }
+  }, [larguras])
+
+  function iniciarRedimensionamento(
+    campo: 'data' | 'tamanho',
+    evento: EventoPointer<HTMLSpanElement>
+  ): void {
+    evento.preventDefault()
+    evento.stopPropagation()
+    const inicioX = evento.clientX
+    const inicial = larguras[campo]
+    function mover(movimento: globalThis.PointerEvent): void {
+      const delta = movimento.clientX - inicioX
+      setLarguras((atual) => {
+        if (campo === 'data') {
+          return {
+            ...atual,
+            data: Math.round(Math.min(480, Math.max(100, inicial + delta)))
+          }
+        }
+        return {
+          ...atual,
+          tamanho: Math.round(Math.min(200, Math.max(56, inicial - delta)))
+        }
+      })
+    }
+    function soltar(): void {
+      window.removeEventListener('pointermove', mover)
+      window.removeEventListener('pointerup', soltar)
+    }
+    window.addEventListener('pointermove', mover)
+    window.addEventListener('pointerup', soltar)
+  }
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -382,7 +450,9 @@ function ConteudoSeletor({
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
-        className="flex h-[63vh] w-[min(80vw,51.2rem)] flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
+        className={`flex flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl ${
+          maximizado ? 'h-full w-full' : 'h-[63vh] w-[min(80vw,51.2rem)]'
+        }`}
       >
         <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
           {salvar ? (
@@ -390,11 +460,24 @@ function ConteudoSeletor({
           ) : (
             <FolderOpen size={16} className="text-marca" />
           )}
-          <h2 className="truncate text-sm font-semibold">{titulo}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
+            {titulo}
+          </h2>
+          <button
+            type="button"
+            data-seletor-maximizar
+            onClick={() => setMaximizado((valor) => !valor)}
+            className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            title={t(maximizado ? 'filePicker.restore' : 'filePicker.maximize')}
+            aria-label={t(maximizado ? 'filePicker.restore' : 'filePicker.maximize')}
+            aria-pressed={maximizado}
+          >
+            {maximizado ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </button>
           <button
             type="button"
             onClick={() => aoResponder(null)}
-            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            className="rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
             aria-label={t('common.close')}
           >
             <X size={15} />
@@ -552,24 +635,52 @@ function ConteudoSeletor({
                 <span className="truncate">{t('filePicker.columnName')}</span>
                 {indicadorOrdenacao('nome')}
               </button>
-              <button
-                type="button"
-                data-seletor-coluna="data"
-                onClick={() => alternarOrdenacao('data')}
-                className="hidden w-44 shrink-0 items-center justify-end gap-1 text-right transition hover:text-texto md:flex"
+              <div
+                className="relative hidden shrink-0 md:flex"
+                style={{ width: larguras.data }}
               >
-                {t('filePicker.columnModified')}
-                {indicadorOrdenacao('data')}
-              </button>
-              <button
-                type="button"
-                data-seletor-coluna="tamanho"
-                onClick={() => alternarOrdenacao('tamanho')}
-                className="flex w-20 shrink-0 items-center justify-end gap-1 text-right transition hover:text-texto"
+                <button
+                  type="button"
+                  data-seletor-coluna="data"
+                  onClick={() => alternarOrdenacao('data')}
+                  className="flex w-full items-center justify-end gap-1 text-right transition hover:text-texto"
+                >
+                  <span className="truncate">{t('filePicker.columnModified')}</span>
+                  {indicadorOrdenacao('data')}
+                </button>
+                <span
+                  data-seletor-redimensionar="data"
+                  role="separator"
+                  aria-orientation="vertical"
+                  onPointerDown={(evento) =>
+                    iniciarRedimensionamento('data', evento)
+                  }
+                  className="absolute -left-2 top-0 h-full w-3 cursor-col-resize touch-none"
+                />
+              </div>
+              <div
+                className="relative flex shrink-0"
+                style={{ width: larguras.tamanho }}
               >
-                {t('filePicker.columnSize')}
-                {indicadorOrdenacao('tamanho')}
-              </button>
+                <button
+                  type="button"
+                  data-seletor-coluna="tamanho"
+                  onClick={() => alternarOrdenacao('tamanho')}
+                  className="flex w-full items-center justify-end gap-1 text-right transition hover:text-texto"
+                >
+                  <span className="truncate">{t('filePicker.columnSize')}</span>
+                  {indicadorOrdenacao('tamanho')}
+                </button>
+                <span
+                  data-seletor-redimensionar="tamanho"
+                  role="separator"
+                  aria-orientation="vertical"
+                  onPointerDown={(evento) =>
+                    iniciarRedimensionamento('tamanho', evento)
+                  }
+                  className="absolute -left-2 top-0 h-full w-3 cursor-col-resize touch-none"
+                />
+              </div>
             </div>
             {listagem && (
               <p className="border-b border-borda px-3 py-1 text-[10px] text-suave/70">
@@ -664,17 +775,23 @@ function ConteudoSeletor({
                   <span className="min-w-0 flex-1 truncate font-mono">
                     {entrada.nome}
                   </span>
-                  <span className="hidden w-44 shrink-0 text-right text-[10px] text-suave/70 md:block">
+                  <span
+                    className="hidden shrink-0 truncate text-right text-[10px] text-suave/70 md:block"
+                    style={{ width: larguras.data }}
+                  >
                     {entrada.modificadoEm
                       ? new Date(entrada.modificadoEm).toLocaleString(idioma)
                       : '—'}
                   </span>
-                  {entrada.tipo === 'arquivo' &&
-                    entrada.tamanho !== undefined && (
-                      <span className="shrink-0 text-[10px] text-suave/70">
-                        {formatarTamanho(entrada.tamanho)}
-                      </span>
-                    )}
+                  <span
+                    className="flex shrink-0 justify-end text-[10px] text-suave/70"
+                    style={{ width: larguras.tamanho }}
+                  >
+                    {entrada.tipo === 'arquivo' &&
+                    entrada.tamanho !== undefined
+                      ? formatarTamanho(entrada.tamanho)
+                      : ''}
+                  </span>
                 </button>
               ))}
               {listagem?.truncado && (

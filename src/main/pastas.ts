@@ -18,6 +18,7 @@ export type OperacaoArquivo =
   | 'importarSql'
   | 'tema'
   | 'tls'
+  | 'chaveSsh'
 
 function ehPasta(caminho: string): boolean {
   try {
