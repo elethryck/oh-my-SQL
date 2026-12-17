@@ -1,0 +1,53 @@
+name: Windows (teste manual)
+
+# Gera instalador/portable do Windows sob demanda, sem publicar release:
+# disparar em Actions → "Windows (teste manual)" → Run workflow e baixar o
+# artefato `windows-teste` ao fim do run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Build Windows (.exe)
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Testes
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Empacotar (.exe NSIS + portable)
+        run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Guardar artefatos
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-teste
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/*.exe
+            dist/latest.yml
