@@ -59,6 +59,16 @@
   MySQL 5.5.62 (criar/editar/renomear/senha/limites, todos os níveis,
   recarregar, cancelar, validação, ajuda e exclusão).
 
+### Modificações
+
+- **Tab no editor** (2026-12-17): com o autocomplete aberto, `Tab` agora aceita
+  a sugestão destacada (como `Enter`), em vez de indentar a linha. Sem popup,
+  `Tab` só indenta quando há seleção ativa ou o cursor está no início da linha
+  (inclusive nas tabulações/espaços iniciais); no meio da linha sem seleção
+  não altera o texto. `Shift+Tab` remove recuo sob a mesma regra.
+  `EditorSQL.tsx`; E2E real no editor (aceitar autocomplete, início/fim da
+  linha, seleção, Shift+Tab).
+
 ### Correções
 
 - **Login com contas novas no MySQL 8 (`caching_sha2_password`)**

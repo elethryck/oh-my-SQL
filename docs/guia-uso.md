@@ -248,8 +248,8 @@ o conteúdo do grupo aparece à direita.
 | `PageUp` / `PageDown` na grade | Pula uma tela de linhas |
 | `Tab` / `Shift+Tab` na grade | Próxima / célula anterior |
 | `Enter` / `F2` na grade | Edita a célula (tabela editável) |
-| `Tab` no editor | Recua o bloco selecionado em 4 espaços |
-| `Shift+Tab` no editor | Desfaz o recuo do bloco selecionado |
+| `Tab` no editor | Aceita a sugestão do autocomplete (se aberto); senão indenta no início da linha ou com seleção ativa |
+| `Shift+Tab` no editor | Remove recuo no início da linha ou com seleção ativa |
 | `↑` / `↓` na árvore | Move a seleção entre os nós visíveis |
 | `→` na árvore | Expande o nó ou entra no primeiro filho |
 | `←` na árvore | Recolhe o nó ou sobe para o pai |
@@ -293,6 +293,9 @@ O editor completa campos e tabelas enquanto digita:
   depois de `banco.`;
 - procedures/functions (`CALL`, chamadas) e palavras-chave continuam vindo das
   fontes próprias; strings e comentários não disparam sugestões.
+- com o popup aberto, **Enter** ou **Tab** aceitam a sugestão destacada; o
+  `Tab` no editor só indenta quando há seleção ou o cursor está no início da
+  linha.
 
 ## Editor em tela cheia
 
@@ -329,8 +332,11 @@ ficam separados por uma linha em branco. Ao formatar uma instrução que já tem
 linhas em branco antes dela, essas quebras são preservadas; se duas instruções
 terminadas em `;` estiverem na mesma linha, o `F12` quebra a linha entre elas.
 
-No editor, `Tab` recua o bloco selecionado em 4 espaços e `Shift+Tab` remove o
-recuo.
+No editor, `Tab` aceita a sugestão do autocomplete quando o popup está aberto
+(como `Enter`) e indenta a linha/bloco em 4 espaços somente quando há seleção
+ativa ou o cursor está no início da linha (inclusive dentro dos espaços ou
+tabulações iniciais). No meio da linha sem seleção, `Tab` não altera o texto.
+`Shift+Tab` remove recuo sob a mesma regra.
 
 ```sql
 SELECT p.nome,

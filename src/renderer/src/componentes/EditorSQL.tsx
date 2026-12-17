@@ -7,7 +7,7 @@ import {
   type JSX
 } from 'react'
 import { basicSetup } from 'codemirror'
-import { indentWithTab, redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
+import { indentLess, indentMore, redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import { indentUnit, syntaxTree } from '@codemirror/language'
 import {
   Decoration,
@@ -29,7 +29,7 @@ import {
   type Text
 } from '@codemirror/state'
 import { MySQL, keywordCompletionSource, sql, type SQLConfig } from '@codemirror/lang-sql'
-import { autocompletion, type CompletionSource } from '@codemirror/autocomplete'
+import { acceptCompletion, autocompletion, type CompletionSource } from '@codemirror/autocomplete'
 import { openSearchPanel } from '@codemirror/search'
 import type { ChaveI18n } from '@shared/i18n'
 import type { EsquemaCompletacao, RotinaCompletacao } from '@shared/tipos'
@@ -242,6 +242,32 @@ function fonteEsquema(indice: IndiceEsquema): CompletionSource {
       }))
     }
   }
+}
+
+/**
+ * Tab no editor: aceita a sugestão do autocomplete (como Enter) e só indenta
+ * quando há seleção ativa ou o cursor está no início da linha (inclusive nas
+ * tabulações/espaços iniciais). No meio da linha sem seleção, Tab não altera a
+ * linha; Shift+Tab segue a mesma regra para remover recuo.
+ */
+function podeTabularLinha(vm: EditorView): boolean {
+  const { state } = vm
+  if (state.selection.ranges.some((range) => !range.empty)) return true
+  return state.selection.ranges.every((range) => {
+    const linha = state.doc.lineAt(range.head)
+    return /^[ \t]*$/.test(state.sliceDoc(linha.from, range.head))
+  })
+}
+
+function aceitarOuTabular(vm: EditorView): boolean {
+  if (acceptCompletion(vm)) return true
+  if (!podeTabularLinha(vm)) return true
+  return indentMore(vm)
+}
+
+function recuarSeNoInicio(vm: EditorView): boolean {
+  if (!podeTabularLinha(vm)) return true
+  return indentLess(vm)
 }
 
 function linguagem(
@@ -821,7 +847,11 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
         }),
         Prec.highest(
           keymap.of([
-            indentWithTab,
+            {
+              key: 'Tab',
+              run: aceitarOuTabular,
+              shift: recuarSeNoInicio
+            },
             {
               key: 'Mod-Enter',
               run: (vm) => {

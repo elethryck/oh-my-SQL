@@ -352,8 +352,14 @@ src/renderer/    React + Tailwind
   máscara, declarações e ocorrências.
 - **Sem quebra automática**: o editor não usa `EditorView.lineWrapping`; linhas
   longas rolam horizontalmente e mantêm o alinhamento.
-- **Tab no editor**: `indentWithTab` com `indentUnit` de 4 espaços; `Tab` recua
-  a seleção e `Shift+Tab` remove o recuo.
+- **Tab no editor**: keymap próprio (`Prec.highest`) com `indentUnit` de 4
+  espaços no lugar do `indentWithTab`: `Tab` chama primeiro `acceptCompletion`
+  (aceita a sugestão do autocomplete aberto, como Enter); sem sugestão, só
+  indenta (`indentMore`) quando há seleção ativa (ranges não vazios) ou todos
+  os cursores estão no início da linha (inclusive dentro de espaços/tabulações
+  iniciais — `podeTabularLinha`); no meio da linha sem seleção, consome o
+  evento sem alterar o texto. `Shift+Tab` remove recuo (`indentLess`) sob a
+  mesma condição.
 - **Zoom do editor**: `Ctrl`/`Cmd` + roda sobre o editor chama
   `aoAjustarZoom` (`EditorSQL` → `PainelConexao` → `App`), que altera
   `tamanhoEditor` entre `TAMANHO_EDITOR.minimo` e `maximo`; o valor persiste no
