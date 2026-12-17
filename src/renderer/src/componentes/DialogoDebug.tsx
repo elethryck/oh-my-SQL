@@ -88,6 +88,7 @@ import { lerVariaveis } from '@shared/variaveis'
 import { dividirExpressoes } from '@shared/sql'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import { confirmar } from './ProvedorMensagem'
 import DialogoConflitoRestauracao from './DialogoConflitoRestauracao'
 import DialogoCompararResultados from './DialogoCompararResultados'
 import DialogoAjuda from './DialogoAjuda'
@@ -2215,7 +2216,7 @@ export default function DialogoDebug({
     ) {
       return
     }
-    if (!window.confirm(t('debug.rewindConfirm'))) return
+    if (!(await confirmar(t('debug.rewindConfirm')))) return
 
     const snapshot = variaveisHistoricas ?? {}
     const ocorrencia = eventos.filter(
@@ -2259,8 +2260,13 @@ export default function DialogoDebug({
     }
   }
 
-  async function restaurarManual(confirmar = true): Promise<void> {
-    if (confirmar && !window.confirm(t('debug.restoreManualConfirm'))) return
+  async function restaurarManual(pedirConfirmacao = true): Promise<void> {
+    if (
+      pedirConfirmacao &&
+      !(await confirmar(t('debug.restoreManualConfirm'), { perigo: true }))
+    ) {
+      return
+    }
 
     setRestaurandoManual(true)
     setErro(null)
@@ -2286,7 +2292,7 @@ export default function DialogoDebug({
   }
 
   async function fechar(): Promise<void> {
-    if (ativo && !window.confirm(t('debug.confirmClose'))) return
+    if (ativo && !(await confirmar(t('debug.confirmClose')))) return
     if (sessaoId) {
       await window.ohMySql.debug.encerrar(sessaoId).catch(() => undefined)
       window.ohMySql.debug.janelaSessao(null)

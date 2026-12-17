@@ -24,6 +24,7 @@ import type {
   LinhaChave,
   PedidoEdicao,
   PedidoExportacao,
+  PedidoMensagemApp,
   PedidoSalvarArquivo,
   Perfil,
   Preferencias,
@@ -250,6 +251,16 @@ const api: ApiOhMySql = {
       ipcRenderer.on('atualizacoes:estado', manipulador)
       return () => ipcRenderer.removeListener('atualizacoes:estado', manipulador)
     }
+  },
+  mensagem: {
+    aoPedir: (callback: (pedido: PedidoMensagemApp) => void) => {
+      const ouvinte = (_evento: IpcRendererEvent, pedido: PedidoMensagemApp): void =>
+        callback(pedido)
+      ipcRenderer.on('mensagem:pedir', ouvinte)
+      return () => ipcRenderer.removeListener('mensagem:pedir', ouvinte)
+    },
+    responder: (id: string, indice: number) =>
+      ipcRenderer.invoke('mensagem:responder', id, indice)
   },
   exportar: {
     grade: (pedido: PedidoExportacao) => ipcRenderer.invoke('exportar:grade', pedido)

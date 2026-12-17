@@ -3,6 +3,7 @@ import { Download, Loader2, Upload, X } from 'lucide-react'
 import type { ResumoBackup } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import { confirmar } from './ProvedorMensagem'
 
 interface Props {
   modo: 'exportar' | 'importar'
@@ -48,7 +49,10 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
       return
     }
 
-    if (modo === 'importar' && !window.confirm(t('backup.confirmImport'))) {
+    if (
+      modo === 'importar' &&
+      !(await confirmar(t('backup.confirmImport'), { perigo: true }))
+    ) {
       return
     }
 

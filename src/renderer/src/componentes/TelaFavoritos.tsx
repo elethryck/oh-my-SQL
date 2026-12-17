@@ -5,6 +5,7 @@ import { marca } from '../marca'
 import SeletorCor from './SeletorCor'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import { confirmar } from './ProvedorMensagem'
 import SeletorPesquisavel from './SeletorPesquisavel'
 import { useVistaCompacta } from '../lib/vista-compacta'
 
@@ -168,7 +169,11 @@ export default function TelaFavoritos({
   }
 
   async function excluirPasta(pasta: PastaFavorito): Promise<void> {
-    if (!window.confirm(t('favorites.deleteFolderConfirm', { name: pasta.nome }))) {
+    if (
+      !(await confirmar(t('favorites.deleteFolderConfirm', { name: pasta.nome }), {
+        perigo: true
+      }))
+    ) {
       return
     }
 

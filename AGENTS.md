@@ -95,6 +95,13 @@ src/renderer/    React + Tailwind
   com permissão, abre a aba de edição via `abrirEdicao`. Sem permissão mostra
   `editor.noRoutinePermission`; papéis que ocultam privilégios do `SHOW GRANTS`
   podem gerar falso negativo.
+- **Diálogos de mensagem no tema**: `ProvedorMensagem` (montado no `App` e na
+  janela de debug) mostra confirmações locais (`confirmar()` de
+  `ProvedorMensagem.tsx`, substitui `window.confirm`) e pedidos do processo
+  principal via IPC `mensagem:pedir`/`mensagem:responder`
+  (`main/mensagem-app.ts:perguntarMensagem`, com fallback nativo só sem
+  janela): sair pelo X, chave SSH (`ssh-known-hosts`), dump parcial e fechar
+  a janela de debug. Nada de `showMessageBox`/`window.confirm` novos.
 - **Diálogos nativos**: `src/main/dialogo-nativo.ts` mantém uma trava global e
   `dialogo-nativo-electron.ts` envolve `showOpenDialog`/`showSaveDialog` e
   passa a janela ativa como pai (diálogo modal). Abrir/salvar/importar/backup/

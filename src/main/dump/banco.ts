@@ -1,5 +1,5 @@
-import { dialog } from 'electron'
 import { salvarDialogoNativo } from '../dialogo-nativo-electron'
+import { janelaDoDialogo, perguntarMensagem } from '../mensagem-app'
 import { randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { appendFile } from 'node:fs/promises'
@@ -441,20 +441,19 @@ export async function exportarBanco(
 /** Pergunta se mantém o arquivo parcial; padrão é manter. */
 async function confirmarParcial(destino: string): Promise<boolean> {
   const idioma = idiomaAtual()
-  const resposta = await dialog.showMessageBox({
-    type: 'question',
-    title: traduzir(idioma, 'dump.partialTitle'),
-    message: traduzir(idioma, 'dump.partialMessage'),
-    detail: destino,
-    buttons: [
-      traduzir(idioma, 'dump.partialKeep'),
-      traduzir(idioma, 'dump.partialDiscard')
+  const resposta = await perguntarMensagem(janelaDoDialogo(), {
+    tipo: 'question',
+    titulo: traduzir(idioma, 'dump.partialTitle'),
+    mensagem: traduzir(idioma, 'dump.partialMessage'),
+    detalhe: destino,
+    botoes: [
+      { rotulo: traduzir(idioma, 'dump.partialKeep') },
+      { rotulo: traduzir(idioma, 'dump.partialDiscard'), perigo: true }
     ],
-    defaultId: 0,
-    cancelId: 1,
-    noLink: true
+    padrao: 0,
+    cancelar: 1
   })
-  return resposta.response === 0
+  return resposta === 0
 }
 
 async function escreverDados(

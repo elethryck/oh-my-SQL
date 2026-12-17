@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, screen, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, shell } from 'electron'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type {
@@ -7,6 +7,9 @@ import type {
   StatusJanelaDebug
 } from '../shared/tipos'
 import { encerrarTrace } from './db/debug'
+import { idiomaAtual } from './config'
+import { traduzir } from '../shared/i18n'
+import { perguntarMensagem } from './mensagem-app'
 
 interface OpcoesJanelaDebug {
   aoMudarBreakpoints?: (chave: string, breakpoints: unknown[]) => void
@@ -228,32 +231,42 @@ function abrirJanelaDebug(dados: PedidoJanelaDebug): void {
     opcoesAtuais?.aoStatus?.(null)
   })
 
+  let confirmandoFechamento = false
   janela.on('close', (evento) => {
     if (janela && !janela.isDestroyed()) salvarBounds()
 
     if (fechando || !sessao || !janela) return
     evento.preventDefault()
+    if (confirmandoFechamento) return
 
-    const escolha = dialog.showMessageBoxSync(janela, {
-      type: 'warning',
-      buttons: ['Cancelar', 'Encerrar e fechar'],
-      defaultId: 0,
-      cancelId: 0,
-      title: 'Encerrar debug',
-      message: 'Encerrar a sessão de debug?',
-      detail:
-        'A rotina original será restaurada antes de fechar a janela. ' +
-        'A janela principal do oh-my-SQL continua aberta.'
+    confirmandoFechamento = true
+    const idioma = idiomaAtual()
+    const alvoJanela = janela
+    void perguntarMensagem(alvoJanela, {
+      tipo: 'warning',
+      titulo: traduzir(idioma, 'debug.closeTitle'),
+      mensagem: traduzir(idioma, 'debug.confirmClose'),
+      detalhe: traduzir(idioma, 'debug.closeDetail'),
+      botoes: [
+        { rotulo: traduzir(idioma, 'form.cancel') },
+        { rotulo: traduzir(idioma, 'debug.closeConfirm'), perigo: true }
+      ],
+      padrao: 0,
+      cancelar: 0
     })
-    if (escolha !== 1) return
-
-    const alvo = sessao
-    sessao = null
-    fechando = true
-    void encerrarTrace(alvo).finally(() => {
-      fechando = false
-      janela?.destroy()
-    })
+      .then((escolha) => {
+        if (escolha !== 1 || !sessao) return
+        const alvo = sessao
+        sessao = null
+        fechando = true
+        void encerrarTrace(alvo).finally(() => {
+          fechando = false
+          janela?.destroy()
+        })
+      })
+      .finally(() => {
+        confirmandoFechamento = false
+      })
   })
 
   janela.webContents.setWindowOpenHandler(({ url }) => {

@@ -4,6 +4,22 @@
 
 ### Novidades
 
+- **Diálogos de mensagem no tema do app** (2026-12-16): novo
+  `ProvedorMensagem` substitui os diálogos nativos do sistema — o
+  `showMessageBox` do processo principal (confirmar saída pelo X, confiança
+  na chave SSH, manter/descartar dump parcial e encerrar a janela de debug)
+  e os `window.confirm` do renderer (remover conexão/favorito, excluir pasta,
+  descartar workspace, importar backup, replay/restaurar/fechar no debugger).
+  Os pedidos do processo principal chegam por IPC (`mensagem:pedir` →
+  `mensagem:responder`, helper `perguntarMensagem` em `main/mensagem-app.ts`)
+  e são mostrados no mesmo cartão dos demais diálogos, com botões
+  principal/perigo, `Esc`/`Enter`, detalhe mono para fingerprints/caminhos e
+  fila única. Os seletores de arquivo (abrir/salvar) continuam os do sistema
+  operacional. `ProvedorMensagem.tsx`, `i18n.ts`, `App.tsx`, `TelaConexoes.tsx`,
+  `TelaFavoritos.tsx`, `DialogoBackup.tsx`, `DialogoDebug.tsx`, `main/index.ts`,
+  `main/mensagem-app.ts`, `main/janela-debug.ts`, `main/db/ssh-known-hosts.ts`,
+  `main/dump/banco.ts`; validado em E2E (diálogo local + saída pelo X com
+  print).
 - **Confirmar saída do oh-my-SQL** (2026-12-16): nova opção (checkbox, sem
   dica) em Configurações → Geral que, marcada, pede confirmação
   (Sair/Cancelar) ao fechar a janela pelo

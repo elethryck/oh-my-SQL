@@ -4,6 +4,9 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
 
 ## Navegação
 
+- Todos os diálogos de mensagem e confirmação usam o tema do app (incluindo
+  sair pelo X, chave SSH, dump parcial e fechar o debugger); só os seletores
+  de arquivo abrir/salvar continuam os do sistema operacional.
 - Todos os seletores do app (listas suspensas) abrem com um campo de busca
   focado: digite para filtrar sem diferenciar maiúsculas/acentos, use `↑`/`↓`
   e `Enter`, e `Esc` fecha só o menu. Placeholders aparecem em itálico e com

@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog } from 'electron'
+import { BrowserWindow } from 'electron'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { appendFile, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -15,6 +15,7 @@ import {
 } from '../../shared/known-hosts'
 import { traduzir } from '../../shared/i18n'
 import { idiomaAtual } from '../config'
+import { janelaDoDialogo, perguntarMensagem } from '../mensagem-app'
 
 function t(
   chave: Parameters<typeof traduzir>[1],
@@ -55,13 +56,20 @@ function lerEntradas(): EntradaKnownHosts[] {
 const aceitosNaSessao = new Set<string>()
 
 async function dialogar(opcoes: Electron.MessageBoxOptions): Promise<number> {
-  const janela =
-    BrowserWindow.getFocusedWindow() ??
-    BrowserWindow.getAllWindows().find((item) => !item.isDestroyed())
-  const resposta = janela
-    ? await dialog.showMessageBox(janela, opcoes)
-    : await dialog.showMessageBox(opcoes)
-  return resposta.response
+  return perguntarMensagem(janelaDoDialogo() ?? BrowserWindow.getFocusedWindow(), {
+    tipo:
+      opcoes.type === 'warning' || opcoes.type === 'error' || opcoes.type === 'info'
+        ? opcoes.type
+        : 'question',
+    titulo: typeof opcoes.title === 'string' ? opcoes.title : undefined,
+    mensagem: typeof opcoes.message === 'string' ? opcoes.message : '',
+    detalhe: typeof opcoes.detail === 'string' ? opcoes.detail : undefined,
+    botoes: (opcoes.buttons ?? []).map((rotulo) => ({
+      rotulo: String(rotulo)
+    })),
+    padrao: opcoes.defaultId ?? opcoes.cancelId ?? 0,
+    cancelar: opcoes.cancelId ?? opcoes.defaultId ?? 0
+  })
 }
 
 /** Grava a chave no `known_hosts` (sem duplicar a mesma entrada). */

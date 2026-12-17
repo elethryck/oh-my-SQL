@@ -113,6 +113,7 @@ import DockTuneis, { type TunelAtivo } from './componentes/DockTuneis'
 import DialogoSenha from './componentes/DialogoSenha'
 import DialogoFecharAbas from './componentes/DialogoFecharAbas'
 import DialogoExcluirObjeto from './componentes/DialogoExcluirObjeto'
+import { confirmar } from './componentes/ProvedorMensagem'
 import DialogoConfirmarDebug from './componentes/DialogoConfirmarDebug'
 import DialogoConfirmarPerigoso from './componentes/DialogoConfirmarPerigoso'
 import ModalPerfil from './componentes/ModalPerfil'
@@ -3030,7 +3031,10 @@ export default function App(): JSX.Element {
 
   const removerPerfil = useCallback(
     async (perfil: PerfilPublico) => {
-      const confirmado = window.confirm(t('confirm.removeConnection', { name: perfil.nome }))
+      const confirmado = await confirmar(
+        t('confirm.removeConnection', { name: perfil.nome }),
+        { perigo: true }
+      )
       if (!confirmado) return
 
       try {
@@ -3467,7 +3471,9 @@ export default function App(): JSX.Element {
   }, [montarWorkspace, podeSalvarVazio, preferencias.salvarWorkspace, pronto])
 
   const limparWorkspaceSalvo = useCallback(async () => {
-    if (!window.confirm(t('settings.clearWorkspaceConfirm'))) return
+    if (!(await confirmar(t('settings.clearWorkspaceConfirm'), { perigo: true }))) {
+      return
+    }
 
     try {
       const conexoesAtuais = conexoesRef.current
@@ -3613,7 +3619,13 @@ export default function App(): JSX.Element {
 
     const registro = favoritos.find((item) => item.id === id)
     const nome = registro?.titulo ?? dialogoFavorito.titulo
-    if (!window.confirm(t('favorites.confirmDelete', { name: nome }))) return
+    if (
+      !(await confirmar(t('favorites.confirmDelete', { name: nome }), {
+        perigo: true
+      }))
+    ) {
+      return
+    }
 
     await desembrulhar(window.ohMySql.favoritos.remover(id))
 
@@ -3700,7 +3712,13 @@ export default function App(): JSX.Element {
 
   const removerFavorito = useCallback(
     async (favorito: Favorito) => {
-      if (!window.confirm(t('favorites.confirmDelete', { name: favorito.titulo }))) return
+      if (
+        !(await confirmar(t('favorites.confirmDelete', { name: favorito.titulo }), {
+          perigo: true
+        }))
+      ) {
+        return
+      }
 
       try {
         await desembrulhar(window.ohMySql.favoritos.remover(favorito.id))

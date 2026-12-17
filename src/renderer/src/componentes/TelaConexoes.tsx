@@ -28,6 +28,7 @@ import SeletorCor from './SeletorCor'
 import { mensagemDe } from '../lib/api'
 import type { EstadoConexao } from '../tipos-ui'
 import { useI18n } from '../i18n'
+import { confirmar } from './ProvedorMensagem'
 import SeletorPesquisavel from './SeletorPesquisavel'
 import { useVistaCompacta } from '../lib/vista-compacta'
 
@@ -196,7 +197,9 @@ export default function TelaConexoes({
 
   async function excluirPasta(pasta: PastaConexao): Promise<void> {
     if (
-      !window.confirm(t('conn.deleteFolderConfirm', { name: pasta.nome }))
+      !(await confirmar(t('conn.deleteFolderConfirm', { name: pasta.nome }), {
+        perigo: true
+      }))
     ) {
       return
     }

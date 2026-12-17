@@ -1144,6 +1144,28 @@ export interface PedidoEncaminhamento {
   destinoPorta?: number
 }
 
+export type TipoMensagemApp = 'info' | 'question' | 'warning' | 'error'
+
+export interface BotaoMensagemApp {
+  rotulo: string
+  perigo?: boolean
+}
+
+/** Pedido de diálogo temático vindo do processo principal (substitui o
+ * `showMessageBox` nativo, que não segue o tema do app). */
+export interface PedidoMensagemApp {
+  id: string
+  tipo?: TipoMensagemApp
+  titulo?: string
+  mensagem: string
+  detalhe?: string
+  botoes: BotaoMensagemApp[]
+  /** Índice acionado por Enter (padrão seguro: cancelar). */
+  padrao?: number
+  /** Índice devolvido por Esc, X e clique no fundo. */
+  cancelar?: number
+}
+
 export interface ApiOhMySql {
   perfis: {
     listar: () => Promise<Resposta<PerfilPublico[]>>
@@ -1488,6 +1510,11 @@ export interface ApiOhMySql {
   config: {
     obter: () => Promise<Resposta<Preferencias>>
     definir: (parcial: Partial<Preferencias>) => Promise<Resposta<void>>
+  }
+  mensagem: {
+    /** Diálogos pedidos pelo processo principal, para mostrar no tema do app. */
+    aoPedir: (callback: (pedido: PedidoMensagemApp) => void) => () => void
+    responder: (id: string, indice: number) => Promise<void>
   }
   temas: {
     listar: () => Promise<Resposta<TemasDisponiveis>>

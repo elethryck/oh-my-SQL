@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, screen, shell, type Display } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, shell, type Display } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
 import { migrarSegredosLegados } from './perfis'
@@ -21,6 +21,7 @@ import { iniciarAtualizacoes } from './atualizacoes'
 import { destruirJanelaDebug, registrarJanelaDebug } from './janela-debug'
 import { ehErroZlibSsh2 } from '../shared/erros-ssh'
 import { traduzir } from '../shared/i18n'
+import { perguntarMensagem } from './mensagem-app'
 
 /**
  * O ssh2 lança `Invalid Zlib instance` sem captura ao fechar canais depois
@@ -219,20 +220,18 @@ function criarJanela(): void {
 
     confirmandoSaida = true
     const idioma = lerConfig().idioma
-    void dialog
-      .showMessageBox(atual, {
-        type: 'question',
-        title: 'oh-my-SQL',
-        message: traduzir(idioma, 'exit.message'),
-        buttons: [
-          traduzir(idioma, 'form.cancel'),
-          traduzir(idioma, 'exit.confirm')
-        ],
-        defaultId: 0,
-        cancelId: 0,
-        noLink: true
-      })
-      .then(({ response }) => {
+    void perguntarMensagem(atual, {
+      tipo: 'question',
+      titulo: 'oh-my-SQL',
+      mensagem: traduzir(idioma, 'exit.message'),
+      botoes: [
+        { rotulo: traduzir(idioma, 'form.cancel') },
+        { rotulo: traduzir(idioma, 'exit.confirm') }
+      ],
+      padrao: 0,
+      cancelar: 0
+    })
+      .then((response) => {
         if (response !== 1) return
         encerrandoPeloApp = true
         janela?.close()

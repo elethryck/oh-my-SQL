@@ -774,6 +774,10 @@ const en = {
   'debug.runToLine': 'Run to line {n}',
   'debug.stopping': 'Stopping…',
   'debug.confirmClose': 'Stop debugging and restore the original routine?',
+  'debug.closeTitle': 'End debug',
+  'debug.closeDetail':
+    'The original routine will be restored before closing the window. The main oh-my-SQL window stays open.',
+  'debug.closeConfirm': 'End and close',
   'debug.alreadyInstrumented':
     'This routine is already instrumented by another debug session. Stop it or restore the routine before continuing.',
   'debug.debugSql': 'Debug routine',
@@ -1580,6 +1584,7 @@ const en = {
   'edition.savedWarningsMany':
     'Applied: {updated} updated, {inserted} inserted, {deleted} deleted — {n} warnings. Click to view the messages.',
   'common.close': 'Close',
+  'common.confirm': 'Confirm',
   'explain.title': 'Execution plan',
   'explain.loading': 'Running EXPLAIN…',
   'explain.converted': 'Converted to an equivalent SELECT for the plan (the original statement was not run):',
@@ -2459,6 +2464,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'debug.runToLine': 'Executar até a linha {n}',
   'debug.stopping': 'Parando…',
   'debug.confirmClose': 'Parar o debug e restaurar a rotina original?',
+  'debug.closeTitle': 'Encerrar debug',
+  'debug.closeDetail':
+    'A rotina original será restaurada antes de fechar a janela. A janela principal do oh-my-SQL continua aberta.',
+  'debug.closeConfirm': 'Encerrar e fechar',
   'debug.alreadyInstrumented':
     'Esta rotina já está instrumentada por outra sessão de debug. Encerre-a ou restaure a rotina antes de continuar.',
   'debug.debugSql': 'Depurar rotina',
@@ -3264,6 +3273,7 @@ const ptBR: Record<ChaveI18n, string> = {
   'edition.savedWarningsMany':
     'Aplicado: {updated} atualizada(s), {inserted} inserida(s), {deleted} excluída(s) — {n} avisos. Clique para ver as mensagens.',
   'common.close': 'Fechar',
+  'common.confirm': 'Confirmar',
   'explain.title': 'Plano de execução',
   'explain.loading': 'Executando EXPLAIN…',
   'explain.converted': 'Convertido para um SELECT equivalente para o plano (a instrução original não foi executada):',
