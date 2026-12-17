@@ -952,7 +952,8 @@ Abas também podem ser renomeadas com **duplo clique no título**.
 
 Em **Configurações → Backup** há **Export backup** e **Import backup**, mais o
 **backup automático**: ligado, o app salva um backup na pasta escolhida
-**toda vez que fecha** (mantém as 30 cópias automáticas mais recentes), com a
+**toda vez que fecha** (mantém a quantidade de cópias definida na tela,
+padrão 30), com a
 senha guardada neste computador — ou **sem senha** quando nenhuma é definida,
 sempre com o aviso de que qualquer pessoa com acesso à pasta consegue ler as
 senhas do backup. A tela mostra a última execução (ou o erro) e o botão

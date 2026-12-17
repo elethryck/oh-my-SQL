@@ -563,8 +563,9 @@ const en = {
   'settings.exportBackup': 'Export backup',
   'settings.autoBackup': 'Automatic backup',
   'settings.autoBackupHint':
-    'Saves a backup to the folder below every time the app closes. Keeps the 30 newest copies.',
+    'Saves a backup to the folder below every time the app closes. Keeps the newest copies defined below.',
   'settings.autoBackupFolder': 'Backup folder',
+  'settings.autoBackupKeepCopies': 'Copies to keep',
   'settings.chooseFolder': 'Choose folder…',
   'settings.autoBackupPassword': 'Backup password',
   'settings.autoBackupPasswordHint':
@@ -2305,8 +2306,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.exportBackup': 'Exportar backup',
   'settings.autoBackup': 'Backup automático',
   'settings.autoBackupHint':
-    'Salva um backup na pasta abaixo sempre que o app fecha. Mantém as 30 cópias mais recentes.',
+    'Salva um backup na pasta abaixo sempre que o app fecha. Mantém as cópias mais recentes na quantidade definida abaixo.',
   'settings.autoBackupFolder': 'Pasta do backup',
+  'settings.autoBackupKeepCopies': 'Cópias para manter',
   'settings.chooseFolder': 'Escolher pasta…',
   'settings.autoBackupPassword': 'Senha do backup',
   'settings.autoBackupPasswordHint':

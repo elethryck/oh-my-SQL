@@ -1207,6 +1207,8 @@ export interface PedidoSeletorArquivo {
 export interface ConfigBackupAutomatico {
   ativo: boolean
   pasta: string | null
+  /** Quantidade de cópias automáticas mantidas na pasta (padrão 30). */
+  manterCopias: number
   temSenha: boolean
   ultimaExecucao: string | null
   ultimoErro: string | null
@@ -1215,6 +1217,7 @@ export interface ConfigBackupAutomatico {
 export interface DefinirConfigBackupAutomatico {
   ativo?: boolean
   pasta?: string | null
+  manterCopias?: number
   /** Nova senha a guardar cifrada; omitir mantém a atual. */
   senha?: string
   limparSenha?: boolean

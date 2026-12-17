@@ -193,6 +193,7 @@ export default function TelaConfiguracoes({
   const [busca, setBusca] = useState('')
   const [autoBackup, setAutoBackup] = useState<ConfigBackupAutomatico | null>(null)
   const [senhaAuto, setSenhaAuto] = useState('')
+  const [copiasTexto, setCopiasTexto] = useState<string | null>(null)
   const [erroAuto, setErroAuto] = useState<string | null>(null)
   const [salvandoAuto, setSalvandoAuto] = useState(false)
 
@@ -282,6 +283,14 @@ export default function TelaConfiguracoes({
     if (!senha) return
     const resposta = await definirAuto({ senha })
     if (resposta) setSenhaAuto('')
+  }
+
+  async function salvarCopiasAuto(): Promise<void> {
+    const numero = Number.parseInt(copiasTexto ?? '', 10)
+    setCopiasTexto(null)
+    if (Number.isFinite(numero)) {
+      await definirAuto({ manterCopias: numero })
+    }
   }
 
   async function fazerBackupAgora(): Promise<void> {
@@ -627,6 +636,30 @@ export default function TelaConfiguracoes({
               <FolderOpen size={12} /> {t('settings.chooseFolder')}
             </button>
           </div>
+        </div>
+
+        <div className="py-3">
+          <label className={ajuste} htmlFor="backup-auto-copias">
+            {t('settings.autoBackupKeepCopies')}
+          </label>
+          <input
+            id="backup-auto-copias"
+            data-auto-backup-copias
+            type="number"
+            min={1}
+            max={500}
+            value={copiasTexto ?? String(autoBackup?.manterCopias ?? 30)}
+            disabled={!autoBackup}
+            onChange={(evento) => setCopiasTexto(evento.target.value)}
+            onBlur={() => void salvarCopiasAuto()}
+            onKeyDown={(evento) => {
+              if (evento.key === 'Enter') {
+                evento.preventDefault()
+                void salvarCopiasAuto()
+              }
+            }}
+            className={`${numero} mt-1.5 block`}
+          />
         </div>
 
         <div className="py-3">

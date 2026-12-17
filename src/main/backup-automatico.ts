@@ -9,12 +9,22 @@ import { traduzir } from '../shared/i18n'
 import { idiomaAtual } from './config'
 import { exportarParaArquivo } from './backup'
 
-const COPIAS_MANTIDAS = 30
+const COPIAS_PADRAO = 30
+const COPIAS_MINIMO = 1
+const COPIAS_MAXIMO = 500
+
+function normalizarCopias(valor: unknown): number {
+  const numero = typeof valor === 'number' ? valor : Number(valor)
+  if (!Number.isFinite(numero)) return COPIAS_PADRAO
+  return Math.min(COPIAS_MAXIMO, Math.max(COPIAS_MINIMO, Math.trunc(numero)))
+}
+
 const PREFIXO = 'oh-my-sql-automatico-'
 
 interface Armazenado {
   ativo?: boolean
   pasta?: string | null
+  manterCopias?: number
   /** Senha do backup cifrada com safeStorage (`s1:`) ou base64 (`b64:`). */
   senhaCifrada?: string
   ultimaExecucao?: string | null
@@ -84,6 +94,7 @@ export function obterConfigBackupAutomatico(): ConfigBackupAutomatico {
   return {
     ativo: dados.ativo === true && Boolean(dados.pasta),
     pasta: dados.pasta ?? null,
+    manterCopias: normalizarCopias(dados.manterCopias),
     temSenha: Boolean(dados.senhaCifrada),
     ultimaExecucao: dados.ultimaExecucao ?? null,
     ultimoErro: dados.ultimoErro ?? null
@@ -103,6 +114,9 @@ export async function definirConfigBackupAutomatico(
     dados.pasta = parcial.pasta
     if (!parcial.pasta) dados.ativo = false
   }
+  if (parcial.manterCopias !== undefined) {
+    dados.manterCopias = normalizarCopias(parcial.manterCopias)
+  }
   if (parcial.limparSenha) {
     delete dados.senhaCifrada
   } else if (parcial.senha) {
@@ -120,7 +134,7 @@ function nomeArquivoAutomatico(data = new Date()): string {
 }
 
 /** Mantém só as cópias automáticas mais recentes (backup manual não entra). */
-function podarCopiasAntigas(pasta: string): void {
+function podarCopiasAntigas(pasta: string, manter: number): void {
   try {
     const copias = readdirSync(pasta)
       .filter((nome) => nome.startsWith(PREFIXO) && nome.endsWith('.ohmysql'))
@@ -132,7 +146,7 @@ function podarCopiasAntigas(pasta: string): void {
         }
       })
       .sort((a, b) => b.tempo - a.tempo)
-    for (const copia of copias.slice(COPIAS_MANTIDAS)) {
+    for (const copia of copias.slice(manter)) {
       rmSync(join(pasta, copia.nome), { force: true })
     }
   } catch {
@@ -158,7 +172,7 @@ export function executarBackupAutomatico(): Promise<string> {
       const senha = await decifrarSenha(dados.senhaCifrada)
       const destino = join(dados.pasta, nomeArquivoAutomatico())
       const { caminho } = await exportarParaArquivo(destino, senha || null)
-      podarCopiasAntigas(dados.pasta)
+      podarCopiasAntigas(dados.pasta, normalizarCopias(dados.manterCopias))
       dados.ultimaExecucao = new Date().toISOString()
       dados.ultimoErro = null
       gravar(dados)

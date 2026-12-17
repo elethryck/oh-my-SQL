@@ -6,8 +6,9 @@
 
 - **Backup automático ao fechar o app** (2026-12-16): Configurações → Backup
   ganhou a opção de salvar um backup automaticamente **toda vez que o app
-  fecha**, numa pasta escolhida no seletor próprio, mantendo as 30 cópias
-  automáticas mais recentes (`oh-my-sql-automatico-<data-hora>.ohmysql`). A
+  fecha**, numa pasta escolhida no seletor próprio, mantendo a quantidade de
+  cópias configurável abaixo (padrão 30, faixa 1–500) em arquivos
+  `oh-my-sql-automatico-<data-hora>.ohmysql`. A
   senha fica guardada cifrada só no processo principal (`backup-automatico.json`,
   fora do backup); sem senha o arquivo sai em `kdf: none` (gzip+base64) —
   manual e automático mostram o aviso de não recomendado antes. A tela mostra

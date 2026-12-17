@@ -603,8 +603,9 @@ src/renderer/    React + Tailwind
   `main/backup-automatico.ts` guarda em `backup-automatico.json` (userData,
   fora do backup) pasta, senha cifrada com safeStorage (`s1:`/`b64:`),
   última execução/erro; o `before-quit` segura o quit, gera
-  `oh-my-sql-automatico-<data-hora>.ohmysql` na pasta e poda para as 30
-  cópias mais recentes (botão **Fazer backup agora** usa a mesma escrita).
+  `oh-my-sql-automatico-<data-hora>.ohmysql` na pasta e poda para a
+  quantidade de cópias configurada `manterCopias` (padrão 30, faixa 1–500;
+  botão **Fazer backup agora** usa a mesma escrita).
   Sem senha guardada o envelope sai `kdf: 'none'` (só gzip+base64, importação
   ignora a senha digitada); a decifragem da senha guardada falhar aborta em
   vez de rebaixar para sem senha. Caminhos `arquivo` do workspace que não
