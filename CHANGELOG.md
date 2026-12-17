@@ -27,6 +27,22 @@
   MySQL 5.5.62 (criar/editar/renomear/senha/limites, todos os níveis,
   recarregar, cancelar, validação, ajuda e exclusão).
 
+### Correções
+
+- **Autocomplete de campos em SELECT/WHERE/JOIN** (2026-12-17): a fonte de
+  schema do `@codemirror/lang-sql` só sugeria colunas depois de `tabela.`/
+  `alias.` e fazia a busca do qualificador sensível a maiúsculas — campos
+  soltos (`SELECT em`, `WHERE no`, `ORDER BY ...`) não apareciam e `TABELA.`
+  em maiúsculas falhava. Agora `completar-sql.ts` analisa a instrução (mascarando
+  strings/comentários) e sugere campos sem qualificador das tabelas do
+  `FROM`/`JOIN` da consulta atual (inclusive antes do `FROM`, caindo para todo o
+  schema), resolve `alias.`/`tabela.`/`banco.tabela.` sem diferenciar
+  maiúsculas, algo como `FROM`/`JOIN`/`UPDATE`/`INSERT INTO` sugere tabelas,
+  considera `FROM` de subconsultas (e ignora `FROM` de `EXTRACT`), completa
+  colunas/aliases após o ponto e trata identificadores com espaço/crase.
+  `EditorSQL.tsx`, `shared/completar-sql.ts`, `tsconfig.node.json`; testes em
+  `tests/completar-sql.test.ts` (7) e E2E real no editor.
+
 ## 0.88.0 — 2026-12-17
 
 ### Novidades

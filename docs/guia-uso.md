@@ -278,6 +278,22 @@ identificadores entre crases, comentários e blocos `BEGIN ... END` (usados em
 procedures, funções, triggers e eventos) — então uma rotina de várias linhas é
 executada por inteiro quando o cursor está dentro dela.
 
+## Autocomplete do editor
+
+O editor completa campos e tabelas enquanto digita:
+
+- **campos sem qualificador** em `SELECT`, `WHERE`, `ORDER BY`, `SET` etc.
+  usando as tabelas do `FROM`/`JOIN` da instrução atual — inclusive quando o
+  cursor está depois de `SELECT ` antes de o `FROM` ser digitado (aí sugere
+  campos de todo o schema);
+- `alias.`, `tabela.` e `banco.tabela.` resolvem colunas sem diferenciar
+  maiúsculas/minúsculas, inclusive aliases de `db.tabela` e tabelas de
+  subconsultas;
+- **tabelas** aparecem depois de `FROM`, `JOIN`, `UPDATE`, `INSERT INTO` e
+  depois de `banco.`;
+- procedures/functions (`CALL`, chamadas) e palavras-chave continuam vindo das
+  fontes próprias; strings e comentários não disparam sugestões.
+
 ## Editor em tela cheia
 
 No **rodapé do editor**, o botão de expandir (ícone de cantos, alinhado à

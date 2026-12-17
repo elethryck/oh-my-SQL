@@ -28,7 +28,7 @@ import {
   type Extension,
   type Text
 } from '@codemirror/state'
-import { MySQL, keywordCompletionSource, schemaCompletionSource, sql, type SQLConfig } from '@codemirror/lang-sql'
+import { MySQL, keywordCompletionSource, sql, type SQLConfig } from '@codemirror/lang-sql'
 import { autocompletion, type CompletionSource } from '@codemirror/autocomplete'
 import { openSearchPanel } from '@codemirror/search'
 import type { ChaveI18n } from '@shared/i18n'
@@ -48,6 +48,11 @@ import {
   ocorrencias
 } from '../editor-renomear'
 import { assinaturaRotina, insercaoRotina } from '@shared/completar-rotina'
+import {
+  completarSql,
+  prepararIndiceEsquema,
+  type IndiceEsquema
+} from '@shared/completar-sql'
 import { extensaoTemaEditor } from '../editor-tema'
 import {
   ClipboardPaste,
@@ -209,6 +214,36 @@ function fonteRotinas(
   }
 }
 
+/**
+ * Fonte própria de colunas/tabelas: a `schemaCompletionSource` do lang-sql
+ * só sugere colunas depois de `tabela.`/`alias.` e procura o nome em
+ * minúsculas exatas no schema; aqui campos soltos em SELECT/WHERE/ORDER BY,
+ * aliases e tabelas do FROM/JOIN (inclusive com caixa diferente) completam.
+ */
+function fonteEsquema(indice: IndiceEsquema): CompletionSource {
+  return (contexto) => {
+    const no = syntaxTree(contexto.state).resolveInner(contexto.pos, -1)
+    if (/Comment|String|QuotedIdentifier/.test(no.name)) return null
+    const resultado = completarSql(
+      contexto.state.doc.toString(),
+      contexto.pos,
+      indice,
+      contexto.explicit
+    )
+    if (!resultado) return null
+    return {
+      from: resultado.from,
+      options: resultado.opcoes.map((opcao) => ({
+        label: opcao.label,
+        ...(opcao.detail ? { detail: opcao.detail } : {}),
+        type: opcao.type,
+        ...(opcao.boost !== undefined ? { boost: opcao.boost } : {}),
+        ...(opcao.apply ? { apply: opcao.apply } : {})
+      }))
+    }
+  }
+}
+
 function linguagem(
   banco?: string,
   esquema?: EsquemaCompletacao | null,
@@ -216,36 +251,18 @@ function linguagem(
   parametrosRotinas?: Record<string, string[]>
 ): Extension {
   const base: SQLConfig = { dialect: MySQL, upperCaseKeywords: true }
+  const fontes: CompletionSource[] = []
 
-  if (!banco || !esquema || Object.keys(esquema).length === 0) {
-    if (!rotinas?.length) return sql(base)
-    return [
-      sql(base),
-      autocompletion({ override: [fonteRotinas(rotinas, banco, parametrosRotinas)] })
-    ]
+  // Rotinas primeiro para ranquear no CALL e nas chamadas de função.
+  if (rotinas?.length) {
+    fontes.push(fonteRotinas(rotinas, banco, parametrosRotinas))
   }
-
-  const config: SQLConfig = {
-    ...base,
-    // Permite completar `banco.tabela.coluna` e também nomes soltos.
-    schema: { [banco]: esquema },
-    defaultSchema: banco
+  if (banco && esquema && Object.keys(esquema).length > 0) {
+    fontes.push(fonteEsquema(prepararIndiceEsquema(banco, esquema)))
   }
+  fontes.push(keywordCompletionSource(MySQL, true))
 
-  if (!rotinas?.length) return sql(config)
-
-  // Mesmas fontes que o `sql(config)` registra (schema + palavras-chave),
-  // com as rotinas antes para ranquearem no CALL e nas chamadas.
-  return [
-    sql(config),
-    autocompletion({
-      override: [
-        fonteRotinas(rotinas, banco, parametrosRotinas),
-        schemaCompletionSource(config),
-        keywordCompletionSource(MySQL, true)
-      ]
-    })
-  ]
+  return [sql(base), autocompletion({ override: fontes })]
 }
 
 class MarcadorBreakpoint extends GutterMarker {

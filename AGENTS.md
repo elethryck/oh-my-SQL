@@ -72,9 +72,22 @@ src/renderer/    React + Tailwind
   (`formatador-sql.ts`) para colocar a palavra-chave anterior em maiúsculas;
   `syntaxTree` evita strings, comentários e identificadores entre crases. O
   closeBrackets do `basicSetup` intercepta `(`; um segundo updateListener
-  maiusculiza a função depois do `()` automático. O autocomplete combina
-  as fontes do `lang-sql` (schema de tabelas/colunas e palavras-chave) com
-  `fonteRotinas` (`EditorSQL`): após `CALL` sugere só procedures do banco da
+  maiusculiza a função depois do `()` automático. O autocomplete usa fontes
+  próprias em `autocompletion({ override })`: `fonteEsquema` (`EditorSQL`) +
+  `completarSql` (`shared/completar-sql.ts`) + `keywordCompletionSource(MySQL,
+  true)`; `fonteEsquema` descarta nós de string/comentário/identificador citado
+  pelo `syntaxTree` e delega ao analisador puro, que sugere **campos sem
+  qualificador** das tabelas do FROM/JOIN (ou de todo o schema quando o FROM
+  ainda não existe), resolve `alias.`/`tabela.`/`banco.tabela.` sem caixa
+  exata (inclusive aliases de `db.tabela` e subconsultas, ignorando `FROM` de
+  funções como `EXTRACT` e consultas sem tabela conhecida caem no fallback),
+  sugere tabelas após `FROM`/`JOIN`/`UPDATE`/`INSERT INTO` (a
+  `schemaCompletionSource` do `lang-sql` só completava depois do ponto e era
+  case-sensitive) e escapa nomes com espaço entre crases.
+  `tests/completar-sql.test.ts` cobre os casos; `completar-sql.ts` importa
+  `./sql.ts` (por isso `allowImportingTsExtensions` no `tsconfig.node.json`).
+  Com as rotinas, `fonteRotinas` (`EditorSQL`): após `CALL` sugere só
+  procedures do banco da
   aba, antes de `(` só functions e no restante com prioridade menor; as
   rotinas vêm de `schema.complementos` buscados pelo `PainelConexao` (cache
   de 60 s do processo principal, propagadas como prop `rotinas`). Aceitar a

@@ -313,7 +313,9 @@ está nesta versão:
   confirmação pelo nome e protege os schemas do sistema.
 - Designer de tabelas com abas (Colunas/Índices/FKs/Opções/SQL), busca e
   reordenação de colunas (arraste/↑↓/A–Z), validação e geração de `CREATE`/`ALTER`.
-- Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema, execução
+- Editor SQL CodeMirror 6 com dialeto MySQL, autocomplete por esquema
+  (campos sem qualificador das tabelas do FROM/JOIN, `alias.`/`tabela.` sem
+  diferenciar caixa, tabelas em FROM/JOIN/UPDATE/INSERT e rotinas/palavras-chave), execução
   por seleção/instrução/script, formatação Oracle, palavras-chave em maiúsculas
   ao digitar e busca/substituição localizada (`Ctrl+F`/`Ctrl+H`), inclusive em
   tela cheia (botão do rodapé ou duplo clique no espaço vazio dele).
