@@ -2,6 +2,7 @@ import { app, clipboard, ipcMain } from 'electron'
 import { abrirDialogoNativo } from './dialogo-nativo-electron'
 import {
   caminhoExisteSeletor,
+  criarPastaSeletor,
   listarDiretorioSeletor
 } from './seletor-arquivo'
 import * as perfis from './perfis'
@@ -105,6 +106,11 @@ export function registrarIpc(): void {
   )
   ipcMain.handle('seletorArquivo:existe', (_evento, caminho: string) =>
     responder(() => caminhoExisteSeletor(caminho))
+  )
+  ipcMain.handle(
+    'seletorArquivo:criarPasta',
+    (_evento, diretorio: string, nome: string) =>
+      responder(() => criarPastaSeletor(diretorio, nome))
   )
 
   ipcMain.handle('perfis:listar', () => responder(() => perfis.listarPublicos()))

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import type {
@@ -7,6 +7,12 @@ import type {
   ListagemSeletorArquivo,
   PedidoSeletorArquivo
 } from '../shared/tipos'
+import { traduzir } from '../shared/i18n'
+import { idiomaAtual } from './config'
+
+function tSeletor(chave: 'filePicker.folderExists' | 'filePicker.invalidFolderName'): string {
+  return traduzir(idiomaAtual(), chave)
+}
 
 const LIMITE_ENTRADAS = 2000
 
@@ -105,6 +111,29 @@ export function listarDiretorioSeletor(caminho: string): ListagemSeletorArquivo 
 /** O caminho existe (arquivo ou pasta)? Usado no aviso de sobrescrever. */
 export function caminhoExisteSeletor(caminho: string): boolean {
   return existsSync(caminhoAbsoluto(caminho))
+}
+
+/**
+ * Cria uma pasta dentro do diretório atual do seletor (botão "Nova pasta" do
+ * salvar). Nome é um único segmento; já existente é erro. Devolve o caminho
+ * completo para a UI navegar para dentro dela.
+ */
+export function criarPastaSeletor(diretorio: string, nome: string): string {
+  const limpo = (nome ?? '').trim()
+  if (
+    !limpo ||
+    limpo === '.' ||
+    limpo === '..' ||
+    /[/\\:*?"<>|\u0000]/.test(limpo)
+  ) {
+    throw new Error(tSeletor('filePicker.invalidFolderName'))
+  }
+  const destino = join(caminhoAbsoluto(diretorio), limpo)
+  if (existsSync(destino)) {
+    throw new Error(tSeletor('filePicker.folderExists'))
+  }
+  mkdirSync(destino)
+  return destino
 }
 
 const pendentes = new Map<string, (caminho: string | null) => void>()

@@ -1577,6 +1577,7 @@ export interface ApiOhMySql {
     responder: (id: string, caminho: string | null) => Promise<void>
     listar: (diretorio: string) => Promise<Resposta<ListagemSeletorArquivo>>
     existe: (caminho: string) => Promise<Resposta<boolean>>
+    criarPasta: (diretorio: string, nome: string) => Promise<Resposta<string>>
   }
   mensagem: {
     /** Diálogos pedidos pelo processo principal, para mostrar no tema do app. */

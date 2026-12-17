@@ -1081,6 +1081,12 @@ const en = {
   'filePicker.selectFolder': 'Select folder',
   'filePicker.selectFolderButton': 'Select this folder',
   'filePicker.currentFolder': 'Current folder',
+  'filePicker.newFolder': 'New folder',
+  'filePicker.folderName': 'Folder name',
+  'filePicker.createFolder': 'Create folder',
+  'filePicker.folderExists': 'A folder with that name already exists here.',
+  'filePicker.invalidFolderName':
+    'Enter a folder name without path separators.',
   'file.filterAll': 'All files',
 
   'query.new': 'New query',
@@ -2814,6 +2820,12 @@ const ptBR: Record<ChaveI18n, string> = {
   'filePicker.selectFolder': 'Selecionar pasta',
   'filePicker.selectFolderButton': 'Selecionar esta pasta',
   'filePicker.currentFolder': 'Pasta atual',
+  'filePicker.newFolder': 'Nova pasta',
+  'filePicker.folderName': 'Nome da pasta',
+  'filePicker.createFolder': 'Criar pasta',
+  'filePicker.folderExists': 'Já existe uma pasta com esse nome aqui.',
+  'filePicker.invalidFolderName':
+    'Informe um nome de pasta, sem separadores de caminho.',
   'file.filterAll': 'Todos os arquivos',
 
   'query.new': 'Nova consulta',

@@ -14,6 +14,7 @@ import {
   File,
   Folder,
   FolderOpen,
+  FolderPlus,
   HardDrive,
   Home,
   Loader2,
@@ -75,8 +76,11 @@ function ConteudoSeletor({
   const [mostrarOcultos, setMostrarOcultos] = useState(false)
   const [selecionado, setSelecionado] = useState<string | null>(null)
   const [nomeArquivo, setNomeArquivo] = useState(pedido.nomeSugerido ?? '')
+  const [criandoPasta, setCriandoPasta] = useState(false)
+  const [nomeNovaPasta, setNomeNovaPasta] = useState('')
   const listaRef = useRef<HTMLDivElement>(null)
   const nomeRef = useRef<HTMLInputElement>(null)
+  const novaPastaRef = useRef<HTMLInputElement>(null)
   const buscaRef = useRef<HTMLInputElement>(null)
 
   const diretorio = listagem?.diretorio ?? pedido.diretorioInicial
@@ -119,15 +123,24 @@ function ConteudoSeletor({
   }, [])
 
   useEffect(() => {
+    if (criandoPasta) novaPastaRef.current?.focus()
+  }, [criandoPasta])
+
+  useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key !== 'Escape') return
       evento.preventDefault()
       evento.stopPropagation()
+      if (criandoPasta) {
+        setCriandoPasta(false)
+        setNomeNovaPasta('')
+        return
+      }
       aoResponder(null)
     }
     window.addEventListener('keydown', aoTeclar, true)
     return () => window.removeEventListener('keydown', aoTeclar, true)
-  }, [aoResponder])
+  }, [aoResponder, criandoPasta])
 
   const filtro = pedido.filtros[filtroIdx]
   const entradasVisiveis = useMemo(() => {
@@ -155,6 +168,23 @@ function ConteudoSeletor({
 
   function navegarPara(destino: string): void {
     void carregar(destino)
+  }
+
+  async function criarPasta(): Promise<void> {
+    const nome = nomeNovaPasta.trim()
+    if (!nome) return
+    try {
+      const novoCaminho = await desembrulhar(
+        window.ohMySql.seletorArquivo.criarPasta(diretorio, nome)
+      )
+      setCriandoPasta(false)
+      setNomeNovaPasta('')
+      setErro(null)
+      navegarPara(novoCaminho)
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+      novaPastaRef.current?.focus()
+    }
   }
 
   async function caminhoExiste(destino: string): Promise<boolean> {
@@ -437,6 +467,22 @@ function ConteudoSeletor({
               >
                 {mostrarOcultos ? <Eye size={13} /> : <EyeOff size={13} />}
               </button>
+              {(salvar || escolherPasta) && (
+                <button
+                  type="button"
+                  data-seletor-nova-pasta-botao
+                  disabled={carregando || criandoPasta}
+                  onClick={() => {
+                    setErro(null)
+                    setCriandoPasta(true)
+                  }}
+                  className="grid size-7 shrink-0 place-items-center rounded-md border border-borda text-suave transition hover:border-marca hover:text-texto disabled:opacity-35"
+                  title={t('filePicker.newFolder')}
+                  aria-label={t('filePicker.newFolder')}
+                >
+                  <FolderPlus size={13} />
+                </button>
+              )}
             </div>
 
             {erro && (
@@ -449,6 +495,46 @@ function ConteudoSeletor({
               ref={listaRef}
               className="min-h-0 flex-1 overflow-y-auto p-1.5"
             >
+              {criandoPasta && (
+                <div className="mb-1 flex items-center gap-2 rounded-md border border-marca/50 bg-marca/10 px-2 py-1.5">
+                  <Folder size={14} className="shrink-0 text-marca" />
+                  <input
+                    ref={novaPastaRef}
+                    data-seletor-nova-pasta
+                    value={nomeNovaPasta}
+                    onChange={(evento) => setNomeNovaPasta(evento.target.value)}
+                    onKeyDown={(evento) => {
+                      if (evento.key === 'Enter') {
+                        evento.preventDefault()
+                        void criarPasta()
+                      }
+                    }}
+                    placeholder={t('filePicker.folderName')}
+                    aria-label={t('filePicker.folderName')}
+                    spellCheck={false}
+                    className="min-w-0 flex-1 rounded-md border border-borda bg-fundo px-2 py-1 font-mono text-[11px] text-texto outline-none focus:border-marca"
+                  />
+                  <button
+                    type="button"
+                    data-seletor-criar-pasta
+                    onClick={() => void criarPasta()}
+                    className="shrink-0 rounded-md bg-marca px-2.5 py-1 text-[11px] font-medium text-[var(--texto-marca)] transition hover:opacity-90"
+                  >
+                    {t('filePicker.createFolder')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCriandoPasta(false)
+                      setNomeNovaPasta('')
+                    }}
+                    className="grid size-6 shrink-0 place-items-center rounded-md text-suave transition hover:bg-painel2 hover:text-texto"
+                    aria-label={t('common.close')}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              )}
               {carregando && (
                 <p className="flex items-center gap-2 px-2 py-3 text-[11px] text-suave">
                   <Loader2 size={13} className="animate-spin" />

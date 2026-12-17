@@ -264,7 +264,9 @@ const api: ApiOhMySql = {
       ipcRenderer.invoke('seletorArquivo:responder', id, caminho),
     listar: (diretorio: string) =>
       ipcRenderer.invoke('seletorArquivo:listar', diretorio),
-    existe: (caminho: string) => ipcRenderer.invoke('seletorArquivo:existe', caminho)
+    existe: (caminho: string) => ipcRenderer.invoke('seletorArquivo:existe', caminho),
+    criarPasta: (diretorio: string, nome: string) =>
+      ipcRenderer.invoke('seletorArquivo:criarPasta', diretorio, nome)
   },
   mensagem: {
     aoPedir: (callback: (pedido: PedidoMensagemApp) => void) => {
