@@ -348,6 +348,10 @@ está nesta versão:
   **comparação de linhas**. Avisos do servidor (como um texto truncado em
   coluna numérica) aparecem em um **toast âmbar clicável** com a mensagem
   completa.
+- **Progresso de execução em lote**: durante scripts com várias instruções, um
+  painel mostra a prévia e o tempo da instrução atual, os tempos individuais
+  das já concluídas, o total decorrido e quantas foram executadas, com sucesso
+  ou falha.
 - **Histórico de operações** por conexão: o botão de relógio na barra superior
   abre uma aba em estilo **log de console** com SQLs executados e o SQL real das
   edições inline (`UPDATE`/`INSERT`/`DELETE`), horário, duração, linhas e erros.

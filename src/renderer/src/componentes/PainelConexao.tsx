@@ -38,6 +38,7 @@ import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import EditorSQL, { type EditorSQLHandle } from './EditorSQL'
 import GradeResultado from './GradeResultado'
+import ProgressoLote from './ProgressoLote'
 import ResultadoTexto from './ResultadoTexto'
 import HistoricoOperacoes from './HistoricoOperacoes'
 
@@ -776,6 +777,9 @@ export default function PainelConexao({
                   })}
                 </div>
               </div>
+            )}
+            {aba.executando && aba.progressoLote && (
+              <ProgressoLote progresso={aba.progressoLote} />
             )}
             {aba.errosExecucao && aba.errosExecucao.length > 0 && (
               <div className="shrink-0 border-b border-erro/30 bg-erro/10 px-3 py-2 text-[11px] text-erro">

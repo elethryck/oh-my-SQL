@@ -496,22 +496,34 @@ export function registrarIpc(): void {
     responder(() => debug.encerrarTrace(sessaoId))
   )
 
-  ipcMain.handle('consulta:executar', (_evento, pedido: PedidoConsulta) =>
+  ipcMain.handle('consulta:executar', (evento, pedido: PedidoConsulta) =>
     responder(() =>
       consulta.executar(pedido.perfilId, pedido.sql, {
         limite: pedido.limite,
         banco: pedido.banco,
-        abaId: pedido.abaId
+        abaId: pedido.abaId,
+        execucaoId: pedido.execucaoId,
+        aoProgressoLote: (progresso) => {
+          if (!evento.sender.isDestroyed()) {
+            evento.sender.send('consulta:lote-progresso', progresso)
+          }
+        }
       })
     )
   )
 
-  ipcMain.handle('consulta:executarScriptSeguro', (_evento, pedido: PedidoConsulta) =>
+  ipcMain.handle('consulta:executarScriptSeguro', (evento, pedido: PedidoConsulta) =>
     responder(() =>
       consulta.executarScriptSeguro(pedido.perfilId, pedido.sql, {
         limite: pedido.limite,
         banco: pedido.banco,
-        abaId: pedido.abaId
+        abaId: pedido.abaId,
+        execucaoId: pedido.execucaoId,
+        aoProgressoLote: (progresso) => {
+          if (!evento.sender.isDestroyed()) {
+            evento.sender.send('consulta:lote-progresso', progresso)
+          }
+        }
       })
     )
   )

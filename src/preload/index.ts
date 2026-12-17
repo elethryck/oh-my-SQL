@@ -7,6 +7,7 @@ import type {
   PedidoCopiarBanco,
   PedidoDumpBanco,
   PedidoDiagnosticoBanco,
+  ProgressoLoteConsulta,
   PedidoManutencaoTabelas,
   ProgressoDiagnostico,
   PedidoImportacao,
@@ -208,7 +209,16 @@ const api: ApiOhMySql = {
     cancelar: (perfilId: string, abaId?: string) =>
       ipcRenderer.invoke('consulta:cancelar', perfilId, abaId),
     fecharAba: (perfilId: string, abaId: string) =>
-      ipcRenderer.invoke('consulta:fecharAba', perfilId, abaId)
+      ipcRenderer.invoke('consulta:fecharAba', perfilId, abaId),
+    aoProgressoLote: (ouvinte: (progresso: ProgressoLoteConsulta) => void) => {
+      const manipulador = (
+        _evento: IpcRendererEvent,
+        progresso: ProgressoLoteConsulta
+      ): void => ouvinte(progresso)
+      ipcRenderer.on('consulta:lote-progresso', manipulador)
+      return () =>
+        ipcRenderer.removeListener('consulta:lote-progresso', manipulador)
+    }
   },
   ssh: {
     escolherChave: () => ipcRenderer.invoke('ssh:escolherChave'),

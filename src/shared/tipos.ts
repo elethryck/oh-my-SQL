@@ -228,6 +228,63 @@ export interface ErroInstrucao {
   mensagem: string
 }
 
+/** Progresso emitido pelo processo principal durante um lote de instruções. */
+export interface ProgressoLoteConsulta {
+  /** Id da conexão (o `perfilId` do protocolo de consulta) e da aba de origem. */
+  perfilId: string
+  abaId?: string
+  /** Token da execução no renderer, para ignorar eventos de execuções substituídas. */
+  execucaoId?: string
+  total: number
+  /** Índice 0-based da instrução atual (na ordem do lote). */
+  indice: number
+  /** Prévia em uma linha da instrução. */
+  declaracao: string
+  /** `inicio` ao começar a instrução; `fim` ao concluí-la. */
+  etapa: 'inicio' | 'fim'
+  /** Presente em `fim`: a instrução concluiu sem erro. */
+  sucesso?: boolean
+  /** Duração da instrução em `fim`. */
+  duracaoMs?: number
+  /** Tempo decorrido desde o início do lote. */
+  tempoTotalMs: number
+  /** Instruções já concluídas (sucessos + falhas). */
+  executadas: number
+  sucessos: number
+  falhas: number
+}
+
+/** Instrução concluída no painel de progresso do lote. */
+export interface ItemProgressoLote {
+  indice: number
+  declaracao: string
+  sucesso: boolean
+  duracaoMs: number
+}
+
+/** Estado na aba para o painel de progresso ao vivo do lote. */
+export interface ProgressoLoteAba {
+  execucaoId?: string
+  total: number
+  executadas: number
+  sucessos: number
+  falhas: number
+  /** Instrução executando agora (ausente entre uma instrução e outra / no fim). */
+  atual?: {
+    indice: number
+    declaracao: string
+    /** `performance.now()` do renderer quando o `inicio` chegou. */
+    iniciadoEm: number
+  }
+  /** Últimas instruções concluídas, em ordem. */
+  itens: ItemProgressoLote[]
+  /** Quantas instruções concluídas ficaram fora de `itens` (limite de memória). */
+  itensOcultos: number
+  /** Último tempo total informado pelo main + instante local da medição. */
+  tempoTotalBaseMs: number
+  tempoTotalMedidoEm: number
+}
+
 export interface ResultadoConsulta {
   colunas: ColunaResultado[]
   linhas: ValorCelula[][]
@@ -358,6 +415,8 @@ export interface PedidoConsulta {
   banco?: string
   /** Aba de script; quando presente, usa a conexão própria da aba. */
   abaId?: string
+  /** Token da execução no renderer (correlaciona o progresso do lote). */
+  execucaoId?: string
 }
 
 export interface EventoTrace {
@@ -1631,6 +1690,10 @@ export interface ApiOhMySql {
     ) => Promise<Resposta<ResultadoCancelamento>>
     /** Libera a conexão dedicada de uma aba de script fechada. */
     fecharAba: (perfilId: string, abaId: string) => Promise<Resposta<void>>
+    /** Progresso ao vivo de execuções em lote (prévia, tempos e contagens). */
+    aoProgressoLote: (
+      ouvinte: (progresso: ProgressoLoteConsulta) => void
+    ) => () => void
   }
   ssh: {
     escolherChave: () => Promise<Resposta<{ caminho: string; nome: string } | null>>

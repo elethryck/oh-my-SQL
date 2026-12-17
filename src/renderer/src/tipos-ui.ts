@@ -1,5 +1,6 @@
 import type {
   PerfilPublico,
+  ProgressoLoteAba,
   ResultadoConsulta,
   SessaoInfo,
   TipoObjeto
@@ -31,6 +32,8 @@ export interface AbaConsulta {
   resultadosOrigem?: ExecucaoResultado[]
   /** Falhas de instruções do lote executado (com a linha de cada uma). */
   errosExecucao?: Array<{ linha?: number; declaracao: string; mensagem: string }>
+  /** Progresso ao vivo de um lote em execução (prévia, tempos e contagens). */
+  progressoLote?: ProgressoLoteAba
   /** Texto do último save/abertura; diferente de `sql` indica alterações. */
   sqlSalvo?: string
   /** Intervalo do SQL executado no documento, para localizá-lo no editor. */

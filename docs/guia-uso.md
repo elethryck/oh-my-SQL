@@ -363,6 +363,23 @@ SELECT p.nome,
 - palavras-chave e funções conhecidas em maiúsculas; strings, crases e
   comentários preservados.
 
+## Progresso da execução em lote
+
+Enquanto um lote com várias instruções está rodando (Shift+F9/script, F8 com
+várias instruções ou script seguro com DDL), aparece na área de resultados um
+painel de progresso ao vivo:
+
+- instrução atual (`Executando 2 de 5`), quantas já foram executadas, quantas
+  tiveram sucesso e quantas falharam;
+- **Total** decorrido da execução, atualizado continuamente;
+- prévia em uma linha do script atual e o tempo dele (contando enquanto roda);
+- lista das últimas instruções concluídas com tempo individual e marca de
+  sucesso/falha (mais de 200 ficam resumidas em `+N anteriores`).
+
+Ao terminar, o painel sai e o resumo de falhas (quando houver) continua no
+mesmo lugar. O progresso usa o token da execução da aba, então resultados e
+eventos atrasados de uma execução cancelada/substituída são descartados.
+
 ## Execução segura de scripts .sql
 
 Abrir um `.sql` (rodapé do editor) segue a regra do favorito: reutiliza a aba

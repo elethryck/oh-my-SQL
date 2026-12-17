@@ -243,7 +243,19 @@ src/renderer/    React + Tailwind
   `stopPropagation`; fora dele, `PainelConexao` escuta o atalho e reaproveita o
   último contexto (seleção/instrução) do editor ativo. Enquanto `aba.executando`,
   o painel de resultados mostra uma barra/estado **Running…** com botão
-  **Cancel** (além do botão de parar da `BarraSuperior`). Cada execução recebe
+  **Cancel** (além do botão de parar da `BarraSuperior`). Em lotes (total > 1)
+  `consulta.executar` e `consulta.executarScriptSeguro` emitem
+  `ProgressoLoteConsulta` (`inicio`/`fim` por instrução, com prévia em uma linha,
+  `duracaoMs`, `executadas`/`sucessos`/`falhas` e `tempoTotalMs`) via IPC
+  `consulta:lote-progresso`, correlacionado por `PedidoConsulta.execucaoId`
+  (`String(token)`). O `App` só aceita eventos da execução atual da aba ainda
+  executando e aplica `aplicarEventoProgressoLote` (`shared/progresso-lote.ts`,
+  que guarda as últimas 200 instruções concluídas em `aba.progressoLote`);
+  `ProgressoLote.tsx` (na área de resultados, `data-lote-progresso`) mostra
+  `Running X de Y`, contagens, **Total** decorrido (relógio local de 100 ms),
+  prévia e relógio do script atual e os tempos de cada instrução concluída. O
+  progresso é limpo ao concluir/cancelar/errar (inclusive em
+  `reexecutarComPaginacao`/`reexecutarComLimite`). Cada execução recebe
   um token (`execucoes` por conexão/aba) e resultados/erros de execuções
   substituídas são descartados — cancelar e rodar outra consulta não deixa o
   erro antigo sobrescrever o novo resultado. Com a conexão fechada, `F9` mostra

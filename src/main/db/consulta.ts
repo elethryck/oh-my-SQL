@@ -24,6 +24,7 @@ import { idiomaAtual } from '../config'
 import type {
   ColunaResultado,
   ErroInstrucao,
+  ProgressoLoteConsulta,
   ResultadoConsulta,
   TipoObjeto,
   ValorCelula
@@ -131,6 +132,10 @@ export interface OpcoesConsulta {
   banco?: string
   /** Aba de script; quando presente, a execução usa a conexão da aba. */
   abaId?: string
+  /** Token da execução no renderer (correlaciona o progresso do lote). */
+  execucaoId?: string
+  /** Progresso ao vivo das instruções de um lote (somente total > 1). */
+  aoProgressoLote?: (progresso: ProgressoLoteConsulta) => void
 }
 
 /** Prévia de uma instrução para a lista de falhas do lote. */
@@ -162,6 +167,39 @@ function ehAlterIdempotente(textoLimpo: string, erro: unknown): boolean {
 function previaDeclaracao(declaracao: string): string {
   const limpa = declaracao.replace(/\s+/g, ' ').trim()
   return limpa.length > 80 ? `${limpa.slice(0, 80)}…` : limpa
+}
+
+/** Prévia mais longa para o painel de progresso do lote. */
+function previaLote(declaracao: string): string {
+  const limpa = declaracao.replace(/\s+/g, ' ').trim()
+  return limpa.length > 280 ? `${limpa.slice(0, 280)}…` : limpa
+}
+
+function emitirProgressoLote(
+  perfilId: string,
+  opcoes: OpcoesConsulta,
+  total: number,
+  inicio: number,
+  evento: {
+    etapa: 'inicio' | 'fim'
+    indice: number
+    declaracao: string
+    sucesso?: boolean
+    duracaoMs?: number
+    executadas: number
+    sucessos: number
+    falhas: number
+  }
+): void {
+  if (!opcoes.aoProgressoLote || total <= 1) return
+  opcoes.aoProgressoLote({
+    perfilId,
+    ...(opcoes.abaId ? { abaId: opcoes.abaId } : {}),
+    ...(opcoes.execucaoId ? { execucaoId: opcoes.execucaoId } : {}),
+    total,
+    ...evento,
+    tempoTotalMs: Math.max(0, Math.round(performance.now() - inicio))
+  })
 }
 
 interface ExtrasResultado {
@@ -313,6 +351,9 @@ export async function executar(
     const limitesPorIndice: Array<number | undefined> = []
     const erros: ErroInstrucao[] = []
     let restantes = 0
+    let progressoExecutadas = 0
+    let progressoSucessos = 0
+    let progressoFalhas = 0
 
     for (let indice = 0; indice < declaracoes.length; indice++) {
       const trecho = sql
@@ -324,6 +365,19 @@ export async function executar(
         declaradoStmt === null && !ilimitado
           ? (adicionarLimite(trecho, limite + 1) ?? trecho)
           : trecho
+      const declaracaoPrevia = previaLote(trecho)
+      const inicioStmt = performance.now()
+      let sucessoStmt = false
+      let canceladoStmt = false
+
+      emitirProgressoLote(perfilId, opcoes, declaracoes.length, inicio, {
+        etapa: 'inicio',
+        indice,
+        declaracao: declaracaoPrevia,
+        executadas: progressoExecutadas,
+        sucessos: progressoSucessos,
+        falhas: progressoFalhas
+      })
 
       let tentativas = 0
       for (;;) {
@@ -334,11 +388,13 @@ export async function executar(
           })
           partes.push(resultadoStmt)
           listaCampos.push(camposStmt)
+          sucessoStmt = true
           break
         } catch (erro) {
           const codigo = (erro as { code?: string })?.code
           if (codigo === 'ER_QUERY_INTERRUPTED') {
             restantes = declaracoes.length - indice
+            canceladoStmt = true
             partes.push(null)
             listaCampos.push(undefined)
             break
@@ -362,6 +418,22 @@ export async function executar(
           }
           break
         }
+      }
+
+      if (!canceladoStmt) {
+        progressoExecutadas += 1
+        if (sucessoStmt) progressoSucessos += 1
+        else progressoFalhas += 1
+        emitirProgressoLote(perfilId, opcoes, declaracoes.length, inicio, {
+          etapa: 'fim',
+          indice,
+          declaracao: declaracaoPrevia,
+          sucesso: sucessoStmt,
+          duracaoMs: Math.max(0, Math.round(performance.now() - inicioStmt)),
+          executadas: progressoExecutadas,
+          sucessos: progressoSucessos,
+          falhas: progressoFalhas
+        })
       }
       if (restantes > 0) break
     }
@@ -631,6 +703,9 @@ export async function executarScriptSeguro(
   const tocados = new Set<string>()
   const inicio = performance.now()
   let comandosExecutados = 0
+  let progressoExecutadas = 0
+  let progressoSucessos = 0
+  let progressoFalhas = 0
   const erros: ErroInstrucao[] = []
   let restantes = 0
   let falhaFatal: unknown = null
@@ -643,36 +718,70 @@ export async function executarScriptSeguro(
   for (let indice = 0; indice < comandos.length; indice++) {
     const comando = comandos[indice]
     const texto = limparComando(comando)
+    const previa = previaLote(texto || comando)
+    const inicioComando = performance.now()
     const use = /^use\s+/i.exec(texto)
     if (use) {
       const identificador = lerIdentificador(texto.slice(use[0].length))
       if (identificador) bancoAtual = identificador.banco ?? bancoAtual
     }
 
+    emitirProgressoLote(perfilId, opcoes, comandos.length, inicio, {
+      etapa: 'inicio',
+      indice,
+      declaracao: previa,
+      executadas: progressoExecutadas,
+      sucessos: progressoSucessos,
+      falhas: progressoFalhas
+    })
+
     const alvo = alvoDoComando(texto, bancoAtual)
+    let sucessoComando = false
+    let canceladoComando = false
+    let parar = false
     try {
       await conexao.query({ sql: comando, rowsAsArray: true })
       comandosExecutados++
+      progressoSucessos += 1
+      sucessoComando = true
       if (alvo) tocados.add(chaveAlvo(alvo.alvo))
     } catch (falha) {
       const benigno = ehAlterIdempotente(texto, falha)
       const codigo = (falha as { code?: string })?.code
       if (codigo === 'ER_QUERY_INTERRUPTED') {
         restantes = comandos.length - indice
-        break
-      }
-      erros.push({
-        indice,
-        declaracao: previaDeclaracao(comando),
-        mensagem: falha instanceof Error ? falha.message : String(falha)
-      })
-      if (!benigno) erroExigeRestauracao = true
-      if (ehFalhaDeConexao(falha)) {
-        falhaFatal = falha
-        restantes = comandos.length - indice - 1
-        break
+        canceladoComando = true
+        parar = true
+      } else {
+        erros.push({
+          indice,
+          declaracao: previaDeclaracao(comando),
+          mensagem: falha instanceof Error ? falha.message : String(falha)
+        })
+        progressoFalhas += 1
+        if (!benigno) erroExigeRestauracao = true
+        if (ehFalhaDeConexao(falha)) {
+          falhaFatal = falha
+          restantes = comandos.length - indice - 1
+          parar = true
+        }
       }
     }
+
+    if (!canceladoComando) {
+      progressoExecutadas += 1
+      emitirProgressoLote(perfilId, opcoes, comandos.length, inicio, {
+        etapa: 'fim',
+        indice,
+        declaracao: previa,
+        sucesso: sucessoComando,
+        duracaoMs: Math.max(0, Math.round(performance.now() - inicioComando)),
+        executadas: progressoExecutadas,
+        sucessos: progressoSucessos,
+        falhas: progressoFalhas
+      })
+    }
+    if (parar) break
   }
 
   const restaurarTocados = async (): Promise<{

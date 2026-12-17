@@ -68,6 +68,7 @@ import { avaliarGuardaDebug } from '@shared/debug-guard'
 import { suportaSignal } from '@shared/sql-versao'
 import { moverItem } from '@shared/lista'
 import { montarAbasSalvas } from '@shared/abas-conexao'
+import { aplicarEventoProgressoLote } from '@shared/progresso-lote'
 import { aplicarTema, normalizarIdTema, TEMA_PADRAO, TEMAS_NATIVOS, temaPorId } from './temas'
 import { modeloCriacao, modeloTriggerTabela } from '@shared/modelos-sql'
 import {
@@ -1175,6 +1176,34 @@ export default function App(): JSX.Element {
     [atualizarConexao]
   )
 
+  // Progresso ao vivo de execuções em lote: só aceita eventos da execução
+  // atual da aba (token em `execucoes`) enquanto ela está executando.
+  useEffect(() => {
+    return window.ohMySql.consulta.aoProgressoLote((evento) => {
+      if (!evento.abaId) return
+      const chave = `${evento.perfilId}:${evento.abaId}`
+      const tokenAtual = execucoes.current.get(chave)
+      if (
+        evento.execucaoId !== undefined &&
+        evento.execucaoId !== String(tokenAtual)
+      ) {
+        return
+      }
+      const conexao = conexoesRef.current.find(
+        (item) => item.id === evento.perfilId
+      )
+      const aba = conexao?.abas.find((item) => item.id === evento.abaId)
+      if (!aba?.executando) return
+      atualizarAba(evento.perfilId, evento.abaId, {
+        progressoLote: aplicarEventoProgressoLote(
+          aba.progressoLote,
+          evento,
+          performance.now()
+        )
+      })
+    })
+  }, [atualizarAba])
+
   const conectarSessao = useCallback(
     async (
       perfil: PerfilPublico,
@@ -2044,7 +2073,8 @@ export default function App(): JSX.Element {
       atualizarAba(perfilId, abaId, {
         executando: true,
         erro: undefined,
-        errosExecucao: undefined
+        errosExecucao: undefined,
+        progressoLote: undefined
       })
 
       const bancosDaConexao = conexao.bancoSelecionado
@@ -2080,7 +2110,8 @@ export default function App(): JSX.Element {
                 abaId,
                 sql: sqlParaExecutar,
                 limite: limitePedido,
-                banco
+                banco,
+                execucaoId: String(token)
               })
             )
           : await desembrulhar(
@@ -2089,12 +2120,16 @@ export default function App(): JSX.Element {
                 abaId,
                 sql: sqlParaExecutar,
                 limite: limitePedido,
-                banco
+                banco,
+                execucaoId: String(token)
               })
             )
         if (!execucaoAtual(perfilId, abaId, token)) return
         if (canceladas.current.delete(`${perfilId}:${abaId}`)) {
-          atualizarAba(perfilId, abaId, { executando: false })
+          atualizarAba(perfilId, abaId, {
+            executando: false,
+            progressoLote: undefined
+          })
           return
         }
 
@@ -2166,7 +2201,8 @@ export default function App(): JSX.Element {
           // SHOW CREATE: a definição é texto (uma linha na grade era ilegível).
           // Nas demais execuções mantém a escolha da aba (grade por padrão).
           modoResultado: ehDefinicao(sql) ? 'texto' : aba?.modoResultado,
-          paginacao: paginacaoFinal
+          paginacao: paginacaoFinal,
+          progressoLote: undefined
         })
 
         // `USE banco` muda o contexto da conexão: a árvore e a aba acompanham
@@ -2221,8 +2257,12 @@ export default function App(): JSX.Element {
             perfilId,
             abaId,
             cancelada
-              ? { executando: false }
-              : { executando: false, erro: mensagemDe(falha) }
+              ? { executando: false, progressoLote: undefined }
+              : {
+                  executando: false,
+                  erro: mensagemDe(falha),
+                  progressoLote: undefined
+                }
           )
 
           if (!cancelada) {
@@ -2407,7 +2447,8 @@ export default function App(): JSX.Element {
       atualizarAba(perfilId, abaId, {
         ...ajuste,
         executando: true,
-        erro: undefined
+        erro: undefined,
+        progressoLote: undefined
       })
 
       try {
@@ -2418,7 +2459,8 @@ export default function App(): JSX.Element {
             sql: sqlPaginado ?? aba.sqlResultado,
             limite: sqlPaginado ? 0 : preferencias.limiteResultados,
             banco:
-              aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined
+              aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined,
+            execucaoId: String(token)
           })
         )
 
@@ -2433,14 +2475,23 @@ export default function App(): JSX.Element {
               linhas: resultado.linhas.slice(0, paginacao.tamanho),
               truncado: temProxima
             },
-            paginacao: { ...paginacao, pagina: Math.max(1, paginacao.pagina), temProxima }
+            paginacao: { ...paginacao, pagina: Math.max(1, paginacao.pagina), temProxima },
+            progressoLote: undefined
           })
         } else {
-          atualizarAba(perfilId, abaId, { executando: false, resultado })
+          atualizarAba(perfilId, abaId, {
+            executando: false,
+            resultado,
+            progressoLote: undefined
+          })
         }
       } catch (falha) {
         if (execucaoAtual(perfilId, abaId, token)) {
-          atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+          atualizarAba(perfilId, abaId, {
+            executando: false,
+            erro: mensagemDe(falha),
+            progressoLote: undefined
+          })
         }
       }
     },
@@ -2517,7 +2568,8 @@ export default function App(): JSX.Element {
       atualizarAba(perfilId, abaId, {
         executando: true,
         erro: undefined,
-        errosExecucao: undefined
+        errosExecucao: undefined,
+        progressoLote: undefined
       })
 
       try {
@@ -2527,15 +2579,24 @@ export default function App(): JSX.Element {
             abaId,
             sql: aba.sqlResultado,
             limite,
-            banco: aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined
+            banco: aba.bancoResultado ?? aba.banco ?? conexao.bancoSelecionado ?? undefined,
+            execucaoId: String(token)
           })
         )
 
         if (!execucaoAtual(perfilId, abaId, token)) return
-        atualizarAba(perfilId, abaId, { executando: false, resultado })
+        atualizarAba(perfilId, abaId, {
+          executando: false,
+          resultado,
+          progressoLote: undefined
+        })
       } catch (falha) {
         if (execucaoAtual(perfilId, abaId, token)) {
-          atualizarAba(perfilId, abaId, { executando: false, erro: mensagemDe(falha) })
+          atualizarAba(perfilId, abaId, {
+            executando: false,
+            erro: mensagemDe(falha),
+            progressoLote: undefined
+          })
         }
       }
     },
@@ -2902,7 +2963,10 @@ export default function App(): JSX.Element {
       // Libera o loading na hora; o KILL da conexão da aba pode levar alguns
       // segundos quando a rede caiu. As demais abas não são afetadas.
       canceladas.current.add(`${perfilId}:${abaId}`)
-      atualizarAba(perfilId, abaId, { executando: false })
+      atualizarAba(perfilId, abaId, {
+        executando: false,
+        progressoLote: undefined
+      })
 
       try {
         await desembrulhar(

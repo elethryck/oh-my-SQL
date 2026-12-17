@@ -4,6 +4,20 @@
 
 ### Novidades
 
+- **Progresso ao vivo de execuções em lote** (2026-12-17): enquanto um script
+  com várias instruções roda, a área de resultados mostra um painel com a prévia
+  do script atual, o tempo decorrido dele, o tempo de cada instrução já
+  concluída, o total decorrido e as contagens de executadas/com sucesso/com
+  falha (com atualização contínua do relógio). Funciona tanto no lote comum
+  (`consulta.executar`) quanto no script seguro com DDL
+  (`consulta.executarScriptSeguro`), incluindo recargas/paginação; eventos são
+  correlacionados pelo token da execução e limpos ao concluir/cancelar. O
+  resumo de falhas final continua no mesmo lugar. Arquivos:
+  `main/db/consulta.ts`, `main/ipc.ts`, `preload/index.ts`, `App.tsx`,
+  `PainelConexao.tsx`, `ProgressoLote.tsx`, `shared/progresso-lote.ts`,
+  `shared/tipos.ts`, `tipos-ui.ts`, `i18n.ts`; testes em
+  `tests/progresso-lote.test.ts` (3) e E2E real em MariaDB 11 (lote normal com
+  SLEEP + erro e lote DDL seguro).
 - **Edição inline de ENUM/SET com dropdown de opções** (2026-12-17): ao editar
   na grade uma célula de coluna `ENUM`/`SET`, o input de texto dá lugar a um
   dropdown com os valores declarados no `COLUMN_TYPE` (`shared/opcoes-enum.ts`),
