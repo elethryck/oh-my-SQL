@@ -120,6 +120,7 @@ export default function SeletorTema({
   return (
     <div className="relative ml-auto" ref={caixa}>
       <button
+        data-seletor-tema
         onClick={() => setAberto((valor) => !valor)}
         className="grid size-8 shrink-0 place-items-center rounded-md border border-transparent text-suave transition hover:bg-painel2 hover:text-texto"
         data-tip={t('theme.title', { name: tema.nome, origin: tema.origem })}
@@ -129,7 +130,26 @@ export default function SeletorTema({
 
       {aberto && (
         <div className="absolute right-0 top-full z-50 mt-1 max-h-[70vh] w-[262px] overflow-y-auto rounded-lg border border-borda bg-painel py-1 shadow-2xl">
-          <p className={tituloSecao}>{t('theme.native')}</p>
+          <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-suave/80">
+              {t('theme.native')}
+            </span>
+            {/* Acesso rápido ao editor do tema atual (nativo/importado abre
+                duplicado; personalizado abre para editar direto). */}
+            <button
+              type="button"
+              data-abrir-editor-tema
+              onClick={() => {
+                aoEditar(tema.id)
+                setAberto(false)
+              }}
+              className="rounded p-1 text-suave/70 transition hover:bg-painel2 hover:text-texto"
+              title={t('theme.edit')}
+              aria-label={t('theme.edit')}
+            >
+              <Pencil size={11} />
+            </button>
+          </div>
 
           {TEMAS_NATIVOS.map((opcao) => (
             <button

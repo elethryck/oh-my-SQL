@@ -98,7 +98,8 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - executar — conforme o contexto (seleção ou instrução do cursor);
 - executar script — o documento inteiro;
 - cancelar — aparece apenas com consulta em andamento;
-- à direita, seletor de temas e configurações.
+- à direita, seletor de temas (o lápis no topo do dropdown abre o editor do
+  tema atual na hora) e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
 (`oh-my-SQL v<versão>`). Abaixo

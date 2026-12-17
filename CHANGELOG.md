@@ -4,6 +4,12 @@
 
 ### Novidades
 
+- **Atalho para editar tema no seletor de temas** (2026-12-17): o dropdown de
+  temas da barra superior ganhou um botão de lápis ao lado do título da seção
+  nativa (`data-abrir-editor-tema`) que abre o editor do tema atual na hora —
+  nativo/importado abre duplicado e personalizado abre direto para editar, sem
+  precisar ir a Configurações. `SeletorTema.tsx`; validado em E2E (abre o
+  editor e fecha o dropdown).
 - **Maximizar e colunas redimensionáveis no seletor de arquivos**
   (2026-12-17): botão de maximizar/restaurar no cabeçalho (ocupa a tela toda
   menos a margem do modal e volta ao tamanho padrão) e as colunas
