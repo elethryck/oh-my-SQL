@@ -192,7 +192,8 @@ A engrenagem da barra superior abre as configurações em uma **sidebar**
 (Geral, Aparência, Workspace, Backup, Debugger e Atualizações). A busca no topo
 filtra os ajustes por título e descrição e mostra o caminho da seção; o conteúdo
 aparece à direita. A tela reúne idioma, fontes e tamanhos da interface/editor,
-editor de tema, preferências de workspace, backup `.ohmysql`, preset de atalhos
+editor de tema, preferências de workspace, backup `.ohmysql` (exportar,
+importar e backup automático ao fechar), preset de atalhos
 do debugger, a verificação de atualizações e as notas da versão em execução
 (**O que há de novo?**, também no menu **Ajuda**).
 
@@ -232,6 +233,12 @@ pesquisável, assim como todos os demais seletores do app.
 - Importação **CSV/TSV** em tabela nova ou existente: separador detectado,
   UTF-8/Latin-1, cabeçalho, inferência de tipos, `TRUNCATE` opcional e modo
   tolerante a erros, com progresso/ETA/cancelamento.
+- **Backup automático ao fechar**: salva um `.ohmysql` numa pasta escolhida
+  toda vez que o app fecha, com senha guardada cifrada ou sem senha (com
+  aviso), mantendo a quantidade de cópias configurável; botão **Fazer backup
+  agora**. A restauração escolhe o arquivo antes de pedir a senha, salva o
+  estado atual antes de substituir (**Voltar ao estado anterior** na tela de
+  backup) e reinicia o app automaticamente ao concluir.
 
 ## SSH com jump host e porta local
 
@@ -271,7 +278,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão publicada 0.87.0** — atualizada em 16/12/2026 e validada contra
+**Versão publicada 0.88.0** — atualizada em 17/12/2026 e validada contra
 MariaDB 12.3.4 e 11.8 reais; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e
 8.0.46, com SQL compatível com MySQL 5.1. O código atual inclui também o que
 está nesta versão:

@@ -33,8 +33,16 @@ export function reiniciarAplicacao(): void {
     aoReiniciarJanela()
     return
   }
+  const executavelPortatil = process.env.PORTABLE_EXECUTABLE_FILE
   setImmediate(() => {
-    app.relaunch()
+    // Portátil do electron-builder: `process.execPath` é o exe extraído em
+    // %TEMP%, que some ao sair — relançar esse caminho fecha sem abrir nada.
+    // O caminho do .exe portátil de verdade vem em PORTABLE_EXECUTABLE_FILE.
+    if (executavelPortatil) {
+      app.relaunch({ execPath: executavelPortatil, args: [] })
+    } else {
+      app.relaunch()
+    }
     app.exit(0)
   })
 }

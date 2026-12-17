@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 0.88.0 — 2026-12-17
 
 ### Novidades
 
@@ -167,6 +167,13 @@
 
 ### Correções
 
+- **Reinício após restaurar no portátil do Windows** (2026-12-17): o modo
+  portátil do electron-builder roda o app extraído em `%TEMP%`, e o
+  `app.relaunch()` relançava esse executável temporário (que some ao sair),
+  então o app fechava e não reabria. Agora, quando
+  `PORTABLE_EXECUTABLE_FILE` existe, o relaunch aponta para o `.exe` portátil
+  de verdade. `main/reinicio.ts`; validado no empacotado (instalado); no
+  portátil depende do Windows.
 - **Restaurar sem reiniciar não é mais desfeito ao fechar o app**
   (2026-12-17): o renderer antigo seguia em memória com o estado
   pré-restauração e o próximo save (debounce ou `beforeunload`) regravava o
