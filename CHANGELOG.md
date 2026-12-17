@@ -29,6 +29,15 @@
 
 ### Correções
 
+- **Login com contas novas no MySQL 8 (`caching_sha2_password`)**
+  (2026-12-17): usuários criados com o plugin padrão do servidor não
+  conseguiam conectar em servidores sem TLS — o `mysql2` fechava a conexão por
+  não aceitar pedir a chave RSA pública do servidor, independentemente de
+  `FLUSH PRIVILEGES`. `opcoesDeConexao` (`main/db/sessoes.ts`, usado também
+  pelo pool de metadados, conexões de aba/dump e debug) agora envia
+  `allowPublicKeyRetrieval: true`, permitindo o login em MySQL 8 sem TLS;
+  validado em MySQL 8.0.46 real com conta restrita a SELECT em uma tabela.
+
 - **Autocomplete de campos em SELECT/WHERE/JOIN** (2026-12-17): a fonte de
   schema do `@codemirror/lang-sql` só sugeria colunas depois de `tabela.`/
   `alias.` e fazia a busca do qualificador sensível a maiúsculas — campos

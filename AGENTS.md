@@ -860,6 +860,11 @@ src/renderer/    React + Tailwind
 - **Hosts**: `perfis.salvar`/`listarPublicos` e `opcoesDeConexao` removem bytes
   nulos e espaços das pontas do host/usuário/banco (IPs colados de túneis podem
   vir com `\0`). Perfis com `ssh` usam o túnel de `db/ssh.ts`.
+- **Login MySQL 8 sem TLS**: `opcoesDeConexao` envia
+  `allowPublicKeyRetrieval: true` para o `mysql2` conseguir pedir a chave RSA
+  do servidor quando a conta usa o plugin padrão `caching_sha2_password` (sem
+  isso contas novas não conectam em servidores sem TLS e o erro é
+  `PROTOCOL_CONNECTION_LOST`).
 - **Senha antiga**: `Perfil.senhaAntiga` liga `authPlugins` com
   `mysql_old_password` e o plugin vazio (`''`) em `db/auth-old-password.ts`;
   `insecureAuth` também é enviado. O switch legado (MySQL 5.0/5.1) responde o

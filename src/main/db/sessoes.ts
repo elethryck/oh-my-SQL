@@ -247,6 +247,10 @@ export function opcoesDeConexao(
     dateStrings: true,
     supportBigNumbers: true,
     bigNumberStrings: true,
+    // MySQL 8 usa caching_sha2_password por padrão; sem TLS o mysql2 precisa
+    // pedir a chave RSA do servidor para completar o login (sem isto contas
+    // novas com o plugin padrão recebem PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED).
+    allowPublicKeyRetrieval: true,
     ...(perfil.senhaAntiga
       ? {
           insecureAuth: true,
