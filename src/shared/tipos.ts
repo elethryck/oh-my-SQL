@@ -1034,6 +1034,8 @@ export interface PreferenciasDump {
 export interface Preferencias {
   salvarWorkspace: boolean
   restaurarWorkspace: boolean
+  /** Pede confirmação antes de fechar a janela pelo X. */
+  confirmarSaida: boolean
   fonteInterface: string
   tamanhoInterface: number
   fonteEditor: string

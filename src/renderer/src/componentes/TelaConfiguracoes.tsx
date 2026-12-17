@@ -106,6 +106,11 @@ const AJUSTES: Ajuste[] = [
     detalhe: 'settings.languageHint'
   },
   {
+    categoria: 'geral',
+    titulo: 'settings.confirmExit',
+    detalhe: 'settings.confirmExitHint'
+  },
+  {
     categoria: 'aparencia',
     titulo: 'settings.uiFont'
   },
@@ -237,6 +242,24 @@ export default function TelaConfiguracoes({
       <p className="text-[11px] leading-relaxed text-suave">
         {t('settings.languageHint')}
       </p>
+      <label className="flex cursor-pointer items-start justify-between gap-6 rounded-lg border border-borda px-3 py-3">
+        <span>
+          <span className={ajuste}>{t('settings.confirmExit')}</span>
+          <span className={detalhe}>{t('settings.confirmExitHint')}</span>
+        </span>
+        <input
+          type="checkbox"
+          data-confirmar-saida
+          checked={preferencias.confirmarSaida}
+          onChange={(evento) =>
+            aoMudarPreferencias({
+              ...preferencias,
+              confirmarSaida: evento.target.checked
+            })
+          }
+          className="mt-0.5 size-4 shrink-0 accent-[var(--marca)]"
+        />
+      </label>
     </div>
   )
 

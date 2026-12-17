@@ -18,6 +18,7 @@ interface Config extends Preferencias {
 const PADRAO: Preferencias = {
   salvarWorkspace: true,
   restaurarWorkspace: true,
+  confirmarSaida: false,
   fonteInterface: FONTES_INTERFACE[0].valor,
   tamanhoInterface: TAMANHO_INTERFACE.padrao,
   fonteEditor: FONTES_EDITOR[0].valor,
@@ -103,6 +104,7 @@ export function lerConfig(): Config {
         idioma: normalizarIdioma(bruto.idioma),
         salvarWorkspace: bruto.salvarWorkspace !== false,
         restaurarWorkspace: bruto.restaurarWorkspace !== false,
+        confirmarSaida: bruto.confirmarSaida === true,
         fonteInterface: bruto.fonteInterface || PADRAO.fonteInterface,
         tamanhoInterface: numero(
           bruto.tamanhoInterface,
@@ -210,6 +212,7 @@ export function preferencias(): Preferencias {
   return {
     salvarWorkspace: atual.salvarWorkspace,
     restaurarWorkspace: atual.restaurarWorkspace,
+    confirmarSaida: atual.confirmarSaida,
     fonteInterface: atual.fonteInterface,
     tamanhoInterface: atual.tamanhoInterface,
     fonteEditor: atual.fonteEditor,
@@ -238,6 +241,7 @@ export function definirPreferencias(parcial: Partial<Preferencias>): void {
     ...atual,
     salvarWorkspace: parcial.salvarWorkspace ?? atual.salvarWorkspace,
     restaurarWorkspace: parcial.restaurarWorkspace ?? atual.restaurarWorkspace,
+    confirmarSaida: parcial.confirmarSaida ?? atual.confirmarSaida,
     fonteInterface: parcial.fonteInterface ?? atual.fonteInterface,
     tamanhoInterface: numero(
       parcial.tamanhoInterface ?? atual.tamanhoInterface,

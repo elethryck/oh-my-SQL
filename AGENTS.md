@@ -340,7 +340,8 @@ src/renderer/    React + Tailwind
   (`expandido`/`aoAlternarExpandir` vindos do
   `PainelConexao`, mesma função do botão do rodapé).
 - **Configurações**: `TelaConfiguracoes.tsx` (aberta pela engrenagem da
-  `BarraSuperior`). Idioma, fontes (interface e editor, aplicadas como variáveis
+  `BarraSuperior`). Idioma, **confirmar saída** (`confirmarSaida`: o X da janela
+  pede confirmação; `before-quit` do menu/atualizador não pergunta), fontes (interface e editor, aplicadas como variáveis
   CSS `--fonte-ui`/`--tamanho-ui`/`--fonte-editor`/`--tamanho-editor`),
   **atalhos do debugger** (`atalhosDebug`: `classico`/`vs`, lidos pela janela
   de debug; `shared/atalhos-debug.ts`) e preferências de workspace ficam em

@@ -273,6 +273,7 @@ function sshPublicoDe(
 const PREFERENCIAS_PADRAO: Preferencias = {
   salvarWorkspace: true,
   restaurarWorkspace: true,
+  confirmarSaida: false,
   fonteInterface: FONTES_INTERFACE[0].valor,
   tamanhoInterface: TAMANHO_INTERFACE.padrao,
   fonteEditor: FONTES_EDITOR[0].valor,

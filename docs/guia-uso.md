@@ -106,7 +106,8 @@ O botão de engrenagem abre a tela de configurações em uma **sidebar** com
 topo da sidebar procura por título/descrição do ajuste e leva à categoria
 correspondente.
 
-- **Geral** — idioma, inglês (padrão) ou português;
+- **Geral** — idioma, inglês (padrão) ou português, e **Confirmar saída**:
+  marcado, fechar a janela pelo X pede confirmação (o menu Sair não);
 - **Aparência** — fonte e tamanho da interface (escala real do app, 13 = 100%)
   e do editor SQL, com prévia, além do editor de tema;
 - **Workspace** — salvar ao fechar, restaurar ao abrir e descartar o workspace

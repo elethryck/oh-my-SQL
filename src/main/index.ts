@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, screen, shell, type Display } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, screen, shell, type Display } from 'electron'
 import { join } from 'node:path'
 import { registrarIpc } from './ipc'
 import { migrarSegredosLegados } from './perfis'
@@ -20,6 +20,7 @@ import {
 import { iniciarAtualizacoes } from './atualizacoes'
 import { destruirJanelaDebug, registrarJanelaDebug } from './janela-debug'
 import { ehErroZlibSsh2 } from '../shared/erros-ssh'
+import { traduzir } from '../shared/i18n'
 
 /**
  * O ssh2 lança `Invalid Zlib instance` sem captura ao fechar canais depois
@@ -38,6 +39,8 @@ process.on('uncaughtException', (erro) => {
 
 let janela: BrowserWindow | null = null
 let splash: BrowserWindow | null = null
+/** Quit iniciado pelo app (menu, updater): dispensa a confirmação do X. */
+let encerrandoPeloApp = false
 /** Monitor escolhido para a janela (último usado ou principal). */
 let monitorAlvo: Display | null = null
 let timerLembreteMonitor: ReturnType<typeof setTimeout> | null = null
@@ -206,7 +209,38 @@ function criarJanela(): void {
   janela.on('unmaximize', agendarLembreteMonitor)
   janela.on('enter-full-screen', agendarLembreteMonitor)
   janela.on('leave-full-screen', agendarLembreteMonitor)
-  janela.on('close', lembrarMonitorDaJanela)
+  let confirmandoSaida = false
+  janela.on('close', (evento) => {
+    lembrarMonitorDaJanela()
+    const atual = janela
+    if (!atual || encerrandoPeloApp || !lerConfig().confirmarSaida) return
+    evento.preventDefault()
+    if (confirmandoSaida) return
+
+    confirmandoSaida = true
+    const idioma = lerConfig().idioma
+    void dialog
+      .showMessageBox(atual, {
+        type: 'question',
+        title: 'oh-my-SQL',
+        message: traduzir(idioma, 'exit.message'),
+        buttons: [
+          traduzir(idioma, 'form.cancel'),
+          traduzir(idioma, 'exit.confirm')
+        ],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      })
+      .then(({ response }) => {
+        if (response !== 1) return
+        encerrandoPeloApp = true
+        janela?.close()
+      })
+      .finally(() => {
+        confirmandoSaida = false
+      })
+  })
 
   janela.on('closed', () => {
     clearTimeout(prazo)
@@ -293,6 +327,7 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', (evento) => {
+  encerrandoPeloApp = true
   gravarConfigAgora()
   gravarAgora()
   destruirJanelaDebug()

@@ -426,6 +426,8 @@ const en = {
     'SSH is disabled for this connection. Enable it to configure the tunnel, jump host and local port.',
   'form.test': 'Test connection',
   'form.cancel': 'Cancel',
+  'exit.message': 'Close oh-my-SQL?',
+  'exit.confirm': 'Exit',
   'form.ok': 'OK',
   'form.save': 'Save',
   'form.connect': 'Connect',
@@ -513,6 +515,9 @@ const en = {
   'settings.searchEmpty': 'No settings found.',
   'settings.languageHint':
     'The interface language changes immediately and is saved in the configuration.',
+  'settings.confirmExit': 'Confirm exit from oh-my-SQL',
+  'settings.confirmExitHint':
+    'Asks for confirmation before closing the window with X (menu Quit does not ask).',
   'settings.versionTitle': 'Installed version',
   'settings.language': 'Language',
   'settings.appearance': 'Appearance',
@@ -2107,6 +2112,8 @@ const ptBR: Record<ChaveI18n, string> = {
     'O SSH está desligado para esta conexão. Ligue para configurar o túnel, o jump host e a porta local.',
   'form.test': 'Testar conexão',
   'form.cancel': 'Cancelar',
+  'exit.message': 'Fechar o oh-my-SQL?',
+  'exit.confirm': 'Sair',
   'form.ok': 'OK',
   'form.save': 'Salvar',
   'form.connect': 'Conectar',
@@ -2194,6 +2201,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.searchEmpty': 'Nenhuma configuração encontrada.',
   'settings.languageHint':
     'O idioma da interface muda imediatamente e fica salvo na configuração.',
+  'settings.confirmExit': 'Confirmar saída do oh-my-SQL',
+  'settings.confirmExitHint':
+    'Pede confirmação antes de fechar a janela no X (o menu Sair não pergunta).',
   'settings.versionTitle': 'Versão instalada',
   'settings.language': 'Idioma',
   'settings.appearance': 'Aparência',

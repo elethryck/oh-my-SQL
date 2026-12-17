@@ -4,6 +4,13 @@
 
 ### Novidades
 
+- **Confirmar saída do oh-my-SQL** (2026-12-16): nova opção em Configurações →
+  Geral que, marcada, pede confirmação (Sair/Cancelar) ao fechar a janela pelo
+  X em vez de encerrar direto; o menu Sair e reinícios do atualizador não
+  perguntam. `Preferencias.confirmarSaida` fica no `config.json`.
+  `tipos.ts`, `main/config.ts`, `main/index.ts`, `TelaConfiguracoes.tsx`,
+  `i18n.ts`; validado em E2E (checkbox grava a preferência, cancelar mantém a
+  janela e confirmar fecha).
 - **Selects pesquisáveis em todo o app** (2026-12-16): novo componente
   `SeletorPesquisavel` substitui os 29 `<select>` nativos — o menu abre ao
   clicar em qualquer ponto do campo com a busca já focada, filtra sem
