@@ -4,6 +4,23 @@
 
 ### Novidades
 
+- **Seletor de arquivos próprio no tema do app** (2026-12-16): abrir/salvar um
+  arquivo (`.sql`, CSV, PEM, chave SSH, tema, dump, exportações e backup
+  `.ohmysql`) agora usa `DialogoArquivo` em vez do picker do sistema
+  operacional — sidebar de pastas (início/documentos/downloads/área de
+  trabalho e unidades no Windows), caminho editável, busca por nome, filtro
+  por extensão pesquisável, arquivos ocultos alternáveis, duplo clique para
+  navegar/abrir e, no salvar, extensão automática com confirmação temática
+  de sobrescrita. A janela tem tamanho fixo de 80% da largura e 70% da
+  altura do modal de Dump (`max-w-5xl` × `90vh` → até `51.2rem` × `63vh`),
+  sem redimensionar conforme o conteúdo. A listagem roda no processo
+  principal (`seletor-arquivo.ts`,
+  IPC `seletorArquivo:*`); os 12 pontos de uso seguem chamando os mesmos
+  wrappers e `OHMY_DIALOGO_NATIVO=1` volta ao picker do SO.
+  `DialogoArquivo.tsx`, `main/seletor-arquivo.ts`,
+  `main/dialogo-nativo-electron.ts`, `i18n.ts`; validado em E2E (abrir
+  `.sql` em subpasta, `Esc` cancela, salvar backup sem extensão e
+  sobrescrever com confirmação).
 - **Diálogos de mensagem no tema do app** (2026-12-16): novo
   `ProvedorMensagem` substitui os diálogos nativos do sistema — o
   `showMessageBox` do processo principal (confirmar saída pelo X, confiança
@@ -14,8 +31,7 @@
   `mensagem:responder`, helper `perguntarMensagem` em `main/mensagem-app.ts`)
   e são mostrados no mesmo cartão dos demais diálogos, com botões
   principal/perigo, `Esc`/`Enter`, detalhe mono para fingerprints/caminhos e
-  fila única. Os seletores de arquivo (abrir/salvar) continuam os do sistema
-  operacional. `ProvedorMensagem.tsx`, `i18n.ts`, `App.tsx`, `TelaConexoes.tsx`,
+  fila única. `ProvedorMensagem.tsx`, `i18n.ts`, `App.tsx`, `TelaConexoes.tsx`,
   `TelaFavoritos.tsx`, `DialogoBackup.tsx`, `DialogoDebug.tsx`, `main/index.ts`,
   `main/mensagem-app.ts`, `main/janela-debug.ts`, `main/db/ssh-known-hosts.ts`,
   `main/dump/banco.ts`; validado em E2E (diálogo local + saída pelo X com

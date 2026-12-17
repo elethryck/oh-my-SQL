@@ -1,5 +1,9 @@
 import { app, clipboard, ipcMain } from 'electron'
 import { abrirDialogoNativo } from './dialogo-nativo-electron'
+import {
+  caminhoExisteSeletor,
+  listarDiretorioSeletor
+} from './seletor-arquivo'
 import * as perfis from './perfis'
 import * as sessoes from './db/sessoes'
 import * as metadados from './db/metadados'
@@ -89,6 +93,13 @@ async function exigirSenha(perfil: Perfil): Promise<Perfil> {
 }
 
 export function registrarIpc(): void {
+  ipcMain.handle('seletorArquivo:listar', (_evento, diretorio: string) =>
+    responder(() => listarDiretorioSeletor(diretorio))
+  )
+  ipcMain.handle('seletorArquivo:existe', (_evento, caminho: string) =>
+    responder(() => caminhoExisteSeletor(caminho))
+  )
+
   ipcMain.handle('perfis:listar', () => responder(() => perfis.listarPublicos()))
 
   ipcMain.handle('perfis:salvar', (_evento, perfil: Perfil) =>

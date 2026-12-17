@@ -109,6 +109,13 @@ src/renderer/    React + Tailwind
   abrem outra janela do SO. O salvar anexa a extensão do `defaultPath` quando
   o caminho digitado não tem nenhuma (`garantirExtensaoPadrao`) — o diálogo
   nativo (Linux) devolvia o nome cru e o arquivo saía sem extensão.
+  Por padrão os wrappers mostram o seletor próprio no tema (`DialogoArquivo`,
+  via `main/seletor-arquivo.ts`: IPC `seletorArquivo:pedir/responder/listar/
+  existe`; listagem só de metadados no processo principal, filtros por
+  extensão, caminho editável, sobrescrita confirmada no tema, janela fixa em
+  80% da largura × 70% da altura do modal de Dump, até `51.2rem` × `63vh`);
+  o nativo do SO
+  é o fallback com `OHMY_DIALOGO_NATIVO=1` ou sem janela.
 - **Arquivos SQL**: `src/main/arquivo.ts` lê/grava `.sql` via
   `abrirDialogoNativo`/`salvarDialogoNativo` (IPC
   `arquivo:abrir`/`arquivo:salvar`). Abrir cria uma aba com `titulo` = nome do

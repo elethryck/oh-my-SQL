@@ -1,0 +1,588 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode
+} from 'react'
+import {
+  ArrowUp,
+  Eye,
+  EyeOff,
+  File,
+  Folder,
+  FolderOpen,
+  HardDrive,
+  Home,
+  Loader2,
+  Save,
+  Search,
+  X
+} from 'lucide-react'
+import { useI18n } from '../i18n'
+import { desembrulhar, mensagemDe } from '../lib/api'
+import { confirmar } from './ProvedorMensagem'
+import SeletorPesquisavel from './SeletorPesquisavel'
+import type {
+  EntradaSeletorArquivo,
+  ListagemSeletorArquivo,
+  PedidoSeletorArquivo
+} from '@shared/tipos'
+
+function normalizarBusca(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+function juntar(diretorio: string, nome: string): string {
+  return /[/\\]$/.test(diretorio)
+    ? `${diretorio}${nome}`
+    : `${diretorio}/${nome}`
+}
+
+function extensaoDe(nome: string): string {
+  const achado = /\.([^./\\]+)$/.exec(nome.trim())
+  return achado ? achado[1].toLowerCase() : ''
+}
+
+function formatarTamanho(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function ConteudoSeletor({
+  pedido,
+  aoResponder
+}: {
+  pedido: PedidoSeletorArquivo
+  aoResponder: (caminho: string | null) => void
+}): JSX.Element {
+  const { t } = useI18n()
+  const salvar = pedido.modo === 'salvar'
+  const [listagem, setListagem] = useState<ListagemSeletorArquivo | null>(null)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState<string | null>(null)
+  const [erroNome, setErroNome] = useState<string | null>(null)
+  const [caminhoTexto, setCaminhoTexto] = useState(pedido.diretorioInicial)
+  const [busca, setBusca] = useState('')
+  const [filtroIdx, setFiltroIdx] = useState(0)
+  const [mostrarOcultos, setMostrarOcultos] = useState(false)
+  const [selecionado, setSelecionado] = useState<string | null>(null)
+  const [nomeArquivo, setNomeArquivo] = useState(pedido.nomeSugerido ?? '')
+  const listaRef = useRef<HTMLDivElement>(null)
+  const nomeRef = useRef<HTMLInputElement>(null)
+  const buscaRef = useRef<HTMLInputElement>(null)
+
+  const diretorio = listagem?.diretorio ?? pedido.diretorioInicial
+
+  const carregar = useCallback(
+    async (destino: string): Promise<void> => {
+      setCarregando(true)
+      setErro(null)
+      try {
+        const resultado = await desembrulhar(
+          window.ohMySql.seletorArquivo.listar(destino)
+        )
+        setListagem(resultado)
+        setCaminhoTexto(resultado.diretorio)
+        setSelecionado(null)
+        setBusca('')
+        listaRef.current?.scrollTo({ top: 0 })
+      } catch (falha) {
+        setErro(`${t('filePicker.cannotRead')} ${mensagemDe(falha)}`)
+        setCaminhoTexto(diretorio)
+      } finally {
+        setCarregando(false)
+      }
+    },
+    // `diretorio` só entra no texto de restauração do campo de caminho.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, diretorio]
+  )
+
+  useEffect(() => {
+    void carregar(pedido.diretorioInicial)
+    if (salvar) {
+      nomeRef.current?.focus()
+      nomeRef.current?.select()
+    } else {
+      buscaRef.current?.focus()
+    }
+    // Só no pedido inicial.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent): void {
+      if (evento.key !== 'Escape') return
+      evento.preventDefault()
+      evento.stopPropagation()
+      aoResponder(null)
+    }
+    window.addEventListener('keydown', aoTeclar, true)
+    return () => window.removeEventListener('keydown', aoTeclar, true)
+  }, [aoResponder])
+
+  const filtro = pedido.filtros[filtroIdx]
+  const entradasVisiveis = useMemo(() => {
+    if (!listagem) return []
+    const termo = normalizarBusca(busca.trim())
+    const extensoes = filtro?.extensoes.map((ext) => ext.toLowerCase())
+    return listagem.entradas.filter((entrada) => {
+      if (!mostrarOcultos && entrada.nome.startsWith('.')) return false
+      if (termo && !normalizarBusca(entrada.nome).includes(termo)) return false
+      if (entrada.tipo === 'arquivo' && extensoes) {
+        if (
+          !extensoes.includes('*') &&
+          !extensoes.includes(extensaoDe(entrada.nome))
+        ) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [listagem, busca, filtro, mostrarOcultos])
+
+  const entradaSelecionada = entradasVisiveis.find(
+    (entrada) => entrada.nome === selecionado
+  )
+
+  function navegarPara(destino: string): void {
+    void carregar(destino)
+  }
+
+  async function caminhoExiste(destino: string): Promise<boolean> {
+    try {
+      return await desembrulhar(window.ohMySql.seletorArquivo.existe(destino))
+    } catch {
+      return false
+    }
+  }
+
+  async function irParaCaminhoDigitado(): Promise<void> {
+    const destino = caminhoTexto.trim()
+    if (!destino) {
+      setCaminhoTexto(diretorio)
+      return
+    }
+    if (!salvar) {
+      const existe = await caminhoExiste(destino)
+      if (existe) {
+        aoResponder(destino)
+        return
+      }
+    }
+    await carregar(destino)
+  }
+
+  function nomeFinal(nome: string): string {
+    if (extensaoDe(nome) || !pedido.nomeSugerido) return nome
+    const extensao = extensaoDe(pedido.nomeSugerido)
+    return extensao ? `${nome}.${extensao}` : nome
+  }
+
+  async function confirmarEscolha(): Promise<void> {
+    if (!salvar) {
+      if (!entradaSelecionada || entradaSelecionada.tipo !== 'arquivo') return
+      aoResponder(juntar(diretorio, entradaSelecionada.nome))
+      return
+    }
+
+    const nome = nomeArquivo.trim()
+    if (
+      !nome ||
+      nome === '.' ||
+      nome === '..' ||
+      /[/\\:*?"<>|\u0000]/.test(nome)
+    ) {
+      setErroNome(t('filePicker.invalidName'))
+      nomeRef.current?.focus()
+      return
+    }
+    setErroNome(null)
+    const final = nomeFinal(nome)
+    const caminho = juntar(diretorio, final)
+    const existe = await caminhoExiste(caminho)
+    if (existe) {
+      const substituir = await confirmar(
+        t('filePicker.overwrite', { name: final }),
+        {
+          titulo: t('filePicker.overwriteTitle'),
+          confirmar: t('filePicker.overwriteConfirm'),
+          perigo: true
+        }
+      )
+      if (!substituir) return
+    }
+    aoResponder(caminho)
+  }
+
+  function aoDuploClique(entrada: EntradaSeletorArquivo): void {
+    setSelecionado(entrada.nome)
+    if (entrada.tipo === 'pasta') {
+      navegarPara(juntar(diretorio, entrada.nome))
+      return
+    }
+    if (salvar) {
+      setNomeArquivo(entrada.nome)
+      nomeRef.current?.focus()
+      return
+    }
+    aoResponder(juntar(diretorio, entrada.nome))
+  }
+
+  const locais = listagem
+    ? [
+        { rotulo: t('filePicker.home'), destino: listagem.inicio, icone: <Home size={13} /> },
+        {
+          rotulo: t('filePicker.documents'),
+          destino: listagem.documentos,
+          icone: <Folder size={13} />
+        },
+        {
+          rotulo: t('filePicker.downloads'),
+          destino: listagem.downloads,
+          icone: <Folder size={13} />
+        },
+        {
+          rotulo: t('filePicker.desktop'),
+          destino: listagem.areaTrabalho,
+          icone: <Folder size={13} />
+        }
+      ]
+    : []
+  const mostrarRaizes = (listagem?.raizes.length ?? 0) > 1 ||
+    (listagem?.raizes[0] !== undefined && listagem.raizes[0] !== '/')
+
+  const titulo =
+    pedido.titulo ?? t(salvar ? 'file.saveDialog' : 'file.openDialog')
+  const rotuloBotao =
+    pedido.rotuloBotao ??
+    t(salvar ? 'filePicker.save' : 'filePicker.open')
+
+  const botaoLugar =
+    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] text-suave transition hover:bg-painel2 hover:text-texto'
+
+  return (
+    <div
+      data-seletor-arquivo
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-6"
+      onMouseDown={(evento) => {
+        if (evento.target === evento.currentTarget) aoResponder(null)
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={titulo}
+        className="flex h-[63vh] w-[min(80vw,51.2rem)] flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
+      >
+        <header className="flex items-center gap-2.5 border-b border-borda px-5 py-3">
+          {salvar ? (
+            <Save size={16} className="text-marca" />
+          ) : (
+            <FolderOpen size={16} className="text-marca" />
+          )}
+          <h2 className="truncate text-sm font-semibold">{titulo}</h2>
+          <button
+            type="button"
+            onClick={() => aoResponder(null)}
+            className="ml-auto rounded-md p-1.5 text-suave transition hover:bg-painel2 hover:text-texto"
+            aria-label={t('common.close')}
+          >
+            <X size={15} />
+          </button>
+        </header>
+
+        <div className="flex min-h-0 flex-1">
+          <aside className="hidden w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-borda bg-painel2/40 p-2 md:flex">
+            <p className="px-2 pb-1 pt-1 text-[9px] font-medium uppercase tracking-wide text-suave/70">
+              {t('filePicker.places')}
+            </p>
+            {locais.map((local) => (
+              <button
+                key={local.rotulo}
+                type="button"
+                data-seletor-lugar={local.destino}
+                onClick={() => navegarPara(local.destino)}
+                className={`${botaoLugar} ${
+                  diretorio === local.destino
+                    ? 'bg-marca/10 font-medium text-texto'
+                    : ''
+                }`}
+              >
+                <span className="shrink-0 text-suave/70">{local.icone}</span>
+                <span className="truncate">{local.rotulo}</span>
+              </button>
+            ))}
+            {mostrarRaizes && listagem && (
+              <>
+                <p className="px-2 pb-1 pt-3 text-[9px] font-medium uppercase tracking-wide text-suave/70">
+                  {t('filePicker.drives')}
+                </p>
+                {listagem.raizes.map((raiz) => (
+                  <button
+                    key={raiz}
+                    type="button"
+                    data-seletor-lugar={raiz}
+                    onClick={() => navegarPara(raiz)}
+                    className={`${botaoLugar} ${
+                      diretorio === raiz
+                        ? 'bg-marca/10 font-medium text-texto'
+                        : ''
+                    }`}
+                  >
+                    <HardDrive size={13} className="shrink-0 text-suave/70" />
+                    <span className="truncate">{raiz}</span>
+                  </button>
+                ))}
+              </>
+            )}
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-center gap-2 border-b border-borda px-3 py-2">
+              <button
+                type="button"
+                disabled={!listagem?.pai || carregando}
+                onClick={() => listagem?.pai && navegarPara(listagem.pai)}
+                className="grid size-7 shrink-0 place-items-center rounded-md border border-borda text-suave transition hover:border-marca hover:text-texto disabled:opacity-35"
+                title={t('filePicker.up')}
+                aria-label={t('filePicker.up')}
+              >
+                <ArrowUp size={13} />
+              </button>
+              <div className="relative min-w-0 flex-1">
+                <input
+                  value={caminhoTexto}
+                  onChange={(evento) => setCaminhoTexto(evento.target.value)}
+                  onBlur={() => setCaminhoTexto(diretorio)}
+                  onKeyDown={(evento) => {
+                    if (evento.key === 'Enter') {
+                      evento.preventDefault()
+                      void irParaCaminhoDigitado()
+                    }
+                  }}
+                  aria-label={t('filePicker.path')}
+                  spellCheck={false}
+                  className="w-full rounded-md border border-borda bg-fundo py-1.5 pl-2.5 pr-2 font-mono text-[11px] text-texto outline-none focus:border-marca"
+                />
+              </div>
+              <div className="relative w-36 shrink-0">
+                <Search
+                  size={12}
+                  className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-suave/60"
+                />
+                <input
+                  ref={buscaRef}
+                  value={busca}
+                  onChange={(evento) => setBusca(evento.target.value)}
+                  placeholder={t('filePicker.search')}
+                  aria-label={t('filePicker.search')}
+                  className="w-full rounded-md border border-borda bg-fundo py-1.5 pl-7 pr-2 text-[11px] text-texto outline-none focus:border-marca"
+                />
+              </div>
+              {pedido.filtros.length > 0 && (
+                <SeletorPesquisavel
+                  valor={String(filtroIdx)}
+                  opcoes={pedido.filtros.map((filtroItem, indice) => ({
+                    valor: String(indice),
+                    rotulo: filtroItem.nome
+                  }))}
+                  aoMudar={(valor) => {
+                    setFiltroIdx(Number(valor))
+                    setSelecionado(null)
+                  }}
+                  className="h-8 w-40 rounded-md border border-borda bg-fundo px-2 text-[11px] text-texto outline-none focus:border-marca"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => setMostrarOcultos((valor) => !valor)}
+                aria-pressed={mostrarOcultos}
+                className={`grid size-7 shrink-0 place-items-center rounded-md border transition ${
+                  mostrarOcultos
+                    ? 'border-marca bg-marca/15 text-marca'
+                    : 'border-borda text-suave hover:border-marca hover:text-texto'
+                }`}
+                title={t('filePicker.hidden')}
+                aria-label={t('filePicker.hidden')}
+              >
+                {mostrarOcultos ? <Eye size={13} /> : <EyeOff size={13} />}
+              </button>
+            </div>
+
+            {erro && (
+              <p className="border-b border-erro/30 bg-erro/10 px-3 py-1.5 text-[11px] text-erro">
+                {erro}
+              </p>
+            )}
+
+            <div
+              ref={listaRef}
+              className="min-h-0 flex-1 overflow-y-auto p-1.5"
+            >
+              {carregando && (
+                <p className="flex items-center gap-2 px-2 py-3 text-[11px] text-suave">
+                  <Loader2 size={13} className="animate-spin" />
+                </p>
+              )}
+              {!carregando && entradasVisiveis.length === 0 && (
+                <p className="px-2 py-6 text-center text-[11px] text-suave">
+                  {listagem && listagem.entradas.length === 0
+                    ? t('filePicker.emptyFolder')
+                    : t('filePicker.noMatches')}
+                </p>
+              )}
+              {entradasVisiveis.map((entrada) => (
+                <button
+                  key={entrada.nome}
+                  type="button"
+                  data-seletor-arquivo-entrada={entrada.nome}
+                  data-seletor-tipo-entrada={entrada.tipo}
+                  onClick={() => {
+                    setSelecionado(entrada.nome)
+                    if (salvar && entrada.tipo === 'arquivo') {
+                      setNomeArquivo(entrada.nome)
+                    }
+                  }}
+                  onDoubleClick={() => aoDuploClique(entrada)}
+                  className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition ${
+                    selecionado === entrada.nome
+                      ? 'bg-marca/15 text-texto'
+                      : entrada.tipo === 'pasta'
+                        ? 'text-texto hover:bg-painel2'
+                        : 'text-suave hover:bg-painel2 hover:text-texto'
+                  }`}
+                >
+                  {entrada.tipo === 'pasta' ? (
+                    <Folder size={14} className="shrink-0 text-marca" />
+                  ) : (
+                    <File size={14} className="shrink-0 text-suave/70" />
+                  )}
+                  <span className="min-w-0 flex-1 truncate font-mono">
+                    {entrada.nome}
+                  </span>
+                  {entrada.tipo === 'arquivo' &&
+                    entrada.tamanho !== undefined && (
+                      <span className="shrink-0 text-[10px] text-suave/70">
+                        {formatarTamanho(entrada.tamanho)}
+                      </span>
+                    )}
+                </button>
+              ))}
+              {listagem?.truncado && (
+                <p className="px-2 py-2 text-[10px] leading-relaxed text-suave/70">
+                  {t('filePicker.truncated', { n: 2000 })}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-borda px-4 py-3">
+          {erroNome && (
+            <p className="pb-2 text-[11px] text-erro">{erroNome}</p>
+          )}
+          <div className="flex items-center gap-2">
+            {salvar ? (
+              <input
+                ref={nomeRef}
+                data-seletor-nome
+                value={nomeArquivo}
+                onChange={(evento) => {
+                  setNomeArquivo(evento.target.value)
+                  setErroNome(null)
+                }}
+                onKeyDown={(evento) => {
+                  if (evento.key === 'Enter') {
+                    evento.preventDefault()
+                    void confirmarEscolha()
+                  }
+                }}
+                placeholder={t('filePicker.name')}
+                aria-label={t('filePicker.name')}
+                spellCheck={false}
+                className="min-w-0 flex-1 rounded-md border border-borda bg-fundo px-2.5 py-1.5 font-mono text-[11px] text-texto outline-none focus:border-marca"
+              />
+            ) : (
+              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-suave">
+                {entradaSelecionada?.tipo === 'arquivo'
+                  ? entradaSelecionada.nome
+                  : '—'}
+              </span>
+            )}
+            <button
+              type="button"
+              data-seletor-cancelar
+              onClick={() => aoResponder(null)}
+              className="shrink-0 rounded-md px-3 py-1.5 text-xs text-suave transition hover:text-texto"
+            >
+              {t('form.cancel')}
+            </button>
+            <button
+              type="button"
+              data-seletor-confirmar
+              disabled={
+                carregando ||
+                (!salvar && entradaSelecionada?.tipo !== 'arquivo')
+              }
+              onClick={() => void confirmarEscolha()}
+              className="shrink-0 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition outline-none hover:opacity-90 focus-visible:ring-1 focus-visible:ring-marca disabled:opacity-40"
+            >
+              {rotuloBotao}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Seletor de arquivos próprio (tema do app), dirigido pelo processo
+ * principal via `seletorArquivo:pedir`/`responder` — substitui o picker
+ * nativo do SO nos fluxos de abrir/salvar um arquivo. Fila de um por vez.
+ */
+export default function ProvedorSeletorArquivo({
+  children
+}: {
+  children: ReactNode
+}): JSX.Element {
+  const [atual, setAtual] = useState<PedidoSeletorArquivo | null>(null)
+  const filaRef = useRef<PedidoSeletorArquivo[]>([])
+
+  useEffect(() => {
+    const aoDesmontar = window.ohMySql?.seletorArquivo?.aoPedir((pedido) => {
+      filaRef.current.push(pedido)
+      setAtual((corrente) => corrente ?? filaRef.current.shift() ?? null)
+    })
+    return () => aoDesmontar?.()
+  }, [])
+
+  const responder = useCallback((caminho: string | null): void => {
+    setAtual((corrente) => {
+      if (!corrente) return null
+      void window.ohMySql.seletorArquivo.responder(corrente.id, caminho)
+      return filaRef.current.shift() ?? null
+    })
+  }, [])
+
+  return (
+    <>
+      {children}
+      {atual && (
+        <ConteudoSeletor
+          key={atual.id}
+          pedido={atual}
+          aoResponder={responder}
+        />
+      )}
+    </>
+  )
+}

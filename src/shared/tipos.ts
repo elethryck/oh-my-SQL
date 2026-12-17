@@ -1166,6 +1166,41 @@ export interface PedidoMensagemApp {
   cancelar?: number
 }
 
+export interface FiltroSeletorArquivo {
+  nome: string
+  extensoes: string[]
+}
+
+export interface EntradaSeletorArquivo {
+  nome: string
+  tipo: 'arquivo' | 'pasta'
+  tamanho?: number
+}
+
+/** Listagem de um diretório para o seletor de arquivos próprio do app. */
+export interface ListagemSeletorArquivo {
+  diretorio: string
+  pai: string | null
+  entradas: EntradaSeletorArquivo[]
+  inicio: string
+  documentos: string
+  downloads: string
+  areaTrabalho: string
+  raizes: string[]
+  truncado?: boolean
+}
+
+/** Pedido de seletor de arquivos do processo principal para o renderer. */
+export interface PedidoSeletorArquivo {
+  id: string
+  modo: 'abrir' | 'salvar'
+  titulo?: string
+  rotuloBotao?: string
+  diretorioInicial: string
+  nomeSugerido?: string
+  filtros: FiltroSeletorArquivo[]
+}
+
 export interface ApiOhMySql {
   perfis: {
     listar: () => Promise<Resposta<PerfilPublico[]>>
@@ -1510,6 +1545,13 @@ export interface ApiOhMySql {
   config: {
     obter: () => Promise<Resposta<Preferencias>>
     definir: (parcial: Partial<Preferencias>) => Promise<Resposta<void>>
+  }
+  seletorArquivo: {
+    /** Seletor abrir/salvar no tema do app, dirigido pelo processo principal. */
+    aoPedir: (callback: (pedido: PedidoSeletorArquivo) => void) => () => void
+    responder: (id: string, caminho: string | null) => Promise<void>
+    listar: (diretorio: string) => Promise<Resposta<ListagemSeletorArquivo>>
+    existe: (caminho: string) => Promise<Resposta<boolean>>
   }
   mensagem: {
     /** Diálogos pedidos pelo processo principal, para mostrar no tema do app. */

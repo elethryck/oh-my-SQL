@@ -25,6 +25,7 @@ import type {
   PedidoEdicao,
   PedidoExportacao,
   PedidoMensagemApp,
+  PedidoSeletorArquivo,
   PedidoSalvarArquivo,
   Perfil,
   Preferencias,
@@ -251,6 +252,19 @@ const api: ApiOhMySql = {
       ipcRenderer.on('atualizacoes:estado', manipulador)
       return () => ipcRenderer.removeListener('atualizacoes:estado', manipulador)
     }
+  },
+  seletorArquivo: {
+    aoPedir: (callback: (pedido: PedidoSeletorArquivo) => void) => {
+      const ouvinte = (_evento: IpcRendererEvent, pedido: PedidoSeletorArquivo): void =>
+        callback(pedido)
+      ipcRenderer.on('seletorArquivo:pedir', ouvinte)
+      return () => ipcRenderer.removeListener('seletorArquivo:pedir', ouvinte)
+    },
+    responder: (id: string, caminho: string | null) =>
+      ipcRenderer.invoke('seletorArquivo:responder', id, caminho),
+    listar: (diretorio: string) =>
+      ipcRenderer.invoke('seletorArquivo:listar', diretorio),
+    existe: (caminho: string) => ipcRenderer.invoke('seletorArquivo:existe', caminho)
   },
   mensagem: {
     aoPedir: (callback: (pedido: PedidoMensagemApp) => void) => {
