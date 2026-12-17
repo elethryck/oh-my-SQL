@@ -609,9 +609,9 @@ src/renderer/    React + Tailwind
   a restauração) e
   `voltarPreRestauracao` reaplica esse snapshot e o CONSOME (a volta é
   única e limpa todos os snapshots; o aviso some da tela), exposto em
-  Configurações → Backup (relê a
-  lista ao abrir a aba) e no concluído de
-  `DialogoBackup`. A importação
+  Configurações → Backup (relê a lista ao abrir a aba). A importação
+  conclui reiniciando na hora (`app:reiniciar`), sem botão de escolha — a
+  confirmação avisa que o app será reiniciado;
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
   pede reinício via `app:reiniciar`; até lá, `aplicarBackup` suprime os saves

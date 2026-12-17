@@ -197,7 +197,6 @@ export default function TelaConfiguracoes({
   const [senhaAuto, setSenhaAuto] = useState('')
   const [copiasTexto, setCopiasTexto] = useState<string | null>(null)
   const [preRestauracoes, setPreRestauracoes] = useState<PreRestauracaoInfo[]>([])
-  const [msgAuto, setMsgAuto] = useState<string | null>(null)
   const [erroAuto, setErroAuto] = useState<string | null>(null)
   const [salvandoAuto, setSalvandoAuto] = useState(false)
 
@@ -220,23 +219,17 @@ export default function TelaConfiguracoes({
     if (!confirmado) return
     setSalvandoAuto(true)
     setErroAuto(null)
-    setMsgAuto(null)
     try {
       await desembrulhar(window.ohMySql.backup.preRestauracaoVoltar())
-      setMsgAuto(t('backup.reverted'))
-      await recarregarPre()
+      // Restaurou: reinicia já, sem esperar clique (o aviso foi na confirmação).
+      window.ohMySql.app.reiniciar()
+      return
     } catch (falha) {
       setErroAuto(mensagemDe(falha))
     } finally {
       setSalvandoAuto(false)
     }
   }
-
-  useEffect(() => {
-    if (categoria === 'backup') void recarregarPre()
-    // Só na troca de categoria.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoria])
 
   async function recarregarAuto(): Promise<ConfigBackupAutomatico | null> {
     try {
@@ -776,9 +769,6 @@ export default function TelaConfiguracoes({
                   when: new Date(preRestauracoes[0].criadoEm).toLocaleString()
                 })}
               </p>
-              {msgAuto && (
-                <p className="mt-0.5 text-[11px] text-marca">{msgAuto}</p>
-              )}
             </div>
             <button
               type="button"

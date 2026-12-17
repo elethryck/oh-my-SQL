@@ -4,6 +4,15 @@
 
 ### Novidades
 
+- **Restaurar backup reinicia o app automaticamente** (2026-12-17): a
+  confirmação de importar/voltar ao estado anterior agora avisa que o app
+  será reiniciado e, concluída a restauração, o reinício acontece na hora,
+  sem botão de escolha — evita o usuário seguir editando o workspace na
+  sessão antiga e perder o serviço ao fechar (o editar seria descartado).
+  Saem o concluído com **Reiniciar agora** e o **Voltar ao estado anterior**
+  da tela de importação (a volta fica em Configurações → Backup).
+  `DialogoBackup.tsx`, `TelaConfiguracoes.tsx`, `i18n.ts`; validado nos dois
+  modos (dev: janela recriada; empacotado: processo novo monta a UI).
 - **Ordenação por colunas no seletor de arquivos** (2026-12-17): cabeçalhos
   **Nome**, **Modificado** e **Tamanho** clicáveis (clique alterna a direção,
   pastas sempre primeiro), com a data de modificação vindo da listagem do

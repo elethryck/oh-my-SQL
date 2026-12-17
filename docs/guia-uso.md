@@ -970,7 +970,8 @@ aceita ficar sem senha, com a mesma confirmação:
   ser aberto — exceto o backup **sem senha** (`kdf: none`, só gzip), que
   qualquer pessoa com o arquivo consegue abrir e por isso pede confirmação;
 - na importação, os dados substituem os atuais e cada segredo é re-cifrado com o
-  `safeStorage` da máquina de destino; o app pede reinício para aplicar.
+  `safeStorage` da máquina de destino; a confirmação avisa e o app **reinicia
+  automaticamente** ao concluir (não dá para seguir editando na sessão antiga).
   Antes de substituir, o app salva automaticamente o estado atual (em
   `pre-restauracao` dentro dos dados do app, mantendo só o mais recente):
   se você restaurar o arquivo errado, **Voltar ao estado anterior** — na tela

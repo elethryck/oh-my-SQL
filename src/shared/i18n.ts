@@ -1030,7 +1030,8 @@ const en = {
     'The file includes connection passwords and SSH keys, protected by this password.',
   'backup.exportAction': 'Export',
   'backup.importAction': 'Import',
-  'backup.confirmImport': 'Replace all current data with this backup?',
+  'backup.confirmImport':
+    'Restore this backup? Current data will be replaced and the app will restart automatically.',
   'backup.weakPassword': 'Use a password with at least 8 characters.',
   'backup.passwordMismatch': 'The passwords do not match.',
   'backup.needPassword': 'Enter the backup password.',
@@ -1043,8 +1044,6 @@ const en = {
   'backup.countFavoritesMany': 'favorites',
   'backup.countFoldersOne': 'folder',
   'backup.countFoldersMany': 'folders',
-  'backup.restartHint': 'Restart the app to apply the restored data.',
-  'backup.restart': 'Restart now',
   'backup.saveTitle': 'Save backup',
   'backup.openTitle': 'Open backup',
   'backup.filter': 'oh-my-SQL backup',
@@ -1057,14 +1056,12 @@ const en = {
     'Enter the password this backup was exported with.',
   'backup.automaticNoFolder': 'Choose the automatic backup folder first.',
   'backup.restorePrevious': 'Restore previous state',
-  'backup.reverted':
-    'Previous state restored. Restart the app to apply it.',
   'backup.snapshotFailed':
     'Could not save the current state before restoring. The restore was cancelled.',
   'backup.noPreRestore': 'There is no saved previous state to restore.',
   'settings.lastPreRestore': 'State saved before the last restore: {when}',
   'settings.restorePreviousConfirm':
-    'Restore the state saved before the last restore? Current data will be replaced.',
+    'Restore the state saved before the last restore? Current data will be replaced and the app will restart automatically.',
 
   'file.open': 'Open SQL file…',
   'file.save': 'Save (Ctrl+S)',
@@ -2795,7 +2792,8 @@ const ptBR: Record<ChaveI18n, string> = {
     'O arquivo inclui senhas de conexão e chaves SSH, protegidas por essa senha.',
   'backup.exportAction': 'Exportar',
   'backup.importAction': 'Importar',
-  'backup.confirmImport': 'Substituir todos os dados atuais por este backup?',
+  'backup.confirmImport':
+    'Restaurar este backup? Os dados atuais serão substituídos e o app será reiniciado automaticamente.',
   'backup.weakPassword': 'Use uma senha com pelo menos 8 caracteres.',
   'backup.passwordMismatch': 'As senhas não coincidem.',
   'backup.needPassword': 'Informe a senha do backup.',
@@ -2808,8 +2806,6 @@ const ptBR: Record<ChaveI18n, string> = {
   'backup.countFavoritesMany': 'favoritos',
   'backup.countFoldersOne': 'pasta',
   'backup.countFoldersMany': 'pastas',
-  'backup.restartHint': 'Reinicie o app para aplicar os dados restaurados.',
-  'backup.restart': 'Reiniciar agora',
   'backup.saveTitle': 'Salvar backup',
   'backup.openTitle': 'Abrir backup',
   'backup.filter': 'Backup do oh-my-SQL',
@@ -2822,15 +2818,13 @@ const ptBR: Record<ChaveI18n, string> = {
     'Digite a senha com que este backup foi exportado.',
   'backup.automaticNoFolder': 'Escolha primeiro a pasta do backup automático.',
   'backup.restorePrevious': 'Voltar ao estado anterior',
-  'backup.reverted':
-    'Estado anterior restaurado. Reinicie o app para aplicar.',
   'backup.snapshotFailed':
     'Não foi possível salvar o estado atual antes de restaurar. A restauração foi cancelada.',
   'backup.noPreRestore': 'Não há nenhum estado anterior salvo para restaurar.',
   'settings.lastPreRestore':
     'Estado salvo antes da última restauração: {when}',
   'settings.restorePreviousConfirm':
-    'Restaurar o estado salvo antes da última restauração? Os dados atuais serão substituídos.',
+    'Restaurar o estado salvo antes da última restauração? Os dados atuais serão substituídos e o app será reiniciado automaticamente.',
 
   'file.open': 'Abrir arquivo SQL…',
   'file.save': 'Salvar (Ctrl+S)',
