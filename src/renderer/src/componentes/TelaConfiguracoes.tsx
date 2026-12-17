@@ -33,7 +33,6 @@ import {
 import { useI18n } from '../i18n'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import SeletorPesquisavel from './SeletorPesquisavel'
-import { confirmar } from './ProvedorMensagem'
 
 interface Props {
   preferencias: Preferencias
@@ -260,16 +259,10 @@ export default function TelaConfiguracoes({
       if (!pasta) return
     }
 
+    // Sem senha o aviso é só o texto inline da seção — nada de modal ao
+    // escolher a pasta/ativar (a confirmação sem senha continua na
+    // exportação manual, quando o arquivo é gravado na hora).
     const senhaDigitada = senhaAuto.trim()
-    const temSenhaEfetiva = autoBackup.temSenha || Boolean(senhaDigitada)
-    if (!temSenhaEfetiva) {
-      const confirmado = await confirmar(t('backup.noPasswordWarning'), {
-        titulo: t('settings.autoBackup'),
-        perigo: true
-      })
-      if (!confirmado) return
-    }
-
     const resposta = await definirAuto({
       ativo: true,
       pasta,

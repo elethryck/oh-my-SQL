@@ -10,8 +10,9 @@
   cópias configurável abaixo (padrão 30, faixa 1–500) em arquivos
   `oh-my-sql-automatico-<data-hora>.ohmysql`. A
   senha fica guardada cifrada só no processo principal (`backup-automatico.json`,
-  fora do backup); sem senha o arquivo sai em `kdf: none` (gzip+base64) —
-  manual e automático mostram o aviso de não recomendado antes. A tela mostra
+  fora do backup); sem senha o arquivo sai em `kdf: none` (gzip+base64) — o
+  automático mostra o aviso inline na tela (sem modal ao ativar) e a
+  exportação manual confirma antes de gravar. A tela mostra
   a última execução/erro e tem **Fazer backup agora** para testar na hora.
   `main/backup-automatico.ts`, `main/backup.ts`, `main/index.ts`
   (`before-quit`), `main/ipc.ts`, `DialogoArquivo.tsx` (modo pasta),
