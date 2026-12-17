@@ -606,8 +606,9 @@ src/renderer/    React + Tailwind
   importar, `criarPreRestauracao` fotografa o estado atual em
   `userData/pre-restauracao/` (envelope com senha aleatória guardada cifrada
   no índice da pasta; mantém 5; falha ao fotografar cancela a restauração) e
-  `voltarPreRestauracao` reaplica esse snapshot (também fotografando antes —
-  toggle), exposto em Configurações → Backup e no concluído de
+  `voltarPreRestauracao` reaplica esse snapshot e o CONSOME (a volta é
+  única; o aviso some da tela), exposto em Configurações → Backup (relê a
+  lista ao abrir a aba) e no concluído de
   `DialogoBackup`. A importação
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e

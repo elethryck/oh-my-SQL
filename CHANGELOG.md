@@ -26,10 +26,10 @@
   mais recentes) e, se algo falhar na decifragem, cancela a restauração em
   vez de substituir. Concluída a restauração, **Voltar ao estado anterior**
   restaura esse snapshot na hora (também em Configurações → Backup, mesmo
-  depois de reiniciar) — voltar também fotografa o estado atual, então dá
-  para ir e voltar entre os dois. `main/backup.ts`, `DialogoBackup.tsx`,
+  depois de reiniciar). Voltar consome o snapshot: feita a volta, o aviso
+  sai da tela. `main/backup.ts`, `DialogoBackup.tsx`,
   `TelaConfiguracoes.tsx`, `i18n.ts`; validado em E2E (importar protegido →
-  voltar → toggle com snapshot novo).
+  voltar consumindo o snapshot).
 - **Restauração escolhe o arquivo antes de pedir a senha** (2026-12-16): em
   Importar backup, o primeiro passo é selecionar o `.ohmysql`; o processo
   principal lê só o cabeçalho do envelope (sem decifrar) e a tela pede a

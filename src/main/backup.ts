@@ -379,9 +379,18 @@ export function listarPreRestauracoes(): Array<{ nome: string; criadoEm: string 
     .map((item) => ({ nome: item.nome, criadoEm: item.criadoEm }))
 }
 
+function removerPreRestauracao(nome: string): void {
+  gravarIndicePreRestauracoes(
+    lerIndicePreRestauracoes().filter((item) => item.nome !== nome)
+  )
+  rmSync(join(pastaPreRestauracoes(), nome), { force: true })
+}
+
 /**
- * Volta ao estado salvo antes da última restauração. Também fotografa o
- * estado atual antes — dá para ir e voltar entre os dois estados.
+ * Volta ao estado salvo antes da última restauração e CONSOME o snapshot:
+ * refeita a volta, o aviso sai da tela (não fica sugerindo de novo o que já
+ * foi feito). Snapshots de restaurações anteriores continuam disponíveis.
+ * Não fotografa o estado atual antes — a volta é a operação única de desfazer.
  */
 export async function voltarPreRestauracao(): Promise<ResumoBackup> {
   const lista = lerIndicePreRestauracoes().filter((item) =>
@@ -390,8 +399,12 @@ export async function voltarPreRestauracao(): Promise<ResumoBackup> {
   const alvo = lista[0]
   if (!alvo) throw new Error(t('backup.noPreRestore'))
   const senha = await decifrarTextoSeguro(alvo.senhaCifrada)
-  await criarPreRestauracao()
-  return aplicarBackup(join(pastaPreRestauracoes(), alvo.nome), senha)
+  const resumo = await aplicarBackup(
+    join(pastaPreRestauracoes(), alvo.nome),
+    senha
+  )
+  removerPreRestauracao(alvo.nome)
+  return resumo
 }
 
 export async function importarDeArquivo(

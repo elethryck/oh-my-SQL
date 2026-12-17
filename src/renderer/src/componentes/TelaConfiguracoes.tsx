@@ -232,6 +232,12 @@ export default function TelaConfiguracoes({
     }
   }
 
+  useEffect(() => {
+    if (categoria === 'backup') void recarregarPre()
+    // Só na troca de categoria.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoria])
+
   async function recarregarAuto(): Promise<ConfigBackupAutomatico | null> {
     try {
       const atualizada = await desembrulhar(

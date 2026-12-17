@@ -975,7 +975,7 @@ aceita ficar sem senha, com a mesma confirmação:
   `pre-restauracao` dentro dos dados do app, mantendo os 5 mais recentes):
   se você restaurar o arquivo errado, **Voltar ao estado anterior** — na tela
   de conclusão ou em **Configurações → Backup** — restaura esse estado na
-  hora, e dá para ir e voltar entre os dois.
+  hora; feita a volta, esse aviso sai da tela (o snapshot é consumido).
 
 Um backup feito no **Linux pode ser importado no Windows** (e vice-versa), pois
 a cifra do arquivo não depende do sistema. Cuidados:
