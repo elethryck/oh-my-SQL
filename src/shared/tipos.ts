@@ -1223,6 +1223,15 @@ export interface DefinirConfigBackupAutomatico {
   limparSenha?: boolean
 }
 
+export interface BackupParaRestaurar {
+  caminho: string
+  nome: string
+  /** O envelope usa senha (`scrypt`); `false` quando `kdf: none`. */
+  protegido: boolean
+  criadoEm?: string
+  versaoApp?: string
+}
+
 export interface ApiOhMySql {
   perfis: {
     listar: () => Promise<Resposta<PerfilPublico[]>>
@@ -1529,7 +1538,11 @@ export interface ApiOhMySql {
   }
   backup: {
     exportar: (senha: string) => Promise<Resposta<{ caminho: string } | null>>
-    importar: (senha: string) => Promise<Resposta<ResumoBackup | null>>
+    escolherArquivoRestaurar: () => Promise<Resposta<BackupParaRestaurar | null>>
+    importarArquivo: (
+      caminho: string,
+      senha: string
+    ) => Promise<Resposta<ResumoBackup>>
     escolherPasta: () => Promise<Resposta<string | null>>
     automaticoObter: () => Promise<Resposta<ConfigBackupAutomatico>>
     automaticoDefinir: (

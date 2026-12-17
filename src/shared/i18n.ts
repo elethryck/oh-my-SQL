@@ -1046,6 +1046,10 @@ const en = {
   'backup.noPasswordWarning':
     'Export without a password? Anyone with access to this file can read all saved passwords and secrets in the backup. This is not recommended.',
   'backup.exportWithoutPassword': 'Export without password',
+  'backup.selectFile': 'Select backup file…',
+  'backup.noPasswordFile': 'This backup has no password.',
+  'backup.importPasswordHint':
+    'Enter the password this backup was exported with.',
   'backup.automaticNoFolder': 'Choose the automatic backup folder first.',
 
   'file.open': 'Open SQL file…',
@@ -2788,6 +2792,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'backup.noPasswordWarning':
     'Exportar sem senha? Qualquer pessoa com acesso a este arquivo consegue ler todas as senhas e segredos salvos no backup. Não é recomendado.',
   'backup.exportWithoutPassword': 'Exportar sem senha',
+  'backup.selectFile': 'Selecionar arquivo do backup…',
+  'backup.noPasswordFile': 'Este backup não tem senha.',
+  'backup.importPasswordHint':
+    'Digite a senha com que este backup foi exportado.',
   'backup.automaticNoFolder': 'Escolha primeiro a pasta do backup automático.',
 
   'file.open': 'Abrir arquivo SQL…',

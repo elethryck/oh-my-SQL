@@ -224,7 +224,29 @@ export async function exportar(
   return exportarParaArquivo(destino, senha || null)
 }
 
-export async function importar(senha: string): Promise<ResumoBackup | null> {
+function lerEnvelope(origem: string): EnvelopeBackup {
+  const envelope = JSON.parse(readFileSync(origem, 'utf8')) as EnvelopeBackup
+  if (
+    envelope?.formato !== FORMATO_BACKUP ||
+    envelope.versao !== VERSAO ||
+    (envelope.kdf !== 'scrypt' && envelope.kdf !== 'none')
+  ) {
+    throw new Error('formato inválido')
+  }
+  return envelope
+}
+
+/**
+ * Escolhe o arquivo e lê só o cabeçalho do envelope (sem decifrar): a tela
+ * de restauração só pede senha quando `protegido` é `true`.
+ */
+export async function escolherArquivoRestaurar(): Promise<{
+  caminho: string
+  nome: string
+  protegido: boolean
+  criadoEm?: string
+  versaoApp?: string
+} | null> {
   const resultado = await abrirDialogoNativo({
     title: t('backup.openTitle'),
     defaultPath: pastaInicial('backup'),
@@ -234,19 +256,31 @@ export async function importar(senha: string): Promise<ResumoBackup | null> {
 
   const origem = resultado.canceled ? undefined : resultado.filePaths[0]
   if (!origem) return null
-  lembrarPasta('backup', origem)
 
+  let envelope: EnvelopeBackup
+  try {
+    envelope = lerEnvelope(origem)
+  } catch {
+    throw new Error(t('backup.invalid'))
+  }
+  lembrarPasta('backup', origem)
+  return {
+    caminho: origem,
+    nome: origem.split(/[\\/]/).pop() ?? origem,
+    protegido: envelope.kdf === 'scrypt',
+    criadoEm: envelope.criadoEm,
+    versaoApp: envelope.versaoApp
+  }
+}
+
+export async function importarDeArquivo(
+  origem: string,
+  senha: string
+): Promise<ResumoBackup> {
   let dados: DadosBackup
 
   try {
-    const envelope = JSON.parse(readFileSync(origem, 'utf8')) as EnvelopeBackup
-    if (
-      envelope?.formato !== FORMATO_BACKUP ||
-      envelope.versao !== VERSAO ||
-      (envelope.kdf !== 'scrypt' && envelope.kdf !== 'none')
-    ) {
-      throw new Error('formato inválido')
-    }
+    const envelope = lerEnvelope(origem)
 
     let texto: Buffer
     if (envelope.kdf === 'none') {

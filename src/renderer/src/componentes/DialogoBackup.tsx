@@ -1,6 +1,6 @@
 import { useEffect, useState, type JSX } from 'react'
 import { Download, Loader2, Upload, X } from 'lucide-react'
-import type { ResumoBackup } from '@shared/tipos'
+import type { BackupParaRestaurar, ResumoBackup } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import { confirmar } from './ProvedorMensagem'
@@ -21,6 +21,7 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [concluido, setConcluido] = useState<Concluido | null>(null)
+  const [arquivoSel, setArquivoSel] = useState<BackupParaRestaurar | null>(null)
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -33,45 +34,76 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
     return () => window.removeEventListener('keydown', aoTeclar, true)
   }, [aoFechar, salvando])
 
+  async function escolherArquivo(): Promise<void> {
+    try {
+      const escolhido = await desembrulhar(
+        window.ohMySql.backup.escolherArquivoRestaurar()
+      )
+      if (escolhido) {
+        setArquivoSel(escolhido)
+        setSenha('')
+        setErro(null)
+      }
+    } catch (falha) {
+      setErro(mensagemDe(falha))
+    }
+  }
+
   async function executar(): Promise<void> {
-    if (modo === 'exportar' && senha && senha.trim().length < 8) {
-      setErro(t('backup.weakPassword'))
+    if (modo === 'exportar') {
+      if (senha && senha.trim().length < 8) {
+        setErro(t('backup.weakPassword'))
+        return
+      }
+
+      if (senha && senha !== confirmacao) {
+        setErro(t('backup.passwordMismatch'))
+        return
+      }
+
+      // Exportar sem senha é permitido, com o aviso antes.
+      if (!senha) {
+        const semSenha = await confirmar(t('backup.noPasswordWarning'), {
+          confirmar: t('backup.exportWithoutPassword'),
+          perigo: true
+        })
+        if (!semSenha) return
+      }
+
+      setSalvando(true)
+      setErro(null)
+      try {
+        const resultado = await desembrulhar(window.ohMySql.backup.exportar(senha))
+        if (resultado) setConcluido({ tipo: 'exportar', caminho: resultado.caminho })
+      } catch (falha) {
+        setErro(mensagemDe(falha))
+      } finally {
+        setSalvando(false)
+      }
       return
     }
 
-    if (modo === 'exportar' && senha && senha !== confirmacao) {
-      setErro(t('backup.passwordMismatch'))
+    // Importar: o arquivo já foi escolhido e o cabeçalho lido — a senha só
+    // é pedida (e usada) quando o backup é protegido.
+    if (!arquivoSel) return
+    if (arquivoSel.protegido && !senha) {
+      setErro(t('backup.needPassword'))
       return
     }
-
-    // Exportar sem senha (ou importar backup sem senha) é permitido, mas
-    // pede confirmação com o aviso na exportação.
-    if (modo === 'exportar' && !senha) {
-      const semSenha = await confirmar(t('backup.noPasswordWarning'), {
-        confirmar: t('backup.exportWithoutPassword'),
-        perigo: true
-      })
-      if (!semSenha) return
-    }
-
-    if (
-      modo === 'importar' &&
-      !(await confirmar(t('backup.confirmImport'), { perigo: true }))
-    ) {
+    if (!(await confirmar(t('backup.confirmImport'), { perigo: true }))) {
       return
     }
 
     setSalvando(true)
     setErro(null)
-
     try {
-      if (modo === 'exportar') {
-        const resultado = await desembrulhar(window.ohMySql.backup.exportar(senha))
-        if (resultado) setConcluido({ tipo: 'exportar', caminho: resultado.caminho })
-      } else {
-        const resultado = await desembrulhar(window.ohMySql.backup.importar(senha))
-        if (resultado) setConcluido({ tipo: 'importar', resumo: resultado })
-      }
+      const resumo = await desembrulhar(
+        window.ohMySql.backup.importarArquivo(
+          arquivoSel.caminho,
+          arquivoSel.protegido ? senha : ''
+        )
+      )
+      setConcluido({ tipo: 'importar', resumo })
     } catch (falha) {
       setErro(mensagemDe(falha))
     } finally {
@@ -113,26 +145,60 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
         <div className="space-y-3 px-5 py-4">
           {!concluido && (
             <>
-              <p className="rounded-md border border-alerta/40 bg-alerta/10 px-3 py-2 text-[11px] leading-relaxed text-suave">
-                {t('backup.secretsWarning')}
-              </p>
-
-              <div>
-                <label className={rotulo} htmlFor="backup-senha">
-                  {t('backup.password')}
-                </label>
-                <input
-                  id="backup-senha"
-                  type="password"
-                  className={campo}
-                  value={senha}
-                  onChange={(evento) => setSenha(evento.target.value)}
-                  autoFocus
-                />
-                <p className="mt-1 text-[10px] leading-relaxed text-suave/70">
-                  {t('backup.passwordHint')}
+              {modo === 'exportar' && (
+                <p className="rounded-md border border-alerta/40 bg-alerta/10 px-3 py-2 text-[11px] leading-relaxed text-suave">
+                  {t('backup.secretsWarning')}
                 </p>
-              </div>
+              )}
+
+              {modo === 'importar' && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => void escolherArquivo()}
+                    disabled={salvando}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-md border border-borda bg-fundo px-3 py-2 text-xs text-texto transition hover:border-marca disabled:opacity-50"
+                  >
+                    <Upload size={13} /> {t('backup.selectFile')}
+                  </button>
+                  {arquivoSel && (
+                    <p
+                      className="mt-1.5 truncate font-mono text-[11px] text-suave"
+                      title={arquivoSel.caminho}
+                    >
+                      {arquivoSel.caminho}
+                    </p>
+                  )}
+                  {arquivoSel && !arquivoSel.protegido && (
+                    <p className="mt-1 text-[11px] leading-relaxed text-suave">
+                      {t('backup.noPasswordFile')}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {(modo === 'exportar' || arquivoSel?.protegido) && (
+                <div>
+                  <label className={rotulo} htmlFor="backup-senha">
+                    {t('backup.password')}
+                  </label>
+                  <input
+                    id="backup-senha"
+                    type="password"
+                    className={campo}
+                    value={senha}
+                    onChange={(evento) => setSenha(evento.target.value)}
+                    autoFocus={modo === 'exportar'}
+                  />
+                  <p className="mt-1 text-[10px] leading-relaxed text-suave/70">
+                    {t(
+                      modo === 'exportar'
+                        ? 'backup.passwordHint'
+                        : 'backup.importPasswordHint'
+                    )}
+                  </p>
+                </div>
+              )}
 
               {modo === 'exportar' && (
                 <div>
@@ -217,7 +283,11 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
               </button>
               <button
                 onClick={() => void executar()}
-                disabled={salvando}
+                disabled={
+                  salvando ||
+                  (modo === 'importar' &&
+                    (!arquivoSel || (arquivoSel.protegido && !senha)))
+                }
                 className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
               >
                 {salvando && <Loader2 size={12} className="animate-spin" />}

@@ -4,6 +4,12 @@
 
 ### Novidades
 
+- **Restauração escolhe o arquivo antes de pedir a senha** (2026-12-16): em
+  Importar backup, o primeiro passo é selecionar o `.ohmysql`; o processo
+  principal lê só o cabeçalho do envelope (sem decifrar) e a tela pede a
+  senha somente quando o arquivo é protegido — backup sem senha nem mostra
+  o campo. `main/backup.ts` (`escolherArquivoRestaurar`/`importarDeArquivo`),
+  `DialogoBackup.tsx`, `i18n.ts`; validado em E2E nos dois caminhos.
 - **Backup automático ao fechar o app** (2026-12-16): Configurações → Backup
   ganhou a opção de salvar um backup automaticamente **toda vez que o app
   fecha**, numa pasta escolhida no seletor próprio, mantendo a quantidade de

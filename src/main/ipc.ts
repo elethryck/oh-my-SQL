@@ -528,8 +528,14 @@ export function registrarIpc(): void {
     })
   )
 
-  ipcMain.handle('backup:importar', (_evento, senha: string) =>
-    responder(() => backup.importar(senha))
+  ipcMain.handle('backup:escolherArquivoRestaurar', () =>
+    responder(() => backup.escolherArquivoRestaurar())
+  )
+
+  ipcMain.handle(
+    'backup:importarArquivo',
+    (_evento, caminho: string, senha: string) =>
+      responder(() => backup.importarDeArquivo(caminho, senha))
   )
 
   // Versão única: o Electron lê `package.json`; o renderer não mantém cópia.

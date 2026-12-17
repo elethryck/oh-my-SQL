@@ -371,7 +371,10 @@ const api: ApiOhMySql = {
   },
   backup: {
     exportar: (senha: string) => ipcRenderer.invoke('backup:exportar', senha),
-    importar: (senha: string) => ipcRenderer.invoke('backup:importar', senha),
+    escolherArquivoRestaurar: () =>
+      ipcRenderer.invoke('backup:escolherArquivoRestaurar'),
+    importarArquivo: (caminho: string, senha: string) =>
+      ipcRenderer.invoke('backup:importarArquivo', caminho, senha),
     escolherPasta: () => ipcRenderer.invoke('backup:escolherPasta'),
     automaticoObter: () => ipcRenderer.invoke('backup:automaticoObter'),
     automaticoDefinir: (parcial) =>
