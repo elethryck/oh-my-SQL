@@ -614,7 +614,11 @@ src/renderer/    React + Tailwind
   `DialogoBackup`. A importação
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
-  pede reinício via `app:reiniciar` (`main/reinicio.ts`: empacotado faz
+  pede reinício via `app:reiniciar`; até lá, `aplicarBackup` suprime os saves
+  de workspace do renderer antigo (`saveWorkspaceSuprimido`, até o próximo
+  `app:pronto`) e invalida os caches de config/temas — senão o `beforeunload`
+  ao fechar sem reiniciar regravava o estado pré-restauração por cima do
+  restaurado (`main/reinicio.ts`: empacotado faz
   relaunch+exit; em dev recria a janela no mesmo processo — sair matava o
   `electron-vite` e o relançado abria preto — invalidando caches de
   config/temas e suprimindo os saves do renderer antigo até `app:pronto`).

@@ -11,6 +11,7 @@ import {
 import { rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { gravarAtomico, gravarAtomicoSync } from './fs-atomico'
+import { saveWorkspaceSuprimido } from './reinicio'
 import type { WorkspaceCarregado, WorkspaceSalvo } from '../shared/tipos'
 
 function arquivo(): string {
@@ -49,6 +50,13 @@ function agendarGravacao(): void {
     .then(async () => {
       naFila = false
       while (pendente !== null) {
+        // Pós-restauração (antes do restart): o snapshot em memória é o
+        // estado antigo — descartar em vez de gravar por cima do restaurado.
+        if (saveWorkspaceSuprimido()) {
+          pendente = null
+          ultimoConteudo = null
+          continue
+        }
         const conteudo = pendente
         pendente = null
         if (conteudo === ultimoGravado) continue
@@ -79,6 +87,7 @@ function vazioSobrescreveriaConteudo(estado: WorkspaceSalvo): boolean {
 }
 
 export function salvarWorkspace(estado: WorkspaceSalvo): void {
+  if (saveWorkspaceSuprimido()) return
   try {
     if (vazioSobrescreveriaConteudo(estado)) return
     // Compacto: é o arquivo inteiro (todas as abas) a cada gravação.
@@ -95,6 +104,7 @@ export function salvarWorkspace(estado: WorkspaceSalvo): void {
  * perder a última execução. É pequeno e roda uma única vez.
  */
 export function gravarAgora(): void {
+  if (saveWorkspaceSuprimido()) return
   if (!ultimoConteudo) return
 
   try {
@@ -110,6 +120,7 @@ export function gravarAgora(): void {
 
 /** Grava o snapshot recebido na hora, sem passar pela fila assíncrona. */
 export function gravarWorkspaceAgora(estado: WorkspaceSalvo): void {
+  if (saveWorkspaceSuprimido()) return
   try {
     const conteudo = JSON.stringify(estado)
     ultimoConteudo = conteudo

@@ -21,7 +21,9 @@ import {
 } from './abas-conexao'
 import type { ChaveI18n } from '../shared/i18n'
 import { traduzir } from '../shared/i18n'
-import { idiomaAtual } from './config'
+import { idiomaAtual, invalidarCacheConfig } from './config'
+import { invalidarCacheTemas } from './temas/repositorio'
+import { marcarSupressaoSaveWorkspace } from './reinicio'
 import { caminhoInicial, lembrarPasta, pastaInicial } from './pastas'
 import * as favoritos from './favoritos'
 import * as perfis from './perfis'
@@ -501,6 +503,16 @@ async function aplicarBackup(
 
   // A importação substitui a sessão; não deixa o marcador de queda abrupta.
   remover('sessao-ativa')
+
+  // O renderer atual continua com o estado PRÉ-restauração em memória: sem
+  // isto, o próximo save (debounce ou `beforeunload` ao fechar sem clicar em
+  // Reiniciar) regrava o workspace antigo por cima do restaurado — e o
+  // `gravarConfigAgora` do encerramento faria o mesmo com o config. A
+  // supressão dura até o `app:pronto` do processo/janela seguinte ler o
+  // estado restaurado do disco.
+  marcarSupressaoSaveWorkspace(true)
+  invalidarCacheConfig()
+  invalidarCacheTemas()
 
   return {
     perfis: Array.isArray(dados.perfis) ? dados.perfis.length : 0,

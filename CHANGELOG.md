@@ -143,6 +143,15 @@
 
 ### Correções
 
+- **Restaurar sem reiniciar não é mais desfeito ao fechar o app**
+  (2026-12-17): o renderer antigo seguia em memória com o estado
+  pré-restauração e o próximo save (debounce ou `beforeunload`) regravava o
+  workspace antigo por cima do restaurado — sair sem clicar em Reiniciar
+  perdia a restauração. Após importar/voltar, os saves de workspace são
+  suprimidos até o próximo boot ler o disco (`saveWorkspaceSuprimido` em
+  `reinicio.ts`, aplicado na fila e nos handlers) e os caches de config/temas
+  são invalidados. Validado em E2E: editar depois de restaurar e fechar sem
+  reiniciar mantém o workspace restaurado no disco.
 - **Reiniciar após restaurar não abria mais a tela preta** (2026-12-17): em dev
   (`electron-vite`), o `app.relaunch()` + `exit()` matava o servidor do
   renderer junto com o processo antigo e o relançado carregava a URL morta.
