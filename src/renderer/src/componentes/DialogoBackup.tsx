@@ -86,10 +86,15 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
     }
 
     // Importar: o arquivo já foi escolhido e o cabeçalho lido — a senha só
-    // é pedida (e usada) quando o backup é protegido.
-    if (!arquivoSel) return
+    // é pedida (e usada) quando o backup é protegido. Sem arquivo ainda, o
+    // botão Importar abre o seletor (nunca um clique silencioso).
+    if (!arquivoSel) {
+      await escolherArquivo()
+      return
+    }
     if (arquivoSel.protegido && !senha) {
       setErro(t('backup.needPassword'))
+      document.getElementById('backup-senha')?.focus()
       return
     }
     if (!(await confirmar(t('backup.confirmImport'), { perigo: true }))) {
@@ -317,11 +322,7 @@ export default function DialogoBackup({ modo, aoFechar }: Props): JSX.Element {
               </button>
               <button
                 onClick={() => void executar()}
-                disabled={
-                  salvando ||
-                  (modo === 'importar' &&
-                    (!arquivoSel || (arquivoSel.protegido && !senha)))
-                }
+                disabled={salvando}
                 className="flex items-center gap-1.5 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition hover:bg-marca-forte disabled:opacity-60"
               >
                 {salvando && <Loader2 size={12} className="animate-spin" />}
