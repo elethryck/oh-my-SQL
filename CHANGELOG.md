@@ -4,6 +4,18 @@
 
 ### Novidades
 
+- **Edição inline de ENUM/SET com dropdown de opções** (2026-12-17): ao editar
+  na grade uma célula de coluna `ENUM`/`SET`, o input de texto dá lugar a um
+  dropdown com os valores declarados no `COLUMN_TYPE` (`shared/opcoes-enum.ts`),
+  com busca sem acento/caixa, navegação por setas e portal no mesmo visual do
+  `SeletorPesquisavel`. ENUM marca o valor atual, escolhe com Enter/clique e
+  confirma a célula; SET mostra checkboxes para alternar vários membros (ordem
+  de declaração da coluna), confirma com Aplicar/Ctrl+Enter/Tab/clique fora e
+  descarta com Esc; ambos oferecem `NULL` quando a coluna é anulável (o SET
+  vazio aparece como `(vazio)`). Digitar uma letra abre o menu já filtrado;
+  `EditorOpcoesCelula.tsx`, `GradeResultado.tsx`, `shared/opcoes-enum.ts`,
+  `i18n.ts`; testes em `tests/opcoes-enum.test.ts` (3) e E2E real com
+  MariaDB 11 (ENUM/SET/NULL, busca, teclado, Esc e persistência no banco).
 - **Diagnóstico e manutenção do banco** (2026-12-17): item **Diagnosticar
   banco…** no menu de contexto do banco e **Diagnosticar tabela…** no menu da
   tabela abrem um modal que lista as tabelas base com engine, linhas, tamanho,

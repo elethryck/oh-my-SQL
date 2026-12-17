@@ -905,6 +905,22 @@ src/renderer/    React + Tailwind
   scramble de 8 bytes **com terminador nulo** (o servidor exige 9 bytes); o
   switch com plugin explícito responde só os 8 bytes. O servidor precisa
   permitir o método antigo (`secure_auth=0`).
+- **Edição inline de ENUM/SET**: `EditorOpcoesCelula.tsx` (portal
+  `z-[130]`, `data-editor-opcoes`/`-menu`/`-opcao`/`-aplicar`, sem `<select>`
+  nativo) substitui o input na célula quando `opcoesDaColuna` (via
+  `analisarTipoOpcoes` de `shared/opcoes-enum.ts`, que trata vírgula,
+  parênteses, `''`/barra e devolve os valores do `COLUMN_TYPE`) encontra
+  `enum`/`set`. ENUM: menu já aberto (busca focada; Enter/F2/duplo clique
+  destaca o valor atual; digitar uma letra na célula abre com
+  `buscaInicialOpcoes` filtrando; setas navegam; Enter/clique escolhe e
+  confirma pela célula; `NULL` aparece se `colunaPermiteNull`; Esc/clique fora
+  cancela). SET: checkboxes (`alternarOpcaoSet`/`valorSetParaLista` mantêm a
+  ordem de declaração e preservam membros desconhecidos), Enter alterna o item
+  destacado, Aplicar/Ctrl+Enter/Tab/clique fora confirma o rascunho, Esc
+  cancela; NULL anulável e conjunto vazio como `(vazio)`. Tab/Shift+Tab usam
+  `concluirEdicaoComValor`/`aoNavegar` para confirmar e focar a célula vizinha;
+  o valor entra nas pendências normais de `definirValor` (Salvar/prévia de
+  lotes). Testes em `tests/opcoes-enum.test.ts` e E2E real em MariaDB 11.
 - **Edição inline**: `src/main/db/edicao.ts` lê a tabela via
   `information_schema`, monta `UPDATE`/`INSERT`/`DELETE` por chave primária e
   aplica tudo numa transação (`edicao:*`). A grade só habilita a edição quando a

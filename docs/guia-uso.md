@@ -442,6 +442,29 @@ modal de diagnóstico:
   nulos) ficam no fim nos dois sentidos; em Estado e Problemas o ascendente
   coloca primeiro os erros, depois avisos e por último o que está OK/pendente.
 
+## Edição inline de ENUM/SET
+
+Na edição inline da grade (chave primária presente, coluna da tabela no
+resultado), células de colunas **ENUM** e **SET** não abrem o input de texto:
+elas abrem um **dropdown com as opções declaradas** na coluna (lidas de
+`COLUMN_TYPE`), com busca que ignora acento e caixa, setas ↑/↓, Enter/Esc e
+posicionamento em portal (sem `<select>` nativo).
+
+- **ENUM**: a opção atual aparece marcada; Enter/clique escolhe e já confirma a
+  célula; **NULL** aparece como opção quando a coluna permite NULL; Esc ou
+  clique fora cancelam sem alterar. Digitar uma letra direto na célula abre o
+  menu já filtrando por ela (F2/Enter/duplo clique abre com tudo e destaca o
+  valor atual).
+- **SET**: os membros são checkboxes; Enter alterna o item destacado, **Aplicar**
+  (ou Ctrl+Enter, Tab ou clique fora) confirma, e Esc descarta. Os membros são
+  gravados na ordem de declaração da coluna; `NULL` fica disponível quando a
+  coluna aceita NULL e o conjunto vazio aparece como `(vazio)`.
+- **Tab/Shift+Tab** confirmam o valor e levam o foco à célula vizinha; o valor
+  continua pendente até **Salvar alterações** (com a prévia de lotes de mais de
+  uma linha, como nas demais edições).
+- O dropdown lê os valores do `COLUMN_TYPE` (`shared/opcoes-enum.ts`), tratando
+  vírgula, parênteses, aspas e barras dentro dos nomes.
+
 ## Backup e exportação
 
 **Banco de dados** → menu de contexto → **Backup/Export → Backup Database As SQL

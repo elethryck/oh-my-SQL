@@ -36,6 +36,7 @@ import type {
 import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { adicionarLimite, limiteDaConsulta } from '@shared/sql'
 import { dividirColar } from '@shared/grade-colar'
+import { analisarTipoOpcoes } from '@shared/opcoes-enum'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
 import DialogoConteudoCelula from './DialogoConteudoCelula'
@@ -50,6 +51,7 @@ import DialogoCompararLinhas, {
 import DialogoInserts from './DialogoInserts'
 import DialogoPreviaEdicao from './DialogoPreviaEdicao'
 import DialogoFiltro from './DialogoFiltro'
+import EditorOpcoesCelula from './EditorOpcoesCelula'
 import {
   condicoesAtivas,
   linhaCorresponde,
@@ -167,6 +169,8 @@ function GradeResultado({
   const ancora = useRef<number | null>(null)
   const ignorarBlur = useRef(false)
   const confirmado = useRef(false)
+  /** Primeira letra digitada ao abrir a edição (filtro inicial do ENUM/SET). */
+  const buscaInicialOpcoes = useRef('')
   const salvarRef = useRef<() => void>(() => {})
   const [limiteTexto, setLimiteTexto] = useState(String(limite))
   const limiteTextoRef = useRef(String(limite))
@@ -655,6 +659,14 @@ function GradeResultado({
     return definicao?.tipo ?? resultado.colunas[indice]?.tipo ?? ''
   }
 
+  /** Valores declarados quando a coluna é ENUM/SET (null para os demais tipos). */
+  function opcoesDaColuna(indice: number): {
+    tipo: 'enum' | 'set'
+    opcoes: string[]
+  } | null {
+    return analisarTipoOpcoes(tipoDaColuna(indice))
+  }
+
   /** Coluna longa (TEXT/BLOB/JSON): editar na grade (uma linha) não serve. */
   function ehColunaLonga(indice: number): boolean {
     return /text|blob|json/i.test(tipoDaColuna(indice))
@@ -798,6 +810,7 @@ function GradeResultado({
     const valor = valorAtual(referencia, coluna)
     ignorarBlur.current = false
     confirmado.current = false
+    buscaInicialOpcoes.current = inicial ?? ''
     setCelula({ posicao, coluna })
     setTextoEdicao(inicial ?? (valor === null ? '' : String(valor)))
     setEhNullEdicao(inicial === undefined && valor === null)
@@ -825,7 +838,57 @@ function GradeResultado({
   function cancelarEdicao(): void {
     ignorarBlur.current = true
     confirmado.current = true
+    buscaInicialOpcoes.current = ''
     setEditando(false)
+  }
+
+  /** Confirma a edição de ENUM/SET com o valor escolhido no dropdown. */
+  function concluirEdicaoComValor(
+    valor: ValorCelula,
+    navegacao?: 'proximo' | 'anterior',
+    manterFoco = true
+  ): void {
+    const alvo = celula
+    if (!alvo) return
+    const referencia = ordem[alvo.posicao]
+    if (!referencia) return
+
+    confirmado.current = true
+    buscaInicialOpcoes.current = ''
+    definirValor(referencia, alvo.coluna, valor)
+    setEditando(false)
+
+    if (navegacao) {
+      const ultimaColuna = resultado.colunas.length - 1
+      const passo = navegacao === 'proximo' ? 1 : -1
+      const indiceLinear =
+        alvo.posicao * (ultimaColuna + 1) + alvo.coluna + passo
+      const total = totalLinhas * (ultimaColuna + 1)
+      const limitado = Math.max(0, Math.min(total - 1, indiceLinear))
+      window.setTimeout(
+        () =>
+          focarCelula(
+            Math.floor(limitado / (ultimaColuna + 1)),
+            limitado % (ultimaColuna + 1)
+          ),
+        0
+      )
+    } else if (manterFoco) {
+      const { posicao, coluna } = alvo
+      window.setTimeout(() => focarCelula(posicao, coluna), 0)
+    }
+  }
+
+  function cancelarEdicaoComFoco(manterFoco: boolean): void {
+    const alvo = celula
+    ignorarBlur.current = true
+    confirmado.current = true
+    buscaInicialOpcoes.current = ''
+    setEditando(false)
+    if (manterFoco && alvo) {
+      const { posicao, coluna } = alvo
+      window.setTimeout(() => focarCelula(posicao, coluna), 0)
+    }
   }
 
   function focarCelula(posicao: number, coluna: number): void {
@@ -1476,6 +1539,7 @@ function GradeResultado({
     setCelula({ posicao, coluna: primeiraColunaEditavel() })
 
     if (focoNova.editar) {
+      buscaInicialOpcoes.current = ''
       setTextoEdicao('')
       setEhNullEdicao(false)
       setEditando(true)
@@ -2040,6 +2104,9 @@ function GradeResultado({
                     const ativa = celula?.posicao === item.index && celula?.coluna === indice
                     const editandoEsta = editando && ativa
                     const editavel = podeEditar && indicesAlvoSet.has(indice) && !excluida
+                    const opcoesEdicao = editandoEsta
+                      ? opcoesDaColuna(indice)
+                      : null
                     // BLOB binário aparece como placeholder (como no SQLyog),
                     // não como os bytes crus; o tamanho só é conhecido quando
                     // a prévia não foi truncada (24 bytes) na leitura.
@@ -2102,6 +2169,31 @@ function GradeResultado({
                         }
                       >
                         {editandoEsta ? (
+                          opcoesEdicao ? (
+                            <EditorOpcoesCelula
+                              tipo={opcoesEdicao.tipo}
+                              opcoes={opcoesEdicao.opcoes}
+                              valorInicial={
+                                valor === null ? '' : String(valor)
+                              }
+                              ehNullInicial={valor === null}
+                              permiteNull={colunaPermiteNull(indice)}
+                              buscaInicial={buscaInicialOpcoes.current}
+                              aoConfirmar={(novo, manterFoco) =>
+                                concluirEdicaoComValor(
+                                  novo,
+                                  undefined,
+                                  manterFoco
+                                )
+                              }
+                              aoCancelar={(manterFoco) =>
+                                cancelarEdicaoComFoco(manterFoco)
+                              }
+                              aoNavegar={(direcao, novo) =>
+                                concluirEdicaoComValor(novo, direcao, true)
+                              }
+                            />
+                          ) : (
                           <input
                             autoFocus
                             value={ehNullEdicao ? '' : textoEdicao}
@@ -2116,6 +2208,7 @@ function GradeResultado({
                             onKeyDown={teclarEdicao}
                             className="h-full w-full min-w-0 bg-fundo px-1.5 font-mono text-xs text-texto outline-none"
                           />
+                          )
                         ) : !definido ? (
                           nova && ehAutoIncremento(indice) ? (
                             <span className="italic text-suave/50">{t('edition.autoValue')}</span>

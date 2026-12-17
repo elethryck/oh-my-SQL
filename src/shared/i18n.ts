@@ -192,7 +192,7 @@ const en = {
     'Run a SELECT, refine the WHERE and press F9; then save the final query as a favorite.',
   'help.screen.grade.title': 'Results grid',
   'help.screen.grade.desc':
-    'Displays rows with inline editing (when there is a primary key), sorting, row limit or pages (LIMIT/OFFSET), copy/paste, export and comparison, plus a context menu (copy cell/rows, select all). The Grid/Text switch on the result bar shows the same result as text (TSV, with its own context menu and Ctrl+A scoped to the result); object definitions (SHOW CREATE) open in text by default.',
+    'Displays rows with inline editing (when there is a primary key), sorting, row limit or pages (LIMIT/OFFSET), copy/paste, export and comparison, plus a context menu (copy cell/rows, select all). Inline editing of ENUM/SET columns opens an options dropdown with search, multiple selection for SET and NULL when allowed. The Grid/Text switch on the result bar shows the same result as text (TSV, with its own context menu and Ctrl+A scoped to the result); object definitions (SHOW CREATE) open in text by default.',
   'help.screen.grade.use':
     'Fix a few cells, review pending changes and export only the checked rows to CSV.',
   'help.screen.designer.title': 'Table designer',
@@ -1899,6 +1899,10 @@ const en = {
   'edition.pendingOne': '1 pending change',
   'edition.pendingMany': '{n} pending changes',
   'edition.hint': 'Type, double-click or F2 to edit · Ctrl+V pastes · Ctrl+0 sets NULL',
+  'edition.apply': 'Apply',
+  'edition.emptyValue': '(empty)',
+  'edition.setHint':
+    'Enter toggles the highlighted option · Ctrl+Enter applies · Esc cancels',
   'edition.newRow': 'New row',
   'edition.deletedRow': 'Marked for deletion',
   'edition.modified': 'Modified',
@@ -2154,7 +2158,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Rode um SELECT, ajuste o WHERE e use F9; depois salve a consulta final como favorito.',
   'help.screen.grade.title': 'Grade de resultados',
   'help.screen.grade.desc':
-    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite ou páginas (LIMIT/OFFSET), cópia/colagem, exportação e comparação, além de menu de contexto (copiar célula/linhas, selecionar tudo). O alternador Grade/Texto na barra do resultado mostra o mesmo resultado como texto (TSV, com menu próprio e Ctrl+A limitado ao resultado); definições de objeto (SHOW CREATE) abrem em texto por padrão.',
+    'Exibe linhas com edição inline (quando há chave primária), ordenação, limite ou páginas (LIMIT/OFFSET), cópia/colagem, exportação e comparação, além de menu de contexto (copiar célula/linhas, selecionar tudo). A edição inline de colunas ENUM/SET abre um dropdown de opções com busca, seleção múltipla no SET e NULL quando permitido. O alternador Grade/Texto na barra do resultado mostra o mesmo resultado como texto (TSV, com menu próprio e Ctrl+A limitado ao resultado); definições de objeto (SHOW CREATE) abrem em texto por padrão.',
   'help.screen.grade.use':
     'Corrija algumas células, revise as alterações pendentes e exporte só as linhas marcadas para CSV.',
   'help.screen.designer.title': 'Designer de tabelas',
@@ -3862,6 +3866,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'edition.pendingOne': '1 alteração pendente',
   'edition.pendingMany': '{n} alterações pendentes',
   'edition.hint': 'Digite, dê duplo clique ou F2 para editar · Ctrl+V cola · Ctrl+0 define NULL',
+  'edition.apply': 'Aplicar',
+  'edition.emptyValue': '(vazio)',
+  'edition.setHint':
+    'Enter alterna a opção destacada · Ctrl+Enter aplica · Esc cancela',
   'edition.newRow': 'Nova linha',
   'edition.deletedRow': 'Marcada para exclusão',
   'edition.modified': 'Alterada',

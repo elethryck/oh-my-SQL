@@ -342,10 +342,12 @@ está nesta versão:
 - Conexão por **SSH com jump host**, chave/passphrase no cofre e porta local
   opcional para o ERP usar o mesmo túnel.
 - Grade virtualizada com cópia de célula, navegação por teclado, edição inline
-  por chave primária, inserção/duplicação/exclusão de linhas, prévia com
-  `EXPLAIN` para lotes e **comparação de linhas**. Avisos do servidor (como um
-  texto truncado em coluna numérica) aparecem em um **toast âmbar clicável**
-  com a mensagem completa.
+  por chave primária (colunas **ENUM/SET** abrem um dropdown de opções com
+  busca; SET com seleção múltipla e NULL quando permitido),
+  inserção/duplicação/exclusão de linhas, prévia com `EXPLAIN` para lotes e
+  **comparação de linhas**. Avisos do servidor (como um texto truncado em
+  coluna numérica) aparecem em um **toast âmbar clicável** com a mensagem
+  completa.
 - **Histórico de operações** por conexão: o botão de relógio na barra superior
   abre uma aba em estilo **log de console** com SQLs executados e o SQL real das
   edições inline (`UPDATE`/`INSERT`/`DELETE`), horário, duração, linhas e erros.
