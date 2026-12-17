@@ -1871,6 +1871,13 @@ function GradeResultado({
           </p>
         )}
         {resultado.aviso && <p className="text-xs text-alerta">{resultado.aviso}</p>}
+        {resultado.linhasAfetadas === null && resultado.tempoMs > 0 && (
+          <p className="text-xs" data-lote-tempo-final>
+            {t('query.batchTotalTime', {
+              tempo: formatarTempo(resultado.tempoMs)
+            })}
+          </p>
+        )}
       </div>
     )
   }

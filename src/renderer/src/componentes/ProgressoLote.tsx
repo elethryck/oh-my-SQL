@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import { Check, Loader2, X } from 'lucide-react'
 import type { ProgressoLoteAba } from '@shared/tipos'
 import {
@@ -11,16 +11,16 @@ interface Props {
   progresso: ProgressoLoteAba
 }
 
-const ITENS_VISIVEIS = 40
+const ITENS_VISIVEIS = 2
 
 /**
  * Painel de progresso ao vivo de um lote: prévia e relógio do script atual,
- * tempos das instruções já concluídas, contagens e tempo total decorrido.
+ * tempos das 2 últimas instruções concluídas (rotação), contagens e tempo
+ * total decorrido.
  */
 export default function ProgressoLote({ progresso }: Props): JSX.Element {
   const { t } = useI18n()
   const [agora, setAgora] = useState(() => performance.now())
-  const listaRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const timer = window.setInterval(() => setAgora(performance.now()), 100)
@@ -28,9 +28,6 @@ export default function ProgressoLote({ progresso }: Props): JSX.Element {
   }, [])
 
   const visiveis = progresso.itens.slice(-ITENS_VISIVEIS)
-  const ocultos =
-    progresso.itensOcultos +
-    Math.max(0, progresso.itens.length - visiveis.length)
   const totalMs = tempoTotalAtualProgressoLote(progresso, agora)
   const atual = progresso.atual
   const indiceAtual = atual
@@ -39,11 +36,6 @@ export default function ProgressoLote({ progresso }: Props): JSX.Element {
         progresso.total,
         progresso.executadas + (progresso.executadas < progresso.total ? 1 : 0)
       )
-
-  useEffect(() => {
-    const elemento = listaRef.current
-    if (elemento) elemento.scrollTop = elemento.scrollHeight
-  }, [progresso.itens.length])
 
   return (
     <div
@@ -102,15 +94,9 @@ export default function ProgressoLote({ progresso }: Props): JSX.Element {
 
       {visiveis.length > 0 && (
         <div
-          ref={listaRef}
           data-lote-historico
-          className="mt-1.5 max-h-24 overflow-auto rounded border border-borda/60 bg-fundo/60 font-mono text-[10px] leading-relaxed"
+          className="mt-1.5 overflow-hidden rounded border border-borda/60 bg-fundo/60 font-mono text-[10px] leading-relaxed"
         >
-          {ocultos > 0 && (
-            <p className="px-2 py-0.5 text-suave/60">
-              {t('query.batchEarlier', { n: ocultos })}
-            </p>
-          )}
           {visiveis.map((item) => (
             <div
               key={item.indice}

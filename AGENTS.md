@@ -253,9 +253,13 @@ src/renderer/    React + Tailwind
   que guarda as últimas 200 instruções concluídas em `aba.progressoLote`);
   `ProgressoLote.tsx` (na área de resultados, `data-lote-progresso`) mostra
   `Running X de Y`, contagens, **Total** decorrido (relógio local de 100 ms),
-  prévia e relógio do script atual e os tempos de cada instrução concluída. O
+  prévia e relógio do script atual e os tempos das **2 últimas** instruções
+  concluídas (rotação; a lista não rola). O
   progresso é limpo ao concluir/cancelar/errar (inclusive em
-  `reexecutarComPaginacao`/`reexecutarComLimite`). Cada execução recebe
+  `reexecutarComPaginacao`/`reexecutarComLimite`). O relatório final exibe o
+  tempo total (`query.batchTotalTime`): no resumo de falhas do lote
+  (`data-lote-tempo-final` no painel de erros) e no estado sem retorno da grade
+  e do modo texto. Cada execução recebe
   um token (`execucoes` por conexão/aba) e resultados/erros de execuções
   substituídas são descartados — cancelar e rodar outra consulta não deixa o
   erro antigo sobrescrever o novo resultado. Com a conexão fechada, `F9` mostra

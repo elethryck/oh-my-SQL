@@ -75,6 +75,14 @@
 
 ### Modificações
 
+- **Resumo final e histórico do progresso em lote** (2026-12-17): o relatório
+  final agora exibe o tempo total de execução junto ao resumo de falhas e ao
+  estado sem retorno (grade e texto), e o histórico do painel ao vivo foi
+  reduzido a uma rotação com as **2 últimas instruções concluídas** (sem lista
+  rolável nem contador de anteriores). `GradeResultado.tsx`,
+  `ResultadoTexto.tsx`, `PainelConexao.tsx`, `ProgressoLote.tsx`, `i18n.ts`,
+  `docs/guia-uso.md`, E2E real em MariaDB 11.
+
 - **Atalho Run Script unificado em `Shift+F9`** (2026-12-17): o botão do
   cabeçalho, o menu de contexto do editor, a ajuda (F1) e a documentação agora
   mostram o mesmo atalho `Shift+F9`; o antigo alias `Ctrl+Shift+F9` deixou de

@@ -373,11 +373,11 @@ painel de progresso ao vivo:
   tiveram sucesso e quantas falharam;
 - **Total** decorrido da execução, atualizado continuamente;
 - prévia em uma linha do script atual e o tempo dele (contando enquanto roda);
-- lista das últimas instruções concluídas com tempo individual e marca de
-  sucesso/falha (mais de 200 ficam resumidas em `+N anteriores`).
+- histórico rotativo com as **2 últimas instruções concluídas**, cada uma com
+  tempo individual e marca de sucesso/falha.
 
-Ao terminar, o painel sai e o resumo de falhas (quando houver) continua no
-mesmo lugar. O progresso usa o token da execução da aba, então resultados e
+Ao terminar, o painel sai e o relatório final mostra o **tempo total** junto ao
+resumo de falhas (quando houver) e ao estado sem retorno da grade. O progresso usa o token da execução da aba, então resultados e
 eventos atrasados de uma execução cancelada/substituída são descartados.
 
 ## Execução segura de scripts .sql

@@ -34,7 +34,7 @@ import type {
   ConexaoAberta,
   HistoricoOperacao
 } from '../tipos-ui'
-import { desembrulhar, mensagemDe } from '../lib/api'
+import { desembrulhar, formatarTempo, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import EditorSQL, { type EditorSQLHandle } from './EditorSQL'
 import GradeResultado from './GradeResultado'
@@ -792,6 +792,17 @@ export default function PainelConexao({
                     total: aba.resultado?.comandos ?? 0,
                     falhas: aba.errosExecucao.length
                   })}
+                  {(aba.resultado?.tempoMs ?? 0) > 0 && (
+                    <span
+                      data-lote-tempo-final
+                      className="ml-1.5 font-normal text-erro/80"
+                    >
+                      ·{' '}
+                      {t('query.batchTotalTime', {
+                        tempo: formatarTempo(aba.resultado?.tempoMs ?? 0)
+                      })}
+                    </span>
+                  )}
                 </p>
                 {!!aba.resultado?.restantes && (
                   <p className="mt-0.5">

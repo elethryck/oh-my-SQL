@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type Mouse
 import { Check, Copy, Maximize2, Minimize2, TextCursorInput } from 'lucide-react'
 import type { ResultadoConsulta, ValorCelula } from '@shared/tipos'
 import { ehDefinicao } from '@shared/sql'
+import { formatarTempo } from '../lib/api'
 import { useI18n } from '../i18n'
 import AlternarModoResultado from './AlternarModoResultado'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
@@ -231,6 +232,13 @@ export default function ResultadoTexto({
           )}
           {resultado.aviso && (
             <p className="text-xs text-alerta">{resultado.aviso}</p>
+          )}
+          {resultado.linhasAfetadas === null && resultado.tempoMs > 0 && (
+            <p className="text-xs" data-lote-tempo-final>
+              {t('query.batchTotalTime', {
+                tempo: formatarTempo(resultado.tempoMs)
+              })}
+            </p>
           )}
         </div>
         {rodape}
