@@ -40,6 +40,11 @@
 
 ### Modificações
 
+- **Larguras do designer de tabelas** (2026-12-16): o campo de parâmetro do
+  tipo (tamanho/precisão/escala/bits/segundos) ficou com metade da largura
+  anterior sem deixar vão no centro da linha, a coluna **Comment** ficou bem
+  mais larga e os títulos NULL/AUTO/PK foram centralizados sobre os
+  checkboxes. `DialogoDesignerTabela.tsx`; conferido em print via E2E.
 - **Coluna nova do designer começa em branco** (2026-12-16): adicionar coluna
   não pré-preenche mais nome (`coluna_N`) nem tipo (`varchar(120)`), e trocar
   o tipo no seletor limpa o parâmetro (precisão/escala/tamanho não são

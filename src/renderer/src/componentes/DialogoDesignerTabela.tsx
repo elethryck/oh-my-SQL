@@ -1181,14 +1181,14 @@ export default function DialogoDesignerTabela({
                 )}
               </div>
 
-              <div className="mb-1 grid grid-cols-[1.25rem_1.3fr_2.9fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] gap-1.5 px-1">
+              <div className="mb-1 grid grid-cols-[1.25rem_1.3fr_2fr_0.4fr_1.1fr_0.4fr_0.4fr_2.8fr_4.25rem] gap-1.5 px-1">
                 <span />
                 <span className={cabecalho}>{t('designer.colName')}</span>
                 <span className={cabecalho}>{t('designer.colType')}</span>
-                <span className={cabecalho}>{t('designer.colNull')}</span>
+                <span className={`${cabecalho} text-center`}>{t('designer.colNull')}</span>
                 <span className={cabecalho}>{t('designer.colDefault')}</span>
-                <span className={cabecalho}>{t('designer.colAuto')}</span>
-                <span className={cabecalho}>{t('designer.colPk')}</span>
+                <span className={`${cabecalho} text-center`}>{t('designer.colAuto')}</span>
+                <span className={`${cabecalho} text-center`}>{t('designer.colPk')}</span>
                 <span className={cabecalho}>{t('designer.colComment')}</span>
                 <span />
               </div>
@@ -1218,7 +1218,7 @@ export default function DialogoDesignerTabela({
                       setColunaSobre(null)
                       if (Number.isInteger(origem)) moverColunaPara(origem, indice)
                     }}
-                    className={`grid grid-cols-[1.25rem_1.3fr_2.9fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] items-center gap-1.5 rounded ${
+                    className={`grid grid-cols-[1.25rem_1.3fr_2fr_0.4fr_1.1fr_0.4fr_0.4fr_2.8fr_4.25rem] items-center gap-1.5 rounded ${
                       arrastandoColuna === indice ? 'opacity-40' : ''
                     } ${
                       colunaSobre === indice && arrastandoColuna !== null && arrastandoColuna !== indice
