@@ -237,8 +237,8 @@ src/renderer/    React + Tailwind
   e somente leitura. O main monta `ResultadoConsulta.resultados` com
   `indiceComando`; o `App` calcula `resultadosOrigem` com
   `dividirDeclaracoes` e o `PainelConexao` alterna as abas.
-  `Ctrl+Enter`/`F9` seguem essa ordem; `Ctrl+Shift+F9`/`Shift+F9` executam o
-  script inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
+  `Ctrl+Enter`/`F9` seguem essa ordem; `Shift+F9` executa o script
+  inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
   strings, comentários e blocos `BEGIN ... END`. `F9` no editor usa
   `stopPropagation`; fora dele, `PainelConexao` escuta o atalho e reaproveita o
   último contexto (seleção/instrução) do editor ativo. Enquanto `aba.executando`,

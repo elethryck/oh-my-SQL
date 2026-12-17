@@ -4044,6 +4044,7 @@ export default function App(): JSX.Element {
         if (alvo?.closest('.cm-editor')) return
 
         evento.preventDefault()
+        if (evento.ctrlKey || evento.metaKey || evento.altKey) return
         executarAtivo(evento.shiftKey ? 'script' : 'contexto', evento.key === 'F8')
         return
       }

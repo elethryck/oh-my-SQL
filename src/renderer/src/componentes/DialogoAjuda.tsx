@@ -63,7 +63,7 @@ const GRUPOS: Grupo[] = [
     icone: <Code2 size={14} />,
     itens: [
       { acao: 'help.run', teclas: ['F9', 'Ctrl+Enter'] },
-      { acao: 'help.runScript', teclas: ['Ctrl+Shift+F9', 'Shift+F9'] },
+      { acao: 'help.runScript', teclas: ['Shift+F9'] },
       { acao: 'help.runEdit', teclas: ['F8'] },
       { acao: 'help.runScriptEdit', teclas: ['Shift+F8'] },
       { acao: 'help.format', teclas: ['F12'] },

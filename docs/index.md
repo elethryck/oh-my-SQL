@@ -28,7 +28,7 @@ No AppImage, marque o arquivo como executável (`chmod +x`) e rode direto. O
 2. **Escolha o banco** na árvore à esquerda. `Enter` abre tabela/rotina;
    `F6` edita o objeto; `Ctrl+F` filtra o que está focado.
 3. **Escreva o SQL** e rode com `F9` (seleção → instrução sob o cursor →
-   documento) ou `Ctrl+Shift+F9` para o script inteiro. `F8` executa já em
+   documento) ou `Shift+F9` para o script inteiro. `F8` executa já em
    modo de edição da grade; `F12` formata.
 4. **Veja o resultado** na grade: clique numa célula e edite; `Salvar` aplica
    as mudanças numa transação.

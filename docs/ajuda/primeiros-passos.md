@@ -62,7 +62,7 @@ rodapé apontando a coluna.
 ## Editor
 
 - `F9` executa a seleção, senão a instrução sob o cursor, senão o documento.
-  `Ctrl+Shift+F9` (ou `Shift+F9`) executa o script inteiro.
+  `Shift+F9` executa o script inteiro.
 - Scripts com várias instruções que retornam linhas abrem uma aba por
   resultado (*Result 1*, *Result 2*, …), cada uma com a origem `L<n>`.
 - `F12` formata (layout Oracle-like, `INSERT`/`CREATE TABLE` com colunas uma

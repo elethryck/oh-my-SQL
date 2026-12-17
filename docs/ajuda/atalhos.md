@@ -21,7 +21,7 @@ estão aqui para consulta.
 | Atalho | Ação |
 |---|---|
 | `F9` / `Ctrl+Enter` | executa seleção → instrução do cursor → documento |
-| `Ctrl+Shift+F9` / `Shift+F9` | executa o script inteiro |
+| `Shift+F9` | executa o script inteiro |
 | `F8` | executa e entra em modo de edição da grade |
 | `Shift+F8` | executa o script e entra em edição |
 | `F12` | formata |

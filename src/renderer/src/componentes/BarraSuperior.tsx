@@ -153,8 +153,8 @@ export default function BarraSuperior({
         onClick={aoExecutarScript}
         disabled={!podeExecutar || executando}
         className={botao}
-        data-tip={`${t('query.runAll')} (Ctrl+Shift+F9)`}
-        aria-label={`${t('query.runAll')} (Ctrl+Shift+F9)`}
+        data-tip={`${t('query.runAll')} (Shift+F9)`}
+        aria-label={`${t('query.runAll')} (Shift+F9)`}
       >
         <List size={14} />
       </button>

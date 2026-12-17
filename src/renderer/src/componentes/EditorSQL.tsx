@@ -1033,7 +1033,12 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             // F8 executa igual ao F9, mas já entra no modo de edição da grade.
             const edicao = evento.key === 'F8'
 
-            // Ctrl+Shift+F9 / Shift+F9 (ou Shift+F8) executa o script inteiro.
+            // Shift+F9 (ou Shift+F8) executa o script inteiro. Combinações com
+            // Ctrl/Meta/Alt (ex.: o antigo Ctrl+Shift+F9) são ignoradas para
+            // manter um único atalho de script.
+            if (evento.ctrlKey || evento.metaKey || evento.altKey) {
+              return true
+            }
             if (evento.shiftKey) {
               const doc = vm.state.doc.toString()
               executarRef.current(doc, { inicio: 0, fim: doc.length }, edicao)

@@ -157,7 +157,7 @@ aba é encerrada e recriada na próxima execução.
   fica desmontada no modo texto. O rodapé (grade ou texto) também expande o
   resultado para tela cheia (botão ou duplo clique).
 - `F9`/`Ctrl+Enter` executam a seleção ou a instrução do cursor; `F8` já entra
-  em modo de edição; `Ctrl+Shift+F9`/`Shift+F9` executam o script inteiro.
+  em modo de edição; `Shift+F9` executa o script inteiro.
 - No **rodapé do editor**, os botões de arquivo abrem um `.sql` do disco
   (reutiliza a aba de consulta vazia; ocupada ou de histórico, abre nova aba;
   título = nome do arquivo, truncado com `...`), e arrastar `.sql` para a

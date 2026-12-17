@@ -226,7 +226,7 @@ o conteúdo do grupo aparece à direita.
 | `Ctrl+T` | Nova consulta na conexão ativa |
 | `Ctrl+W` | Fecha a sub-aba ativa |
 | `Ctrl+Enter` / `F9` | Executa a seleção; sem seleção, a instrução onde está o cursor |
-| `Ctrl+Shift+F9` / `Shift+F9` | Executa o script inteiro |
+| `Shift+F9` | Executa o script inteiro |
 | `F8` | Executa como o `F9` e entra em modo de edição (primeira tabela da consulta) |
 | `Shift+F8` | Executa o script inteiro e entra em modo de edição |
 | `Ctrl+S` / `Cmd+S` no editor | Salva a aba ativa no arquivo ou no favorito de origem |

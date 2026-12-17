@@ -61,6 +61,12 @@
 
 ### Modificações
 
+- **Atalho Run Script unificado em `Shift+F9`** (2026-12-17): o botão do
+  cabeçalho, o menu de contexto do editor, a ajuda (F1) e a documentação agora
+  mostram o mesmo atalho `Shift+F9`; o antigo alias `Ctrl+Shift+F9` deixou de
+  executar o script. `BarraSuperior.tsx`, `EditorSQL.tsx`, `App.tsx`,
+  `DialogoAjuda.tsx`, `docs/`.
+
 - **Tab no editor** (2026-12-17): com o autocomplete aberto, `Tab` agora aceita
   a sugestão destacada (como `Enter`), em vez de indentar a linha. Sem popup,
   `Tab` só indenta quando há seleção ativa ou o cursor está no início da linha
