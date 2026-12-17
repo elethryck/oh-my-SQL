@@ -148,6 +148,16 @@ export function pedirSeletorArquivo(
   janela: BrowserWindow,
   pedido: Omit<PedidoSeletorArquivo, 'id'>
 ): Promise<string | null> {
+  // Um pedido novo nunca fica preso atrás de um anterior sem resposta (a
+  // trava dos wrappers liberaria só na resposta): cancela os pendentes.
+  for (const resolver of [...pendentes.values()]) resolver(null)
+  try {
+    if (janela.isMinimized()) janela.restore()
+    janela.show()
+    janela.focus()
+  } catch {
+    // Janela destruída no meio: o send abaixo cai no concluir(null).
+  }
   if (!registrado) {
     registrado = true
     ipcMain.handle(

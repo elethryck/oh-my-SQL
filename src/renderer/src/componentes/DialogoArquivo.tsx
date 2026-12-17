@@ -330,9 +330,9 @@ function ConteudoSeletor({
     <div
       data-seletor-arquivo
       className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-6"
-      onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget) aoResponder(null)
-      }}
+      // Modal de verdade: clique fora NÃO cancela (só Cancelar/X/Esc) — o
+      // diálogo não pode ficar atrás de outra janela nem sumir por acidente,
+      // o que travaria os próximos seletores.
     >
       <div
         role="dialog"

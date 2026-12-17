@@ -2,6 +2,21 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type { PedidoMensagemApp } from '../shared/tipos'
 
 
+let janelaPrincipal: BrowserWindow | null = null
+
+/**
+ * Janela principal registrada na criação (index.ts). Pedidos de diálogo vão
+ * para ela por padrão — a janela de debug não monta todos os provedores (o
+ * seletor de arquivos, por exemplo, só existe na principal; mandar para lá
+ * deixaria a promise sem resposta e a trava de diálogos presa para sempre).
+ */
+export function registrarJanelaPrincipal(janela: BrowserWindow): void {
+  janelaPrincipal = janela
+  janela.once('closed', () => {
+    if (janelaPrincipal === janela) janelaPrincipal = null
+  })
+}
+
 const pendentes = new Map<string, (indice: number) => void>()
 let registrado = false
 let contador = 0
@@ -71,6 +86,9 @@ export function perguntarMensagem(
 
 /** Janela preferida para um diálogo: a focada, senão a primeira visível. */
 export function janelaDoDialogo(): BrowserWindow | null {
+  if (janelaPrincipal && !janelaPrincipal.isDestroyed()) {
+    return janelaPrincipal
+  }
   const foco = BrowserWindow.getFocusedWindow()
   if (foco && !foco.isDestroyed()) return foco
   return (

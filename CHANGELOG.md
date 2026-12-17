@@ -4,6 +4,14 @@
 
 ### Novidades
 
+- **Seletor de arquivos modal de verdade** (2026-12-17): clicar fora do
+  diálogo não fecha mais (só Cancelar/X/`Esc`), ele é sempre entregue à
+  janela principal (registrada na criação) com foco trazido para frente, e
+  um pedido novo cancela qualquer pendente em vez de travar a fila — antes,
+  um clique fora podia deixar o diálogo atrás de outra janela e nenhum
+  seletor seguinte abria. `DialogoArquivo.tsx`, `main/seletor-arquivo.ts`,
+  `main/mensagem-app.ts`, `main/dialogo-nativo-electron.ts`; validado em E2E
+  (clique fora mantém aberto, Cancelar/`Esc` fecham).
 - **Restaurar backup errado tem volta** (2026-12-16): antes de qualquer
   restauração, o app salva o estado atual em `userData/pre-restauracao/`
   (cifrado com senha aleatória guardada no cofre do sistema; mantém os 5

@@ -1,5 +1,4 @@
 import {
-  BrowserWindow,
   dialog,
   type OpenDialogOptions,
   type OpenDialogReturnValue,
@@ -11,17 +10,7 @@ import {
   pedirSeletorArquivo,
   resolverInicialSeletor
 } from './seletor-arquivo'
-
-/** Janela que recebe o diálogo como modal (a ativa no momento do clique). */
-function janelaDoDialogo(): BrowserWindow | null {
-  const foco = BrowserWindow.getFocusedWindow()
-  if (foco && !foco.isDestroyed()) return foco
-  return (
-    BrowserWindow.getAllWindows().find(
-      (janela) => !janela.isDestroyed() && janela.isVisible()
-    ) ?? null
-  )
-}
+import { janelaDoDialogo } from './mensagem-app'
 
 /**
  * O seletor próprio (tema do app) é o padrão; o nativo do SO fica como

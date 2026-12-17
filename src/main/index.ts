@@ -21,7 +21,7 @@ import { iniciarAtualizacoes } from './atualizacoes'
 import { destruirJanelaDebug, registrarJanelaDebug } from './janela-debug'
 import { ehErroZlibSsh2 } from '../shared/erros-ssh'
 import { traduzir } from '../shared/i18n'
-import { perguntarMensagem } from './mensagem-app'
+import { perguntarMensagem, registrarJanelaPrincipal } from './mensagem-app'
 import {
   backupAutomaticoAtivo,
   executarBackupAoFechar
@@ -187,6 +187,8 @@ function criarJanela(): void {
       nodeIntegration: false
     }
   })
+
+  registrarJanelaPrincipal(janela)
 
   // A janela fica oculta até a splash fechar, para o app não aparecer atrás.
   const marcarPronta = (): void => {
