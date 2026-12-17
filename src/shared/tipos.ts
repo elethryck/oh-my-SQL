@@ -601,6 +601,108 @@ export interface EstadoDebug {
 export type ModoDump = 'estrutura' | 'dados' | 'ambos'
 export type EstiloInsercao = 'linha' | 'bulk'
 
+/** Profundidade do CHECK TABLE no Diagnóstico do banco. */
+export type ProfundidadeCheck = 'rapido' | 'padrao' | 'completo'
+
+/** Ações de manutenção por tabela (CHECK/REPAIR/OPTIMIZE/ANALYZE). */
+export type AcaoManutencaoTabela = 'verificar' | 'reparar' | 'otimizar' | 'analisar'
+
+/** Opção do REPAIR TABLE (MyISAM/Aria/CSV/ARCHIVE). */
+export type OpcaoReparo = 'rapido' | 'completo' | 'use_frm'
+
+export type SeveridadeDiagnostico = 'ok' | 'aviso' | 'erro'
+
+export type CodigoAchadoDiagnostico =
+  | 'crashed'
+  | 'corrupt'
+  | 'check_erro'
+  | 'check_aviso'
+  | 'acao_erro'
+  | 'sem_pk'
+  | 'engine_nao_transacional'
+  | 'fragmentacao'
+
+export interface AchadoDiagnosticoTabela {
+  codigo: CodigoAchadoDiagnostico
+  severidade: Exclude<SeveridadeDiagnostico, 'ok'>
+  /** Texto bruto devolvido pelo servidor (CHECK TABLE/status), quando houver. */
+  detalhe?: string
+}
+
+export interface VerificacaoTabelaDiagnostico {
+  profundidade: ProfundidadeCheck
+  achados: AchadoDiagnosticoTabela[]
+  /** ISO da execução do CHECK TABLE. */
+  executadoEm: string
+}
+
+/** Metadados de uma tabela + último CHECK TABLE (se já executado). */
+export interface TabelaDiagnostico {
+  nome: string
+  engine: string | null
+  linhas: number | null
+  dataBytes: number
+  indexBytes: number
+  dataFree: number
+  rowFormat: string | null
+  collation: string | null
+  comentarioStatus: string | null
+  atualizadaEm: string | null
+  /** null = não foi possível ler as chaves primárias (ex.: permissão). */
+  temChavePrimaria: boolean | null
+  verificacao: VerificacaoTabelaDiagnostico | null
+}
+
+export interface PedidoDiagnosticoBanco {
+  conexaoId: string
+  banco: string
+}
+
+export interface ResultadoDiagnosticoBanco {
+  banco: string
+  tabelas: TabelaDiagnostico[]
+  versaoServidor: string
+  avisos: string[]
+  cancelado: boolean
+}
+
+export interface PedidoManutencaoTabelas {
+  conexaoId: string
+  banco: string
+  tabelas: string[]
+  acao: AcaoManutencaoTabela
+  /** CHECK e verificação pós-REPAIR; padrão `padrao` (MEDIUM). */
+  profundidade?: ProfundidadeCheck
+  /** Opção do REPAIR TABLE; padrão `completo` (EXTENDED). */
+  opcaoReparo?: OpcaoReparo
+  /** Confirmação reforçada obrigatória quando a conexão é de produção. */
+  confirmadoProducao?: boolean
+}
+
+export interface MensagemManutencaoTabela {
+  tabela: string
+  severidade: SeveridadeDiagnostico
+  texto: string
+}
+
+export interface ResultadoManutencaoTabelas {
+  banco: string
+  acao: AcaoManutencaoTabela
+  /** Metadados atualizados das tabelas processadas (verificação inclusa em CHECK/REPAIR). */
+  tabelas: TabelaDiagnostico[]
+  mensagens: MensagemManutencaoTabela[]
+  avisos: string[]
+  cancelado: boolean
+}
+
+export interface ProgressoDiagnostico {
+  etapa: 'listando' | 'executando' | 'finalizando' | 'cancelado'
+  acao?: AcaoManutencaoTabela
+  tabela?: string
+  indice?: number
+  total?: number
+}
+
 export interface ObjetosDumpSelecionados {
   tipo: TipoObjeto
   nome: string
@@ -1592,6 +1694,14 @@ export interface ApiOhMySql {
     insercoes: (pedido: PedidoInsertsResultado) => Promise<Resposta<string | null>>
     cancelar: () => Promise<Resposta<void>>
     aoProgresso: (ouvinte: (progresso: ProgressoDump) => void) => () => void
+  }
+  diagnostico: {
+    banco: (pedido: PedidoDiagnosticoBanco) => Promise<Resposta<ResultadoDiagnosticoBanco>>
+    manutencao: (
+      pedido: PedidoManutencaoTabelas
+    ) => Promise<Resposta<ResultadoManutencaoTabelas>>
+    cancelar: () => Promise<Resposta<void>>
+    aoProgresso: (ouvinte: (progresso: ProgressoDiagnostico) => void) => () => void
   }
   edicao: {
     estrutura: (

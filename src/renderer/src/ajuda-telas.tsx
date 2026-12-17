@@ -10,6 +10,7 @@ import {
   Server,
   Settings,
   Star,
+  Stethoscope,
   Table2,
   Upload,
   Users,
@@ -29,6 +30,7 @@ export type TelaAjudaId =
   | 'importar'
   | 'backup'
   | 'usuarios'
+  | 'diagnostico'
   | 'debug'
   | 'tema'
   | 'historico'
@@ -118,6 +120,13 @@ export const TELAS_AJUDA: TelaAjuda[] = [
     descricao: 'help.screen.usuarios.desc',
     casoUso: 'help.screen.usuarios.use',
     icone: <Users size={14} />
+  },
+  {
+    id: 'diagnostico',
+    titulo: 'help.screen.diagnostico.title',
+    descricao: 'help.screen.diagnostico.desc',
+    casoUso: 'help.screen.diagnostico.use',
+    icone: <Stethoscope size={14} />
   },
   {
     id: 'debug',

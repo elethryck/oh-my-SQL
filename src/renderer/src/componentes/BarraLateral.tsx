@@ -28,6 +28,7 @@ interface Props {
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
+  aoDiagnosticarBanco: (banco: string, tabela?: string) => void
   aoInserirNoEditor?: (texto: string) => void
   aoCriarTabela: (banco: string) => void
   aoEditarTabela: (
@@ -61,6 +62,7 @@ function BarraLateral({
   aoNovaConsultaEm,
   aoDumpBanco,
   aoCopiarBanco,
+  aoDiagnosticarBanco,
   aoInserirNoEditor,
   aoCriarTabela,
   aoEditarTabela,
@@ -225,6 +227,7 @@ function BarraLateral({
           aoNovaConsultaEm={aoNovaConsultaEm}
           aoDumpBanco={aoDumpBanco}
           aoCopiarBanco={aoCopiarBanco}
+          aoDiagnosticarBanco={aoDiagnosticarBanco}
           aoInserirNoEditor={aoInserirNoEditor}
           aoCriarTabela={aoCriarTabela}
           aoEditarTabela={aoEditarTabela}
@@ -304,6 +307,7 @@ function compararPropsBarraLateral(anterior: Props, proxima: Props): boolean {
     anterior.aoNovaConsultaEm === proxima.aoNovaConsultaEm &&
     anterior.aoDumpBanco === proxima.aoDumpBanco &&
     anterior.aoCopiarBanco === proxima.aoCopiarBanco &&
+    anterior.aoDiagnosticarBanco === proxima.aoDiagnosticarBanco &&
     anterior.aoInserirNoEditor === proxima.aoInserirNoEditor &&
     anterior.aoCriarTabela === proxima.aoCriarTabela &&
     anterior.aoEditarTabela === proxima.aoEditarTabela &&

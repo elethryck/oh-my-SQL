@@ -6,6 +6,9 @@ import type {
   EntradaPastaConexao,
   PedidoCopiarBanco,
   PedidoDumpBanco,
+  PedidoDiagnosticoBanco,
+  PedidoManutencaoTabelas,
+  ProgressoDiagnostico,
   PedidoImportacao,
   PedidoImportarCsv,
   PedidoPreviaCsv,
@@ -337,6 +340,21 @@ const api: ApiOhMySql = {
       const manipulador = (_evento: unknown, progresso: ProgressoDump): void => ouvinte(progresso)
       ipcRenderer.on('dump:progresso', manipulador)
       return () => ipcRenderer.removeListener('dump:progresso', manipulador)
+    }
+  },
+  diagnostico: {
+    banco: (pedido: PedidoDiagnosticoBanco) =>
+      ipcRenderer.invoke('diagnostico:banco', pedido),
+    manutencao: (pedido: PedidoManutencaoTabelas) =>
+      ipcRenderer.invoke('diagnostico:manutencao', pedido),
+    cancelar: () => ipcRenderer.invoke('diagnostico:cancelar'),
+    aoProgresso: (ouvinte: (progresso: ProgressoDiagnostico) => void) => {
+      const manipulador = (
+        _evento: unknown,
+        progresso: ProgressoDiagnostico
+      ): void => ouvinte(progresso)
+      ipcRenderer.on('diagnostico:progresso', manipulador)
+      return () => ipcRenderer.removeListener('diagnostico:progresso', manipulador)
     }
   },
   edicao: {

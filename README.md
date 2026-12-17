@@ -46,6 +46,11 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
   tabela/view, coluna, rotina), com o catálogo de privilégios lido do servidor
   (inclui dinâmicos do MySQL 8) e edição só das diferenças. Detalhes em
   [Gerenciador de usuários](docs/gerenciador-usuarios.md).
+- **Diagnóstico e manutenção do banco** — detecta tabelas corrompidas/travadas,
+  engines não transacionais, tabelas sem chave primária e fragmentação, e
+  executa `CHECK`, `ANALYZE`, `OPTIMIZE` e `REPAIR` com prévia, progresso,
+  cancelamento e relatório copiável. Detalhes no
+  [guia de uso](docs/guia-uso.md#diagnóstico-e-manutenção-do-banco).
 - **Operações seguras** — execução de scripts DDL com restauração de objetos,
   backup portátil `.ohmysql` com senha e confirmação antes de instruções
   destrutivas em conexão marcada como produção.

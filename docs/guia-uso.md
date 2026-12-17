@@ -402,6 +402,40 @@ conceda ou revogue privilégios na árvore à esquerda + painel à direita:
   ou global (não há privilégio por objeto). Mais detalhes e a lista completa de
   privilégios por nível em [Gerenciador de usuários](gerenciador-usuarios.md).
 
+## Diagnóstico e manutenção do banco
+
+Pelo menu de contexto do **banco** → **Diagnosticar banco…** ou da **tabela**
+→ **Diagnosticar tabela…** (já filtrado e com `CHECK` automático nela), abre o
+modal de diagnóstico:
+
+- **Ao abrir** são lidos `SHOW TABLE STATUS` e `information_schema`: engine,
+  linhas (aproximadas em engines transacionais), tamanho, chave primária,
+  comentário de crash e fragmentação. A tabela já aparece com o estado
+  **Erro** (marcada como crashed/corrompida), **Aviso** (engine não
+  transacional, sem PK, fragmentação ou resultado de `CHECK`) ou **Não
+  verificada**.
+- **Verificar todas** ou **Verificar** as selecionadas executa `CHECK TABLE`
+  na profundidade escolhida: **Rápido** (`QUICK`), **Padrão** (`MEDIUM`) ou
+  **Completo** (`EXTENDED`). O resultado do servidor é interpretado em achados
+  (corrupção/erro/aviso) e a linha mostra a profundidade verificada.
+- **Analisar**, **Otimizar** e **Reparar** abrem uma confirmação com o SQL que
+  será executado e os riscos de cada ação. Em **Reparar** há o modo
+  **Rápido** (`QUICK`), **Completo** (`EXTENDED`, padrão) ou `USE_FRM` (só
+  MyISAM, último recurso). Em conexão marcada como **produção** é preciso
+  confirmar o aviso; em schemas do sistema apenas a verificação é permitida.
+- **Reparar** só é habilitado para MyISAM, Aria, CSV e ARCHIVE (ou quando o
+  engine está desconhecido por causa da corrupção). InnoDB e outros engines
+  transacionais não têm reparo SQL: o diálogo explica e orienta restaurar um
+  backup ou usar `innodb_force_recovery`; a frase de orientação aparece na
+  própria linha problemática.
+- As ações rodam numa conexão dedicada, tabela por tabela, mostrando o
+  progresso (`Verificando tabela X (1/4)…`) com **Cancelar** (via `KILL QUERY`
+  na conexão auxiliar). Depois de `REPAIR`, a tabela é conferida novamente. A
+  saída bruta do servidor aparece abaixo da lista e o **Copiar relatório** leva
+  o resumo, os problemas e as mensagens para a área de transferência.
+- Os filtros permitem buscar por nome e por estado (Todas, Erros, Avisos, OK,
+  Não verificadas); o cabeçalho seleciona todas as visíveis.
+
 ## Backup e exportação
 
 **Banco de dados** → menu de contexto → **Backup/Export → Backup Database As SQL
@@ -1036,9 +1070,9 @@ Clique com o botão direito em qualquer nó da árvore:
 
 | Onde | Opções |
 |---|---|
-| Base de dados | Selecionar banco, nova consulta, atualizar, **criar** tabela, view, procedimento, função, trigger ou evento e **Nova tabela (designer)** |
+| Base de dados | Selecionar banco, nova consulta, atualizar, **Diagnosticar banco…**, **criar** tabela, view, procedimento, função, trigger ou evento e **Nova tabela (designer)** |
 | Grupo (Tabelas, Views, Procedimentos…) | **Criar** o objeto daquele grupo e atualizar |
-| Tabela | Ver dados, **designer da tabela**, ver definição, copiar nome, **excluir objeto** |
+| Tabela | Ver dados, **designer da tabela**, **Diagnosticar tabela…**, ver definição, copiar nome, **excluir objeto** |
 | Índice | Criar, editar, gerenciar índices, copiar nome, **excluir índice** |
 | View | Ver dados, ver definição, **editar**, copiar nome, **excluir objeto** |
 | Procedimento, função, trigger, evento | Ver definição, **editar**, **Trace routine**, copiar nome, **excluir objeto** |

@@ -48,6 +48,7 @@ import { schemaDoSistema, type AlvoExclusao } from '@shared/exclusao-arvore'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
+import { Stethoscope } from 'lucide-react'
 
 /** Intervalo mínimo entre leituras do event_scheduler ao voltar o foco. */
 const INTERVALO_SCHEDULER_MS = 5000
@@ -78,6 +79,7 @@ interface Props {
   aoNovaConsultaEm: (banco: string) => void
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
+  aoDiagnosticarBanco: (banco: string, tabela?: string) => void
   /** Duplo clique num nó: copia o nome e insere no editor ativo. */
   aoInserirNoEditor?: (texto: string) => void
   aoCriarTabela: (banco: string) => void
@@ -209,6 +211,7 @@ export default function ArvoreObjetos({
   aoNovaConsultaEm,
   aoDumpBanco,
   aoCopiarBanco,
+  aoDiagnosticarBanco,
   aoInserirNoEditor,
   aoCriarTabela,
   aoEditarTabela,
@@ -1307,7 +1310,15 @@ export default function ArvoreObjetos({
           icone: RefreshCw,
           aoClicar: () => void carregar(alvo.banco, true)
         },
-        { rotulo: t('ctx.backupExport'), cabecalho: true },
+        {
+          rotulo: t('ctx.diagnoseDatabase'),
+          icone: Stethoscope,
+          separadorAntes: true,
+          desabilitado: bloqueioBanco,
+          dica: bloqueioBanco ? t('debug.lockDatabase') : undefined,
+          aoClicar: () => aoDiagnosticarBanco(alvo.banco)
+        },
+        { rotulo: t('ctx.backupExport'), cabecalho: true, separadorAntes: true },
         {
           rotulo: t('ctx.dumpBanco'),
           icone: Download,
@@ -1370,6 +1381,13 @@ export default function ArvoreObjetos({
               icone: Table2,
               atalho: 'F6',
               aoClicar: () => aoEditarTabela(alvo.banco, alvo.objeto.nome)
+            },
+            {
+              rotulo: t('ctx.diagnoseTable'),
+              icone: Stethoscope,
+              desabilitado: bloqueioBanco,
+              dica: bloqueioBanco ? t('debug.lockDatabase') : undefined,
+              aoClicar: () => aoDiagnosticarBanco(alvo.banco, alvo.objeto.nome)
             }
           ]
         : []),

@@ -4,6 +4,25 @@
 
 ### Novidades
 
+- **Diagnóstico e manutenção do banco** (2026-12-17): item **Diagnosticar
+  banco…** no menu de contexto do banco e **Diagnosticar tabela…** no menu da
+  tabela abrem um modal que lista as tabelas base com engine, linhas, tamanho,
+  chave primária, avisos de **tabela marcada como crashed/corrompida**, engine
+  não transacional (MyISAM/Aria/CSV/ARCHIVE/MEMORY…), ausência de PK e
+  fragmentação relevante (`SHOW TABLE STATUS` + `information_schema`). Executa
+  `CHECK TABLE` em três profundidades (`QUICK`/`MEDIUM`/`EXTENDED`),
+  `ANALYZE`, `OPTIMIZE` e `REPAIR` (`QUICK`/`EXTENDED`/`USE_FRM` só para engines
+  compatíveis; InnoDB mostra orientação de backup/`innodb_force_recovery` em vez
+  de reparo), com prévia do SQL, confirmação reforçada em conexão de produção,
+  bloqueio de manutenção em schemas do sistema, fusão/atualização do estado
+  após cada ação, progresso por tabela, cancelamento via `KILL QUERY` em
+  conexão dedicada (`diagnostico-*`), filtros/estatísticas e relatório
+  copiável. Arquivos: `shared/diagnostico-banco.ts`, `main/db/diagnostico.ts`,
+  `DialogoDiagnosticoBanco.tsx`, `ArvoreObjetos.tsx`, `App.tsx`, `BarraLateral.tsx`,
+  `ipc.ts`, `preload/index.ts`, `shared/tipos.ts`, `i18n.ts`, `ajuda-telas.tsx`;
+  testes em `tests/diagnostico-banco.test.ts` (7) e E2E real em MariaDB 11.8
+  (crashed MyISAM reparada, InnoDB bloqueada, CHECK/ANALYZE/OPTIMIZE, menu de
+  tabela, relatório e cancelamento de OPTIMIZE em tabela grande).
 - **Gerenciador de usuários do banco** (2026-12-17): botão **Users** na barra
   superior (conexão aberta) abre uma tela organizada para escolher/criar/excluir
   contas `usuario@host`, editar nome/host/senha/plugin e os quatro limites de

@@ -123,6 +123,7 @@ import ModalPerfil from './componentes/ModalPerfil'
 const DialogoDesignerTabela = lazy(() => import('./componentes/DialogoDesignerTabela'))
 const DialogoCopiarBanco = lazy(() => import('./componentes/DialogoCopiarBanco'))
 const DialogoDumpBanco = lazy(() => import('./componentes/DialogoDumpBanco'))
+const DialogoDiagnosticoBanco = lazy(() => import('./componentes/DialogoDiagnosticoBanco'))
 const GerenciadorUsuarios = lazy(() => import('./componentes/GerenciadorUsuarios'))
 const DialogoImportarSql = lazy(() => import('./componentes/DialogoImportarSql'))
 const DialogoImportarCsv = lazy(() => import('./componentes/DialogoImportarCsv'))
@@ -461,6 +462,11 @@ export default function App(): JSX.Element {
     banco: string
   } | null>(null)
   const [dumpBanco, setDumpBanco] = useState<{ perfilId: string; banco: string } | null>(null)
+  const [diagnosticoBanco, setDiagnosticoBanco] = useState<{
+    conexaoId: string
+    banco: string
+    tabela?: string
+  } | null>(null)
   const [copiarBanco, setCopiarBanco] = useState<{ perfilId: string; banco: string } | null>(null)
   const [criarBancoDialog, setCriarBancoDialog] = useState<{
     perfilId: string
@@ -4664,6 +4670,17 @@ export default function App(): JSX.Element {
     },
     [idAtivo]
   )
+  const diagnosticarBancoEstavel = useCallback(
+    (banco: string, tabela?: string): void => {
+      if (!idAtivo) return
+      setDiagnosticoBanco(
+        tabela
+          ? { conexaoId: idAtivo, banco, tabela }
+          : { conexaoId: idAtivo, banco }
+      )
+    },
+    [idAtivo]
+  )
   const criarTabelaEstavel = useCallback(
     (banco: string): void => {
       if (!idAtivo) return
@@ -4783,6 +4800,7 @@ export default function App(): JSX.Element {
           aoNovaConsultaEm={novaConsultaEm}
           aoDumpBanco={dumpBancoEstavel}
           aoCopiarBanco={copiarBancoEstavel}
+          aoDiagnosticarBanco={diagnosticarBancoEstavel}
           aoInserirNoEditor={inserirTextoNoEditor}
           aoCriarTabela={criarTabelaEstavel}
           aoEditarTabela={editarTabelaEstavel}
@@ -5199,6 +5217,30 @@ export default function App(): JSX.Element {
           banco={dumpBanco.banco}
           aoFechar={() => setDumpBanco(null)}
         />
+        </Suspense>
+      )}
+
+      {diagnosticoBanco && (
+        <Suspense fallback={null}>
+          <DialogoDiagnosticoBanco
+            conexaoId={diagnosticoBanco.conexaoId}
+            banco={diagnosticoBanco.banco}
+            tabelaInicial={diagnosticoBanco.tabela}
+            nomeConexao={
+              (() => {
+                const conexao = conexoes.find(
+                  (item) => item.id === diagnosticoBanco.conexaoId
+                )
+                return conexao ? rotuloConexao(conexao) : ''
+              })()
+            }
+            producao={
+              conexoes.find(
+                (item) => item.id === diagnosticoBanco.conexaoId
+              )?.perfil.producao === true
+            }
+            aoFechar={() => setDiagnosticoBanco(null)}
+          />
         </Suspense>
       )}
 

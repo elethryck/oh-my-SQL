@@ -11,6 +11,7 @@ import * as metadados from './db/metadados'
 import * as edicao from './db/edicao'
 import * as designer from './db/designer'
 import * as usuarios from './db/usuarios'
+import * as diagnostico from './db/diagnostico'
 import { cancelarDump, exportarBanco } from './dump/banco'
 import { lembrarPasta, pastaInicial } from './pastas'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
@@ -73,6 +74,8 @@ import type {
   PedidoSalvarArquivo,
   PedidoCopiarBanco,
   PedidoDumpBanco,
+  PedidoDiagnosticoBanco,
+  PedidoManutencaoTabelas,
   PedidoEdicao,
   ArquivoCsv,
   PedidoImportacao,
@@ -624,6 +627,34 @@ export function registrarIpc(): void {
   )
 
   ipcMain.handle('copiar:cancelar', () => responder(async () => cancelarCopia()))
+
+  ipcMain.handle(
+    'diagnostico:banco',
+    (evento, pedido: PedidoDiagnosticoBanco) =>
+      responder(() =>
+        diagnostico.diagnosticarBanco(pedido, (progresso) => {
+          if (!evento.sender.isDestroyed()) {
+            evento.sender.send('diagnostico:progresso', progresso)
+          }
+        })
+      )
+  )
+
+  ipcMain.handle(
+    'diagnostico:manutencao',
+    (evento, pedido: PedidoManutencaoTabelas) =>
+      responder(() =>
+        diagnostico.executarManutencaoTabelas(pedido, (progresso) => {
+          if (!evento.sender.isDestroyed()) {
+            evento.sender.send('diagnostico:progresso', progresso)
+          }
+        })
+      )
+  )
+
+  ipcMain.handle('diagnostico:cancelar', () =>
+    responder(async () => diagnostico.cancelarDiagnostico())
+  )
 
   ipcMain.handle('importar:escolherArquivo', () =>
     responder<ArquivoImportacao | null>(async () => {

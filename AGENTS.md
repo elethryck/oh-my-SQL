@@ -640,6 +640,35 @@ src/renderer/    React + Tailwind
   ajuda interna. Testes em `tests/usuarios.test.ts`; detalhes/limites
   (roles, PROXY, packages, partial revokes) em `docs/gerenciador-usuarios.md`;
   E2E real em MariaDB 11.8, MySQL 8.0.46 e MySQL 5.5.62.
+- **Diagnóstico e manutenção do banco**: menus de contexto do banco
+  (**Diagnosticar banco…**) e da tabela (**Diagnosticar tabela…**) abrem
+  `DialogoDiagnosticoBanco.tsx` (modal `z-[72]`, `data-diagnostico-banco`,
+  lazy no `App`). `shared/diagnostico-banco.ts` concentra a lógica pura
+  (SQL de `CHECK`/`REPAIR`/`OPTIMIZE`/`ANALYZE` com `QUICK`/`MEDIUM`/
+  `EXTENDED` e `USE_FRM`, parser de `Msg_type`/`Msg_text`, achados de
+  metadados: crashed/corrompida no `Comment` do `SHOW TABLE STATUS`, engine
+  não transacional, sem PK e fragmentação relevante, além de `suportaReparo`
+  e `podeTentarReparo`); `main/db/diagnostico.ts` roda em conexão dedicada
+  (`diagnostico-*` via `conexaoDaAba`, fechada no fim) com progresso
+  (`diagnostico:progresso`), cancelamento via `cancelarAba`/`KILL QUERY` e
+  atualização dos metadados depois de cada ação; IPC `diagnostico:banco`,
+  `diagnostico:manutencao` e `diagnostico:cancelar`. Abertura lê tabelas base
+  por `information_schema.TABLES` + `SHOW TABLE STATUS` + PK em
+  `STATISTICS` (sem executar `CHECK`); a tabela aberta pelo menu já filtra e
+  faz `CHECK` automático. `REPAIR` só roda em MyISAM/Aria/CSV/ARCHIVE — com
+  engine nulo (tabela crashed) ainda tenta, pois o servidor pode reparar; em
+  InnoDB/outros engines conhecidos o botão fica desabilitado e a linha orienta
+  backup/`innodb_force_recovery`. Ações não-verificação pedem confirmação com
+  prévia do SQL; em perfil `producao` o main exige `confirmadoProducao: true`
+  (checkbox no diálogo) e em schemas do sistema (`schemaDoSistema`) só
+  `verificar` é permitido (validado no main e na UI). `REPAIR` refaz o `CHECK`
+  depois e o resultado é mesclado preservando a verificação em
+  `ANALYZE`/`OPTIMIZE`; mensagens do servidor viram saída na tela e relatório
+  copiável (`areaTransferencia.escreverTexto`). Testes em
+  `tests/diagnostico-banco.test.ts` e E2E real em MariaDB 11 com tabela
+  MyISAM corrompida/marcada como crashed (corrigindo `.MYD` e
+  `myisamchk --update-state` com `myisam_recover_options=OFF`), mais
+  cancelamento de `OPTIMIZE` em tabela grande.
 - **Backup/Restauração**: `src/main/backup.ts` exporta um `.ohmysql` com
   perfis (senhas/chaves decifradas) e suas pastas/cores, favoritos/pastas,
   workspace, config e temas;

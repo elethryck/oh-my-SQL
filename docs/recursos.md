@@ -236,6 +236,21 @@ MariaDB), e o estado é lido de `SHOW GRANTS`; servidores antigos (MySQL 5.5)
 usam `SET PASSWORD`/`GRANT USAGE ... WITH MAX_*` como fallback. Detalhes em
 [Gerenciador de usuários](gerenciador-usuarios.md).
 
+## Diagnóstico e manutenção do banco
+
+Pelo menu de contexto do **banco** (**Diagnosticar banco…**) ou de uma
+**tabela** (**Diagnosticar tabela…**), o app abre o Diagnóstico: uma lista das
+tabelas base com engine, linhas, tamanho, chave primária, profundidade do
+último `CHECK TABLE` e achados — tabela marcada como crashed/corrompida,
+engine não transacional, ausência de PK e fragmentação relevante. É possível
+verificar todas ou as selecionadas em três profundidades (`QUICK`/`MEDIUM`/
+`EXTENDED`), analisar (`ANALYZE`), otimizar (`OPTIMIZE`) e reparar (`REPAIR`
+`QUICK`/`EXTENDED`/`USE_FRM`) em conexão dedicada, com prévia do SQL,
+confirmação reforçada em produção, progresso, cancelamento e relatório
+copiável. `REPAIR` fica desabilitado para engines que não o suportam (InnoDB
+mostra orientação de backup/`innodb_force_recovery`); schemas do sistema só
+permitem verificação.
+
 ## Backup, cópia e importação
 
 - Dump SQL por objeto, com estrutura/dados/ambos, DROP, INSERT em lote ou linha
