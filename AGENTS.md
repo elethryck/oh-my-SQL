@@ -835,7 +835,9 @@ src/renderer/    React + Tailwind
   colunas muda — só nas que mudam de predecessor, inclusive `ADD COLUMN`
   no meio). A aba Colunas reordena por **arraste** (alça à esquerda,
   `data-alca-coluna`), pelos botões **↑/↓** à direita (ao lado da lixeira)
-  e por **Ordenar A–Z**. Índices usam `IndiceDesign.partes`
+  e por **Ordenar A–Z**. Coluna nova começa sem nome/tipo e trocar o tipo
+  zera o parâmetro (só reescolher o mesmo tipo o preserva); o placeholder do
+  default é `NULL`. Índices usam `IndiceDesign.partes`
   (`ParteIndice`: coluna + `prefixo` opcional ou `expressao`) e viram
   `` `col`(50) `` / `((lower(col)))` no DDL; `main/db/designer.ts` lê `Sub_part`
   e `Expression` do `SHOW KEYS`. A validação bloqueia prefixo em coluna não
