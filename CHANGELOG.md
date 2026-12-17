@@ -143,6 +143,15 @@
 
 ### Correções
 
+- **Reiniciar após restaurar não abria mais a tela preta** (2026-12-17): em dev
+  (`electron-vite`), o `app.relaunch()` + `exit()` matava o servidor do
+  renderer junto com o processo antigo e o relançado carregava a URL morta.
+  Agora dev usa restart soft (`main/reinicio.ts`): invalida os caches de
+  config/temas, recria splash+janela no mesmo processo e suprime os saves do
+  renderer antigo até o `app:pronto` (para não sobrescrever o workspace
+  restaurado); o empacotado mantém relaunch+exit. validado nos dois modos
+  (empacotado: processo novo monta a UI; dev: janela recriada monta a UI com
+  o workspace restaurado intacto).
 - **Popups de select sem o fechamento instantâneo do Electron/Linux**
   (2026-12-16): o `<select>` nativo podia abrir e fechar na mesma hora ao
   clicar no meio do campo (só a setinha funcionava). Todos os selects agora

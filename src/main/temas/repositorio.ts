@@ -56,6 +56,11 @@ function arquivo(): string {
 
 let cache: Tema[] | null = null
 
+/** Descarta o cache de temas personalizados (a restauração grava o arquivo direto). */
+export function invalidarCacheTemas(): void {
+  cache = null
+}
+
 /**
  * Temas claros do VS Code sem `type` (Light+, Visual Studio Light, Solarized
  * Light…) foram importados como escuros por versões anteriores. O fundo é a

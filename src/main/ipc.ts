@@ -25,6 +25,10 @@ import * as debug from './db/debug'
 import * as arquivo from './arquivo'
 import * as backup from './backup'
 import {
+  reiniciarAplicacao,
+  saveWorkspaceSuprimido
+} from './reinicio'
+import {
   definirConfigBackupAutomatico,
   executarBackupAutomatico,
   obterConfigBackupAutomatico
@@ -552,10 +556,7 @@ export function registrarIpc(): void {
   })
 
   ipcMain.on('app:reiniciar', () => {
-    setImmediate(() => {
-      app.relaunch()
-      app.exit(0)
-    })
+    reiniciarAplicacao()
   })
 
   ipcMain.handle('arquivo:abrir', () => responder(() => arquivo.abrirArquivo()))
@@ -756,12 +757,15 @@ export function registrarIpc(): void {
     responder(() => favoritos.remover(id))
   )
 
-  ipcMain.on('workspace:salvar', (_evento, estado: WorkspaceSalvo) => salvarWorkspace(estado))
+  ipcMain.on('workspace:salvar', (_evento, estado: WorkspaceSalvo) => {
+    if (saveWorkspaceSuprimido()) return
+    salvarWorkspace(estado)
+  })
 
   // Usado no beforeunload: grava de forma síncrona para não perder a última
   // conexão/aba ativa se a janela fechar antes do debounce.
   ipcMain.on('workspace:salvarAgora', (evento, estado: WorkspaceSalvo) => {
-    gravarWorkspaceAgora(estado)
+    if (!saveWorkspaceSuprimido()) gravarWorkspaceAgora(estado)
     evento.returnValue = true
   })
 

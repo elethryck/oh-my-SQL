@@ -611,7 +611,11 @@ src/renderer/    React + Tailwind
   `DialogoBackup`. A importação
   valida o envelope, substitui os arquivos (`perfis.substituir`,
   `favoritos.substituir`, config/temas/workspace crus), limpa `sessao-ativa` e
-  pede reinício via `app:reiniciar`. **Backup automático ao fechar**:
+  pede reinício via `app:reiniciar` (`main/reinicio.ts`: empacotado faz
+  relaunch+exit; em dev recria a janela no mesmo processo — sair matava o
+  `electron-vite` e o relançado abria preto — invalidando caches de
+  config/temas e suprimindo os saves do renderer antigo até `app:pronto`).
+  **Backup automático ao fechar**:
   `main/backup-automatico.ts` guarda em `backup-automatico.json` (userData,
   fora do backup) pasta, senha cifrada com safeStorage (`s1:`/`b64:`),
   última execução/erro; o `before-quit` segura o quit, gera

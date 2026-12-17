@@ -94,6 +94,11 @@ function arquivo(): string {
   return join(app.getPath('userData'), 'config.json')
 }
 
+/** Descarta o cache em memória (a restauração de backup grava o arquivo direto). */
+export function invalidarCacheConfig(): void {
+  cache = null
+}
+
 export function lerConfig(): Config {
   if (cache) return cache
 

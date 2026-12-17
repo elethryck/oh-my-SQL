@@ -7,9 +7,15 @@ import {
   definirUltimoMonitor,
   gravarConfigAgora,
   idiomaAtual,
+  invalidarCacheConfig,
   lerConfig,
   ultimoMonitor
 } from './config'
+import { invalidarCacheTemas } from './temas/repositorio'
+import {
+  marcarSupressaoSaveWorkspace,
+  registrarReinicioJanela
+} from './reinicio'
 import { escolherMonitor, monitorSalvoDe } from '../shared/monitor'
 import { montarMenu } from './menu'
 import { aoPerderConexao, fecharTodas } from './db/sessoes'
@@ -150,6 +156,28 @@ function fecharSplash(): void {
   }, restante)
 }
 
+/**
+ * Restart soft (dev): recria splash+janela no mesmo processo, sem sair —
+ * com o `electron-vite` vivo, o renderer novo monta normalmente. Os caches
+ * de config/temas são invalidados porque a restauração grava os arquivos
+ * direto, fora deles; os saves do renderer antigo são suprimidos até o
+ * `app:pronto` para não sobrescrever o workspace restaurado.
+ */
+function reiniciarJanela(): void {
+  invalidarCacheConfig()
+  invalidarCacheTemas()
+  const antiga = janela
+  janelaExibida = false
+  janelaPronta = false
+  splashFechado = false
+  inicioAbertura = Date.now()
+  criarSplash()
+  criarJanela()
+  antiga?.destroy()
+}
+
+registrarReinicioJanela(reiniciarJanela)
+
 /*
  * Ambientes sem aceleração 3D (máquinas virtuais, Wayland sem DMA-BUF) podem
  * não compor a primeira pintura, e aí `ready-to-show` nunca dispara. A flag
@@ -189,6 +217,7 @@ function criarJanela(): void {
   })
 
   registrarJanelaPrincipal(janela)
+  const estaJanela = janela
 
   // A janela fica oculta até a splash fechar, para o app não aparecer atrás.
   const marcarPronta = (): void => {
@@ -253,7 +282,8 @@ function criarJanela(): void {
       clearTimeout(timerLembreteMonitor)
       timerLembreteMonitor = null
     }
-    janela = null
+    // No restart soft a janela nova já é a global quando a antiga fecha.
+    if (janela === estaJanela) janela = null
   })
 
   janela.webContents.setWindowOpenHandler(({ url }) => {
@@ -312,7 +342,10 @@ app.whenReady().then(() => {
   iniciarAtualizacoes()
 
   // A splash fica até o renderer terminar de restaurar o workspace.
-  ipcMain.on('app:pronto', () => fecharSplash())
+  ipcMain.on('app:pronto', () => {
+    marcarSupressaoSaveWorkspace(false)
+    fecharSplash()
+  })
   ipcMain.on('ui:zoom', (_evento, tamanho: number) => aplicarZoomInterface(tamanho))
   ipcMain.on('debug:focarPrincipal', () => {
     if (!janela || janela.isDestroyed()) return
