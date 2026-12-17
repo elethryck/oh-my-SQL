@@ -516,8 +516,6 @@ const en = {
   'settings.languageHint':
     'The interface language changes immediately and is saved in the configuration.',
   'settings.confirmExit': 'Confirm exit from oh-my-SQL',
-  'settings.confirmExitHint':
-    'Asks for confirmation before closing the window with X (menu Quit does not ask).',
   'settings.versionTitle': 'Installed version',
   'settings.language': 'Language',
   'settings.appearance': 'Appearance',
@@ -2202,8 +2200,6 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.languageHint':
     'O idioma da interface muda imediatamente e fica salvo na configuração.',
   'settings.confirmExit': 'Confirmar saída do oh-my-SQL',
-  'settings.confirmExitHint':
-    'Pede confirmação antes de fechar a janela no X (o menu Sair não pergunta).',
   'settings.versionTitle': 'Versão instalada',
   'settings.language': 'Idioma',
   'settings.appearance': 'Aparência',

@@ -107,8 +107,7 @@ const AJUSTES: Ajuste[] = [
   },
   {
     categoria: 'geral',
-    titulo: 'settings.confirmExit',
-    detalhe: 'settings.confirmExitHint'
+    titulo: 'settings.confirmExit'
   },
   {
     categoria: 'aparencia',
@@ -242,10 +241,9 @@ export default function TelaConfiguracoes({
       <p className="text-[11px] leading-relaxed text-suave">
         {t('settings.languageHint')}
       </p>
-      <label className="flex cursor-pointer items-start justify-between gap-6 rounded-lg border border-borda px-3 py-3">
-        <span>
-          <span className={ajuste}>{t('settings.confirmExit')}</span>
-          <span className={detalhe}>{t('settings.confirmExitHint')}</span>
+      <label className="flex cursor-pointer items-center justify-between gap-6 rounded-lg border border-borda px-3 py-3">
+        <span className={`${ajuste} min-w-0 flex-1`}>
+          {t('settings.confirmExit')}
         </span>
         <input
           type="checkbox"
@@ -257,7 +255,7 @@ export default function TelaConfiguracoes({
               confirmarSaida: evento.target.checked
             })
           }
-          className="mt-0.5 size-4 shrink-0 accent-[var(--marca)]"
+          className="size-4 shrink-0 accent-[var(--marca)]"
         />
       </label>
     </div>
