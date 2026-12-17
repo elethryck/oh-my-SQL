@@ -71,6 +71,15 @@
 
 ### Correções
 
+- **Popup de ENUM/SET deslocado ao abrir acima da célula** (2026-12-17): em
+  linhas perto do rodapé o menu era posicionado reservando a altura máxima
+  (até 300 px) acima da célula, mesmo quando o conteúdo era menor, e parecia
+  solto no meio da tela. Agora, quando abre acima, o menu é ancorado pelo
+  `bottom` da célula (`bottom = innerHeight - topoDaCélula + 2`), ficando
+  encostado nela em qualquer posição; abaixo continua ancorado pelo `top`.
+  `EditorOpcoesCelula.tsx`; E2E real em MariaDB 11 com a última linha da grade
+  perto do rodapé.
+
 - **Login com contas novas no MySQL 8 (`caching_sha2_password`)**
   (2026-12-17): usuários criados com o plugin padrão do servidor não
   conseguiam conectar em servidores sem TLS — o `mysql2` fechava a conexão por

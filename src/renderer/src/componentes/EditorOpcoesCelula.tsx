@@ -82,9 +82,12 @@ export default function EditorOpcoesCelula({
   })
   const [posicao, setPosicao] = useState<{
     left: number
-    top: number
     width: number
-    height: number
+    maxHeight: number
+    /** Abaixo da célula: `top` fixo. */
+    top?: number
+    /** Acima da célula: ancorado pelo `bottom` para não depender da altura real do menu. */
+    bottom?: number
   } | null>(null)
 
   const ancoraRef = useRef<HTMLDivElement>(null)
@@ -117,17 +120,25 @@ export default function EditorOpcoesCelula({
       const abrirAcima = espacoAbaixo < 190 && espacoAcima > espacoAbaixo
       const disponivel = Math.max(100, abrirAcima ? espacoAcima : espacoAbaixo)
       const altura = Math.min(tipo === 'set' ? 300 : 260, disponivel)
-      setPosicao({
-        left: Math.min(
-          Math.max(4, retangulo.left),
-          Math.max(4, window.innerWidth - largura - 4)
-        ),
-        top: abrirAcima
-          ? Math.max(4, retangulo.top - altura - 2)
-          : retangulo.bottom + 2,
-        width: largura,
-        height: altura
-      })
+      const left = Math.min(
+        Math.max(4, retangulo.left),
+        Math.max(4, window.innerWidth - largura - 4)
+      )
+      setPosicao(
+        abrirAcima
+          ? {
+              left,
+              width: largura,
+              maxHeight: altura,
+              bottom: window.innerHeight - retangulo.top + 2
+            }
+          : {
+              left,
+              width: largura,
+              maxHeight: altura,
+              top: retangulo.bottom + 2
+            }
+      )
     }
 
     posicionar()
@@ -277,9 +288,11 @@ export default function EditorOpcoesCelula({
       className="fixed z-[130] flex flex-col overflow-hidden rounded-md border border-borda bg-painel text-[11px] shadow-xl"
       style={{
         left: posicao.left,
-        top: posicao.top,
+        ...(posicao.top !== undefined
+          ? { top: posicao.top }
+          : { bottom: posicao.bottom }),
         width: posicao.width,
-        maxHeight: posicao.height
+        maxHeight: posicao.maxHeight
       }}
       onMouseDown={(evento) => evento.stopPropagation()}
       onClick={(evento) => evento.stopPropagation()}
