@@ -31,6 +31,7 @@ import { gerarAlter, gerarCreate, validarDesign } from '@shared/designer-sql'
 import type { AbaDesigner, OpcoesDesignerTabela } from '../tipos-ui'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface Props {
   perfilId: string
@@ -387,285 +388,6 @@ function apenasDigitos(valor: string): string {
   return valor.replace(/[^0-9]/g, '')
 }
 
-/** Dropdown próprio do tipo: abre por clique em qualquer ponto, com busca. */
-function SeletorTipo({
-  valor,
-  opcoes,
-  aoEscolher
-}: {
-  valor: string
-  opcoes: string[]
-  aoEscolher: (tipo: string) => void
-}): JSX.Element {
-  const { t } = useI18n()
-  const [aberto, setAberto] = useState(false)
-  const [busca, setBusca] = useState('')
-  const [destaque, setDestaque] = useState(0)
-  const [posicao, setPosicao] = useState<{
-    left: number
-    top: number
-    width: number
-    height: number
-  } | null>(null)
-  const botaoRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  const listaRef = useRef<HTMLDivElement>(null)
-  const buscaRef = useRef<HTMLInputElement>(null)
-
-  const termo = busca.trim().toLowerCase()
-  const visiveis = termo
-    ? opcoes.filter((opcao) => opcao.toLowerCase().includes(termo))
-    : opcoes
-  const destaqueAtual = Math.min(destaque, Math.max(0, visiveis.length - 1))
-
-  useEffect(() => {
-    if (!aberto) return
-
-    function posicionar(): void {
-      const botao = botaoRef.current
-      if (!botao) return
-      const retangulo = botao.getBoundingClientRect()
-      const largura = Math.max(retangulo.width, 160)
-      const espacoAbaixo = window.innerHeight - retangulo.bottom - 8
-      const espacoAcima = retangulo.top - 8
-      const abrirAcima = espacoAbaixo < 190 && espacoAcima > espacoAbaixo
-      const disponivel = Math.max(110, abrirAcima ? espacoAcima : espacoAbaixo)
-      const altura = Math.min(300, disponivel)
-      setPosicao({
-        left: Math.min(
-          Math.max(4, retangulo.left),
-          Math.max(4, window.innerWidth - largura - 4)
-        ),
-        top: abrirAcima
-          ? Math.max(4, retangulo.top - altura - 2)
-          : retangulo.bottom + 2,
-        width: largura,
-        height: altura
-      })
-    }
-
-    function clicarFora(evento: MouseEvent): void {
-      const alvo = evento.target as Node | null
-      if (!alvo) return
-      if (botaoRef.current?.contains(alvo) || menuRef.current?.contains(alvo)) return
-      setAberto(false)
-    }
-
-    function teclar(evento: KeyboardEvent): void {
-      if (evento.key !== 'Escape') return
-      evento.preventDefault()
-      evento.stopPropagation()
-      setAberto(false)
-      botaoRef.current?.focus()
-    }
-
-    posicionar()
-    document.addEventListener('mousedown', clicarFora, true)
-    window.addEventListener('keydown', teclar, true)
-    window.addEventListener('resize', posicionar)
-    window.addEventListener('scroll', posicionar, true)
-    return () => {
-      document.removeEventListener('mousedown', clicarFora, true)
-      window.removeEventListener('keydown', teclar, true)
-      window.removeEventListener('resize', posicionar)
-      window.removeEventListener('scroll', posicionar, true)
-    }
-    // `opcoes`/`valor` são estáveis enquanto o menu está aberto (a escolha fecha).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberto])
-
-  function rolarPara(indice: number): void {
-    const item = menuRef.current?.querySelector<HTMLElement>(
-      `[data-indice-opcao="${indice}"]`
-    )
-    item?.scrollIntoView({ block: 'nearest' })
-  }
-
-  // Ao abrir, foca a busca e rola só uma vez até o tipo atual (mudar o
-  // destaque pelo mouse não pode mexer a rolagem debaixo do cursor).
-  useEffect(() => {
-    if (!aberto || !posicao) return
-    buscaRef.current?.focus({ preventScroll: true })
-    rolarPara(destaqueAtual)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberto, posicao])
-
-  function abrirMenu(): void {
-    const atual = opcoes.indexOf(valor)
-    setBusca('')
-    setDestaque(atual >= 0 ? atual : 0)
-    setPosicao(null)
-    setAberto(true)
-  }
-
-  function escolher(tipo: string | undefined): void {
-    setAberto(false)
-    if (tipo !== undefined) aoEscolher(tipo)
-    botaoRef.current?.focus()
-  }
-
-  function mudarBusca(texto: string): void {
-    setBusca(texto)
-    const filtro = texto.trim().toLowerCase()
-    const filtradas = filtro
-      ? opcoes.filter((opcao) => opcao.toLowerCase().includes(filtro))
-      : opcoes
-    const atual = filtradas.indexOf(valor)
-    setDestaque(atual >= 0 ? atual : 0)
-    if (listaRef.current) listaRef.current.scrollTop = 0
-  }
-
-  function moverDestaque(passo: 1 | -1): void {
-    if (visiveis.length === 0) return
-    const proximo = Math.min(
-      visiveis.length - 1,
-      Math.max(0, destaqueAtual + passo)
-    )
-    setDestaque(proximo)
-    rolarPara(proximo)
-  }
-
-  function aoTeclarNoBotao(evento: React.KeyboardEvent<HTMLButtonElement>): void {
-    if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
-      evento.preventDefault()
-      if (!aberto) abrirMenu()
-      return
-    }
-    if (evento.key === 'Tab' && aberto) setAberto(false)
-  }
-
-  function aoTeclarNaBusca(evento: React.KeyboardEvent<HTMLInputElement>): void {
-    if (evento.key === 'ArrowDown') {
-      evento.preventDefault()
-      moverDestaque(1)
-      return
-    }
-    if (evento.key === 'ArrowUp') {
-      evento.preventDefault()
-      moverDestaque(-1)
-      return
-    }
-    if (evento.key === 'Enter') {
-      evento.preventDefault()
-      escolher(visiveis[destaqueAtual])
-      return
-    }
-    if (evento.key === 'Tab') {
-      evento.preventDefault()
-      setAberto(false)
-      botaoRef.current?.focus()
-    }
-  }
-
-  const menu = posicao ? (
-    <div
-      ref={menuRef}
-      data-seletor-tipo-menu
-      className="fixed z-[55] flex flex-col overflow-hidden rounded-md border border-borda bg-painel text-[11px] shadow-xl"
-      style={{
-        left: posicao.left,
-        top: posicao.top,
-        width: posicao.width,
-        maxHeight: posicao.height
-      }}
-    >
-      <div className="relative shrink-0 border-b border-borda p-1.5">
-        <Search
-          size={11}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-suave/70"
-        />
-        <input
-          ref={buscaRef}
-          data-seletor-tipo-busca
-          value={busca}
-          onChange={(evento) => mudarBusca(evento.target.value)}
-          onKeyDown={aoTeclarNaBusca}
-          placeholder={t('designer.typeSearch')}
-          aria-label={t('designer.typeSearch')}
-          autoComplete="off"
-          spellCheck={false}
-          className="h-7 w-full rounded border border-borda bg-fundo pl-6 pr-6 font-sans text-[11px] text-texto outline-none transition focus:border-marca"
-        />
-        {busca && (
-          <button
-            type="button"
-            onMouseDown={(evento) => evento.preventDefault()}
-            onClick={() => {
-              mudarBusca('')
-              buscaRef.current?.focus()
-            }}
-            title={t('tree.clearFilter')}
-            aria-label={t('tree.clearFilter')}
-            className="absolute right-3 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition hover:bg-painel2 hover:text-texto"
-          >
-            <X size={10} />
-          </button>
-        )}
-      </div>
-
-      <div
-        ref={listaRef}
-        role="listbox"
-        aria-label={valor}
-        className="min-h-0 flex-1 overflow-auto py-1 font-mono"
-      >
-        {visiveis.length === 0 ? (
-          <p className="px-2 py-2 text-center font-sans text-[10px] text-suave/70">
-            {t('designer.typeNotFound')}
-          </p>
-        ) : (
-          visiveis.map((tipo, indice) => (
-            <button
-              key={tipo}
-              type="button"
-              role="option"
-              tabIndex={-1}
-              aria-selected={tipo === valor}
-              data-seletor-tipo-opcao={tipo}
-              data-indice-opcao={indice}
-              onMouseDown={(evento) => evento.preventDefault()}
-              onMouseEnter={() => setDestaque(indice)}
-              onClick={() => escolher(tipo)}
-              className={`flex h-6 w-full items-center justify-between gap-1.5 px-2 text-left transition ${
-                indice === destaqueAtual
-                  ? 'bg-marca/15 text-texto'
-                  : tipo === valor
-                    ? 'text-marca'
-                    : 'text-suave hover:bg-painel2 hover:text-texto'
-              }`}
-            >
-              <span className="truncate">{tipo}</span>
-              {tipo === valor && <Check size={11} className="shrink-0" />}
-            </button>
-          ))
-        )}
-      </div>
-    </div>
-  ) : null
-
-  return (
-    <div data-seletor-tipo className="relative min-w-0 flex-1">
-      <button
-        ref={botaoRef}
-        type="button"
-        data-seletor-tipo-botao
-        aria-haspopup="listbox"
-        aria-expanded={aberto}
-        onClick={() => (aberto ? setAberto(false) : abrirMenu())}
-        onKeyDown={aoTeclarNoBotao}
-        className="flex h-7 w-full min-w-0 items-center justify-between gap-1 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition hover:border-marca focus:border-marca"
-      >
-        <span className="truncate">{valor}</span>
-        <ChevronDown
-          size={11}
-          className={`shrink-0 text-suave transition ${aberto ? 'rotate-180' : ''}`}
-        />
-      </button>
-      {aberto && menu && createPortal(menu, document.body)}
-    </div>
-  )
-}
-
 /** Tipo da coluna: seletor do tipo base + editor específico do parâmetro. */
 function CampoTipo({
   valor,
@@ -707,6 +429,7 @@ function CampoTipo({
   const ehEnum = separado.base === 'enum' || separado.base === 'set'
   const ehDecimal = separado.base === 'decimal'
   const ehPrecisao = separado.base === 'float' || separado.base === 'double'
+  const mostraPrecisao = ehDecimal || ehPrecisao
   const ehTamanho = TIPOS_COM_TAMANHO.has(separado.base)
   const ehFracao = TIPOS_COM_FRACAO.has(separado.base)
   const ehBit = separado.base === 'bit'
@@ -728,172 +451,161 @@ function CampoTipo({
     )
   }
 
+  const campoParametro =
+    'h-7 w-full min-w-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca'
+
   return (
-    <div className="flex min-w-[190px] gap-1">
-      <SeletorTipo
+    <div className="grid w-full min-w-[190px] grid-cols-[9rem_minmax(0,1fr)] items-center gap-1">
+      <SeletorPesquisavel
         valor={baseComModificador}
         opcoes={opcoes}
-        aoEscolher={trocarTipo}
+        aoMudar={trocarTipo}
+        mono
+        menuMinWidth={190}
+        className="h-7 w-full rounded border border-borda bg-fundo px-1 font-mono text-[11px] hover:border-marca focus:border-marca"
       />
 
-      {ehEnum && (
-        <button
-          type="button"
-          data-tipo-enum={separado.base}
-          onClick={() => setEditandoEnum(true)}
-          title={
-            valoresEnum.length > 0
-              ? valoresEnum.join(', ')
-              : t('designer.enumEdit')
-          }
-          className={`flex h-7 min-w-0 flex-1 items-center justify-between gap-1 rounded border border-borda bg-fundo px-1.5 text-left text-[11px] outline-none transition hover:border-marca focus:border-marca ${
-            valoresEnum.length > 0 ? 'text-texto' : 'text-suave'
-          }`}
-        >
-          <span className={`truncate ${valoresEnum.length > 0 ? 'font-mono' : ''}`}>
-            {valoresEnum.length > 0
-              ? valoresEnum.join(', ')
-              : t('designer.enumEdit')}
-          </span>
-          <ChevronDown size={11} className="shrink-0 text-suave" />
-        </button>
-      )}
+      <div className="min-w-0">
+        {ehEnum && (
+          <button
+            type="button"
+            data-tipo-enum={separado.base}
+            onClick={() => setEditandoEnum(true)}
+            title={
+              valoresEnum.length > 0
+                ? valoresEnum.join(', ')
+                : t('designer.enumEdit')
+            }
+            className={`flex h-7 min-w-0 w-full items-center justify-between gap-1 rounded border border-borda bg-fundo px-1.5 text-left text-[11px] outline-none transition hover:border-marca focus:border-marca ${
+              valoresEnum.length > 0 ? 'text-texto' : 'text-suave'
+            }`}
+          >
+            <span className={`truncate ${valoresEnum.length > 0 ? 'font-mono' : ''}`}>
+              {valoresEnum.length > 0
+                ? valoresEnum.join(', ')
+                : t('designer.enumEdit')}
+            </span>
+            <ChevronDown size={11} className="shrink-0 text-suave" />
+          </button>
+        )}
 
-      {ehDecimal && (
-        <>
+        {mostraPrecisao && (
+          <div className="flex min-w-0 items-center gap-0.5">
+            <input
+              value={precisao ?? ''}
+              onChange={(evento) => {
+                const proxima = apenasDigitos(evento.target.value).slice(0, 4)
+                const escalaAtual = escala
+                aoMudar(
+                  montarTipo(
+                    separado.base,
+                    proxima
+                      ? escalaAtual
+                        ? `${proxima},${escalaAtual}`
+                        : proxima
+                      : '',
+                    separado.modificador
+                  )
+                )
+              }}
+              placeholder="10"
+              maxLength={4}
+              title={t('designer.paramPrecision')}
+              aria-label={t('designer.paramPrecision')}
+              className={campoParametro}
+            />
+            <span className="shrink-0 font-mono text-[11px] text-suave">,</span>
+            <input
+              value={precisao ? escala : ''}
+              disabled={!precisao}
+              onChange={(evento) => {
+                const proxima = apenasDigitos(evento.target.value).slice(0, 4)
+                aoMudar(
+                  montarTipo(
+                    separado.base,
+                    proxima ? `${precisao},${proxima}` : precisao ?? '',
+                    separado.modificador
+                  )
+                )
+              }}
+              placeholder="2"
+              maxLength={4}
+              title={t('designer.paramScale')}
+              aria-label={t('designer.paramScale')}
+              className={`${campoParametro} disabled:opacity-40`}
+            />
+          </div>
+        )}
+
+        {ehTamanho && (
           <input
-            value={precisao ?? ''}
-            onChange={(evento) => {
-              const proxima = apenasDigitos(evento.target.value).slice(0, 4)
-              const escalaAtual = escala
+            value={separado.parametro}
+            onChange={(evento) =>
               aoMudar(
                 montarTipo(
                   separado.base,
-                  proxima
-                    ? escalaAtual
-                      ? `${proxima},${escalaAtual}`
-                      : proxima
-                    : '',
+                  apenasDigitos(evento.target.value),
                   separado.modificador
                 )
               )
-            }}
-            placeholder="10"
-            maxLength={4}
-            title={t('designer.paramPrecision')}
-            aria-label={t('designer.paramPrecision')}
-            className="h-7 w-9 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca"
+            }
+            placeholder="120"
+            title={t('designer.paramLength')}
+            aria-label={t('designer.paramLength')}
+            className={campoParametro}
           />
-          <span className="self-center font-mono text-[11px] text-suave">,</span>
+        )}
+
+        {ehBit && (
           <input
-            value={precisao ? escala : ''}
-            disabled={!precisao}
-            onChange={(evento) => {
-              const proxima = apenasDigitos(evento.target.value).slice(0, 4)
+            value={separado.parametro}
+            onChange={(evento) =>
               aoMudar(
                 montarTipo(
                   separado.base,
-                  proxima ? `${precisao},${proxima}` : precisao ?? '',
+                  apenasDigitos(evento.target.value).slice(0, 2),
                   separado.modificador
                 )
               )
-            }}
-            placeholder="2"
-            maxLength={4}
-            title={t('designer.paramScale')}
-            aria-label={t('designer.paramScale')}
-            className="h-7 w-9 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca disabled:opacity-40"
+            }
+            placeholder="1–64"
+            title={t('designer.paramBits')}
+            aria-label={t('designer.paramBits')}
+            className={campoParametro}
           />
-        </>
-      )}
+        )}
 
-      {ehPrecisao && (
-        <input
-          value={separado.parametro}
-          onChange={(evento) =>
-            aoMudar(
-              montarTipo(
-                separado.base,
-                evento.target.value.replace(/[^0-9,]/g, ''),
-                separado.modificador
+        {ehFracao && (
+          <input
+            value={separado.parametro}
+            onChange={(evento) =>
+              aoMudar(
+                montarTipo(
+                  separado.base,
+                  apenasDigitos(evento.target.value).slice(0, 1),
+                  separado.modificador
+                )
               )
-            )
-          }
-          placeholder="10"
-          title={t('designer.paramPrecision')}
-          aria-label={t('designer.paramPrecision')}
-          className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
-        />
-      )}
+            }
+            placeholder="0–6"
+            maxLength={1}
+            title={t('designer.paramFraction')}
+            aria-label={t('designer.paramFraction')}
+            className={campoParametro}
+          />
+        )}
 
-      {ehTamanho && (
-        <input
-          value={separado.parametro}
-          onChange={(evento) =>
-            aoMudar(
-              montarTipo(
-                separado.base,
-                apenasDigitos(evento.target.value),
-                separado.modificador
-              )
-            )
-          }
-          placeholder={separado.base === 'bit' ? '1–64' : '120'}
-          title={t('designer.paramLength')}
-          aria-label={t('designer.paramLength')}
-          className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
-        />
-      )}
-
-      {ehBit && (
-        <input
-          value={separado.parametro}
-          onChange={(evento) =>
-            aoMudar(
-              montarTipo(
-                separado.base,
-                apenasDigitos(evento.target.value).slice(0, 2),
-                separado.modificador
-              )
-            )
-          }
-          placeholder="1–64"
-          title={t('designer.paramBits')}
-          aria-label={t('designer.paramBits')}
-          className="h-7 w-14 shrink-0 rounded border border-borda bg-fundo px-1 font-mono text-[11px] text-texto outline-none transition focus:border-marca"
-        />
-      )}
-
-      {ehFracao && (
-        <input
-          value={separado.parametro}
-          onChange={(evento) =>
-            aoMudar(
-              montarTipo(
-                separado.base,
-                apenasDigitos(evento.target.value).slice(0, 1),
-                separado.modificador
-              )
-            )
-          }
-          placeholder="0–6"
-          maxLength={1}
-          title={t('designer.paramFraction')}
-          aria-label={t('designer.paramFraction')}
-          className="h-7 w-12 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca"
-        />
-      )}
-
-      {ehLargura && (
-        <input
-          value={separado.parametro}
-          disabled
-          placeholder="—"
-          title={t('designer.paramDisplayWidth')}
-          aria-label={t('designer.paramDisplayWidth')}
-          className="h-7 w-12 shrink-0 rounded border border-borda bg-fundo px-1 text-center font-mono text-[11px] text-texto outline-none transition focus:border-marca disabled:opacity-40"
-        />
-      )}
+        {ehLargura && (
+          <input
+            value={separado.parametro}
+            disabled
+            placeholder="—"
+            title={t('designer.paramDisplayWidth')}
+            aria-label={t('designer.paramDisplayWidth')}
+            className={`${campoParametro} disabled:opacity-40`}
+          />
+        )}
+      </div>
 
       {editandoEnum &&
         (separado.base === 'enum' || separado.base === 'set') &&
@@ -1007,14 +719,10 @@ export default function DialogoDesignerTabela({
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
       if (evento.key === 'Escape' && !aplicando) {
-        // O editor de ENUM/SET e o dropdown de tipo tratam o próprio Esc
-        // (fecham só eles, sem fechar o designer).
+        // O editor de ENUM/SET trata o próprio Esc (fecha só ele, sem fechar o
+        // designer). Os selects pesquisáveis fecham o menu no listener global.
         const alvo = evento.target instanceof Element ? evento.target : null
-        if (
-          alvo?.closest(
-            '[data-editor-valores], [data-seletor-tipo], [data-seletor-tipo-menu]'
-          )
-        ) {
+        if (alvo?.closest('[data-editor-valores]')) {
           return
         }
         // Captura porque o foco pode continuar na árvore atrás do diálogo;
@@ -1477,7 +1185,7 @@ export default function DialogoDesignerTabela({
                 )}
               </div>
 
-              <div className="mb-1 grid grid-cols-[1.25rem_1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] gap-1.5 px-1">
+              <div className="mb-1 grid grid-cols-[1.25rem_1.3fr_2.9fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] gap-1.5 px-1">
                 <span />
                 <span className={cabecalho}>{t('designer.colName')}</span>
                 <span className={cabecalho}>{t('designer.colType')}</span>
@@ -1514,7 +1222,7 @@ export default function DialogoDesignerTabela({
                       setColunaSobre(null)
                       if (Number.isInteger(origem)) moverColunaPara(origem, indice)
                     }}
-                    className={`grid grid-cols-[1.25rem_1.3fr_2.4fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] items-center gap-1.5 rounded ${
+                    className={`grid grid-cols-[1.25rem_1.3fr_2.9fr_0.4fr_1.1fr_0.4fr_0.4fr_1.2fr_4.25rem] items-center gap-1.5 rounded ${
                       arrastandoColuna === indice ? 'opacity-40' : ''
                     } ${
                       colunaSobre === indice && arrastandoColuna !== null && arrastandoColuna !== indice
@@ -1715,10 +1423,20 @@ export default function DialogoDesignerTabela({
                           data-parte={posicaoParte}
                           className="grid grid-cols-[18rem_16rem_1.75rem] items-center gap-1.5"
                         >
-                          <select
-                            value={expressao ? '__expressao__' : (parte.coluna ?? '')}
-                            onChange={(evento) => {
-                              const valor = evento.target.value
+                          <SeletorPesquisavel
+                            valor={expressao ? '__expressao__' : (parte.coluna ?? '')}
+                            opcoes={[
+                              { valor: '', rotulo: '—' },
+                              ...nomesColunas.map((nome) => ({
+                                valor: nome,
+                                rotulo: nome
+                              })),
+                              {
+                                valor: '__expressao__',
+                                rotulo: t('designer.indexExpression')
+                              }
+                            ]}
+                            aoMudar={(valor) => {
                               mudarParteIndice(posicao, posicaoParte, {
                                 coluna:
                                   valor === '__expressao__' || !valor
@@ -1729,19 +1447,9 @@ export default function DialogoDesignerTabela({
                                 prefixo: undefined
                               })
                             }}
-                            className={`${entrada}`}
-                            aria-label={t('designer.indexColumn')}
-                          >
-                            <option value="">—</option>
-                            {nomesColunas.map((nome) => (
-                              <option key={nome} value={nome}>
-                                {nome}
-                              </option>
-                            ))}
-                            <option value="__expressao__">
-                              {t('designer.indexExpression')}
-                            </option>
-                          </select>
+                            className={entrada}
+                            ariaLabel={t('designer.indexColumn')}
+                          />
 
                           {expressao ? (
                             <input
@@ -1880,40 +1588,26 @@ export default function DialogoDesignerTabela({
                       }
                       className={`${entrada} font-mono`}
                     />
-                    <select
-                      value={chave.aoDeletar}
-                      onChange={(evento) =>
+                    <SeletorPesquisavel
+                      valor={chave.aoDeletar}
+                      opcoes={['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION']}
+                      aoMudar={(valor) =>
                         mudarChave(posicao, {
-                          aoDeletar: evento.target.value as AcaoReferencial
+                          aoDeletar: valor as AcaoReferencial
                         })
                       }
                       className={entrada}
-                    >
-                      {(['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] as const).map(
-                        (acao) => (
-                          <option key={acao} value={acao}>
-                            {acao}
-                          </option>
-                        )
-                      )}
-                    </select>
-                    <select
-                      value={chave.aoAtualizar}
-                      onChange={(evento) =>
+                    />
+                    <SeletorPesquisavel
+                      valor={chave.aoAtualizar}
+                      opcoes={['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION']}
+                      aoMudar={(valor) =>
                         mudarChave(posicao, {
-                          aoAtualizar: evento.target.value as AcaoReferencial
+                          aoAtualizar: valor as AcaoReferencial
                         })
                       }
                       className={entrada}
-                    >
-                      {(['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'] as const).map(
-                        (acao) => (
-                          <option key={acao} value={acao}>
-                            {acao}
-                          </option>
-                        )
-                      )}
-                    </select>
+                    />
                     <button
                       onClick={() =>
                         setEstrutura((atual) => ({
@@ -1961,49 +1655,36 @@ export default function DialogoDesignerTabela({
             <div className="grid max-w-2xl grid-cols-2 gap-3">
               <div>
                 <label className={cabecalho}>{t('designer.engine')}</label>
-                <select
-                  value={estrutura.opcoes.motor}
-                  onChange={(evento) =>
+                <SeletorPesquisavel
+                  valor={estrutura.opcoes.motor}
+                  opcoes={['InnoDB', 'MyISAM', 'MEMORY', 'ARCHIVE', 'CSV']}
+                  aoMudar={(valor) =>
                     setEstrutura((atual) => ({
                       ...atual,
-                      opcoes: { ...atual.opcoes, motor: evento.target.value }
+                      opcoes: { ...atual.opcoes, motor: valor }
                     }))
                   }
-                  className={`${entrada} mt-1`}
-                >
-                  {['InnoDB', 'MyISAM', 'MEMORY', 'ARCHIVE', 'CSV'].map((motor) => (
-                    <option key={motor} value={motor}>
-                      {motor}
-                    </option>
-                  ))}
-                </select>
+                  containerClassName="mt-1"
+                  className={entrada}
+                  ariaLabel={t('designer.engine')}
+                />
               </div>
 
               <div>
                 <label className={cabecalho}>{t('designer.charset')}</label>
-                <select
-                  value={estrutura.opcoes.charset}
-                  onChange={(evento) =>
+                <SeletorPesquisavel
+                  valor={estrutura.opcoes.charset}
+                  opcoes={['utf8mb4', 'utf8', 'utf8mb3', 'latin1', 'ascii', 'binary']}
+                  aoMudar={(valor) =>
                     setEstrutura((atual) => ({
                       ...atual,
-                      opcoes: { ...atual.opcoes, charset: evento.target.value }
+                      opcoes: { ...atual.opcoes, charset: valor }
                     }))
                   }
-                  className={`${entrada} mt-1`}
-                >
-                  {[
-                    'utf8mb4',
-                    'utf8',
-                    'utf8mb3',
-                    'latin1',
-                    'ascii',
-                    'binary'
-                  ].map((charset) => (
-                    <option key={charset} value={charset}>
-                      {charset}
-                    </option>
-                  ))}
-                </select>
+                  containerClassName="mt-1"
+                  className={entrada}
+                  ariaLabel={t('designer.charset')}
+                />
               </div>
 
               <div>

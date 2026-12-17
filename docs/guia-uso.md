@@ -4,6 +4,10 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
 
 ## Navegação
 
+- Todos os seletores do app (listas suspensas) abrem com um campo de busca
+  focado: digite para filtrar sem diferenciar maiúsculas/acentos, use `↑`/`↓`
+  e `Enter`, e `Esc` fecha só o menu. Placeholders aparecem em itálico e com
+  contraste reduzido para não parecerem valores preenchidos.
 - A tela inicial traz o botão **Nova conexão**, que abre a lista de conexões
   salvas. Em qualquer momento, `Ctrl+K` abre a mesma lista.
 - Na lista, a sidebar organiza as conexões em **pastas** (Todas, Sem pasta e as
@@ -417,7 +421,7 @@ No menu do banco, **New table (designer)…**; no menu de uma tabela,
   valores (adicionar, substituir, remover, subir/descer e OK/Cancelar),
   `DECIMAL` separa precisão e escala, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY`
   pedem o tamanho, `BIT` os bits (1–64), `TIME`/`DATETIME`/`TIMESTAMP` os
-  segundos fracionários (0–6) e `FLOAT`/`DOUBLE` a precisão;
+  segundos fracionários (0–6) e `FLOAT`/`DOUBLE` precisão e escala;
 - **Índices** — nome, UNIQUE e partes do índice: coluna (com **prefixo**
   opcional em caracteres, ex.: `texto(100)`) ou **expressão** (ex.:
   `lower(email)`);

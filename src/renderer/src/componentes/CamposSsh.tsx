@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { FileKey2 } from 'lucide-react'
 import type { SshAutenticacao } from '@shared/tipos'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 export interface SshHopForm {
   host: string
@@ -109,18 +110,19 @@ export default function CamposSsh({
           <label className={rotulo} htmlFor={`${id}-auth`}>
             {t('form.sshAuth')}
           </label>
-          <select
+          <SeletorPesquisavel
             id={`${id}-auth`}
             className={campo}
-            value={valor.autenticacao}
-            onChange={(evento) =>
-              mudar({ autenticacao: evento.target.value as SshAutenticacao })
+            valor={valor.autenticacao}
+            opcoes={[
+              { valor: 'chave', rotulo: t('form.sshAuthKey') },
+              { valor: 'senha', rotulo: t('form.sshAuthPassword') },
+              { valor: 'agente', rotulo: t('form.sshAuthAgent') }
+            ]}
+            aoMudar={(valorNovo) =>
+              mudar({ autenticacao: valorNovo as SshAutenticacao })
             }
-          >
-            <option value="chave">{t('form.sshAuthKey')}</option>
-            <option value="senha">{t('form.sshAuthPassword')}</option>
-            <option value="agente">{t('form.sshAuthAgent')}</option>
-          </select>
+          />
         </div>
 
         {valor.autenticacao === 'chave' ? (

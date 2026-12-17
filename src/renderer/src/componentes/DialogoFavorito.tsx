@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react'
 import { Loader2, Plus, Save, Star, Trash2, X } from 'lucide-react'
 import type { PastaFavorito } from '@shared/tipos'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface Props {
   tituloInicial: string
@@ -176,19 +177,19 @@ export default function DialogoFavorito({
               {t('favorites.folder')}
             </label>
             <div className="flex gap-2">
-              <select
+              <SeletorPesquisavel
                 id="favorito-pasta"
                 className={campo}
-                value={pastaId}
-                onChange={(evento) => setPastaId(evento.target.value)}
-              >
-                <option value="">{t('favorites.noFolder')}</option>
-                {pastas.map((pasta) => (
-                  <option key={pasta.id} value={pasta.id}>
-                    {pasta.nome}
-                  </option>
-                ))}
-              </select>
+                valor={pastaId}
+                opcoes={[
+                  { valor: '', rotulo: t('favorites.noFolder') },
+                  ...pastas.map((pasta) => ({
+                    valor: pasta.id,
+                    rotulo: pasta.nome
+                  }))
+                ]}
+                aoMudar={setPastaId}
+              />
               <button
                 type="button"
                 onClick={() => {

@@ -31,6 +31,7 @@ import {
 } from '../lib/objetos-dump'
 import { tempoRestante, textoLinhas } from '../lib/estimativa-progresso'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface ConexaoUI {
   perfilId: string
@@ -472,31 +473,40 @@ export default function DialogoCopiarBanco({
               <label className="mb-1 block text-[10px] uppercase tracking-wide text-suave/70">
                 {t('copy.connection')}
               </label>
-              <select
-                value={perfilDestino}
-                onChange={(evento) => {
-                  setPerfilDestino(evento.target.value)
+              <SeletorPesquisavel
+                valor={perfilDestino}
+                opcoes={conexoes.map((conexao) => ({
+                  valor: conexao.perfilId,
+                  rotulo: `${conexao.nome}${
+                    conexao.perfilId === perfilOrigem
+                      ? ` (${t('copy.sameServer')})`
+                      : ''
+                  }`
+                }))}
+                aoMudar={(valor) => {
+                  setPerfilDestino(valor)
                   setBancoDestino('')
                   setBancosDestino([])
                   setNovoBanco(false)
                 }}
-                className="mb-3 w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] text-texto outline-none transition focus:border-marca"
-              >
-                {conexoes.map((conexao) => (
-                  <option key={conexao.perfilId} value={conexao.perfilId}>
-                    {conexao.nome}
-                    {conexao.perfilId === perfilOrigem ? ` (${t('copy.sameServer')})` : ''}
-                  </option>
-                ))}
-              </select>
+                containerClassName="mb-3"
+                className="h-7 w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] text-texto outline-none transition focus:border-marca"
+              />
 
               <label className="mb-1 block text-[10px] uppercase tracking-wide text-suave/70">
                 {t('copy.database')}
               </label>
-              <select
-                value={novoBanco ? '__novo__' : bancoDestino}
-                onChange={(evento) => {
-                  if (evento.target.value === '__novo__') {
+              <SeletorPesquisavel
+                valor={novoBanco ? '__novo__' : bancoDestino}
+                opcoes={[
+                  ...bancosDisponiveis.map((banco) => ({
+                    valor: banco,
+                    rotulo: banco
+                  })),
+                  { valor: '__novo__', rotulo: t('copy.newDatabase') }
+                ]}
+                aoMudar={(valor) => {
+                  if (valor === '__novo__') {
                     setNovoBanco(true)
                     setBancoDestino((atual) =>
                       !atual.trim() || bancosDestino.includes(atual)
@@ -505,18 +515,11 @@ export default function DialogoCopiarBanco({
                     )
                   } else {
                     setNovoBanco(false)
-                    setBancoDestino(evento.target.value)
+                    setBancoDestino(valor)
                   }
                 }}
-                className="w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] text-texto outline-none transition focus:border-marca"
-              >
-                {bancosDisponiveis.map((banco) => (
-                  <option key={banco} value={banco}>
-                    {banco}
-                  </option>
-                ))}
-                <option value="__novo__">{t('copy.newDatabase')}</option>
-              </select>
+                className="h-7 w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] text-texto outline-none transition focus:border-marca"
+              />
 
               {novoBanco && (
                 <input

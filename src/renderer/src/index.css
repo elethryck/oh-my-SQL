@@ -102,6 +102,12 @@
     font-family: inherit;
     font-size: inherit;
   }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: color-mix(in srgb, var(--suave) 55%, transparent);
+    font-style: italic;
+  }
 }
 
 /* CodeMirror ocupa todo o espaço disponível do editor. */

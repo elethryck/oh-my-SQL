@@ -10,6 +10,7 @@ import {
   type OperadorFiltro
 } from '@shared/filtro-grade'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface Props {
   colunas: ColunaResultado[]
@@ -194,14 +195,15 @@ export default function DialogoFiltro({
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-suave">
             <span>{t('filter.match')}</span>
-            <select
-              value={combo}
-              onChange={(evento) => setCombo(evento.target.value as CombinacaoFiltro)}
+            <SeletorPesquisavel
+              valor={combo}
+              opcoes={[
+                { valor: 'e', rotulo: t('filter.all') },
+                { valor: 'ou', rotulo: t('filter.any') }
+              ]}
+              aoMudar={(valor) => setCombo(valor as CombinacaoFiltro)}
               className="h-7 rounded border border-borda bg-fundo px-2 text-[11px] text-texto outline-none transition focus:border-marca"
-            >
-              <option value="e">{t('filter.all')}</option>
-              <option value="ou">{t('filter.any')}</option>
-            </select>
+            />
             <span className="text-suave/60">{t('filter.gradeHint')}</span>
           </div>
 
@@ -220,20 +222,18 @@ export default function DialogoFiltro({
                 aoEscolher={(coluna) => atualizar(indice, { coluna })}
               />
 
-              <select
-                value={condicao.operador}
-                onChange={(evento) =>
-                  atualizar(indice, { operador: evento.target.value as OperadorFiltro })
+              <SeletorPesquisavel
+                valor={condicao.operador}
+                opcoes={OPERADORES_FILTRO.map((operador) => ({
+                  valor: operador,
+                  rotulo: t(ROTULOS[operador])
+                }))}
+                aoMudar={(valor) =>
+                  atualizar(indice, { operador: valor as OperadorFiltro })
                 }
                 className={`${campo} pr-1`}
-                aria-label={t('filter.condition')}
-              >
-                {OPERADORES_FILTRO.map((operador) => (
-                  <option key={operador} value={operador}>
-                    {t(ROTULOS[operador])}
-                  </option>
-                ))}
-              </select>
+                ariaLabel={t('filter.condition')}
+              />
 
               <input
                 value={condicao.valor}

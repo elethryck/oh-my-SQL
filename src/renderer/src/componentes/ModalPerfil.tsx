@@ -13,6 +13,7 @@ import { resolverEncaminhamentos } from '@shared/tunel'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { marca } from '../marca'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 import CamposSsh, { hopVazio, type SshHopForm } from './CamposSsh'
 import CamposTls from './CamposTls'
 import SeletorEscuta, { hostDeEscuta, modoDeEscuta, type ModoEscuta } from './SeletorEscuta'
@@ -754,21 +755,21 @@ export default function ModalPerfil({
                         size={13}
                         className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-suave/70"
                       />
-                      <select
+                      <SeletorPesquisavel
                         key={pastas.map((pasta) => pasta.id).join('|')}
                         id="pasta"
-                        data-pasta-id={pastaId}
-                        value={pastaId}
-                        onChange={(evento) => setPastaId(evento.target.value)}
+                        dataPastaId={pastaId}
+                        valor={pastaId}
+                        opcoes={[
+                          { valor: '', rotulo: t('conn.noFolder') },
+                          ...pastas.map((pasta) => ({
+                            valor: pasta.id,
+                            rotulo: pasta.nome
+                          }))
+                        ]}
+                        aoMudar={setPastaId}
                         className={`${campo} pl-8`}
-                      >
-                        <option value="">{t('conn.noFolder')}</option>
-                        {pastas.map((pasta) => (
-                          <option key={pasta.id} value={pasta.id}>
-                            {pasta.nome}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                     <button
                       type="button"
@@ -967,17 +968,18 @@ export default function ModalPerfil({
                                 <label className="mb-1 block text-[9px] text-suave">
                                   −L/−R
                                 </label>
-                                <select
+                                <SeletorPesquisavel
                                   className={campo}
-                                  value={item.tipo}
-                                  aria-label={t('form.forwards')}
-                                  onChange={(evento) =>
-                                    atualizarEncaminhamento(item.id, 'tipo', evento.target.value)
+                                  valor={item.tipo}
+                                  ariaLabel={t('form.forwards')}
+                                  opcoes={[
+                                    { valor: 'L', rotulo: t('form.forwardLocal') },
+                                    { valor: 'R', rotulo: t('form.forwardRemote') }
+                                  ]}
+                                  aoMudar={(valor) =>
+                                    atualizarEncaminhamento(item.id, 'tipo', valor)
                                   }
-                                >
-                                  <option value="L">{t('form.forwardLocal')}</option>
-                                  <option value="R">{t('form.forwardRemote')}</option>
-                                </select>
+                                />
                               </div>
                               <div className="shrink-0">
                                 <label className="mb-1 block text-[9px] text-suave">

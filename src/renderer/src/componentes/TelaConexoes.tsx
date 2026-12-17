@@ -28,6 +28,7 @@ import SeletorCor from './SeletorCor'
 import { mensagemDe } from '../lib/api'
 import type { EstadoConexao } from '../tipos-ui'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 import { useVistaCompacta } from '../lib/vista-compacta'
 
 interface Props {
@@ -632,23 +633,21 @@ export default function TelaConexoes({
                           className="shrink-0 text-suave/60"
                           style={{ color: pasta?.cor }}
                         />
-                        <select
-                          value={perfil.pastaId ?? ''}
-                          onChange={(evento) =>
-                            void moverPerfil(perfil, evento.target.value)
-                          }
-                          onClick={(evento) => evento.stopPropagation()}
-                          onDoubleClick={(evento) => evento.stopPropagation()}
+                        <SeletorPesquisavel
+                          valor={perfil.pastaId ?? ''}
+                          opcoes={[
+                            { valor: '', rotulo: t('conn.noFolder') },
+                            ...pastas.map((opcao) => ({
+                              valor: opcao.id,
+                              rotulo: opcao.nome
+                            }))
+                          ]}
+                          aoMudar={(valor) => void moverPerfil(perfil, valor)}
+                          aoClicar={(evento) => evento.stopPropagation()}
+                          aoDuploClique={(evento) => evento.stopPropagation()}
                           className="h-5 min-w-0 max-w-[170px] rounded border border-borda bg-fundo px-1 text-[10px] text-suave outline-none focus:border-marca"
                           title={t('conn.folder')}
-                        >
-                          <option value="">{t('conn.noFolder')}</option>
-                          {pastas.map((opcao) => (
-                            <option key={opcao.id} value={opcao.id}>
-                              {opcao.nome}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </div>
                       )}
                     </div>

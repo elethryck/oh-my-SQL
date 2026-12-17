@@ -7,6 +7,7 @@ import type {
 } from '@shared/tipos'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface ConexaoUI {
   perfilId: string
@@ -338,10 +339,14 @@ export default function DialogoImportarSql({
               <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-suave">
                 {t('import.connection')}
               </label>
-              <select
-                value={perfilDestino}
-                onChange={(evento) => {
-                  setPerfilDestino(evento.target.value)
+              <SeletorPesquisavel
+                valor={perfilDestino}
+                opcoes={conexoes.map((conexao) => ({
+                  valor: conexao.perfilId,
+                  rotulo: conexao.nome
+                }))}
+                aoMudar={(valor) => {
+                  setPerfilDestino(valor)
                   setBanco('')
                   setNovoBanco(false)
                   setNomeNovoBanco('')
@@ -349,24 +354,23 @@ export default function DialogoImportarSql({
                 }}
                 disabled={importando}
                 className={campo}
-              >
-                {conexoes.map((conexao) => (
-                  <option key={conexao.perfilId} value={conexao.perfilId}>
-                    {conexao.nome}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
               <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-suave">
                 {t('import.database')}
               </label>
-              <select
-                value={novoBanco ? '__novo__' : banco}
-                onChange={(evento) => {
+              <SeletorPesquisavel
+                valor={novoBanco ? '__novo__' : banco}
+                opcoes={[
+                  { valor: '', rotulo: t('import.noneDatabase') },
+                  ...bancos.map((nome) => ({ valor: nome, rotulo: nome })),
+                  { valor: '__novo__', rotulo: t('import.newDatabase') }
+                ]}
+                aoMudar={(valor) => {
                   bancoManualRef.current = true
-                  if (evento.target.value === '__novo__') {
+                  if (valor === '__novo__') {
                     setNovoBanco(true)
                     const detectado =
                       arquivo?.analise?.bancosUse[0] ??
@@ -381,20 +385,12 @@ export default function DialogoImportarSql({
                     )
                   } else {
                     setNovoBanco(false)
-                    setBanco(evento.target.value)
+                    setBanco(valor)
                   }
                 }}
                 disabled={importando}
                 className={campo}
-              >
-                <option value="">{t('import.noneDatabase')}</option>
-                {bancos.map((nome) => (
-                  <option key={nome} value={nome}>
-                    {nome}
-                  </option>
-                ))}
-                <option value="__novo__">{t('import.newDatabase')}</option>
-              </select>
+              />
               {novoBanco && (
                 <input
                   autoFocus

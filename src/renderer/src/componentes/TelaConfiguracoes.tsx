@@ -25,6 +25,7 @@ import {
   TAMANHO_INTERFACE
 } from '@shared/fontes'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface Props {
   preferencias: Preferencias
@@ -248,22 +249,21 @@ export default function TelaConfiguracoes({
             <span className="text-[10px] text-suave">{t('settings.size')}</span>
           </div>
           <div className="flex items-center gap-2">
-            <select
-              value={preferencias.fonteInterface}
-              onChange={(evento) =>
+            <SeletorPesquisavel
+              valor={preferencias.fonteInterface}
+              opcoes={FONTES_INTERFACE.map((fonte) => ({
+                valor: fonte.valor,
+                rotulo: fonte.nome
+              }))}
+              aoMudar={(valor) =>
                 aoMudarPreferencias({
                   ...preferencias,
-                  fonteInterface: evento.target.value
+                  fonteInterface: valor
                 })
               }
-              className={campo}
-            >
-              {FONTES_INTERFACE.map((fonte) => (
-                <option key={fonte.valor} value={fonte.valor}>
-                  {fonte.nome}
-                </option>
-              ))}
-            </select>
+              containerClassName="min-w-0 flex-1"
+              className={`${campo} w-full`}
+            />
             <input
               type="number"
               min={TAMANHO_INTERFACE.minimo}
@@ -296,22 +296,21 @@ export default function TelaConfiguracoes({
             <span className="text-[10px] text-suave">{t('settings.size')}</span>
           </div>
           <div className="flex items-center gap-2">
-            <select
-              value={preferencias.fonteEditor}
-              onChange={(evento) =>
+            <SeletorPesquisavel
+              valor={preferencias.fonteEditor}
+              opcoes={FONTES_EDITOR.map((fonte) => ({
+                valor: fonte.valor,
+                rotulo: fonte.nome
+              }))}
+              aoMudar={(valor) =>
                 aoMudarPreferencias({
                   ...preferencias,
-                  fonteEditor: evento.target.value
+                  fonteEditor: valor
                 })
               }
-              className={campo}
-            >
-              {FONTES_EDITOR.map((fonte) => (
-                <option key={fonte.valor} value={fonte.valor}>
-                  {fonte.nome}
-                </option>
-              ))}
-            </select>
+              containerClassName="min-w-0 flex-1"
+              className={`${campo} w-full`}
+            />
             <input
               type="number"
               min={TAMANHO_EDITOR.minimo}

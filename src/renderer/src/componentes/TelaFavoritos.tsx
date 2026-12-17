@@ -5,6 +5,7 @@ import { marca } from '../marca'
 import SeletorCor from './SeletorCor'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 import { useVistaCompacta } from '../lib/vista-compacta'
 
 interface Props {
@@ -495,23 +496,21 @@ export default function TelaFavoritos({
                         className={`shrink-0 ${pasta ? '' : 'text-suave/60'}`}
                         style={{ color: pasta?.cor }}
                       />
-                      <select
-                        value={favorito.pastaId ?? ''}
-                        onChange={(evento) =>
-                          void moverFavorito(favorito, evento.target.value)
-                        }
-                        onClick={(evento) => evento.stopPropagation()}
-                        onDoubleClick={(evento) => evento.stopPropagation()}
+                      <SeletorPesquisavel
+                        valor={favorito.pastaId ?? ''}
+                        opcoes={[
+                          { valor: '', rotulo: t('favorites.noFolder') },
+                          ...pastas.map((pasta) => ({
+                            valor: pasta.id,
+                            rotulo: pasta.nome
+                          }))
+                        ]}
+                        aoMudar={(valor) => void moverFavorito(favorito, valor)}
+                        aoClicar={(evento) => evento.stopPropagation()}
+                        aoDuploClique={(evento) => evento.stopPropagation()}
                         className="h-5 min-w-0 max-w-[170px] rounded border border-borda bg-fundo px-1 text-[10px] text-suave outline-none focus:border-marca"
                         title={t('favorites.folder')}
-                      >
-                        <option value="">{t('favorites.noFolder')}</option>
-                        {pastas.map((pasta) => (
-                          <option key={pasta.id} value={pasta.id}>
-                            {pasta.nome}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                     )}
                   </div>

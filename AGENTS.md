@@ -851,17 +851,20 @@ src/renderer/    React + Tailwind
   `validarTipo`, `tiposDisponiveis`, `separarValoresEnum`,
   `montarParametroEnum`): `enum`/`set` abrem um editor de valores em modal
   (lista com adicionar/substituir/remover/reordenar, `Esc` fecha só ele e não
-  o designer; `data-editor-valores`/`data-enum-*`), `decimal` mostra precisão
-  e escala separadas, `char`/`varchar`/`binary`/`varbinary` tamanho, `bit`
-  bits (1–64), `time`/`datetime`/`timestamp` segundos fracionários (0–6,
-  lidos de `COLUMN_TYPE` em `separarInfoColuna`) e `float`/`double` precisão;
-  tipos sem parâmetro não mostram campo extra. O seletor do tipo é um
-  dropdown próprio (`SeletorTipo`, `data-seletor-tipo`/`data-seletor-tipo-botao`/
-  `data-seletor-tipo-busca`/`data-seletor-tipo-opcao`) aberto por clique em
-  qualquer ponto do campo, com campo de busca focado e filtro ao digitar,
-  ↑/↓/Enter, `Esc` fechando só o menu e portal em `body` — não usa o
-  `<select>` nativo, cujo popup no Electron/Linux podia fechar sozinho ao
-  clicar no meio do campo. O trio base/parâmetro/modificador vem do
+  o designer; `data-editor-valores`/`data-enum-*`), `decimal`/`float`/`double`
+  mostram precisão e escala separadas, `char`/`varchar`/`binary`/`varbinary`
+  tamanho, `bit` bits (1–64), `time`/`datetime`/`timestamp` segundos
+  fracionários (0–6, lidos de `COLUMN_TYPE` em `separarInfoColuna`); tipos
+  sem parâmetro não mostram campo extra. O seletor de tipo e o editor de
+  parâmetro ficam em colunas fixas (`grid-cols-[9rem_minmax(0,1fr)]`) para
+  alinhar todas as linhas. Todo select do app usa o dropdown próprio
+  `SeletorPesquisavel` (`SeletorPesquisavel.tsx`: `data-seletor-pesquisavel`,
+  `-botao`, `-busca`, `-opcao`, menu em portal), com busca focada ao abrir,
+  filtro sem acento e ↑/↓/Enter; `Esc` é capturado uma vez em `window` antes
+  dos diálogos e fecha só o menu aberto — nada de `<select>` nativo (o popup
+  no Electron/Linux podia fechar sozinho ao clicar no meio do campo).
+  Placeholders são globais em `index.css` (itálico e contraste reduzido).
+  O trio base/parâmetro/modificador vem do
   `information_schema.COLUMNS` (`DATA_TYPE` + tamanho/precisão/escala), não de
   parsear `SHOW FULL FIELDS.Type`; `tipo` continua canônico para o DDL. Colunas filtra por nome/tipo/comentário (`filtroColunas`), mantém visível a
   linha em foco durante a edição (`indiceFocado`) e preserva o índice original

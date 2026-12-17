@@ -7,6 +7,7 @@ import type {
 } from '@shared/tipos'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface Props {
   tls: TlsConfig
@@ -86,19 +87,15 @@ export default function CamposTls({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div>
           <label className={rotulo}>{t('tls.mode')}</label>
-          <select
+          <SeletorPesquisavel
             className={campo}
-            value={modo}
-            onChange={(evento) =>
-              aoMudar({ modo: evento.target.value as ModoTls })
-            }
-          >
-            {MODOS.map((item) => (
-              <option key={item} value={item}>
-                {t(`tls.mode.${item}` as Parameters<typeof t>[0])}
-              </option>
-            ))}
-          </select>
+            valor={modo}
+            opcoes={MODOS.map((item) => ({
+              valor: item,
+              rotulo: t(`tls.mode.${item}` as Parameters<typeof t>[0])
+            }))}
+            aoMudar={(valor) => aoMudar({ modo: valor as ModoTls })}
+          />
         </div>
 
         {modo === 'verificar_identidade' && (

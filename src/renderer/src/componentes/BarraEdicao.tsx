@@ -12,6 +12,7 @@ import {
   Undo2
 } from 'lucide-react'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface Props {
   bancos: string[]
@@ -92,37 +93,31 @@ export default function BarraEdicao({
   return (
     <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-borda bg-painel px-2 text-[11px]">
       <Database size={11} className="shrink-0 text-suave" />
-      <select
-        value={banco}
-        onChange={(evento) => aoMudarBanco(evento.target.value)}
+      <SeletorPesquisavel
+        valor={banco}
+        opcoes={[
+          { valor: '', rotulo: '—' },
+          ...bancos.map((nome) => ({ valor: nome, rotulo: nome }))
+        ]}
+        aoMudar={aoMudarBanco}
         className={`${selecao} max-w-[170px]`}
-        data-tip={t('edition.database')}
-        aria-label={t('edition.database')}
-      >
-        <option value="">—</option>
-        {bancos.map((nome) => (
-          <option key={nome} value={nome}>
-            {nome}
-          </option>
-        ))}
-      </select>
+        dataTip={t('edition.database')}
+        ariaLabel={t('edition.database')}
+      />
 
       <Table2 size={11} className="shrink-0 text-suave" />
-      <select
-        value={tabela}
-        onChange={(evento) => aoMudarTabela(evento.target.value)}
+      <SeletorPesquisavel
+        valor={tabela}
+        opcoes={[
+          { valor: '', rotulo: t('edition.readOnly') },
+          ...tabelas.map((nome) => ({ valor: nome, rotulo: nome }))
+        ]}
+        aoMudar={aoMudarTabela}
         disabled={!banco}
         className={`${selecao} max-w-[210px]`}
-        data-tip={t('edition.table')}
-        aria-label={t('edition.table')}
-      >
-        <option value="">{t('edition.readOnly')}</option>
-        {tabelas.map((nome) => (
-          <option key={nome} value={nome}>
-            {nome}
-          </option>
-        ))}
-      </select>
+        dataTip={t('edition.table')}
+        ariaLabel={t('edition.table')}
+      />
 
       {carregando && <Loader2 size={11} className="animate-spin text-marca" />}
 

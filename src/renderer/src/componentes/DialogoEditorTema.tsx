@@ -4,6 +4,7 @@ import type { Paleta, PaletaEditor, Tema } from '@shared/temas'
 import type { ChaveI18n } from '@shared/i18n'
 import { mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 import SeletorCor from './SeletorCor'
 
 interface Props {
@@ -230,18 +231,16 @@ export default function DialogoEditorTema({
             <label className={rotulo} htmlFor="tema-base">
               {t('theme.base')}
             </label>
-            <select
+            <SeletorPesquisavel
               id="tema-base"
-              value={baseId}
-              onChange={(evento) => usarBase(evento.target.value)}
+              valor={baseId}
+              opcoes={temas.map((tema) => ({
+                valor: tema.id,
+                rotulo: tema.nome
+              }))}
+              aoMudar={usarBase}
               className={campo}
-            >
-              {temas.map((tema) => (
-                <option key={tema.id} value={tema.id}>
-                  {tema.nome}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div>

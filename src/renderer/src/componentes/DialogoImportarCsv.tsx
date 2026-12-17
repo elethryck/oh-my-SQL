@@ -18,6 +18,7 @@ import type {
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { formatarDuracao } from '../lib/estimativa-progresso'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface ConexaoUI {
   perfilId: string
@@ -380,55 +381,47 @@ export default function DialogoImportarCsv({
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wide text-suave/70">
               {t('import.connection')}
-              <select
-                value={perfilDestino}
-                onChange={(evento) => setPerfilDestino(evento.target.value)}
+              <SeletorPesquisavel
+                valor={perfilDestino}
+                opcoes={conexoes.map((conexao) => ({
+                  valor: conexao.perfilId,
+                  rotulo: conexao.nome
+                }))}
+                aoMudar={setPerfilDestino}
                 disabled={importando}
-                className="rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
-              >
-                {conexoes.map((conexao) => (
-                  <option key={conexao.perfilId} value={conexao.perfilId}>
-                    {conexao.nome}
-                  </option>
-                ))}
-              </select>
+                className="w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
+              />
             </label>
 
             <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wide text-suave/70">
               {t('import.database')}
-              <select
-                value={banco}
-                onChange={(evento) => setBanco(evento.target.value)}
+              <SeletorPesquisavel
+                valor={banco}
+                opcoes={[
+                  { valor: '', rotulo: '—' },
+                  ...bancos.map((nome) => ({ valor: nome, rotulo: nome }))
+                ]}
+                aoMudar={setBanco}
                 disabled={importando}
-                className="rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
-              >
-                <option value="">—</option>
-                {bancos.map((nome) => (
-                  <option key={nome} value={nome}>
-                    {nome}
-                  </option>
-                ))}
-              </select>
+                className="w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
+              />
             </label>
 
             <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wide text-suave/70">
               {t('import.csv.table')}
-              <select
-                value={tabela}
-                onChange={(evento) => {
-                  setTabela(evento.target.value)
-                  if (evento.target.value) setNovaTabela('')
+              <SeletorPesquisavel
+                valor={tabela}
+                opcoes={[
+                  { valor: '', rotulo: t('import.csv.newTable') },
+                  ...tabelas.map((nome) => ({ valor: nome, rotulo: nome }))
+                ]}
+                aoMudar={(valor) => {
+                  setTabela(valor)
+                  if (valor) setNovaTabela('')
                 }}
                 disabled={importando || Boolean(novaTabela.trim())}
-                className="rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca disabled:opacity-50"
-              >
-                <option value="">{t('import.csv.newTable')}</option>
-                {tabelas.map((nome) => (
-                  <option key={nome} value={nome}>
-                    {nome}
-                  </option>
-                ))}
-              </select>
+                className="w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca disabled:opacity-50"
+              />
             </label>
 
             <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wide text-suave/70">
@@ -450,36 +443,37 @@ export default function DialogoImportarCsv({
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wide text-suave/70">
               {t('import.csv.delimiter')}
-              <select
-                value={opcoes.delimitador}
-                onChange={(evento) => definir({ delimitador: evento.target.value })}
+              <SeletorPesquisavel
+                valor={opcoes.delimitador}
+                opcoes={[
+                  { valor: '', rotulo: t('import.csv.auto') },
+                  { valor: ',', rotulo: ',' },
+                  { valor: ';', rotulo: ';' },
+                  { valor: '\t', rotulo: 'Tab' },
+                  { valor: '|', rotulo: '|' }
+                ]}
+                aoMudar={(valor) => definir({ delimitador: valor })}
                 disabled={importando}
-                className="rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
-              >
-                <option value="">{t('import.csv.auto')}</option>
-                <option value=",">,</option>
-                <option value=";">;</option>
-                <option value={'\t'}>Tab</option>
-                <option value="|">|</option>
-              </select>
+                className="w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
+              />
             </label>
 
             <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wide text-suave/70">
               {t('import.csv.encoding')}
-              <select
-                value={opcoes.codificacao}
-                onChange={(evento) =>
+              <SeletorPesquisavel
+                valor={opcoes.codificacao}
+                opcoes={[
+                  { valor: 'utf8', rotulo: 'UTF-8' },
+                  { valor: 'latin1', rotulo: 'Latin-1 / Windows-1252' }
+                ]}
+                aoMudar={(valor) =>
                   definir({
-                    codificacao:
-                      evento.target.value === 'latin1' ? 'latin1' : 'utf8'
+                    codificacao: valor === 'latin1' ? 'latin1' : 'utf8'
                   })
                 }
                 disabled={importando}
-                className="rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
-              >
-                <option value="utf8">UTF-8</option>
-                <option value="latin1">Latin-1 / Windows-1252</option>
-              </select>
+                className="w-full rounded-md border border-borda bg-fundo px-2 py-1.5 text-[11px] normal-case tracking-normal text-texto outline-none focus:border-marca"
+              />
             </label>
 
             <Caixa

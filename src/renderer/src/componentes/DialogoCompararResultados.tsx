@@ -6,6 +6,7 @@ import {
   type StatusComparacao
 } from '@shared/comparacao-resultados'
 import { useI18n } from '../i18n'
+import SeletorPesquisavel from './SeletorPesquisavel'
 
 interface Props {
   resultados: [ResultadoDebug, ResultadoDebug]
@@ -108,19 +109,19 @@ export default function DialogoCompararResultados({
             <span className="font-medium uppercase tracking-wide">
               {t('debug.compareKey')}
             </span>
-            <select
-              value={chave}
-              onChange={(evento) => setChave(evento.target.value)}
+            <SeletorPesquisavel
+              valor={chave}
+              opcoes={[
+                { valor: '', rotulo: t('debug.compareRowOrder') },
+                ...comparacao.colunas.map((coluna) => ({
+                  valor: coluna,
+                  rotulo: coluna
+                }))
+              ]}
+              aoMudar={setChave}
               disabled={semColunas}
               className="h-6 rounded border border-borda bg-fundo px-1.5 font-mono text-[10px] text-texto outline-none focus:border-marca disabled:opacity-50"
-            >
-              <option value="">{t('debug.compareRowOrder')}</option>
-              {comparacao.colunas.map((coluna) => (
-                <option key={coluna} value={coluna}>
-                  {coluna}
-                </option>
-              ))}
-            </select>
+            />
           </label>
 
           <label className="flex cursor-pointer items-center gap-1 text-suave">

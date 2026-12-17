@@ -4,23 +4,32 @@
 
 ### Novidades
 
-- **Busca no seletor de tipo do designer** (2026-12-16): o dropdown de tipo
-  agora abre com um campo de busca focado (`data-seletor-tipo-busca`), filtra
-  os tipos enquanto digita (inclusive `unsigned`), aceita `↑`/`↓`/`Enter`,
-  mostra "Nenhum tipo encontrado." quando a busca não casa e fecha com `Esc`
-  ou clique fora. `DialogoDesignerTabela.tsx`, `i18n.ts`; validado em E2E com
-  clique real, busca, teclado e SQL gerado.
+- **Selects pesquisáveis em todo o app** (2026-12-16): novo componente
+  `SeletorPesquisavel` substitui os 29 `<select>` nativos — o menu abre ao
+  clicar em qualquer ponto do campo com a busca já focada, filtra sem
+  diferenciar maiúsculas/acentos, aceita `↑`/`↓`/`Enter`, `Esc` fecha só o
+  menu (inclusive dentro de diálogos), clique fora fecha e o item atual ganha
+  um check. Aplicado ao designer (tipo de coluna, coluna do índice, ações das
+  FKs, engine e charset), barra de edição, SSH/TLS, copiar/importar bancos e
+  CSV/SQL, filtro, tema, favoritos, pastas de conexões/favoritos e fontes nas
+  configurações. `SeletorPesquisavel.tsx`, `i18n.ts` e os componentes;
+  validado em E2E no designer (tipo e engine) e nas configurações.
 - **Formulário de tipo específico no designer de tabelas** (2026-12-16): a
   edição do tipo na aba Colunas agora se adapta ao tipo escolhido — `ENUM`/`SET`
   abrem o editor de valores (lista com adicionar, substituir, remover,
-  reordenar, OK/Cancelar; `Esc` fecha só o editor), `DECIMAL` tem campos
-  separados de precisão e escala, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY` têm
-  tamanho, `BIT` tem bits (1–64), `TIME`/`DATETIME`/`TIMESTAMP` aceitam
-  segundos fracionários (0–6), `FLOAT`/`DOUBLE` têm precisão e tipos sem
-  parâmetro não mostram campo extra. Valores de `ENUM`/`SET` agora são
-  lidos/gravados com aspas duplicadas e um único valor é aceito na validação.
-  `shared/designer-tipo.ts`, `DialogoDesignerTabela.tsx`, `i18n.ts`; testes em
+  reordenar, OK/Cancelar; `Esc` fecha só o editor), `DECIMAL`/`FLOAT`/`DOUBLE`
+  têm campos separados de precisão e escala, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY`
+  têm tamanho, `BIT` tem bits (1–64), `TIME`/`DATETIME`/`TIMESTAMP` aceitam
+  segundos fracionários (0–6) e tipos sem parâmetro não mostram campo extra.
+  O seletor de tipo e o editor de parâmetro agora ficam em colunas fixas
+  (`9rem` + restante), alinhados em todas as linhas sem o efeito zig-zag.
+  Valores de `ENUM`/`SET` são lidos/gravados com aspas duplicadas e um único
+  valor é aceito na validação. `shared/designer-tipo.ts`,
+  `DialogoDesignerTabela.tsx`, `i18n.ts`; testes em
   `tests/designer-tipo.test.ts` e E2E dirigido com tabela real.
+- **Placeholders mais discretos** (2026-12-16): os hints dos campos ficam em
+  itálico e com contraste reduzido (`input::placeholder`/`textarea::placeholder`
+  em `index.css`), para não parecerem valores já preenchidos.
 - **Reabre no último monitor usado** (2026-12-16): a janela principal
   guarda no `config.json` (`ultimoMonitor`: id + geometria de fallback) o
   monitor em que foi movida/maximizada por último e reabre nele; se o
@@ -31,14 +40,12 @@
 
 ### Correções
 
-- **Seletor de tipo do designer não usa mais o `<select>` nativo**
-  (2026-12-16): o popup nativo do Electron no Linux podia abrir e fechar na
-  mesma hora ao clicar no meio do campo (só a setinha funcionava). O tipo
-  agora usa um dropdown próprio (`SeletorTipo` em `DialogoDesignerTabela.tsx`,
-  `data-seletor-tipo`), aberto por clique em qualquer ponto do componente,
-  com rolagem estável, navegação por ↑/↓/Enter, `Esc` fechando só o menu e
-  fechamento por clique fora. Validado em E2E com clique real no centro do
-  campo.
+- **Popups de select sem o fechamento instantâneo do Electron/Linux**
+  (2026-12-16): o `<select>` nativo podia abrir e fechar na mesma hora ao
+  clicar no meio do campo (só a setinha funcionava). Todos os selects agora
+  usam o dropdown próprio `SeletorPesquisavel` (`data-seletor-pesquisavel`),
+  com rolagem estável, busca, teclado e `Esc` fechando só o menu; validado em
+  E2E com clique real no centro do campo.
 
 ## 0.87.0 — 2026-12-16
 

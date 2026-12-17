@@ -197,7 +197,7 @@ const en = {
     'Fix a few cells, review pending changes and export only the checked rows to CSV.',
   'help.screen.designer.title': 'Table designer',
   'help.screen.designer.desc':
-    'Creates and edits columns (with a type-specific parameter editor, including an ENUM/SET values dialog), indexes (with column prefixes or expressions), foreign keys and table options, previewing the generated SQL.',
+    'Creates and edits columns (with a searchable type dropdown and a type-specific parameter editor, including an ENUM/SET values dialog), indexes (with column prefixes or expressions), foreign keys and table options, previewing the generated SQL.',
   'help.screen.designer.use':
     'Create a customers table with a primary key, a unique email index and a foreign key to cities.',
   'help.screen.importar.title': 'Import SQL and CSV',
@@ -291,6 +291,8 @@ const en = {
   'form.noDatabases': 'No databases found.',
   'form.addDatabaseHint': 'Double-click a database to add it to the list.',
   'form.close': 'Close',
+  'select.search': 'Search…',
+  'select.notFound': 'No options found.',
   'form.savePassword': 'Save password',
   'form.savePasswordHint':
     'If unchecked, the password is kept only until the app closes.',
@@ -1876,7 +1878,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Corrija algumas células, revise as alterações pendentes e exporte só as linhas marcadas para CSV.',
   'help.screen.designer.title': 'Designer de tabelas',
   'help.screen.designer.desc':
-    'Cria e edita colunas (com editor de parâmetro específico por tipo, incluindo a janela de valores de ENUM/SET), índices (com prefixo de coluna ou expressão), chaves estrangeiras e opções da tabela, com prévia do SQL gerado.',
+    'Cria e edita colunas (seletor de tipo pesquisável e editor de parâmetro específico por tipo, incluindo a janela de valores de ENUM/SET), índices (com prefixo de coluna ou expressão), chaves estrangeiras e opções da tabela, com prévia do SQL gerado.',
   'help.screen.designer.use':
     'Crie a tabela de clientes com PK, índice único de e-mail e FK para cidades.',
   'help.screen.importar.title': 'Importar SQL e CSV',
@@ -1970,6 +1972,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'form.noDatabases': 'Nenhum banco encontrado.',
   'form.addDatabaseHint': 'Dê duplo clique em um banco para adicioná-lo à lista.',
   'form.close': 'Fechar',
+  'select.search': 'Buscar…',
+  'select.notFound': 'Nenhuma opção encontrada.',
   'form.savePassword': 'Salvar a senha',
   'form.savePasswordHint':
     'Se desmarcado, a senha fica apenas até o app ser fechado.',

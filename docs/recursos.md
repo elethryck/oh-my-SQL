@@ -215,9 +215,11 @@ filtro; o índice original é preservado para editar/remover a coluna certa.
 As colunas podem ser reordenadas por **arraste** (alça à esquerda), pelos
 botões **↑/↓** ou por **Ordenar A–Z**; o `ALTER` gerado usa
 `FIRST`/`AFTER` só nas colunas que mudam de posição. A edição do tipo muda
-conforme o tipo: `ENUM`/`SET` abrem o editor de valores, `DECIMAL` separa
-precisão/escala, tipos de texto pedem o tamanho, `BIT` os bits e
-`TIME`/`DATETIME`/`TIMESTAMP` os segundos fracionários.
+conforme o tipo: `ENUM`/`SET` abrem o editor de valores, `DECIMAL`/`FLOAT`/
+`DOUBLE` separam precisão e escala, tipos de texto pedem o tamanho, `BIT` os
+bits e `TIME`/`DATETIME`/`TIMESTAMP` os segundos fracionários. O seletor de
+tipo fica em coluna fixa ao lado do parâmetro (sem o efeito zig-zag) e é
+pesquisável, assim como todos os demais seletores do app.
 
 ## Backup, cópia e importação
 
