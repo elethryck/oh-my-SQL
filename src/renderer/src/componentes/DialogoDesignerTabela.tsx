@@ -439,8 +439,12 @@ function CampoTipo({
 
   function trocarTipo(escolhido: string): void {
     const [novaBase, ...resto] = escolhido.split(' ')
+    // Ao trocar de tipo o parâmetro começa vazio (ex.: DECIMAL(10,2) → CHAR
+    // não herda o 10,2); só preserva ao reescolher o mesmo tipo base.
     const manterParametro =
-      aceitaParametro(novaBase) && validarTipo(novaBase, separado.parametro) === null
+      novaBase === separado.base &&
+      aceitaParametro(novaBase) &&
+      validarTipo(novaBase, separado.parametro) === null
     setEditandoEnum(false)
     aoMudar(
       montarTipo(
@@ -508,7 +512,6 @@ function CampoTipo({
                   )
                 )
               }}
-              placeholder="10"
               maxLength={4}
               title={t('designer.paramPrecision')}
               aria-label={t('designer.paramPrecision')}
@@ -528,7 +531,6 @@ function CampoTipo({
                   )
                 )
               }}
-              placeholder="2"
               maxLength={4}
               title={t('designer.paramScale')}
               aria-label={t('designer.paramScale')}
@@ -549,7 +551,6 @@ function CampoTipo({
                 )
               )
             }
-            placeholder="120"
             title={t('designer.paramLength')}
             aria-label={t('designer.paramLength')}
             className={campoParametro}
@@ -568,7 +569,6 @@ function CampoTipo({
                 )
               )
             }
-            placeholder="1–64"
             title={t('designer.paramBits')}
             aria-label={t('designer.paramBits')}
             className={campoParametro}
@@ -587,7 +587,6 @@ function CampoTipo({
                 )
               )
             }
-            placeholder="0–6"
             maxLength={1}
             title={t('designer.paramFraction')}
             aria-label={t('designer.paramFraction')}
@@ -824,16 +823,13 @@ export default function DialogoDesignerTabela({
   function adicionarColuna(): void {
     setFiltroColunas('')
     setEstrutura((atual) => {
-      let numero = atual.colunas.length + 1
-      while (atual.colunas.some((coluna) => coluna.nome === `coluna_${numero}`)) numero += 1
-
       return {
         ...atual,
         colunas: [
           ...atual.colunas,
           {
-            nome: `coluna_${numero}`,
-            tipo: 'varchar(120)',
+            nome: '',
+            tipo: '',
             nulo: true,
             padrao: '',
             autoIncremento: false,

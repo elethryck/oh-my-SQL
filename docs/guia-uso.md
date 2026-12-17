@@ -416,7 +416,9 @@ No menu do banco, **New table (designer)…**; no menu de uma tabela,
 **Design table…**. Abas:
 
 - **Colunas** — nome, tipo, NULL, default, AUTO_INCREMENT, PK e comentário;
-  o seletor de tipo é pesquisável (digite para filtrar a lista), e o
+  uma coluna nova começa em branco e trocar o tipo limpa o parâmetro (o campo
+  default mostra `NULL` como dica). O seletor de tipo é pesquisável (digite
+  para filtrar a lista), e o
   parâmetro do tipo usa um editor próprio: `ENUM`/`SET` têm uma janela de
   valores (adicionar, substituir, remover, subir/descer e OK/Cancelar),
   `DECIMAL` separa precisão e escala, `CHAR`/`VARCHAR`/`BINARY`/`VARBINARY`

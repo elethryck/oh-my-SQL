@@ -38,6 +38,17 @@
   monitor. `main/index.ts`, `main/config.ts`, `shared/monitor.ts`; testes
   em `tests/monitor.test.ts`.
 
+### Modificações
+
+- **Coluna nova do designer começa em branco** (2026-12-16): adicionar coluna
+  não pré-preenche mais nome (`coluna_N`) nem tipo (`varchar(120)`), e trocar
+  o tipo no seletor limpa o parâmetro (precisão/escala/tamanho não são
+  herdados de outro tipo; reescolher o mesmo tipo preserva o que já estava
+  digitado). Os campos de parâmetro perderam os hints numéricos (`10`, `2`,
+  `120`…) que pareciam valores preenchidos, e o campo default mostra `NULL`
+  como placeholder em vez de `valor ou CURRENT_TIMESTAMP`.
+  `DialogoDesignerTabela.tsx`, `i18n.ts`.
+
 ### Correções
 
 - **Popups de select sem o fechamento instantâneo do Electron/Linux**
