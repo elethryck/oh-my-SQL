@@ -340,3 +340,116 @@ export function formatarBytesDiagnostico(bytes: number): string {
   const casas = indice === 0 ? 0 : valor >= 10 ? 0 : 1
   return `${valor.toFixed(casas)} ${unidades[indice]}`
 }
+
+export type ColunaOrdenacaoDiagnostico =
+  | 'tabela'
+  | 'engine'
+  | 'linhas'
+  | 'tamanho'
+  | 'estado'
+  | 'achados'
+
+export interface OrdenacaoDiagnostico {
+  coluna: ColunaOrdenacaoDiagnostico
+  direcao: 'asc' | 'desc'
+}
+
+const PESO_ESTADO_ORDENACAO: Record<'pendente' | SeveridadeDiagnostico, number> = {
+  erro: 0,
+  aviso: 1,
+  pendente: 2,
+  ok: 3
+}
+
+function compararTextoOrdenacao(
+  a: string,
+  b: string,
+  fator: number
+): number {
+  return (
+    a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true }) *
+    fator
+  )
+}
+
+/**
+ * Ordena a lista exibida no Diagnóstico (asc/desc/sem ordenação na UI).
+ * Vazios/engine nulo/linhas nulas ficam sempre no fim, como na grade; empates
+ * caem no nome da tabela. Em asc, Estado e Problemas colocam primeiro o que
+ * tem mais gravidade (erro → aviso → pendente/OK), útil no diagnóstico.
+ */
+export function ordenarTabelasDiagnostico(
+  tabelas: TabelaDiagnostico[],
+  ordenacao: OrdenacaoDiagnostico | null
+): TabelaDiagnostico[] {
+  if (!ordenacao) return [...tabelas]
+
+  const fator = ordenacao.direcao === 'asc' ? 1 : -1
+  const avaliacoes = new Map(
+    tabelas.map((tabela) => [tabela.nome, avaliarTabela(tabela)])
+  )
+
+  const compararNome = (a: TabelaDiagnostico, b: TabelaDiagnostico): number =>
+    a.nome.localeCompare(b.nome, 'pt-BR', {
+      sensitivity: 'base',
+      numeric: true
+    })
+
+  return [...tabelas].sort((a, b) => {
+    let comparacao = 0
+
+    switch (ordenacao.coluna) {
+      case 'tabela':
+        comparacao = compararTextoOrdenacao(a.nome, b.nome, fator)
+        break
+      case 'engine': {
+        const engineA = a.engine?.trim() ? a.engine : null
+        const engineB = b.engine?.trim() ? b.engine : null
+        if (engineA === null && engineB !== null) return 1
+        if (engineA !== null && engineB === null) return -1
+        comparacao =
+          engineA && engineB
+            ? compararTextoOrdenacao(engineA, engineB, fator)
+            : 0
+        break
+      }
+      case 'linhas':
+        if (a.linhas === null && b.linhas !== null) return 1
+        if (a.linhas !== null && b.linhas === null) return -1
+        comparacao =
+          a.linhas !== null && b.linhas !== null
+            ? (a.linhas - b.linhas) * fator
+            : 0
+        break
+      case 'tamanho':
+        comparacao =
+          (a.dataBytes + a.indexBytes - (b.dataBytes + b.indexBytes)) * fator
+        break
+      case 'estado': {
+        const pesoA = PESO_ESTADO_ORDENACAO[avaliacoes.get(a.nome)?.estado ?? 'pendente']
+        const pesoB = PESO_ESTADO_ORDENACAO[avaliacoes.get(b.nome)?.estado ?? 'pendente']
+        comparacao = (pesoA - pesoB) * fator
+        break
+      }
+      case 'achados': {
+        const achadosA = avaliacoes.get(a.nome)?.achados ?? []
+        const achadosB = avaliacoes.get(b.nome)?.achados ?? []
+        const rank = (achados: AchadoDiagnosticoTabela[]): number =>
+          achados.some((achado) => achado.severidade === 'erro')
+            ? 0
+            : achados.some((achado) => achado.severidade === 'aviso')
+              ? 1
+              : 2
+        const rankA = rank(achadosA)
+        const rankB = rank(achadosB)
+        comparacao =
+          rankA !== rankB
+            ? (rankA - rankB) * fator
+            : (achadosB.length - achadosA.length) * fator
+        break
+      }
+    }
+
+    return comparacao !== 0 ? comparacao : compararNome(a, b)
+  })
+}

@@ -16,8 +16,9 @@
   de reparo), com prévia do SQL, confirmação reforçada em conexão de produção,
   bloqueio de manutenção em schemas do sistema, fusão/atualização do estado
   após cada ação, progresso por tabela, cancelamento via `KILL QUERY` em
-  conexão dedicada (`diagnostico-*`), filtros/estatísticas e relatório
-  copiável. Arquivos: `shared/diagnostico-banco.ts`, `main/db/diagnostico.ts`,
+  conexão dedicada (`diagnostico-*`), filtros/estatísticas, **ordenação por
+  clique nos títulos das colunas** (ascendente → descendente → sem ordenação;
+  vazios no fim) e relatório copiável. Arquivos: `shared/diagnostico-banco.ts`, `main/db/diagnostico.ts`,
   `DialogoDiagnosticoBanco.tsx`, `ArvoreObjetos.tsx`, `App.tsx`, `BarraLateral.tsx`,
   `ipc.ts`, `preload/index.ts`, `shared/tipos.ts`, `i18n.ts`, `ajuda-telas.tsx`;
   testes em `tests/diagnostico-banco.test.ts` (7) e E2E real em MariaDB 11.8

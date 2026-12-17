@@ -247,9 +247,11 @@ verificar todas ou as selecionadas em três profundidades (`QUICK`/`MEDIUM`/
 `EXTENDED`), analisar (`ANALYZE`), otimizar (`OPTIMIZE`) e reparar (`REPAIR`
 `QUICK`/`EXTENDED`/`USE_FRM`) em conexão dedicada, com prévia do SQL,
 confirmação reforçada em produção, progresso, cancelamento e relatório
-copiável. `REPAIR` fica desabilitado para engines que não o suportam (InnoDB
-mostra orientação de backup/`innodb_force_recovery`); schemas do sistema só
-permitem verificação.
+copiável. As colunas (Tabela, Engine, Linhas, Tamanho, Estado e Problemas)
+ordenam pelo clique no título em ascendente → descendente → sem ordenação.
+`REPAIR` fica desabilitado para engines que não o suportam (InnoDB mostra
+orientação de backup/`innodb_force_recovery`); schemas do sistema só permitem
+verificação.
 
 ## Backup, cópia e importação
 

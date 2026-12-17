@@ -664,7 +664,12 @@ src/renderer/    React + Tailwind
   `verificar` é permitido (validado no main e na UI). `REPAIR` refaz o `CHECK`
   depois e o resultado é mesclado preservando a verificação em
   `ANALYZE`/`OPTIMIZE`; mensagens do servidor viram saída na tela e relatório
-  copiável (`areaTransferencia.escreverTexto`). Testes em
+  copiável (`areaTransferencia.escreverTexto`). Os títulos de Tabela/Engine/
+  Linhas/Tamanho/Estado/Problemas ordenam por clique em
+  asc → desc → sem ordenação (`ordenarTabelasDiagnostico` em
+  `shared/diagnostico-banco.ts`; `data-diag-ordenar` nos botões; vazios/linhas
+  nulas no fim nos dois sentidos, como na grade; em Estado/Problemas o asc põe
+  primeiro erro → aviso → pendente/OK). Testes em
   `tests/diagnostico-banco.test.ts` e E2E real em MariaDB 11 com tabela
   MyISAM corrompida/marcada como crashed (corrigindo `.MYD` e
   `myisamchk --update-state` com `myisam_recover_options=OFF`), mais

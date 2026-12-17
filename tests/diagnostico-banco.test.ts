@@ -7,6 +7,7 @@ import {
   ehEngineTransacional,
   formatarBytesDiagnostico,
   lerLinhasManutencao,
+  ordenarTabelasDiagnostico,
   podeTentarReparo,
   severidadeLinhaManutencao,
   sqlAnalisarTabela,
@@ -294,4 +295,114 @@ test('formata bytes de forma legível', () => {
   assert.equal(formatarBytesDiagnostico(900), '900 B')
   assert.equal(formatarBytesDiagnostico(1536), '1.5 KiB')
   assert.equal(formatarBytesDiagnostico(32 * 1024 * 1024), '32 MiB')
+})
+
+test('ordena tabelas por coluna com vazios no fim e alterna direção', () => {
+  const lista: TabelaDiagnostico[] = [
+    tabela({ nome: 'b_tabela', engine: 'MyISAM', linhas: 20, dataBytes: 200 }),
+    tabela({ nome: 'a_tabela', engine: 'InnoDB', linhas: null, dataBytes: 300 }),
+    tabela({
+      nome: 'c_tabela',
+      engine: null,
+      linhas: 5,
+      dataBytes: 100,
+      comentarioStatus: 'Table is marked as crashed and should be repaired'
+    }),
+    tabela({
+      nome: 'd_tabela',
+      engine: 'InnoDB',
+      linhas: 10,
+      dataBytes: 100,
+      temChavePrimaria: false
+    }),
+    tabela({
+      nome: 'e_tabela',
+      engine: 'InnoDB',
+      linhas: 10,
+      dataBytes: 100,
+      verificacao: {
+        profundidade: 'rapido',
+        achados: [],
+        executadoEm: '2026-12-17T00:00:00.000Z'
+      }
+    })
+  ]
+  const nomes = (ordenacao: Parameters<typeof ordenarTabelasDiagnostico>[1]): string[] =>
+    ordenarTabelasDiagnostico(lista, ordenacao).map((item) => item.nome)
+
+  assert.deepEqual(nomes(null), [
+    'b_tabela',
+    'a_tabela',
+    'c_tabela',
+    'd_tabela',
+    'e_tabela'
+  ])
+  assert.deepEqual(nomes({ coluna: 'tabela', direcao: 'asc' }), [
+    'a_tabela',
+    'b_tabela',
+    'c_tabela',
+    'd_tabela',
+    'e_tabela'
+  ])
+  assert.deepEqual(nomes({ coluna: 'tabela', direcao: 'desc' }), [
+    'e_tabela',
+    'd_tabela',
+    'c_tabela',
+    'b_tabela',
+    'a_tabela'
+  ])
+
+  // linhas nulas ficam no fim nos dois sentidos
+  assert.deepEqual(nomes({ coluna: 'linhas', direcao: 'asc' }), [
+    'c_tabela',
+    'd_tabela',
+    'e_tabela',
+    'b_tabela',
+    'a_tabela'
+  ])
+  assert.deepEqual(nomes({ coluna: 'linhas', direcao: 'desc' }), [
+    'b_tabela',
+    'd_tabela',
+    'e_tabela',
+    'c_tabela',
+    'a_tabela'
+  ])
+
+  // engine nulo fica no fim; tamanho soma data + índice
+  assert.deepEqual(nomes({ coluna: 'engine', direcao: 'asc' }), [
+    'a_tabela',
+    'd_tabela',
+    'e_tabela',
+    'b_tabela',
+    'c_tabela'
+  ])
+  const porTamanhoDesc = ordenarTabelasDiagnostico(lista, {
+    coluna: 'tamanho',
+    direcao: 'desc'
+  })
+  assert.equal(porTamanhoDesc[0]?.nome, 'a_tabela')
+
+  // estado: asc coloca erro primeiro e ok por último; desc inverte
+  assert.deepEqual(nomes({ coluna: 'estado', direcao: 'asc' }), [
+    'c_tabela',
+    'b_tabela',
+    'd_tabela',
+    'a_tabela',
+    'e_tabela'
+  ])
+  assert.deepEqual(nomes({ coluna: 'estado', direcao: 'desc' }), [
+    'e_tabela',
+    'a_tabela',
+    'b_tabela',
+    'd_tabela',
+    'c_tabela'
+  ])
+
+  // problemas: primeiro os erros, depois avisos, depois sem achados
+  const porAchados = ordenarTabelasDiagnostico(lista, {
+    coluna: 'achados',
+    direcao: 'asc'
+  })
+  assert.equal(porAchados[0]?.nome, 'c_tabela')
+  assert.equal(porAchados[porAchados.length - 1]?.nome, 'e_tabela')
 })

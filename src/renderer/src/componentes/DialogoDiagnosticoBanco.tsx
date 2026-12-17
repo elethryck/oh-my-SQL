@@ -9,6 +9,8 @@ import {
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   Check,
   Copy,
   Loader2,
@@ -22,9 +24,12 @@ import {
   avaliarTabela,
   ehEngineTransacional,
   formatarBytesDiagnostico,
+  ordenarTabelasDiagnostico,
   podeTentarReparo,
   sqlManutencaoTabela,
-  type AvaliacaoTabelaDiagnostico
+  type AvaliacaoTabelaDiagnostico,
+  type ColunaOrdenacaoDiagnostico,
+  type OrdenacaoDiagnostico
 } from '@shared/diagnostico-banco'
 import { schemaDoSistema } from '@shared/exclusao-arvore'
 import type {
@@ -159,6 +164,7 @@ export default function DialogoDiagnosticoBanco({
   )
   const [filtro, setFiltro] = useState(tabelaInicial ?? '')
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>('all')
+  const [ordenacao, setOrdenacao] = useState<OrdenacaoDiagnostico | null>(null)
   const [profundidade, setProfundidade] =
     useState<ProfundidadeCheck>('rapido')
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null)
@@ -258,7 +264,7 @@ export default function DialogoDiagnosticoBanco({
 
   const visiveis = useMemo(() => {
     const busca = normalizarBusca(filtro.trim())
-    return tabelas.filter((tabela) => {
+    const filtradas = tabelas.filter((tabela) => {
       const estado = avaliacoes.get(tabela.nome)?.estado ?? 'pendente'
       if (filtroEstado === 'all') {
         // sem filtro de estado
@@ -274,7 +280,8 @@ export default function DialogoDiagnosticoBanco({
       }
       return true
     })
-  }, [tabelas, avaliacoes, filtro, filtroEstado])
+    return ordenarTabelasDiagnostico(filtradas, ordenacao)
+  }, [tabelas, avaliacoes, filtro, filtroEstado, ordenacao])
 
   const selecionadasInfo = useMemo(
     () => tabelas.filter((tabela) => selecionadas.has(tabela.nome)),
@@ -327,6 +334,46 @@ export default function DialogoDiagnosticoBanco({
     return () => window.removeEventListener('keydown', aoTeclar)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [confirmacao, executando, carregando, aoFechar])
+
+  function ordenarPorColuna(coluna: ColunaOrdenacaoDiagnostico): void {
+    setOrdenacao((atual) => {
+      if (!atual || atual.coluna !== coluna) return { coluna, direcao: 'asc' }
+      if (atual.direcao === 'asc') return { coluna, direcao: 'desc' }
+      return null
+    })
+  }
+
+  function cabecalhoOrdenavel(
+    coluna: ColunaOrdenacaoDiagnostico,
+    rotulo: string,
+    classe: string,
+    alinharDireita = false
+  ): JSX.Element {
+    const ativa = ordenacao?.coluna === coluna
+    const titulo = t('diag.sortColumn', { coluna: rotulo })
+    return (
+      <th className={`${classe} p-0 font-medium ${ativa ? 'bg-marca/10' : ''}`}>
+        <button
+          type="button"
+          data-diag-ordenar={coluna}
+          onClick={() => ordenarPorColuna(coluna)}
+          title={titulo}
+          aria-label={titulo}
+          className={`flex w-full items-center gap-1 px-2 py-2 transition hover:text-texto ${
+            alinharDireita ? 'justify-end' : 'text-left'
+          } ${ativa ? 'text-texto' : ''}`}
+        >
+          <span>{rotulo}</span>
+          {ativa &&
+            (ordenacao?.direcao === 'asc' ? (
+              <ArrowUp size={10} className="shrink-0 text-marca" />
+            ) : (
+              <ArrowDown size={10} className="shrink-0 text-marca" />
+            ))}
+        </button>
+      </th>
+    )
+  }
 
   function alternarTabela(nome: string): void {
     if (ocupado) return
@@ -903,24 +950,22 @@ export default function DialogoDiagnosticoBanco({
                       aria-label={t('diag.selectAll')}
                     />
                   </th>
-                  <th className="w-[22%] px-2 py-2 font-medium">
-                    {t('diag.col.table')}
-                  </th>
-                  <th className="w-[10%] px-2 py-2 font-medium">
-                    {t('diag.col.engine')}
-                  </th>
-                  <th className="w-[9%] px-2 py-2 text-right font-medium">
-                    {t('diag.col.rows')}
-                  </th>
-                  <th className="w-[10%] px-2 py-2 text-right font-medium">
-                    {t('diag.col.size')}
-                  </th>
-                  <th className="w-[11%] px-2 py-2 font-medium">
-                    {t('diag.col.status')}
-                  </th>
-                  <th className="px-2 py-2 font-medium">
-                    {t('diag.col.findings')}
-                  </th>
+                  {cabecalhoOrdenavel('tabela', t('diag.col.table'), 'w-[22%]')}
+                  {cabecalhoOrdenavel('engine', t('diag.col.engine'), 'w-[10%]')}
+                  {cabecalhoOrdenavel(
+                    'linhas',
+                    t('diag.col.rows'),
+                    'w-[9%] text-right',
+                    true
+                  )}
+                  {cabecalhoOrdenavel(
+                    'tamanho',
+                    t('diag.col.size'),
+                    'w-[10%] text-right',
+                    true
+                  )}
+                  {cabecalhoOrdenavel('estado', t('diag.col.status'), 'w-[11%]')}
+                  {cabecalhoOrdenavel('achados', t('diag.col.findings'), '')}
                 </tr>
               </thead>
               <tbody>

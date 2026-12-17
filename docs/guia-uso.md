@@ -435,6 +435,12 @@ modal de diagnóstico:
   o resumo, os problemas e as mensagens para a área de transferência.
 - Os filtros permitem buscar por nome e por estado (Todas, Erros, Avisos, OK,
   Não verificadas); o cabeçalho seleciona todas as visíveis.
+- Clique nos títulos **Tabela**, **Engine**, **Linhas**, **Tamanho**, **Estado**
+  ou **Problemas** para ordenar: o primeiro clique ordena em ascendente, o
+  segundo inverte para descendente e o terceiro remove a ordenação. Uma seta ao
+  lado do título indica a coluna/direção ativa. Valores vazios (engine/linhas
+  nulos) ficam no fim nos dois sentidos; em Estado e Problemas o ascendente
+  coloca primeiro os erros, depois avisos e por último o que está OK/pendente.
 
 ## Backup e exportação
 
