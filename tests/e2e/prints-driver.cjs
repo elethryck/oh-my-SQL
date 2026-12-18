@@ -189,24 +189,17 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.89.0',
-      data: '2026-12-17',
+      versao: '0.89.1',
+      data: '2026-12-18',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
-        '### Novidades',
-        '- Lista de processos com KILL rápido (SHOW FULL PROCESSLIST, KILL QUERY e KILL).',
-        '- Ferramenta visual de FLUSH do servidor (logs, privilégios, caches e tabelas).',
-        '- Progresso ao vivo de execuções em lote e edição inline de ENUM/SET.',
-        '- Diagnóstico e manutenção do banco e Gerenciador de usuários.',
-        '',
         '### Correções',
-        '- Login com contas novas do MySQL 8 sem TLS (caching_sha2_password).',
-        '- Autocomplete de campos em SELECT/WHERE/JOIN e data do seletor de arquivos.'
+        '- Autocomplete de funções ao abrir o app: as funções e procedures do banco voltam a aparecer mesmo quando a conexão termina de abrir depois do editor.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.89.0')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.89.1')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');
