@@ -55,6 +55,25 @@ export function aoPerderConexao(ouvinte: OuvintePerda): () => void {
   return () => ouvintesPerda.delete(ouvinte)
 }
 
+type OuvinteFechamento = (conexaoId: string) => void
+const ouvintesFechamento = new Set<OuvinteFechamento>()
+
+/** Avisa módulos que guardam recursos ligados à sessão (ex.: trava do FLUSH). */
+export function aoFecharSessao(ouvinte: OuvinteFechamento): () => void {
+  ouvintesFechamento.add(ouvinte)
+  return () => ouvintesFechamento.delete(ouvinte)
+}
+
+function notificarFechamento(conexaoId: string): void {
+  for (const ouvinte of ouvintesFechamento) {
+    try {
+      ouvinte(conexaoId)
+    } catch {
+      // Um ouvinte quebrado não impede os demais.
+    }
+  }
+}
+
 /**
  * Descarta uma sessão cuja conexão caiu (túnel, rede, servidor) e avisa a
  * interface. Sem isso, a aba continuaria "conectada", a árvore seguiria cheia
@@ -66,6 +85,7 @@ export function marcarPerdida(conexaoId: string, erro: unknown): void {
 
   sessoes.delete(conexaoId)
   destruirConexoesDaSessao(conexaoId)
+  notificarFechamento(conexaoId)
 
   void Promise.all([
     sessao.conexao.end().catch(() => undefined),
@@ -687,6 +707,7 @@ export async function fechar(perfilId: string): Promise<void> {
   sessao.meta.removeAllListeners('error')
   sessoes.delete(perfilId)
   destruirConexoesDaSessao(perfilId)
+  notificarFechamento(perfilId)
   await Promise.all([
     sessao.conexao.end().catch(() => undefined),
     sessao.meta.end().catch(() => undefined),
@@ -711,6 +732,7 @@ function fecharForcado(conexaoId: string): void {
   sessao.meta.removeAllListeners('error')
   sessoes.delete(conexaoId)
   destruirConexoesDaSessao(conexaoId)
+  notificarFechamento(conexaoId)
 
   try {
     sessao.conexao.destroy()

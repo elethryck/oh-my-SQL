@@ -253,6 +253,37 @@ ordenam pelo clique no título em ascendente → descendente → sem ordenação
 orientação de backup/`innodb_force_recovery`); schemas do sistema só permitem
 verificação.
 
+## FLUSH do servidor
+
+O botão de **FLUSH** na barra superior (ícone de borracha, com uma conexão
+aberta) ou o item **FLUSH do servidor…** no menu de contexto do banco abrem uma
+ferramenta visual para montar e executar comandos `FLUSH` sem escrever SQL. A
+aba **Opções** cobre logs (`BINARY`/`ENGINE`/`ERROR`/`GENERAL`/`SLOW`/`LOGS`),
+privilégios, cache de hosts, status, recursos de usuários, custos
+do otimizador, query cache, chaves DES, SSL/TLS, relay logs (com canal) e as
+estatísticas/plugins do MariaDB (as opções `QUERY_RESPONSE_TIME*` só habilitam
+com o plugin instalado), com `LOCAL` opcional. A aba **Tabelas** traz os
+modos de `FLUSH TABLES` (todas ou selecionadas, `WITH READ LOCK`, `FOR EXPORT` e
+o modo MariaDB com checkpoints desativados). A ferramenta detecta a marca/versão
+do servidor para desabilitar o que não é suportado, mostra os privilégios
+exigidos, prévia o SQL, pede confirmação (reforçada em produção), executa em
+conexão dedicada com `SHOW WARNINGS` e mantém travas de tabela ativas até
+**UNLOCK TABLES** (ou fechar a janela). Detalhes e lista completa em
+[FLUSH do servidor](flush-servidor.md).
+
+## Lista de processos
+
+O botão de **atividade** na barra superior (com uma conexão aberta) abre a
+**Lista de processos**, que executa `SHOW FULL PROCESSLIST` e mostra Id,
+Usuário, Host, Banco, Comando, Tempo, Estado, Progresso (quando o MariaDB
+devolve a coluna) e o SQL completo. A lista tem busca por qualquer coluna,
+opção **Ocultar Sleep**, atualização automática a cada 2 s e marca a conexão
+atual do app. Ao selecionar um processo, o rodapé mostra o SQL completo e
+oferece **KILL QUERY** (`KILL QUERY id`, interrompe a instrução mantendo a
+conexão) e **KILL** (`KILL id`, encerra a conexão), com confirmação, prévia do
+SQL e ciência obrigatória em conexão de produção. O `KILL` roda em conexão
+dedicada e o resultado aparece na própria janela.
+
 ## Backup, cópia e importação
 
 - Dump SQL por objeto, com estrutura/dados/ambos, DROP, INSERT em lote ou linha
@@ -309,7 +340,7 @@ identificadores entre crases não são alterados.
 
 ## Estado atual
 
-**Versão publicada 0.88.0** — atualizada em 17/12/2026 e validada contra
+**Versão publicada 0.89.0** — atualizada em 17/12/2026 e validada contra
 MariaDB 12.3.4 e 11.8 reais; o debugger também foi validado em MySQL 5.1.37, 5.5.62 e
 8.0.46, com SQL compatível com MySQL 5.1. O código atual inclui também o que
 está nesta versão:
@@ -352,6 +383,12 @@ está nesta versão:
   painel mostra a prévia e o tempo da instrução atual, os tempos individuais
   das já concluídas, o total decorrido e quantas foram executadas, com sucesso
   ou falha.
+- **Gerenciador de usuários**, **Diagnóstico e manutenção do banco**, **FLUSH
+  do servidor** e **Lista de processos** (`SHOW FULL PROCESSLIST` com
+  `KILL QUERY`/`KILL`) acessíveis pela barra superior ou pelo menu do banco,
+  com confirmação e tratamento de produção; detalhes nas seções acima e em
+  [Gerenciador de usuários](gerenciador-usuarios.md) e
+  [FLUSH do servidor](flush-servidor.md).
 - **Histórico de operações** por conexão: o botão de relógio na barra superior
   abre uma aba em estilo **log de console** com SQLs executados e o SQL real das
   edições inline (`UPDATE`/`INSERT`/`DELETE`), horário, duração, linhas e erros.

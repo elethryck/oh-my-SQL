@@ -762,6 +762,123 @@ export interface ProgressoDiagnostico {
   total?: number
 }
 
+/** ----- Ferramenta FLUSH do servidor ----- */
+
+export type MarcaServidorFlush = 'mysql' | 'mariadb' | 'desconhecido'
+
+export type OpcaoFlushServidor =
+  | 'binary_logs'
+  | 'engine_logs'
+  | 'error_logs'
+  | 'general_logs'
+  | 'slow_logs'
+  | 'logs'
+  | 'privileges'
+  | 'hosts'
+  | 'status'
+  | 'user_resources'
+  | 'optimizer_costs'
+  | 'query_cache'
+  | 'des_key_file'
+  | 'ssl'
+  | 'relay_logs'
+  | 'binary_logs_delete_domain_id'
+  | 'client_statistics'
+  | 'index_statistics'
+  | 'table_statistics'
+  | 'user_statistics'
+  | 'user_variables'
+  | 'query_response_time'
+  | 'query_response_time_read'
+  | 'query_response_time_write'
+  | 'query_response_time_read_write'
+
+export type ModoFlushTabelas =
+  | 'todos'
+  | 'selecionadas'
+  | 'trava_global'
+  | 'trava_selecionadas'
+  | 'exportar_selecionadas'
+  | 'trava_global_sem_checkpoint'
+
+export interface EstadoFlushServidor {
+  versao: string
+  marca: MarcaServidorFlush
+  /** Plugins ativos relevantes para FLUSH (ex.: QUERY_RESPONSE_TIME). */
+  pluginsAtivos?: string[]
+  travada: boolean
+  travaSql?: string
+  travaDesde?: string
+}
+
+export interface PedidoFlushServidor {
+  conexaoId: string
+  modo: 'opcoes' | 'tabelas'
+  opcoes: OpcaoFlushServidor[]
+  modoTabelas?: ModoFlushTabelas
+  /** Tabelas para os modos que aceitam lista (o banco vem de `banco`). */
+  tabelas?: string[]
+  banco?: string
+  /** Usa `FLUSH LOCAL` (não grava no binlog quando o servidor permite). */
+  local?: boolean
+  /** Canal específico para `FLUSH RELAY LOGS`. */
+  canalRelay?: string
+  /** IDs de domínio GTID para `BINARY LOGS DELETE_DOMAIN_ID` (MariaDB). */
+  dominiosDelete?: number[]
+  /** MariaDB 11.5+: `GLOBAL` ou `SESSION` em `FLUSH STATUS`. */
+  escopoStatus?: 'global' | 'session'
+  /** Confirmação reforçada obrigatória quando a conexão é de produção. */
+  confirmadoProducao?: boolean
+}
+
+export interface ResultadoFlushServidor {
+  sql: string
+  inicio: string
+  duracaoMs: number
+  /** Mensagens devolvidas por SHOW WARNINGS depois do comando. */
+  mensagens: string[]
+  /** A instrução adquiriu trava que continua ativa até UNLOCK TABLES. */
+  travou: boolean
+  descricaoTrava?: string
+  cancelado: boolean
+}
+
+export interface ResultadoDestravarFlush {
+  liberada: boolean
+  mensagens: string[]
+}
+
+/** ----- Lista de processos (SHOW FULL PROCESSLIST) e KILL ----- */
+
+export type TipoKillProcesso = 'query' | 'conexao'
+
+export interface ProcessoLista {
+  id: number
+  usuario: string
+  host: string
+  banco: string | null
+  comando: string
+  tempo: number
+  estado: string
+  info: string | null
+  progresso: number | null
+}
+
+export interface PedidoKillProcesso {
+  conexaoId: string
+  id: number
+  tipo: TipoKillProcesso
+  /** Confirmação reforçada obrigatória quando a conexão é de produção. */
+  confirmadoProducao?: boolean
+}
+
+export interface ResultadoKillProcesso {
+  sql: string
+  id: number
+  tipo: TipoKillProcesso
+  mensagens: string[]
+}
+
 export interface ObjetosDumpSelecionados {
   tipo: TipoObjeto
   nome: string
@@ -1765,6 +1882,20 @@ export interface ApiOhMySql {
     ) => Promise<Resposta<ResultadoManutencaoTabelas>>
     cancelar: () => Promise<Resposta<void>>
     aoProgresso: (ouvinte: (progresso: ProgressoDiagnostico) => void) => () => void
+  }
+  flush: {
+    estado: (conexaoId: string) => Promise<Resposta<EstadoFlushServidor>>
+    executar: (
+      pedido: PedidoFlushServidor
+    ) => Promise<Resposta<ResultadoFlushServidor>>
+    destravar: (conexaoId: string) => Promise<Resposta<ResultadoDestravarFlush>>
+    cancelar: () => Promise<Resposta<void>>
+  }
+  processos: {
+    listar: (conexaoId: string) => Promise<Resposta<ProcessoLista[]>>
+    matar: (
+      pedido: PedidoKillProcesso
+    ) => Promise<Resposta<ResultadoKillProcesso>>
   }
   edicao: {
     estrutura: (

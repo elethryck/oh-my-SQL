@@ -1,9 +1,11 @@
 import type { JSX } from 'react'
 import {
+  Activity,
   Bug,
   CircleHelp,
   Code2,
   Download,
+  Eraser,
   History,
   ListTree,
   Palette,
@@ -31,6 +33,8 @@ export type TelaAjudaId =
   | 'backup'
   | 'usuarios'
   | 'diagnostico'
+  | 'flush'
+  | 'processos'
   | 'debug'
   | 'tema'
   | 'historico'
@@ -127,6 +131,20 @@ export const TELAS_AJUDA: TelaAjuda[] = [
     descricao: 'help.screen.diagnostico.desc',
     casoUso: 'help.screen.diagnostico.use',
     icone: <Stethoscope size={14} />
+  },
+  {
+    id: 'flush',
+    titulo: 'help.screen.flush.title',
+    descricao: 'help.screen.flush.desc',
+    casoUso: 'help.screen.flush.use',
+    icone: <Eraser size={14} />
+  },
+  {
+    id: 'processos',
+    titulo: 'help.screen.processos.title',
+    descricao: 'help.screen.processos.desc',
+    casoUso: 'help.screen.processos.use',
+    icone: <Activity size={14} />
   },
   {
     id: 'debug',

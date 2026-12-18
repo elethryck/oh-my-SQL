@@ -220,6 +220,16 @@ const en = {
     'Opened from the context menu of a database or table: shows engine, rows, size and primary key, flags crash/corruption, non-transactional engines, missing primary key and fragmentation, runs CHECK TABLE (Quick/Standard/Complete), and offers ANALYZE, OPTIMIZE and REPAIR in a dedicated connection with progress, cancel and a copyable report.',
   'help.screen.diagnostico.use':
     'A MyISAM table stops answering after a crash: open the database context menu → Diagnose database, select the crashed table and run Repair (EXTENDED), then Check to confirm OK. InnoDB tables show guidance to restore a backup instead of a Repair action.',
+  'help.screen.flush.title': 'Server FLUSH',
+  'help.screen.flush.desc':
+    'Visual tool in the top bar or in the database context menu to run FLUSH commands without writing SQL: logs, privileges, caches, status, user resources, replication and MariaDB statistics, or table modes (all/selected tables, WITH READ LOCK, FOR EXPORT). It shows the generated SQL and required privileges, enables only what the connected server supports, warns before running on production and keeps table locks on a dedicated connection until UNLOCK TABLES.',
+  'help.screen.flush.use':
+    'After editing the mysql.user table directly, open Server FLUSH and run Privileges; or use Tables → flush selected tables to release open tables before a maintenance.',
+  'help.screen.processos.title': 'Process list',
+  'help.screen.processos.desc':
+    'Quick access from the top bar to SHOW FULL PROCESSLIST: id, user, host, database, command, time, state, progress (MariaDB) and full SQL. Filter by any column, hide Sleep connections, enable automatic refresh and select a process to run KILL QUERY id (interrupts the current statement) or KILL id (terminates the connection), with confirmation and production acknowledgement.',
+  'help.screen.processos.use':
+    'A slow SELECT is holding the server: open the process list, find the Query by time or SQL, select it and use Kill query to interrupt only that statement; use Kill connection if the session must be closed.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
     'Own window that runs the routine on a temporary copy (the original is untouched). Fill the parameters, set breakpoints (condition, hit count, logpoint, temporary, data breakpoint) and press Start. Step with F7/F8/Shift+F8, inspect Locals and inline values, evaluate expressions in the Immediate Window, use Black box to skip trusted calls, rewind an event from the Timeline and check coverage per instruction.',
@@ -1424,6 +1434,7 @@ const en = {
 
   'ctx.diagnoseDatabase': 'Diagnose database…',
   'ctx.diagnoseTable': 'Diagnose table…',
+  'ctx.flushServer': 'Server FLUSH…',
   'diag.title': 'Database diagnosis',
   'diag.loading': 'Loading tables…',
   'diag.noTables': 'No base tables found in this database.',
@@ -1543,6 +1554,246 @@ const en = {
   'diag.report.checkedWith': 'CHECK {profundidade}',
   'diag.report.notes': 'Notes',
   'diag.report.messages': 'Action output',
+  'flush.title': 'Server FLUSH',
+  'flush.loading': 'Reading server…',
+  'flush.tab.options': 'Options',
+  'flush.tab.tables': 'Tables',
+  'flush.database': 'Database',
+  'flush.loadingTables': 'Loading tables…',
+  'flush.noTables': 'No base tables in this database.',
+  'flush.noTablesMatch': 'No table matches the filter.',
+  'flush.noDatabase': 'No database available for table operations.',
+  'flush.searchTables': 'Filter tables…',
+  'flush.clearFilter': 'Clear filter',
+  'flush.selectAllTables': 'Select all visible',
+  'flush.clearTableSelection': 'Clear selection',
+  'flush.tablesSelected': '{n} of {total} selected',
+  'flush.local': 'Do not write to the binary log (LOCAL)',
+  'flush.localHint':
+    'Uses FLUSH LOCAL; some statements are never written to the binary log anyway.',
+  'flush.preview': 'SQL preview',
+  'flush.previewEmpty': 'Choose options to see the SQL command.',
+  'flush.copySql': 'Copy SQL',
+  'flush.copied': 'Copied',
+  'flush.effects': 'What will happen',
+  'flush.run': 'Run FLUSH',
+  'flush.running': 'Running…',
+  'flush.cancel': 'Cancel',
+  'flush.canceling': 'Cancelling…',
+  'flush.cancelled': 'Operation cancelled.',
+  'flush.close': 'Close',
+  'flush.refresh': 'Reload server state',
+  'flush.relayChannel': 'Relay log channel (optional)',
+  'flush.relayChannelPlaceholder': 'Empty = default/all channels',
+  'flush.domains': 'GTID domain IDs',
+  'flush.domainsPlaceholder': 'e.g. 0, 1, 2',
+  'flush.domainsInvalid': 'Enter comma-separated non-negative integers.',
+  'flush.statusScope': 'Status scope',
+  'flush.statusScope.global': 'Global (GLOBAL)',
+  'flush.statusScope.session': 'Session (SESSION)',
+  'flush.compat.unsupported': 'Not supported by {servidor}',
+  'flush.compat.pluginMissing': 'Plugin {plugin} is not installed',
+  'flush.compat.pluginInstallHint':
+    "Install with: INSTALL SONAME 'query_response_time'",
+  'flush.unknownServer': 'Unknown server',
+  'flush.lock.active': 'Table lock active: {sql}',
+  'flush.lock.since': 'Since {hora}',
+  'flush.lock.note':
+    'Writes to the locked tables are blocked until you release the lock. Closing this window or losing the connection also releases it.',
+  'flush.lock.release': 'UNLOCK TABLES',
+  'flush.lock.releasing': 'Releasing…',
+  'flush.lock.released': 'Lock released.',
+  'flush.result.success': 'Command executed in {tempo}.',
+  'flush.result.warnings': 'Server messages',
+  'flush.confirm.title': 'Confirm FLUSH',
+  'flush.confirm.info':
+    'The following statement will run on connection {conexao}:',
+  'flush.confirm.production':
+    'Production connection: FLUSH commands change server state and locks can block writes.',
+  'flush.confirm.productionAck': 'I understand this is a production server',
+  'flush.confirm.run': 'Run',
+  'flush.confirm.cancel': 'Cancel',
+  'flush.effect.tables':
+    'Open tables are closed/flushed; with a table list the server waits for transactions using them.',
+  'flush.effect.lock':
+    'This command keeps a table lock on a dedicated connection until UNLOCK TABLES (or closing this window).',
+  'flush.effect.logs':
+    'Log files are closed and reopened (rotated); requires RELOAD.',
+  'flush.effect.privileges':
+    'Grant tables are reloaded from mysql and the authentication cache is cleared.',
+  'flush.effect.reset':
+    'Counters and statistics covered by the selected options are reset.',
+  'flush.effect.local':
+    'FLUSH LOCAL: the statement is not written to the binary log when the server allows it.',
+  'flush.effect.production':
+    'Production connection: check the impact before running.',
+  'flush.err.noOption': 'Select at least one FLUSH option.',
+  'flush.err.noTable': 'Select at least one table.',
+  'flush.err.invalidOption': 'Invalid FLUSH option.',
+  'flush.err.unsupported':
+    'This option is not supported by the connected server.',
+  'flush.err.conflict':
+    'Choose either BINARY LOGS or BINARY LOGS DELETE_DOMAIN_ID, not both.',
+  'flush.err.noDomain': 'Enter at least one GTID domain ID.',
+  'flush.err.invalidDomain':
+    'GTID domain IDs must be non-negative integers.',
+  'flush.err.invalidChannel': 'Invalid relay log channel name.',
+  'flush.err.productionConfirm':
+    'Production confirmation is required to run FLUSH.',
+  'flush.err.lockActive':
+    'There is already an active table lock. Run UNLOCK TABLES before executing another lock command.',
+  'flush.busy': 'Another FLUSH command is already running.',
+  'flush.group.logs': 'Logs',
+  'flush.group.caches': 'Privileges, caches and counters',
+  'flush.group.replication': 'Replication',
+  'flush.group.statistics': 'MariaDB statistics and plugins',
+  'flush.mode.todos.label': 'Flush all tables',
+  'flush.mode.todos.desc':
+    'FLUSH TABLES: closes/flushes all open tables and the prepared statement cache.',
+  'flush.mode.selecionadas.label': 'Flush selected tables',
+  'flush.mode.selecionadas.desc':
+    'Flushes only the listed tables; waits for transactions using them.',
+  'flush.mode.trava_global.label': 'Flush all tables with read lock',
+  'flush.mode.trava_global.desc':
+    'FLUSH TABLES WITH READ LOCK: blocks writes on the whole server until UNLOCK TABLES.',
+  'flush.mode.trava_selecionadas.label': 'Flush selected tables with read lock',
+  'flush.mode.trava_selecionadas.desc':
+    'Locks the selected tables for reading until UNLOCK TABLES.',
+  'flush.mode.exportar_selecionadas.label': 'Prepare selected tables for export',
+  'flush.mode.exportar_selecionadas.desc':
+    'FLUSH TABLES … FOR EXPORT: flushes InnoDB tables and locks metadata for binary copies.',
+  'flush.mode.trava_global_sem_checkpoint.label':
+    'Read lock and disable checkpoints (MariaDB)',
+  'flush.mode.trava_global_sem_checkpoint.desc':
+    'Same as WITH READ LOCK plus disables engine checkpoints for disk snapshots.',
+  'flush.opt.binary_logs.label': 'Binary logs',
+  'flush.opt.binary_logs.desc':
+    'Close and reopen the binary log file (rotates it).',
+  'flush.opt.engine_logs.label': 'Storage engine logs',
+  'flush.opt.engine_logs.desc':
+    'Flush flushable engine logs to disk (InnoDB/Aria).',
+  'flush.opt.error_logs.label': 'Error log',
+  'flush.opt.error_logs.desc': 'Close and reopen the error log file.',
+  'flush.opt.general_logs.label': 'General query log',
+  'flush.opt.general_logs.desc':
+    'Close and reopen the general query log file.',
+  'flush.opt.slow_logs.label': 'Slow query log',
+  'flush.opt.slow_logs.desc':
+    'Close and reopen the slow query log file.',
+  'flush.opt.logs.label': 'All logs',
+  'flush.opt.logs.desc':
+    'Equivalent to flushing binary, engine, error, general, relay and slow logs.',
+  'flush.opt.privileges.label': 'Privileges',
+  'flush.opt.privileges.desc':
+    'Reload grant tables from mysql and clear the authentication cache.',
+  'flush.opt.hosts.label': 'Host cache',
+  'flush.opt.hosts.desc':
+    'Clear the hostname/DNS cache and unblock hosts (removed in MySQL 8.4).',
+  'flush.opt.status.label': 'Status counters',
+  'flush.opt.status.desc':
+    'Flush session status to global and reset resettable status counters.',
+  'flush.opt.user_resources.label': 'User resources',
+  'flush.opt.user_resources.desc':
+    'Reset per-hour connection/query/update limits.',
+  'flush.opt.optimizer_costs.label': 'Optimizer costs',
+  'flush.opt.optimizer_costs.desc':
+    'Re-read optimizer cost model tables (MySQL 5.7+).',
+  'flush.opt.query_cache.label': 'Query cache',
+  'flush.opt.query_cache.desc':
+    'Defragment the query cache (MySQL ≤ 5.7 / MariaDB).',
+  'flush.opt.des_key_file.label': 'DES key file',
+  'flush.opt.des_key_file.desc':
+    'Reload the DES key file (legacy servers).',
+  'flush.opt.ssl.label': 'SSL/TLS certificates',
+  'flush.opt.ssl.desc':
+    'Reload TLS certificates and keys without restarting (MariaDB).',
+  'flush.opt.relay_logs.label': 'Relay logs',
+  'flush.opt.relay_logs.desc':
+    'Close and reopen relay log files (optionally for one channel).',
+  'flush.opt.binary_logs_delete_domain_id.label':
+    'Binary logs: delete GTID domains',
+  'flush.opt.binary_logs_delete_domain_id.desc':
+    'Discard obsolete GTID domains and rotate the binary log (MariaDB).',
+  'flush.opt.client_statistics.label': 'Client statistics',
+  'flush.opt.client_statistics.desc':
+    'Reset client statistics (MariaDB).',
+  'flush.opt.index_statistics.label': 'Index statistics',
+  'flush.opt.index_statistics.desc':
+    'Reset index usage statistics (MariaDB).',
+  'flush.opt.table_statistics.label': 'Table statistics',
+  'flush.opt.table_statistics.desc':
+    'Reset table usage statistics (MariaDB).',
+  'flush.opt.user_statistics.label': 'User statistics',
+  'flush.opt.user_statistics.desc':
+    'Reset user statistics (MariaDB).',
+  'flush.opt.user_variables.label': 'User variables',
+  'flush.opt.user_variables.desc':
+    'Reset user-defined variables (MariaDB).',
+  'flush.opt.query_response_time.label': 'Query response time',
+  'flush.opt.query_response_time.desc':
+    'Reset query response time plugin data (MariaDB; requires the query_response_time plugin).',
+  'flush.opt.query_response_time_read.label':
+    'Query response time: read',
+  'flush.opt.query_response_time_read.desc':
+    'Reset read buckets of the query response time plugin (MariaDB 11.5+).',
+  'flush.opt.query_response_time_write.label':
+    'Query response time: write',
+  'flush.opt.query_response_time_write.desc':
+    'Reset write buckets of the query response time plugin (MariaDB 11.5+).',
+  'flush.opt.query_response_time_read_write.label':
+    'Query response time: read/write',
+  'flush.opt.query_response_time_read_write.desc':
+    'Reset read/write buckets of the query response time plugin (MariaDB 11.5+).',
+  'processlist.title': 'Process list',
+  'processlist.loading': 'Loading process list…',
+  'processlist.empty': 'No processes found.',
+  'processlist.noMatch': 'No process matches the filter.',
+  'processlist.searchPlaceholder':
+    'Filter by id, user, host, database, command or SQL…',
+  'processlist.clearFilter': 'Clear filter',
+  'processlist.hideSleep': 'Hide Sleep',
+  'processlist.autoRefresh': 'Auto refresh (2 s)',
+  'processlist.refresh': 'Refresh',
+  'processlist.close': 'Close',
+  'processlist.count': '{visiveis} of {total} process(es)',
+  'processlist.col.id': 'Id',
+  'processlist.col.user': 'User',
+  'processlist.col.host': 'Host',
+  'processlist.col.db': 'Database',
+  'processlist.col.command': 'Command',
+  'processlist.col.time': 'Time (s)',
+  'processlist.col.state': 'State',
+  'processlist.col.info': 'Info',
+  'processlist.col.progress': 'Progress',
+  'processlist.currentConnection': 'This connection',
+  'processlist.selectHint':
+    'Select a process to see details and kill options.',
+  'processlist.killQuery': 'KILL QUERY',
+  'processlist.killConnection': 'KILL',
+  'processlist.killQueryHint':
+    'Interrupt the current statement; the connection stays open.',
+  'processlist.killConnectionHint':
+    'Terminate the connection; the session and its transaction end and the client must reconnect.',
+  'processlist.running': 'Executing KILL…',
+  'processlist.killDone': 'Executed: {sql}',
+  'processlist.messages': 'Server messages',
+  'processlist.errInvalidId': 'Invalid process id.',
+  'processlist.errInvalidType': 'Invalid kill type.',
+  'processlist.errProductionConfirm':
+    'Production confirmation is required to kill a process.',
+  'processlist.confirm.title': 'Confirm kill',
+  'processlist.confirm.query':
+    'This runs KILL QUERY on process #{id}. The current statement is interrupted; the connection stays open.',
+  'processlist.confirm.conexao':
+    'This runs KILL on process #{id}. The connection is terminated and the client must reconnect.',
+  'processlist.confirm.currentConnection':
+    "This is the app's current connection; killing it will disconnect this connection.",
+  'processlist.confirm.production':
+    'Production connection: killing a server process can roll back transactions and disrupt users.',
+  'processlist.confirm.productionAck':
+    'I understand this is a production server',
+  'processlist.confirm.run': 'Run',
+  'processlist.confirm.cancel': 'Cancel',
   'dump.title': 'SQL dump',
   'dump.exportAs': 'Export as SQL',
   'dump.objects': 'Objects',
@@ -1601,6 +1852,8 @@ const en = {
   'dump.destinationHint': 'You will choose the destination file when clicking Export.',
 
   'app.createDatabase': 'Create database',
+  'app.flushServer': 'Server FLUSH (tables, privileges, logs…)',
+  'app.processList': 'Process list — SHOW FULL PROCESSLIST (kill)',
   'app.backupDatabase': 'Backup database (SQL dump)',
   'app.importSql': 'Import SQL script',
   'app.copyDatabase': 'Copy database',
@@ -2192,6 +2445,16 @@ const ptBR: Record<ChaveI18n, string> = {
     'Aberto pelo menu de contexto de um banco ou tabela: mostra engine, linhas, tamanho e chave primária, aponta crash/corrupção, engine não transacional, ausência de PK e fragmentação, executa CHECK TABLE (Rápido/Padrão/Completo) e oferece ANALYZE, OPTIMIZE e REPAIR numa conexão dedicada com progresso, cancelamento e relatório copiável.',
   'help.screen.diagnostico.use':
     'Uma tabela MyISAM deixou de responder após uma queda: abra o menu do banco → Diagnosticar banco, selecione a tabela marcada como crashed e execute Reparar (EXTENDED), depois Verificar para confirmar OK. Tabelas InnoDB mostram a orientação de restaurar backup em vez da ação Reparar.',
+  'help.screen.flush.title': 'FLUSH do servidor',
+  'help.screen.flush.desc':
+    'Ferramenta visual na barra superior ou no menu de contexto do banco para executar comandos FLUSH sem escrever SQL: logs, privilégios, caches, status, recursos de usuários, replicação e estatísticas do MariaDB, ou modos de tabela (todas/selecionadas, WITH READ LOCK, FOR EXPORT). Mostra o SQL gerado e os privilégios exigidos, habilita só o que o servidor conectado suporta, avisa antes de executar em produção e mantém travas de tabela numa conexão dedicada até UNLOCK TABLES.',
+  'help.screen.flush.use':
+    'Depois de editar a tabela mysql.user diretamente, abra FLUSH do servidor e execute Privilégios; ou use Tabelas → flush das selecionadas para liberar tabelas abertas antes de uma manutenção.',
+  'help.screen.processos.title': 'Lista de processos',
+  'help.screen.processos.desc':
+    'Acesso rápido pela barra superior ao SHOW FULL PROCESSLIST: id, usuário, host, banco, comando, tempo, estado, progresso (MariaDB) e SQL completo. Filtre por qualquer coluna, oculte conexões Sleep, ative a atualização automática e selecione um processo para executar KILL QUERY id (interrompe a instrução atual) ou KILL id (encerra a conexão), com confirmação e ciência em produção.',
+  'help.screen.processos.use':
+    'Um SELECT lento está segurando o servidor: abra a lista de processos, encontre a consulta pelo tempo ou SQL, selecione e use Kill query para interromper só a instrução; use Kill connection se a sessão precisar ser fechada.',
   'help.screen.debug.title': 'Debugger',
   'help.screen.debug.desc':
     'Janela própria que executa a rotina numa cópia temporária (a original não muda). Preencha os parâmetros, marque breakpoints (condição, hit count, logpoint, temporário, breakpoint de dados) e clique Start. Avance com F7/F8/Shift+F8, inspecione Locals e valores inline, avalie expressões na Immediate Window, use Black box para pular chamadas confiáveis, reinicie um evento pela Timeline e confira a cobertura por instrução.',
@@ -3397,6 +3660,7 @@ const ptBR: Record<ChaveI18n, string> = {
 
   'ctx.diagnoseDatabase': 'Diagnosticar banco…',
   'ctx.diagnoseTable': 'Diagnosticar tabela…',
+  'ctx.flushServer': 'FLUSH do servidor…',
   'diag.title': 'Diagnóstico do banco',
   'diag.loading': 'Carregando tabelas…',
   'diag.noTables': 'Nenhuma tabela base encontrada neste banco.',
@@ -3516,6 +3780,249 @@ const ptBR: Record<ChaveI18n, string> = {
   'diag.report.checkedWith': 'CHECK {profundidade}',
   'diag.report.notes': 'Observações',
   'diag.report.messages': 'Saída das ações',
+  'flush.title': 'FLUSH do servidor',
+  'flush.loading': 'Lendo servidor…',
+  'flush.tab.options': 'Opções',
+  'flush.tab.tables': 'Tabelas',
+  'flush.database': 'Banco',
+  'flush.loadingTables': 'Carregando tabelas…',
+  'flush.noTables': 'Nenhuma tabela base neste banco.',
+  'flush.noTablesMatch': 'Nenhuma tabela corresponde ao filtro.',
+  'flush.noDatabase': 'Nenhum banco disponível para operações com tabelas.',
+  'flush.searchTables': 'Filtrar tabelas…',
+  'flush.clearFilter': 'Limpar filtro',
+  'flush.selectAllTables': 'Selecionar todas visíveis',
+  'flush.clearTableSelection': 'Limpar seleção',
+  'flush.tablesSelected': '{n} de {total} selecionadas',
+  'flush.local': 'Não gravar no binlog (LOCAL)',
+  'flush.localHint':
+    'Usa FLUSH LOCAL; alguns comandos nunca vão para o binlog de qualquer forma.',
+  'flush.preview': 'Prévia do SQL',
+  'flush.previewEmpty': 'Escolha opções para ver o comando SQL.',
+  'flush.copySql': 'Copiar SQL',
+  'flush.copied': 'Copiado',
+  'flush.effects': 'O que vai acontecer',
+  'flush.run': 'Executar FLUSH',
+  'flush.running': 'Executando…',
+  'flush.cancel': 'Cancelar',
+  'flush.canceling': 'Cancelando…',
+  'flush.cancelled': 'Operação cancelada.',
+  'flush.close': 'Fechar',
+  'flush.refresh': 'Recarregar estado do servidor',
+  'flush.relayChannel': 'Canal de relay log (opcional)',
+  'flush.relayChannelPlaceholder': 'Vazio = canais padrão/todos',
+  'flush.domains': 'IDs de domínio GTID',
+  'flush.domainsPlaceholder': 'ex.: 0, 1, 2',
+  'flush.domainsInvalid':
+    'Informe inteiros não negativos separados por vírgula.',
+  'flush.statusScope': 'Escopo do status',
+  'flush.statusScope.global': 'Global (GLOBAL)',
+  'flush.statusScope.session': 'Sessão (SESSION)',
+  'flush.compat.unsupported': 'Não suportado por {servidor}',
+  'flush.compat.pluginMissing': 'Plugin {plugin} não instalado',
+  'flush.compat.pluginInstallHint':
+    "Instale com: INSTALL SONAME 'query_response_time'",
+  'flush.unknownServer': 'Servidor desconhecido',
+  'flush.lock.active': 'Trava de tabelas ativa: {sql}',
+  'flush.lock.since': 'Desde {hora}',
+  'flush.lock.note':
+    'Gravações nas tabelas travadas ficam bloqueadas até você liberar a trava. Fechar esta janela ou perder a conexão também libera.',
+  'flush.lock.release': 'UNLOCK TABLES',
+  'flush.lock.releasing': 'Liberando…',
+  'flush.lock.released': 'Trava liberada.',
+  'flush.result.success': 'Comando executado em {tempo}.',
+  'flush.result.warnings': 'Mensagens do servidor',
+  'flush.confirm.title': 'Confirmar FLUSH',
+  'flush.confirm.info':
+    'A instrução a seguir será executada na conexão {conexao}:',
+  'flush.confirm.production':
+    'Conexão de produção: comandos FLUSH alteram o estado do servidor e travas podem bloquear gravações.',
+  'flush.confirm.productionAck': 'Entendo que este é um servidor de produção',
+  'flush.confirm.run': 'Executar',
+  'flush.confirm.cancel': 'Cancelar',
+  'flush.effect.tables':
+    'Tabelas abertas são fechadas/descarregadas; com lista de tabelas o servidor espera transações que as usam.',
+  'flush.effect.lock':
+    'Este comando mantém uma trava de tabelas numa conexão dedicada até UNLOCK TABLES (ou fechar esta janela).',
+  'flush.effect.logs':
+    'Arquivos de log são fechados e reabertos (rotacionados); exige RELOAD.',
+  'flush.effect.privileges':
+    'As tabelas de privilégios são relidas do mysql e o cache de autenticação é limpo.',
+  'flush.effect.reset':
+    'Contadores e estatísticas cobertos pelas opções escolhidas são zerados.',
+  'flush.effect.local':
+    'FLUSH LOCAL: a instrução não é gravada no binlog quando o servidor permite.',
+  'flush.effect.production':
+    'Conexão de produção: confira o impacto antes de executar.',
+  'flush.err.noOption': 'Selecione ao menos uma opção de FLUSH.',
+  'flush.err.noTable': 'Selecione ao menos uma tabela.',
+  'flush.err.invalidOption': 'Opção de FLUSH inválida.',
+  'flush.err.unsupported':
+    'Esta opção não é suportada pelo servidor conectado.',
+  'flush.err.conflict':
+    'Escolha BINARY LOGS ou BINARY LOGS DELETE_DOMAIN_ID, não os dois.',
+  'flush.err.noDomain': 'Informe ao menos um ID de domínio GTID.',
+  'flush.err.invalidDomain':
+    'Os IDs de domínio GTID devem ser inteiros não negativos.',
+  'flush.err.invalidChannel': 'Nome de canal de relay log inválido.',
+  'flush.err.productionConfirm':
+    'É preciso confirmar a conexão de produção para executar FLUSH.',
+  'flush.err.lockActive':
+    'Já existe uma trava de tabelas ativa. Execute UNLOCK TABLES antes de outra trava.',
+  'flush.busy': 'Outro comando FLUSH já está em execução.',
+  'flush.group.logs': 'Logs',
+  'flush.group.caches': 'Privilégios, caches e contadores',
+  'flush.group.replication': 'Replicação',
+  'flush.group.statistics': 'Estatísticas e plugins (MariaDB)',
+  'flush.mode.todos.label': 'Flush de todas as tabelas',
+  'flush.mode.todos.desc':
+    'FLUSH TABLES: fecha/descarrega todas as tabelas abertas e o cache de prepared statements.',
+  'flush.mode.selecionadas.label': 'Flush das tabelas selecionadas',
+  'flush.mode.selecionadas.desc':
+    'Descarrega só as tabelas listadas; espera transações que as usam.',
+  'flush.mode.trava_global.label': 'Flush de todas com trava de leitura',
+  'flush.mode.trava_global.desc':
+    'FLUSH TABLES WITH READ LOCK: bloqueia gravações no servidor inteiro até UNLOCK TABLES.',
+  'flush.mode.trava_selecionadas.label':
+    'Flush das selecionadas com trava de leitura',
+  'flush.mode.trava_selecionadas.desc':
+    'Trava as tabelas selecionadas para leitura até UNLOCK TABLES.',
+  'flush.mode.exportar_selecionadas.label':
+    'Preparar selecionadas para exportação',
+  'flush.mode.exportar_selecionadas.desc':
+    'FLUSH TABLES … FOR EXPORT: descarrega tabelas InnoDB e trava metadados para cópia binária.',
+  'flush.mode.trava_global_sem_checkpoint.label':
+    'Trava de leitura e desativar checkpoints (MariaDB)',
+  'flush.mode.trava_global_sem_checkpoint.desc':
+    'Igual ao WITH READ LOCK e desativa checkpoints dos engines para snapshot de disco.',
+  'flush.opt.binary_logs.label': 'Logs binários',
+  'flush.opt.binary_logs.desc':
+    'Fecha e reabre o arquivo de binlog (rotaciona).',
+  'flush.opt.engine_logs.label': 'Logs dos engines',
+  'flush.opt.engine_logs.desc':
+    'Descarrega logs de engine para o disco (InnoDB/Aria).',
+  'flush.opt.error_logs.label': 'Log de erros',
+  'flush.opt.error_logs.desc': 'Fecha e reabre o arquivo do log de erros.',
+  'flush.opt.general_logs.label': 'Log geral de consultas',
+  'flush.opt.general_logs.desc':
+    'Fecha e reabre o arquivo do log geral de consultas.',
+  'flush.opt.slow_logs.label': 'Log de consultas lentas',
+  'flush.opt.slow_logs.desc':
+    'Fecha e reabre o arquivo do log de consultas lentas.',
+  'flush.opt.logs.label': 'Todos os logs',
+  'flush.opt.logs.desc':
+    'Equivale a dar flush em binário, engine, erro, geral, relay e slow logs.',
+  'flush.opt.privileges.label': 'Privilégios',
+  'flush.opt.privileges.desc':
+    'Recarrega as tabelas de privilégios do mysql e limpa o cache de autenticação.',
+  'flush.opt.hosts.label': 'Cache de hosts',
+  'flush.opt.hosts.desc':
+    'Limpa o cache de hosts/DNS e desbloqueia hosts (removido no MySQL 8.4).',
+  'flush.opt.status.label': 'Contadores de status',
+  'flush.opt.status.desc':
+    'Soma o status da sessão ao global e zera contadores de status.',
+  'flush.opt.user_resources.label': 'Recursos de usuários',
+  'flush.opt.user_resources.desc':
+    'Zera os limites por hora de conexões/consultas/atualizações.',
+  'flush.opt.optimizer_costs.label': 'Custos do otimizador',
+  'flush.opt.optimizer_costs.desc':
+    'Relê as tabelas do modelo de custo do otimizador (MySQL 5.7+).',
+  'flush.opt.query_cache.label': 'Query cache',
+  'flush.opt.query_cache.desc':
+    'Desfragmenta o query cache (MySQL ≤ 5.7 / MariaDB).',
+  'flush.opt.des_key_file.label': 'Arquivo de chaves DES',
+  'flush.opt.des_key_file.desc':
+    'Recarrega o arquivo de chaves DES (servidores legados).',
+  'flush.opt.ssl.label': 'Certificados SSL/TLS',
+  'flush.opt.ssl.desc':
+    'Recarrega certificados e chaves TLS sem reiniciar (MariaDB).',
+  'flush.opt.relay_logs.label': 'Relay logs',
+  'flush.opt.relay_logs.desc':
+    'Fecha e reabre os relay logs (opcionalmente de um canal).',
+  'flush.opt.binary_logs_delete_domain_id.label':
+    'Logs binários: apagar domínios GTID',
+  'flush.opt.binary_logs_delete_domain_id.desc':
+    'Descarta domínios GTID obsoletos e rotaciona o binlog (MariaDB).',
+  'flush.opt.client_statistics.label': 'Estatísticas de clientes',
+  'flush.opt.client_statistics.desc':
+    'Zera as estatísticas de clientes (MariaDB).',
+  'flush.opt.index_statistics.label': 'Estatísticas de índices',
+  'flush.opt.index_statistics.desc':
+    'Zera as estatísticas de uso de índices (MariaDB).',
+  'flush.opt.table_statistics.label': 'Estatísticas de tabelas',
+  'flush.opt.table_statistics.desc':
+    'Zera as estatísticas de uso de tabelas (MariaDB).',
+  'flush.opt.user_statistics.label': 'Estatísticas de usuários',
+  'flush.opt.user_statistics.desc':
+    'Zera as estatísticas de usuários (MariaDB).',
+  'flush.opt.user_variables.label': 'Variáveis de usuário',
+  'flush.opt.user_variables.desc':
+    'Zera as variáveis definidas pelo usuário (MariaDB).',
+  'flush.opt.query_response_time.label': 'Tempo de resposta',
+  'flush.opt.query_response_time.desc':
+    'Zera os dados do plugin de tempo de resposta (MariaDB; exige o plugin query_response_time).',
+  'flush.opt.query_response_time_read.label':
+    'Tempo de resposta: leitura',
+  'flush.opt.query_response_time_read.desc':
+    'Zera os buckets de leitura do plugin de tempo de resposta (MariaDB 11.5+).',
+  'flush.opt.query_response_time_write.label':
+    'Tempo de resposta: escrita',
+  'flush.opt.query_response_time_write.desc':
+    'Zera os buckets de escrita do plugin de tempo de resposta (MariaDB 11.5+).',
+  'flush.opt.query_response_time_read_write.label':
+    'Tempo de resposta: leitura/escrita',
+  'flush.opt.query_response_time_read_write.desc':
+    'Zera os buckets de leitura/escrita do plugin de tempo de resposta (MariaDB 11.5+).',
+  'processlist.title': 'Lista de processos',
+  'processlist.loading': 'Carregando lista de processos…',
+  'processlist.empty': 'Nenhum processo encontrado.',
+  'processlist.noMatch': 'Nenhum processo corresponde ao filtro.',
+  'processlist.searchPlaceholder':
+    'Filtrar por id, usuário, host, banco, comando ou SQL…',
+  'processlist.clearFilter': 'Limpar filtro',
+  'processlist.hideSleep': 'Ocultar Sleep',
+  'processlist.autoRefresh': 'Atualizar a cada 2 s',
+  'processlist.refresh': 'Atualizar',
+  'processlist.close': 'Fechar',
+  'processlist.count': '{visiveis} de {total} processo(s)',
+  'processlist.col.id': 'Id',
+  'processlist.col.user': 'Usuário',
+  'processlist.col.host': 'Host',
+  'processlist.col.db': 'Banco',
+  'processlist.col.command': 'Comando',
+  'processlist.col.time': 'Tempo (s)',
+  'processlist.col.state': 'Estado',
+  'processlist.col.info': 'Info',
+  'processlist.col.progress': 'Progresso',
+  'processlist.currentConnection': 'Esta conexão',
+  'processlist.selectHint':
+    'Selecione um processo para ver detalhes e opções de kill.',
+  'processlist.killQuery': 'KILL QUERY',
+  'processlist.killConnection': 'KILL',
+  'processlist.killQueryHint':
+    'Interrompe a instrução atual; a conexão continua aberta.',
+  'processlist.killConnectionHint':
+    'Encerra a conexão; a sessão e sua transação terminam e o cliente precisa reconectar.',
+  'processlist.running': 'Executando KILL…',
+  'processlist.killDone': 'Executado: {sql}',
+  'processlist.messages': 'Mensagens do servidor',
+  'processlist.errInvalidId': 'Id de processo inválido.',
+  'processlist.errInvalidType': 'Tipo de kill inválido.',
+  'processlist.errProductionConfirm':
+    'É preciso confirmar a conexão de produção para matar um processo.',
+  'processlist.confirm.title': 'Confirmar kill',
+  'processlist.confirm.query':
+    'Isto executa KILL QUERY no processo #{id}. A instrução atual é interrompida; a conexão continua aberta.',
+  'processlist.confirm.conexao':
+    'Isto executa KILL no processo #{id}. A conexão é encerrada e o cliente precisa reconectar.',
+  'processlist.confirm.currentConnection':
+    'Esta é a conexão atual do app; matá-la desconectará esta conexão.',
+  'processlist.confirm.production':
+    'Conexão de produção: matar um processo do servidor pode desfazer transações e interromper usuários.',
+  'processlist.confirm.productionAck':
+    'Entendo que este é um servidor de produção',
+  'processlist.confirm.run': 'Executar',
+  'processlist.confirm.cancel': 'Cancelar',
   'dump.title': 'Dump SQL',
   'dump.exportAs': 'Exportar como SQL',
   'dump.objects': 'Objetos',
@@ -3574,6 +4081,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'dump.destinationHint': 'O arquivo de destino será escolhido ao clicar em Exportar.',
 
   'app.createDatabase': 'Criar banco',
+  'app.flushServer': 'FLUSH do servidor (tabelas, privilégios, logs…)',
+  'app.processList': 'Lista de processos — SHOW FULL PROCESSLIST (kill)',
   'app.backupDatabase': 'Backup do banco (dump SQL)',
   'app.importSql': 'Importar script SQL',
   'app.copyDatabase': 'Copiar banco',

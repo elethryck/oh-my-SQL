@@ -125,6 +125,8 @@ const DialogoDesignerTabela = lazy(() => import('./componentes/DialogoDesignerTa
 const DialogoCopiarBanco = lazy(() => import('./componentes/DialogoCopiarBanco'))
 const DialogoDumpBanco = lazy(() => import('./componentes/DialogoDumpBanco'))
 const DialogoDiagnosticoBanco = lazy(() => import('./componentes/DialogoDiagnosticoBanco'))
+const DialogoFlushServidor = lazy(() => import('./componentes/DialogoFlushServidor'))
+const DialogoProcessos = lazy(() => import('./componentes/DialogoProcessos'))
 const GerenciadorUsuarios = lazy(() => import('./componentes/GerenciadorUsuarios'))
 const DialogoImportarSql = lazy(() => import('./componentes/DialogoImportarSql'))
 const DialogoImportarCsv = lazy(() => import('./componentes/DialogoImportarCsv'))
@@ -467,6 +469,16 @@ export default function App(): JSX.Element {
     conexaoId: string
     banco: string
     tabela?: string
+  } | null>(null)
+  const [flushServidor, setFlushServidor] = useState<{
+    conexaoId: string
+    banco?: string
+    nome: string
+  } | null>(null)
+  const [processosAberto, setProcessosAberto] = useState<{
+    conexaoId: string
+    nome: string
+    threadId?: number
   } | null>(null)
   const [copiarBanco, setCopiarBanco] = useState<{ perfilId: string; banco: string } | null>(null)
   const [criarBancoDialog, setCriarBancoDialog] = useState<{
@@ -4080,6 +4092,8 @@ export default function App(): JSX.Element {
     if (designerTabela) return 'designer'
     if (importarSql || importarCsv) return 'importar'
     if (backupModo) return 'backup'
+    if (flushServidor) return 'flush'
+    if (processosAberto) return 'processos'
     if (conexaoAtiva) return 'editor'
     return 'inicio'
   }, [
@@ -4087,6 +4101,8 @@ export default function App(): JSX.Element {
     conexaoAtiva,
     designerTabela,
     editorTemaAberto,
+    flushServidor,
+    processosAberto,
     importarCsv,
     importarSql,
     telaConexoes,
@@ -4746,6 +4762,29 @@ export default function App(): JSX.Element {
     },
     [idAtivo]
   )
+  const abrirFlushServidorEstavel = useCallback(
+    (banco?: string): void => {
+      if (!idAtivo) return
+      const ativa = conexoesRef.current.find((item) => item.id === idAtivo)
+      if (!ativa?.sessao) return
+      setFlushServidor({
+        conexaoId: idAtivo,
+        banco,
+        nome: ativa.perfil.nome
+      })
+    },
+    [idAtivo]
+  )
+  const abrirProcessosEstavel = useCallback((): void => {
+    if (!idAtivo) return
+    const ativa = conexoesRef.current.find((item) => item.id === idAtivo)
+    if (!ativa?.sessao) return
+    setProcessosAberto({
+      conexaoId: idAtivo,
+      nome: ativa.perfil.nome,
+      threadId: ativa.sessao.threadId
+    })
+  }, [idAtivo])
   const criarTabelaEstavel = useCallback(
     (banco: string): void => {
       if (!idAtivo) return
@@ -4835,6 +4874,8 @@ export default function App(): JSX.Element {
             nome: rotuloConexao(conexaoAtiva)
           })
         }}
+        aoFlush={() => abrirFlushServidorEstavel(bancoAtivo ?? undefined)}
+        aoProcessos={abrirProcessosEstavel}
       />
 
       {debugJanelaStatus && (
@@ -4866,6 +4907,7 @@ export default function App(): JSX.Element {
           aoDumpBanco={dumpBancoEstavel}
           aoCopiarBanco={copiarBancoEstavel}
           aoDiagnosticarBanco={diagnosticarBancoEstavel}
+          aoFlushServidor={abrirFlushServidorEstavel}
           aoInserirNoEditor={inserirTextoNoEditor}
           aoCriarTabela={criarTabelaEstavel}
           aoEditarTabela={editarTabelaEstavel}
@@ -5305,6 +5347,38 @@ export default function App(): JSX.Element {
               )?.perfil.producao === true
             }
             aoFechar={() => setDiagnosticoBanco(null)}
+          />
+        </Suspense>
+      )}
+
+      {flushServidor && (
+        <Suspense fallback={null}>
+          <DialogoFlushServidor
+            conexaoId={flushServidor.conexaoId}
+            banco={flushServidor.banco}
+            nomeConexao={flushServidor.nome}
+            producao={
+              conexoes.find(
+                (item) => item.id === flushServidor.conexaoId
+              )?.perfil.producao === true
+            }
+            aoFechar={() => setFlushServidor(null)}
+          />
+        </Suspense>
+      )}
+
+      {processosAberto && (
+        <Suspense fallback={null}>
+          <DialogoProcessos
+            conexaoId={processosAberto.conexaoId}
+            nomeConexao={processosAberto.nome}
+            threadIdAtual={processosAberto.threadId}
+            producao={
+              conexoes.find(
+                (item) => item.id === processosAberto.conexaoId
+              )?.perfil.producao === true
+            }
+            aoFechar={() => setProcessosAberto(null)}
           />
         </Suspense>
       )}

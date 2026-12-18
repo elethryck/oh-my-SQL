@@ -20,6 +20,7 @@ import {
   Copy,
   Database,
   Download,
+  Eraser,
   Eye,
   FileCode,
   KeyRound,
@@ -80,6 +81,7 @@ interface Props {
   aoDumpBanco: (banco: string) => void
   aoCopiarBanco: (banco: string) => void
   aoDiagnosticarBanco: (banco: string, tabela?: string) => void
+  aoFlushServidor: (banco: string) => void
   /** Duplo clique num nó: copia o nome e insere no editor ativo. */
   aoInserirNoEditor?: (texto: string) => void
   aoCriarTabela: (banco: string) => void
@@ -212,6 +214,7 @@ export default function ArvoreObjetos({
   aoDumpBanco,
   aoCopiarBanco,
   aoDiagnosticarBanco,
+  aoFlushServidor,
   aoInserirNoEditor,
   aoCriarTabela,
   aoEditarTabela,
@@ -1317,6 +1320,11 @@ export default function ArvoreObjetos({
           desabilitado: bloqueioBanco,
           dica: bloqueioBanco ? t('debug.lockDatabase') : undefined,
           aoClicar: () => aoDiagnosticarBanco(alvo.banco)
+        },
+        {
+          rotulo: t('ctx.flushServer'),
+          icone: Eraser,
+          aoClicar: () => aoFlushServidor(alvo.banco)
         },
         { rotulo: t('ctx.backupExport'), cabecalho: true, separadorAntes: true },
         {

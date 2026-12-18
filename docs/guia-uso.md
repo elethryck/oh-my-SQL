@@ -465,6 +465,57 @@ modal de diagnóstico:
   nulos) ficam no fim nos dois sentidos; em Estado e Problemas o ascendente
   coloca primeiro os erros, depois avisos e por último o que está OK/pendente.
 
+## FLUSH do servidor
+
+O botão de borracha na barra superior (com uma conexão aberta) ou o item
+**FLUSH do servidor…** no menu de contexto do banco abrem a ferramenta
+**FLUSH do servidor**:
+
+- **Opções** — marque uma ou mais das opções de logs, privilégios, caches,
+  contadores, replicação e estatísticas do MariaDB; `LOCAL` evita gravar no
+  binlog quando o comando permite. O que não existe no servidor conectado
+  aparece desabilitado com a indicação de compatibilidade (ex.: `HOSTS` some no
+  MySQL 8.4; `SSL` e estatísticas são do MariaDB). As opções
+  `QUERY_RESPONSE_TIME*` ficam desabilitadas quando o plugin
+  `query_response_time` não está instalado, com a dica
+  `INSTALL SONAME 'query_response_time'`. Campos aparecem para o canal de
+  `RELAY LOGS`, os IDs de domínio GTID e o escopo de `STATUS` (MariaDB 11.5+).
+- **Tabelas** — escolha o banco e o modo: `FLUSH TABLES` de todas ou das
+  selecionadas, `WITH READ LOCK` (todas ou selecionadas), `FOR EXPORT` ou
+  `WITH READ LOCK AND DISABLE CHECKPOINT` (MariaDB). A lista tem busca,
+  seleção das visíveis e contador.
+- **Prévia e execução** — o painel direito mostra o SQL final, os efeitos
+  esperados e um botão para copiar; **Executar FLUSH** pede confirmação com o
+  SQL (e exige marcar a confirmação em conexão de produção). O comando roda
+  numa conexão dedicada, pode ser cancelado e mostra as mensagens do servidor.
+- **Trava ativa** — quando o modo escolhido adquire trava, ela fica numa
+  conexão dedicada até você clicar em **UNLOCK TABLES**, fechar a janela ou
+  perder a conexão. Enquanto durar, a janela exibe um aviso com o comando ativo.
+
+Mais detalhes e a lista de opções por servidor em
+[FLUSH do servidor](flush-servidor.md).
+
+## Lista de processos
+
+O botão de **atividade** na barra superior (com uma conexão aberta) abre a
+**Lista de processos**, carregada com `SHOW FULL PROCESSLIST`:
+
+- A tabela mostra Id, Usuário, Host, Banco, Comando, Tempo, Estado,
+  Progresso (se o servidor devolver, como no MariaDB) e Info (SQL completo no
+  detalhe). O processo da sessão principal desta conexão ganha um ponto da marca.
+- **Filtro** busca por id, usuário, host, banco, comando, estado ou SQL;
+  **Ocultar Sleep** remove conexões ociosas; **Atualizar a cada 2 s** mantém a
+  lista viva; o botão de recarregar força uma leitura agora.
+- Clique num processo para selecioná-lo. O rodapé exibe o SQL completo e os
+  botões **KILL QUERY** (`KILL QUERY <id>`, interrompe a instrução atual e a
+  conexão continua) e **KILL** (`KILL <id>`, encerra a conexão e o cliente
+  precisa reconectar).
+- Cada ação pede confirmação com o processo e o SQL que será executado; em
+  conexão de produção é preciso marcar a ciência. O `KILL` roda numa conexão
+  dedicada, mostra as mensagens do servidor e recarrega a lista em seguida.
+- Sem privilégio `PROCESS`, o servidor devolve apenas os processos do próprio
+  usuário; o erro de permissão do `KILL` aparece na barra de erro da janela.
+
 ## Edição inline de ENUM/SET
 
 Na edição inline da grade (chave primária presente, coluna da tabela no

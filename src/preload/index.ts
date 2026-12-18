@@ -9,6 +9,8 @@ import type {
   PedidoDiagnosticoBanco,
   ProgressoLoteConsulta,
   PedidoManutencaoTabelas,
+  PedidoFlushServidor,
+  PedidoKillProcesso,
   ProgressoDiagnostico,
   PedidoImportacao,
   PedidoImportarCsv,
@@ -366,6 +368,21 @@ const api: ApiOhMySql = {
       ipcRenderer.on('diagnostico:progresso', manipulador)
       return () => ipcRenderer.removeListener('diagnostico:progresso', manipulador)
     }
+  },
+  flush: {
+    estado: (conexaoId: string) =>
+      ipcRenderer.invoke('flush:estado', conexaoId),
+    executar: (pedido: PedidoFlushServidor) =>
+      ipcRenderer.invoke('flush:executar', pedido),
+    destravar: (conexaoId: string) =>
+      ipcRenderer.invoke('flush:destravar', conexaoId),
+    cancelar: () => ipcRenderer.invoke('flush:cancelar')
+  },
+  processos: {
+    listar: (conexaoId: string) =>
+      ipcRenderer.invoke('processos:listar', conexaoId),
+    matar: (pedido: PedidoKillProcesso) =>
+      ipcRenderer.invoke('processos:matar', pedido)
   },
   edicao: {
     estrutura: (perfilId: string, banco: string, tabela: string) =>

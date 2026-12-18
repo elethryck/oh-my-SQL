@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import {
+  Activity,
   Bug,
   CircleHelp,
   Copy,
   Database,
   Download,
+  Eraser,
   FileCode,
   FileSpreadsheet,
   History,
@@ -54,6 +56,8 @@ interface Props {
   aoImportarCsv: () => void
   aoCopiarBanco: () => void
   aoUsuarios: () => void
+  aoFlush: () => void
+  aoProcessos: () => void
 }
 
 export default function BarraSuperior({
@@ -87,7 +91,9 @@ export default function BarraSuperior({
   aoImportar,
   aoImportarCsv,
   aoCopiarBanco,
-  aoUsuarios
+  aoUsuarios,
+  aoFlush,
+  aoProcessos
 }: Props): JSX.Element {
   const { t } = useI18n()
   const [menuImportar, setMenuImportar] = useState(false)
@@ -270,6 +276,28 @@ export default function BarraSuperior({
         aria-label={t('users.title')}
       >
         <Users size={14} />
+      </button>
+
+      <button
+        onClick={aoFlush}
+        disabled={!podeGerenciar}
+        className={botao}
+        data-tip={t('app.flushServer')}
+        aria-label={t('app.flushServer')}
+        data-flush-botao
+      >
+        <Eraser size={14} />
+      </button>
+
+      <button
+        onClick={aoProcessos}
+        disabled={!podeGerenciar}
+        className={botao}
+        data-tip={t('app.processList')}
+        aria-label={t('app.processList')}
+        data-processos-botao
+      >
+        <Activity size={14} />
       </button>
 
       <div className="ml-auto flex items-center gap-1.5">

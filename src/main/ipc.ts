@@ -12,6 +12,8 @@ import * as edicao from './db/edicao'
 import * as designer from './db/designer'
 import * as usuarios from './db/usuarios'
 import * as diagnostico from './db/diagnostico'
+import * as flush from './db/flush'
+import * as processos from './db/processos'
 import { cancelarDump, exportarBanco } from './dump/banco'
 import { lembrarPasta, pastaInicial } from './pastas'
 import { cancelarCopia, copiarBanco } from './dump/copiar'
@@ -76,6 +78,8 @@ import type {
   PedidoDumpBanco,
   PedidoDiagnosticoBanco,
   PedidoManutencaoTabelas,
+  PedidoFlushServidor,
+  PedidoKillProcesso,
   PedidoEdicao,
   ArquivoCsv,
   PedidoImportacao,
@@ -666,6 +670,34 @@ export function registrarIpc(): void {
 
   ipcMain.handle('diagnostico:cancelar', () =>
     responder(async () => diagnostico.cancelarDiagnostico())
+  )
+
+  ipcMain.handle('flush:estado', (_evento, conexaoId: string) =>
+    responder(() => flush.estadoFlush(conexaoId))
+  )
+
+  ipcMain.handle(
+    'flush:executar',
+    (_evento, pedido: PedidoFlushServidor) =>
+      responder(() => flush.executarFlush(pedido))
+  )
+
+  ipcMain.handle('flush:destravar', (_evento, conexaoId: string) =>
+    responder(() => flush.destravarFlush(conexaoId))
+  )
+
+  ipcMain.handle('flush:cancelar', () =>
+    responder(async () => flush.cancelarFlush())
+  )
+
+  ipcMain.handle('processos:listar', (_evento, conexaoId: string) =>
+    responder(() => processos.listarProcessos(conexaoId))
+  )
+
+  ipcMain.handle(
+    'processos:matar',
+    (_evento, pedido: PedidoKillProcesso) =>
+      responder(() => processos.matarProcesso(pedido))
   )
 
   ipcMain.handle('importar:escolherArquivo', () =>

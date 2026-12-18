@@ -51,6 +51,15 @@ Projeto open source, desenvolvido inicialmente para uso pessoal.
   executa `CHECK`, `ANALYZE`, `OPTIMIZE` e `REPAIR` com prévia, progresso,
   cancelamento e relatório copiável. Detalhes no
   [guia de uso](docs/guia-uso.md#diagnóstico-e-manutenção-do-banco).
+- **FLUSH do servidor** — monta visualmente comandos `FLUSH` de logs,
+  privilégios, caches, status, replicação, estatísticas do MariaDB e tabelas
+  (incluindo `WITH READ LOCK` e `FOR EXPORT`), com prévia do SQL, opções
+  compatíveis com o servidor conectado e liberação de trava por `UNLOCK TABLES`.
+  Detalhes em [FLUSH do servidor](docs/flush-servidor.md).
+- **Lista de processos** — atalho na barra superior para `SHOW FULL PROCESSLIST`
+  com filtro, opção de ocultar `Sleep`, atualização automática e
+  `KILL QUERY`/`KILL` do processo selecionado com confirmação. Detalhes no
+  [guia de uso](docs/guia-uso.md#lista-de-processos).
 - **Operações seguras** — execução de scripts DDL com restauração de objetos,
   backup portátil `.ohmysql` com senha e confirmação antes de instruções
   destrutivas em conexão marcada como produção.
@@ -59,7 +68,7 @@ Detalhes funcionais em [Recursos e diferenciais](docs/recursos.md).
 
 ## Estado atual
 
-**Versão 0.88.0** — atualizada em 17/12/2026 e validada contra MariaDB 12.3.4 e
+**Versão 0.89.0** — atualizada em 17/12/2026 e validada contra MariaDB 12.3.4 e
 11.8 reais. O debugger foi validado em MySQL 5.1.37, 5.5.62 e 8.0.46, com SQL
 compatível com MySQL 5.1.
 
