@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Autocomplete de funções ao abrir o app**: as funções e procedures do banco
+  voltam a aparecer no autocomplete mesmo quando a conexão termina de abrir
+  depois do editor, como em um workspace restaurado ou uma conexão mais lenta.
+
 ## 0.89.0 — 2026-12-17
 
 ### Novidades

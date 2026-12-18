@@ -232,10 +232,14 @@ export default function PainelConexao({
 
   // Procedures/functions do banco efetivo para completar CALL/chamadas no
   // editor. Os complementos já têm cache no processo principal (60 s), o
-  // mesmo TTL do esquema de tabelas.
+  // mesmo TTL do esquema de tabelas. Depende da sessão: no arranque/restauração
+  // do workspace o painel monta antes de a conexão terminar de abrir e a
+  // primeira leitura falha; quando a sessão chega, as rotinas são buscadas de
+  // novo (sem isso, no Windows/remoto o autocomplete ficava sem as funções).
   const bancoEfetivoRotinas = aba?.banco ?? bancoPadrao
+  const sessaoConexao = conexao.sessao
   useEffect(() => {
-    if (!bancoEfetivoRotinas) {
+    if (!bancoEfetivoRotinas || !sessaoConexao) {
       setRotinas(undefined)
       setParametrosRotinas(undefined)
       return
@@ -268,7 +272,7 @@ export default function PainelConexao({
     return () => {
       ativo = false
     }
-  }, [conexao.id, bancoEfetivoRotinas])
+  }, [conexao.id, bancoEfetivoRotinas, sessaoConexao])
   const [resultadoAtivo, setResultadoAtivo] = useState(0)
   const abaResultadoAnterior = useRef<string | null>(null)
 
