@@ -1479,8 +1479,10 @@ src/renderer/    React + Tailwind
   próxima livre (`EADDRINUSE` no `-L`, recusa no `-R`) e usa a efetiva,
   avisada no diálogo (`ssh.portAdjusted`) — validado com a porta ocupada
   por um servidor-third no runner do E2E.
-- **Changelog**: registre toda mudança relevante em `CHANGELOG.md` (data, resumo,
-  arquivos afetados). Use a skill `.opencode/skills/changelog`: seções
+- **Changelog**: registre toda mudança relevante em `CHANGELOG.md` com bullets
+  curtos e voltados ao usuário — o que ele ganha ou o que deixou de falhar,
+  **sem caminhos de arquivo, testes, contagens ou detalhes internos** (isso fica
+  no commit/PR e em `docs/`). Use a skill `.opencode/skills/changelog`: seções
   **Novidades** → **Modificações** → **Correções** → **Segurança**, um bullet
   por mudança, começando pelo título em negrito. A seção da versão é o corpo da
   release e do diálogo **Update**, então os bullets importam.

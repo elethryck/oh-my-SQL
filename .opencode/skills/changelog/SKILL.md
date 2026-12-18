@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: Mantém o CHANGELOG.md do oh-my-SQL no formato por blocos (Novidades, Modificações, Correções, Segurança), com um bullet por mudança, data e arquivos afetados. Usar ao registrar qualquer mudança relevante, preparar notas de release ou revisar o histórico de versões.
+description: Mantém o CHANGELOG.md do oh-my-SQL com notas de release curtas e voltadas ao usuário (Novidades, Modificações, Correções, Segurança), sem caminhos de arquivo ou detalhes internos. Usar ao registrar qualquer mudança relevante, preparar notas de release ou revisar o histórico de versões.
 ---
 
 # Changelog (oh-my-SQL)
@@ -12,8 +12,8 @@ description: Mantém o CHANGELOG.md do oh-my-SQL no formato por blocos (Novidade
   ser considerada concluída (regra do `AGENTS.md`).
 - Antes de uma release: revisar a seção da versão, conferir os blocos e
   sincronizar `package.json`, `README.md` e `docs/recursos.md`.
-- Ao revisar o histórico: manter o estilo, não reescrever entradas antigas sem
-  motivo.
+- Ao revisar o histórico: manter o estilo das entradas antigas; não reescrever
+  versões já publicadas sem motivo.
 
 ## Estrutura da versão
 
@@ -22,22 +22,19 @@ description: Mantém o CHANGELOG.md do oh-my-SQL no formato por blocos (Novidade
 
 ### Novidades
 
-- **Título curto** (2026-12-13): o que mudou e por que importa, em 1–3 linhas.
-  `arquivo.ts`, `outro.tsx`.
+- **Título curto**: o que o usuário ganha, em 1–2 linhas.
 
 ### Modificações
 
-- **Título curto** (2026-12-13): comportamento que mudou, com o antes/depois
-  quando não for óbvio. `arquivo.ts`.
+- **Título curto**: o que mudou na prática, com antes/depois quando útil.
 
 ### Correções
 
-- **Título curto** (2026-12-13): o sintoma, a causa e o efeito da correção.
-  `arquivo.ts`; teste em `tests/...`.
+- **Título curto**: o sintoma que o usuário via e como ficou.
 
 ### Segurança
 
-- **Título curto** (2026-12-13): o risco e a mitigação. `arquivo.ts`.
+- **Título curto**: o risco e a mitigação, sem detalhes de implementação.
 ```
 
 **Ordem dos blocos:** Novidades → Modificações → Correções → Segurança (a mais
@@ -49,43 +46,49 @@ como corpo da release e ela aparece no diálogo de atualização do app.
 ## Regras dos bullets
 
 - **Um bullet por mudança.** Não junte assuntos diferentes na mesma linha.
-- Comece com o **título em negrito**, seguido da **data** entre parênteses e de
-  dois-pontos: `- **Paginação opcional** (2026-12-13): ...`.
-- Explique **o que** mudou, **por que** (o problema/benefício) e, quando houver,
-  o **limite** (exigência de versão, permissão necessária, caso não coberto).
-- Termine com os **arquivos afetados** entre crases; cite o teste quando existir.
-- Nunca use linguagem promocional nem prometa o que não foi entregue.
-- Escreva em **português do Brasil**, mantendo identificadores, comandos e
-  nomes de arquivo como estão no código.
-- Sub-bullets (indentados com dois espaços) só para detalhes **da mesma**
-  mudança — nunca para uma mudança nova.
-- Notas reais também são a fonte do diálogo **Update**: prefira frases curtas e
-  escaneáveis; blocos e bullets são obrigatórios (um parágrafo corrido vira
-  texto único na tela).
-- Entradas grandes e técnicas devem manter o detalhe no próprio bullet ou em um
-  documento em `docs/` — o changelog aponta, não replica.
+- Comece com o **título em negrito** e dois-pontos: `- **Título curto**: ...`.
+- Fale do **usuário e do resultado**: o que ele passa a fazer, o que mudou no
+  comportamento ou o que deixou de falhar, em frases curtas e escaneáveis.
+- **Não cite arquivos, caminhos, testes, contagens de teste, funções internas
+  ou nomes de componentes.** Esses detalhes técnicos ficam no commit, no PR e
+  na documentação de `docs/`, não nas notas que o usuário lê no app.
+- Pode citar comandos, SQL, atalhos e nomes de telas/botões quando ajudam o
+  usuário a entender o recurso (`SHIFT+F9`, `KILL QUERY`, `UNLOCK TABLES`).
+- Explique **por que/para que** quando não for óbvio, sem linguagem promocional
+  nem prometer o que não foi entregue.
+- Escreva em **português do Brasil**, mantendo comandos e identificadores como
+  estão no produto.
+- Sub-bullets só para detalhes da mesma mudança — nunca para uma mudança nova.
+- As notas são a fonte do diálogo **Update**: prefira uma ou duas linhas por
+  bullet, sem parágrafos corridos.
+- Detalhes técnicos extensos ficam em `docs/`; o changelog pode apontar para o
+  documento quando o usuário precisar saber mais.
 
 ## Exemplos
 
 Bom:
 
 ```markdown
-- **Grade em tela cheia** (2026-12-13): o rodapé da grade e do texto ganhou o
-  botão de expandir; o duplo clique no espaço vazio do rodapé faz o mesmo e
-  ligar um modo recolhe o outro. `PainelConexao.tsx`, `GradeResultado.tsx`.
+- **Grade em tela cheia**: o rodapé da grade e do texto ganhou o botão de
+  expandir; o duplo clique no espaço vazio do rodapé faz o mesmo e ligar um
+  modo recolhe o outro.
+- **Login no MySQL 8 sem TLS**: contas novas com `caching_sha2_password`
+  conectam normalmente.
 ```
 
-Ruim (assuntos misturados, sem data, sem arquivos):
+Ruim (detalhes internos, arquivos e testes que o usuário não precisa ver):
 
 ```markdown
-- Várias melhorias na grade e no editor e correções gerais.
+- **Grade em tela cheia** (2026-12-13): `PainelConexao.tsx` e
+  `GradeResultado.tsx` passaram a usar `resultadoExpandido`; testes em
+  `tests/grade.test.ts` (3).
 ```
 
 ## Checklist antes de publicar
 
 1. `## <versão> — <data>` confere com `package.json`.
 2. Blocos na ordem Novidades → Modificações → Correções → Segurança.
-3. Cada bullet tem título, data e arquivos afetados.
+3. Bullets curtos, voltados ao usuário, sem arquivos/testes/detalhes internos.
 4. Nada de “Não lançado” sobrando e nenhuma entrada duplicada.
 5. `README.md` e `docs/recursos.md` citam a mesma versão.
 6. A extração de notas do workflow (`^## <versão>`) encontra a seção e o corpo

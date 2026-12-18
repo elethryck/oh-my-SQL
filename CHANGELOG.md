@@ -4,171 +4,48 @@
 
 ### Novidades
 
-- **Lista de processos com KILL rápido** (2026-12-17): botão de atividade na
-  barra superior (conexão aberta) abre um modal com `SHOW FULL PROCESSLIST`
-  (Id, Usuário, Host, Banco, Comando, Tempo, Estado, Progresso no MariaDB e
-  SQL completo), filtro por qualquer coluna, **Ocultar Sleep**, atualização
-  automática a cada 2 s, marcação da conexão atual do app e detalhe do
-  processo selecionado. O rodapé oferece **KILL QUERY** (`KILL QUERY <id>`,
-  interrompe a instrução sem fechar a conexão) e **KILL** (`KILL <id>`, encerra
-  a conexão), ambos com confirmação, prévia do SQL, ciência obrigatória em
-  produção, execução em conexão dedicada, mensagens do servidor e recarga
-  automática da lista. Arquivos: `shared/processos.ts`, `main/db/processos.ts`,
-  `main/ipc.ts`, `preload/index.ts`, `shared/tipos.ts`,
-  `DialogoProcessos.tsx`, `BarraSuperior.tsx`, `App.tsx`, `ajuda-telas.tsx`,
-  `shared/i18n.ts`, `docs/recursos.md`, `docs/guia-uso.md`, `README.md`,
-  `docs/prints/`; testes em `tests/processos.test.ts` (3).
-- **Ferramenta visual de FLUSH do servidor** (2026-12-17): botão de borracha na
-  barra superior (conexão aberta) ou item **FLUSH do servidor…** no menu de
-  contexto do banco abrem um modal para montar e executar comandos `FLUSH` sem
-  escrever SQL. A aba **Opções** cobre logs
-  (`BINARY`/`ENGINE`/`ERROR`/`GENERAL`/`SLOW`/`LOGS`), `PRIVILEGES`, `HOSTS`,
-  `STATUS` (com escopo `GLOBAL`/`SESSION` no MariaDB 11.5+), `USER_RESOURCES`,
-  `OPTIMIZER_COSTS`, `QUERY CACHE`, `DES_KEY_FILE`, `SSL`, `RELAY LOGS` (com
-  canal e sintaxe por versão do MariaDB), `BINARY LOGS DELETE_DOMAIN_ID` e
-  estatísticas/plugins do MariaDB, além de `LOCAL`; a aba **Tabelas** cobre
-  `FLUSH TABLES` (todas ou selecionadas, `WITH READ LOCK`, `FOR EXPORT` e
-  `WITH READ LOCK AND DISABLE CHECKPOINT` no MariaDB), com seletor de banco,
-  busca e seleção de tabelas. A ferramenta detecta marca/versão e plugins
-  ativos (as opções `QUERY_RESPONSE_TIME*` ficam desabilitadas com dica de
-  `INSTALL SONAME 'query_response_time'` quando o plugin falta), mostra
-  privilégio exigido, prévia do SQL,
-  efeitos, copiar SQL, confirmação com trava reforçada para produção,
-  execução em conexão dedicada cancelável com `SHOW WARNINGS` e trava mantida
-  na conexão até **UNLOCK TABLES**/fechar a janela/perder a conexão. Arquivos:
-  `shared/flush-servidor.ts`, `main/db/flush.ts`, `main/db/sessoes.ts`,
-  `main/ipc.ts`, `preload/index.ts`, `shared/tipos.ts`,
-  `DialogoFlushServidor.tsx`, `BarraSuperior.tsx`, `ArvoreObjetos.tsx`,
-  `BarraLateral.tsx`, `App.tsx`, `ajuda-telas.tsx`, `shared/i18n.ts`,
-  `docs/flush-servidor.md`, `docs/recursos.md`, `docs/guia-uso.md`,
-  `README.md`, `docs/prints/`; testes em `tests/flush-servidor.test.ts` (8).
-- **Progresso ao vivo de execuções em lote** (2026-12-17): enquanto um script
-  com várias instruções roda, a área de resultados mostra um painel com a prévia
-  do script atual, o tempo decorrido dele, o tempo de cada instrução já
-  concluída, o total decorrido e as contagens de executadas/com sucesso/com
-  falha (com atualização contínua do relógio). Funciona tanto no lote comum
-  (`consulta.executar`) quanto no script seguro com DDL
-  (`consulta.executarScriptSeguro`), incluindo recargas/paginação; eventos são
-  correlacionados pelo token da execução e limpos ao concluir/cancelar. O
-  resumo de falhas final continua no mesmo lugar. Arquivos:
-  `main/db/consulta.ts`, `main/ipc.ts`, `preload/index.ts`, `App.tsx`,
-  `PainelConexao.tsx`, `ProgressoLote.tsx`, `shared/progresso-lote.ts`,
-  `shared/tipos.ts`, `tipos-ui.ts`, `i18n.ts`; testes em
-  `tests/progresso-lote.test.ts` (3) e E2E real em MariaDB 11 (lote normal com
-  SLEEP + erro e lote DDL seguro).
-- **Edição inline de ENUM/SET com dropdown de opções** (2026-12-17): ao editar
-  na grade uma célula de coluna `ENUM`/`SET`, o input de texto dá lugar a um
-  dropdown com os valores declarados no `COLUMN_TYPE` (`shared/opcoes-enum.ts`),
-  com busca sem acento/caixa, navegação por setas e portal no mesmo visual do
-  `SeletorPesquisavel`. ENUM marca o valor atual, escolhe com Enter/clique e
-  confirma a célula; SET mostra checkboxes para alternar vários membros (ordem
-  de declaração da coluna), confirma com Aplicar/Ctrl+Enter/Tab/clique fora e
-  descarta com Esc; ambos oferecem `NULL` quando a coluna é anulável (o SET
-  vazio aparece como `(vazio)`). Digitar uma letra abre o menu já filtrado;
-  `EditorOpcoesCelula.tsx`, `GradeResultado.tsx`, `shared/opcoes-enum.ts`,
-  `i18n.ts`; testes em `tests/opcoes-enum.test.ts` (3) e E2E real com
-  MariaDB 11 (ENUM/SET/NULL, busca, teclado, Esc e persistência no banco).
-- **Diagnóstico e manutenção do banco** (2026-12-17): item **Diagnosticar
-  banco…** no menu de contexto do banco e **Diagnosticar tabela…** no menu da
-  tabela abrem um modal que lista as tabelas base com engine, linhas, tamanho,
-  chave primária, avisos de **tabela marcada como crashed/corrompida**, engine
-  não transacional (MyISAM/Aria/CSV/ARCHIVE/MEMORY…), ausência de PK e
-  fragmentação relevante (`SHOW TABLE STATUS` + `information_schema`). Executa
-  `CHECK TABLE` em três profundidades (`QUICK`/`MEDIUM`/`EXTENDED`),
-  `ANALYZE`, `OPTIMIZE` e `REPAIR` (`QUICK`/`EXTENDED`/`USE_FRM` só para engines
-  compatíveis; InnoDB mostra orientação de backup/`innodb_force_recovery` em vez
-  de reparo), com prévia do SQL, confirmação reforçada em conexão de produção,
-  bloqueio de manutenção em schemas do sistema, fusão/atualização do estado
-  após cada ação, progresso por tabela, cancelamento via `KILL QUERY` em
-  conexão dedicada (`diagnostico-*`), filtros/estatísticas, **ordenação por
-  clique nos títulos das colunas** (ascendente → descendente → sem ordenação;
-  vazios no fim) e relatório copiável. Arquivos: `shared/diagnostico-banco.ts`, `main/db/diagnostico.ts`,
-  `DialogoDiagnosticoBanco.tsx`, `ArvoreObjetos.tsx`, `App.tsx`, `BarraLateral.tsx`,
-  `ipc.ts`, `preload/index.ts`, `shared/tipos.ts`, `i18n.ts`, `ajuda-telas.tsx`;
-  testes em `tests/diagnostico-banco.test.ts` (8) e E2E real em MariaDB 11.8
-  (crashed MyISAM reparada, InnoDB bloqueada, CHECK/ANALYZE/OPTIMIZE, menu de
-  tabela, relatório e cancelamento de OPTIMIZE em tabela grande).
-- **Gerenciador de usuários do banco** (2026-12-17): botão **Users** na barra
-  superior (conexão aberta) abre uma tela organizada para escolher/criar/excluir
-  contas `usuario@host`, editar nome/host/senha/plugin e os quatro limites de
-  recursos (`0` = sem limite), e conceder/revogar privilégios por escopo:
-  global (`*.*`), banco (`db.*`), tabela/view, **coluna**
-  (`SELECT/INSERT/UPDATE/REFERENCES`), procedimento e função. A árvore lista
-  bancos → Tabelas/Views/Procedimentos/Funções → tabelas/views → Colunas, marca
-  os nós privilegiados e tem **Mostrar apenas objetos com privilégios**. O
-  catálogo vem de `SHOW PRIVILEGES` do servidor (inclui dinâmicos do MySQL 8 e
-  novos do MariaDB 11; `GRANT OPTION` incluso, sem `USAGE`/`PROXY`) e as listas
-  são derivadas pelo contexto; o estado vem do parser de `SHOW GRANTS`
-  (`ALL PRIVILEGES` expandido, colunas, `PROCEDURE/FUNCTION`, `WITH GRANT
-  OPTION`, aliases e linhas legadas com `IDENTIFIED BY PASSWORD`/`MAX_*`). O
-  salvar gera só o diff `GRANT`/`REVOKE`; fallbacks para servidores antigos
-  (MySQL 5.5: `SET PASSWORD`, `GRANT USAGE ... WITH MAX_*` e sem troca de plugin
-  em texto, que fica desabilitada). `GerenciadorUsuarios.tsx`,
-  `main/db/usuarios.ts`, `shared/usuarios.ts`, `shared/tipos.ts`,
-  `main/ipc.ts`, `preload/index.ts`, `BarraSuperior.tsx`, `App.tsx`,
-  `ajuda-telas.tsx`, `i18n.ts`, `docs/gerenciador-usuarios.md`,
-  `docs/recursos.md`, `docs/guia-uso.md`, `README.md`; testes em
-  `tests/usuarios.test.ts` (5) e E2E real em MariaDB 11.8.10, MySQL 8.0.46 e
-  MySQL 5.5.62 (criar/editar/renomear/senha/limites, todos os níveis,
-  recarregar, cancelar, validação, ajuda e exclusão).
+- **Lista de processos com KILL rápido**: botão de atividade na barra superior
+  abre o `SHOW FULL PROCESSLIST` com filtro, opção de ocultar `Sleep`,
+  atualização automática e o SQL completo do processo selecionado. Dá para
+  executar **KILL QUERY** (interrompe só a instrução) ou **KILL** (encerra a
+  conexão), com confirmação e aviso em produção.
+- **FLUSH do servidor**: botão de borracha na barra superior (ou no menu de
+  contexto do banco) monta e executa `FLUSH` de logs, privilégios, caches,
+  status, replicação, estatísticas do MariaDB e tabelas (`WITH READ LOCK`,
+  `FOR EXPORT`). Mostra a prévia do SQL, considera a versão/plugins do servidor
+  e mantém a trava até `UNLOCK TABLES`.
+- **Progresso ao vivo de execuções em lote**: scripts com várias instruções
+  mostram durante a execução a instrução atual, tempos individuais e totais e a
+  contagem de sucesso/falha.
+- **Edição inline de ENUM/SET**: células `ENUM` e `SET` abrem um menu com
+  busca, seleção múltipla para `SET` e opção de `NULL` quando a coluna permite.
+- **Diagnóstico e manutenção do banco**: pelo menu do banco ou da tabela, lista
+  problemas de integridade, engine, chave primária e fragmentação e executa
+  `CHECK`, `ANALYZE`, `OPTIMIZE` e `REPAIR` com progresso, cancelamento e
+  relatório copiável.
+- **Gerenciador de usuários**: tela para criar, editar e excluir contas do
+  banco, ajustar senha/plugin/limites e conceder ou revogar privilégios por
+  banco, tabela, coluna e rotina.
 
 ### Modificações
 
-- **Resumo final e histórico do progresso em lote** (2026-12-17): o relatório
-  final agora exibe o tempo total de execução junto ao resumo de falhas e ao
-  estado sem retorno (grade e texto), e o histórico do painel ao vivo foi
-  reduzido a uma rotação com as **2 últimas instruções concluídas** (sem lista
-  rolável nem contador de anteriores). `GradeResultado.tsx`,
-  `ResultadoTexto.tsx`, `PainelConexao.tsx`, `ProgressoLote.tsx`, `i18n.ts`,
-  `docs/guia-uso.md`, E2E real em MariaDB 11.
-- **Atalho Run Script unificado em `Shift+F9`** (2026-12-17): o botão do
-  cabeçalho, o menu de contexto do editor, a ajuda (F1) e a documentação agora
-  mostram o mesmo atalho `Shift+F9`; o antigo alias `Ctrl+Shift+F9` deixou de
-  executar o script. `BarraSuperior.tsx`, `EditorSQL.tsx`, `App.tsx`,
-  `DialogoAjuda.tsx`, `docs/`.
-- **Tab no editor** (2026-12-17): com o autocomplete aberto, `Tab` agora aceita
-  a sugestão destacada (como `Enter`), em vez de indentar a linha. Sem popup,
-  `Tab` só indenta quando há seleção ativa ou o cursor está no início da linha
-  (inclusive nas tabulações/espaços iniciais); no meio da linha sem seleção
-  não altera o texto. `Shift+Tab` remove recuo sob a mesma regra.
-  `EditorSQL.tsx`; E2E real no editor (aceitar autocomplete, início/fim da
-  linha, seleção, Shift+Tab).
+- **Resumo do lote**: o tempo total aparece na grade e no modo texto, e o
+  histórico ao vivo mostra as 2 últimas instruções concluídas.
+- **Executar script**: o atalho foi unificado em `Shift+F9` no cabeçalho, no
+  menu de contexto, na ajuda e na documentação.
+- **Tab no editor**: aceita o autocomplete aberto; sem sugestão, só indenta ou
+  desindenta seleção/início da linha.
 
 ### Correções
 
-- **Data dos diálogos de abrir/salvar no formato do sistema** (2026-12-17): a
-  coluna Modificado do seletor próprio de arquivos usava o idioma do app, que em
-  inglês exibia o formato americano mesmo em sistemas pt-BR; agora usa o locale
-  do sistema (`toLocaleString` sem locale, data/hora curtas). `DialogoArquivo.tsx`.
-- **Popup de ENUM/SET deslocado ao abrir acima da célula** (2026-12-17): em
-  linhas perto do rodapé o menu era posicionado reservando a altura máxima
-  (até 300 px) acima da célula, mesmo quando o conteúdo era menor, e parecia
-  solto no meio da tela. Agora, quando abre acima, o menu é ancorado pelo
-  `bottom` da célula (`bottom = innerHeight - topoDaCélula + 2`), ficando
-  encostado nela em qualquer posição; abaixo continua ancorado pelo `top`.
-  `EditorOpcoesCelula.tsx`; E2E real em MariaDB 11 com a última linha da grade
-  perto do rodapé.
-- **Login com contas novas no MySQL 8 (`caching_sha2_password`)**
-  (2026-12-17): usuários criados com o plugin padrão do servidor não
-  conseguiam conectar em servidores sem TLS — o `mysql2` fechava a conexão por
-  não aceitar pedir a chave RSA pública do servidor, independentemente de
-  `FLUSH PRIVILEGES`. `opcoesDeConexao` (`main/db/sessoes.ts`, usado também
-  pelo pool de metadados, conexões de aba/dump e debug) agora envia
-  `allowPublicKeyRetrieval: true`, permitindo o login em MySQL 8 sem TLS;
-  validado em MySQL 8.0.46 real com conta restrita a SELECT em uma tabela.
-- **Autocomplete de campos em SELECT/WHERE/JOIN** (2026-12-17): a fonte de
-  schema do `@codemirror/lang-sql` só sugeria colunas depois de `tabela.`/
-  `alias.` e fazia a busca do qualificador sensível a maiúsculas — campos
-  soltos (`SELECT em`, `WHERE no`, `ORDER BY ...`) não apareciam e `TABELA.`
-  em maiúsculas falhava. Agora `completar-sql.ts` analisa a instrução (mascarando
-  strings/comentários) e sugere campos sem qualificador das tabelas do
-  `FROM`/`JOIN` da consulta atual (inclusive antes do `FROM`, caindo para todo o
-  schema), resolve `alias.`/`tabela.`/`banco.tabela.` sem diferenciar
-  maiúsculas, depois de `FROM`/`JOIN`/`UPDATE`/`INSERT INTO` sugere tabelas,
-  considera `FROM` de subconsultas (e ignora `FROM` de `EXTRACT`), completa
-  colunas/aliases após o ponto e trata identificadores com espaço/crase.
-  `EditorSQL.tsx`, `shared/completar-sql.ts`, `tsconfig.node.json`; testes em
-  `tests/completar-sql.test.ts` (7) e E2E real no editor.
+- **Data do seletor de arquivos**: usa o formato de data do sistema em vez do
+  idioma do app.
+- **Popup de ENUM/SET**: fica ancorado na célula também quando abre acima dela.
+- **Login no MySQL 8 sem TLS**: contas novas com `caching_sha2_password`
+  conectam normalmente.
+- **Autocomplete de campos**: sugere campos sem qualificador e tabelas em
+  `FROM`/`JOIN`/`UPDATE`/`INSERT`, resolve aliases sem diferenciar maiúsculas e
+  entende subconsultas.
 
 ## 0.88.0 — 2026-12-17
 
