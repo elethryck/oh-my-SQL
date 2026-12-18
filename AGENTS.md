@@ -133,7 +133,8 @@ src/renderer/    React + Tailwind
   (`modificadoEm` na listagem; contagem pluralizada), botão Nova pasta no
   salvar/selecionar
   pasta, botão maximizar/restaurar, colunas Modificado/Tamanho
-  redimensionáveis com largura em `localStorage`, sobrescrita confirmada no
+  redimensionáveis com largura em `localStorage` (Modificado no formato de
+  data/hora do sistema, `toLocaleString` sem locale), sobrescrita confirmada no
   tema, janela fixa em
   80% da largura × 70% da altura do modal de Dump, até `51.2rem` × `63vh`);
   o nativo do SO

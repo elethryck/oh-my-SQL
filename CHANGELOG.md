@@ -99,6 +99,11 @@
 
 ### Correções
 
+- **Data dos diálogos de abrir/salvar no formato do sistema** (2026-12-17): a
+  coluna Modificado do seletor próprio de arquivos usava o idioma do app, que em
+  inglês exibia o formato americano mesmo em sistemas pt-BR; agora usa o locale
+  do sistema (`toLocaleString` sem locale, data/hora curtas). `DialogoArquivo.tsx`.
+
 - **Popup de ENUM/SET deslocado ao abrir acima da célula** (2026-12-17): em
   linhas perto do rodapé o menu era posicionado reservando a altura máxima
   (até 300 px) acima da célula, mesmo quando o conteúdo era menor, e parecia

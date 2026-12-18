@@ -68,7 +68,7 @@ function ConteudoSeletor({
   pedido: PedidoSeletorArquivo
   aoResponder: (caminho: string | null) => void
 }): JSX.Element {
-  const { idioma, t } = useI18n()
+  const { t } = useI18n()
   const salvar = pedido.modo === 'salvar'
   const escolherPasta = pedido.modo === 'pasta'
   const [listagem, setListagem] = useState<ListagemSeletorArquivo | null>(null)
@@ -780,7 +780,10 @@ function ConteudoSeletor({
                     style={{ width: larguras.data }}
                   >
                     {entrada.modificadoEm
-                      ? new Date(entrada.modificadoEm).toLocaleString(idioma)
+                      ? new Date(entrada.modificadoEm).toLocaleString(
+                          undefined,
+                          { dateStyle: 'short', timeStyle: 'short' }
+                        )
                       : '—'}
                   </span>
                   <span
