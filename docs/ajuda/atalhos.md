@@ -29,7 +29,7 @@ estão aqui para consulta.
 | `Ctrl+F` / `Ctrl+H` | buscar / substituir |
 | `Ctrl+S` | salva em arquivo ou favorito |
 | `Ctrl+clique` | abre a rotina chamada |
-| `Tab` / `Shift+Tab` | indenta / desindenta a seleção |
+| `Tab` / `Shift+Tab` | aceita o autocomplete aberto; sem ele, indenta/desindenta a seleção ou o início da linha |
 | `Ctrl+scroll` | zoom do editor |
 
 ## Árvore

@@ -13,6 +13,10 @@ entrada; cada assunto tem um lar canônico aqui.
   primeiros passos; o manual completo continua em [Guia de uso](guia-uso.md).
 - [Recursos e diferenciais](recursos.md) — descrição funcional dos recursos e
   estado atual do projeto.
+- [Gerenciador de usuários](gerenciador-usuarios.md) — contas, privilégios por
+  escopo e compatibilidade do `SHOW GRANTS`/`GRANT`.
+- [FLUSH do servidor](flush-servidor.md) — ferramenta visual de `FLUSH`,
+  opções por servidor/plugin e travas de tabela.
 - [Limitações e roadmap](limitacoes.md) — limitações conhecidas e próximos
   passos.
 - [Prints](prints/README.md) — roteiro e nomes das capturas usadas no README.

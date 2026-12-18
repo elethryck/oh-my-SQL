@@ -135,7 +135,11 @@ writeFileSync(
       idioma: 'en',
       salvarWorkspace: true,
       restaurarWorkspace: true,
-      limiteResultados: 500
+      limiteResultados: 500,
+      // Evita o diálogo automático "O que há de novo?" ao abrir a versão atual.
+      versaoNovidadesVista: JSON.parse(
+        readFileSync(resolve('package.json'), 'utf8')
+      ).version
     },
     null,
     2

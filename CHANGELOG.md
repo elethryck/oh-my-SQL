@@ -16,8 +16,8 @@
   automática da lista. Arquivos: `shared/processos.ts`, `main/db/processos.ts`,
   `main/ipc.ts`, `preload/index.ts`, `shared/tipos.ts`,
   `DialogoProcessos.tsx`, `BarraSuperior.tsx`, `App.tsx`, `ajuda-telas.tsx`,
-  `shared/i18n.ts`, `docs/recursos.md`, `docs/guia-uso.md`, `README.md`;
-  testes em `tests/processos.test.ts` (3).
+  `shared/i18n.ts`, `docs/recursos.md`, `docs/guia-uso.md`, `README.md`,
+  `docs/prints/`; testes em `tests/processos.test.ts` (3).
 - **Ferramenta visual de FLUSH do servidor** (2026-12-17): botão de borracha na
   barra superior (conexão aberta) ou item **FLUSH do servidor…** no menu de
   contexto do banco abrem um modal para montar e executar comandos `FLUSH` sem
@@ -40,9 +40,8 @@
   `main/ipc.ts`, `preload/index.ts`, `shared/tipos.ts`,
   `DialogoFlushServidor.tsx`, `BarraSuperior.tsx`, `ArvoreObjetos.tsx`,
   `BarraLateral.tsx`, `App.tsx`, `ajuda-telas.tsx`, `shared/i18n.ts`,
-  `docs/flush-servidor.md`,
-  `docs/recursos.md`, `docs/guia-uso.md`, `README.md`; testes em
-  `tests/flush-servidor.test.ts` (8).
+  `docs/flush-servidor.md`, `docs/recursos.md`, `docs/guia-uso.md`,
+  `README.md`, `docs/prints/`; testes em `tests/flush-servidor.test.ts` (8).
 - **Progresso ao vivo de execuções em lote** (2026-12-17): enquanto um script
   com várias instruções roda, a área de resultados mostra um painel com a prévia
   do script atual, o tempo decorrido dele, o tempo de cada instrução já
@@ -86,7 +85,7 @@
   vazios no fim) e relatório copiável. Arquivos: `shared/diagnostico-banco.ts`, `main/db/diagnostico.ts`,
   `DialogoDiagnosticoBanco.tsx`, `ArvoreObjetos.tsx`, `App.tsx`, `BarraLateral.tsx`,
   `ipc.ts`, `preload/index.ts`, `shared/tipos.ts`, `i18n.ts`, `ajuda-telas.tsx`;
-  testes em `tests/diagnostico-banco.test.ts` (7) e E2E real em MariaDB 11.8
+  testes em `tests/diagnostico-banco.test.ts` (8) e E2E real em MariaDB 11.8
   (crashed MyISAM reparada, InnoDB bloqueada, CHECK/ANALYZE/OPTIMIZE, menu de
   tabela, relatório e cancelamento de OPTIMIZE em tabela grande).
 - **Gerenciador de usuários do banco** (2026-12-17): botão **Users** na barra
@@ -107,8 +106,9 @@
   em texto, que fica desabilitada). `GerenciadorUsuarios.tsx`,
   `main/db/usuarios.ts`, `shared/usuarios.ts`, `shared/tipos.ts`,
   `main/ipc.ts`, `preload/index.ts`, `BarraSuperior.tsx`, `App.tsx`,
-  `ajuda-telas.tsx`, `i18n.ts`, `docs/gerenciador-usuarios.md`; testes em
-  `tests/usuarios.test.ts` (325) e E2E real em MariaDB 11.8.10, MySQL 8.0.46 e
+  `ajuda-telas.tsx`, `i18n.ts`, `docs/gerenciador-usuarios.md`,
+  `docs/recursos.md`, `docs/guia-uso.md`, `README.md`; testes em
+  `tests/usuarios.test.ts` (5) e E2E real em MariaDB 11.8.10, MySQL 8.0.46 e
   MySQL 5.5.62 (criar/editar/renomear/senha/limites, todos os níveis,
   recarregar, cancelar, validação, ajuda e exclusão).
 
@@ -164,7 +164,7 @@
   strings/comentários) e sugere campos sem qualificador das tabelas do
   `FROM`/`JOIN` da consulta atual (inclusive antes do `FROM`, caindo para todo o
   schema), resolve `alias.`/`tabela.`/`banco.tabela.` sem diferenciar
-  maiúsculas, algo como `FROM`/`JOIN`/`UPDATE`/`INSERT INTO` sugere tabelas,
+  maiúsculas, depois de `FROM`/`JOIN`/`UPDATE`/`INSERT INTO` sugere tabelas,
   considera `FROM` de subconsultas (e ignora `FROM` de `EXTRACT`), completa
   colunas/aliases após o ponto e trata identificadores com espaço/crase.
   `EditorSQL.tsx`, `shared/completar-sql.ts`, `tsconfig.node.json`; testes em

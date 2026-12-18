@@ -100,8 +100,10 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 - cancelar — aparece apenas com consulta em andamento;
 - banco/backup/importar/copiar/usuários — atuam na conexão e no banco ativos
   (o botão de usuários abre o **Gerenciador de usuários**);
+- FLUSH do servidor e lista de processos — disponíveis com uma conexão aberta
+  (abrem a ferramenta de `FLUSH` e o `SHOW FULL PROCESSLIST` com `KILL`);
 - à direita, seletor de temas (o lápis no topo do dropdown abre o editor do
-  tema atual na hora) e configurações.
+  tema atual na hora), ajuda (`?`/`F1`) e configurações.
 
 A janela abre sempre maximizada. O caption mostra o nome e a versão
 (`oh-my-SQL v<versão>`). Abaixo
@@ -236,10 +238,10 @@ o conteúdo do grupo aparece à direita.
 | `Delete` / `Backspace` na árvore | Exclui o nó focado; abre o diálogo destrutivo com confirmação pelo nome |
 | `Ctrl+clique` no editor | Abre a função/procedure clicada para edição, se houver permissão |
 | `F12` | Formata a seleção ou a instrução do cursor |
-| Botão direito no editor | Menu de contexto: recortar/copiar/colar/selecionar tudo, desfazer/refazer, executar (F9), formatar seleção/instrução/script e localizar |
+| Botão direito no editor | Menu de contexto: recortar/copiar/colar/selecionar tudo, desfazer/refazer, executar (F9), executar script (Shift+F9), formatar seleção/instrução/script e localizar |
 | Botão direito na grade/texto | Menu de contexto do resultado (copiar célula/seleção/linhas, selecionar tudo, expandir) |
 | `Ctrl+F` na árvore | Foca o filtro do grupo do nó (Columns em tabela/view aberta ou coluna; filtro de bancos no nó do banco) |
-| Digitar na árvore | Leva o texto ao filtro |
+| Digitar na árvore | Não filtra nada; use o campo de filtro de bancos ou `Ctrl+F` no nó focado |
 | `Ctrl+F` / `Ctrl+H` no editor | Busca / busca com substituição |
 | `Ctrl+C` na grade | Copia o valor da célula ativa |
 | `↑` `↓` `←` `→` na grade | Navega entre células |
@@ -377,7 +379,8 @@ painel de progresso ao vivo:
   tempo individual e marca de sucesso/falha.
 
 Ao terminar, o painel sai e o relatório final mostra o **tempo total** junto ao
-resumo de falhas (quando houver) e ao estado sem retorno da grade. O progresso usa o token da execução da aba, então resultados e
+resumo de falhas (quando houver) e ao estado sem retorno da grade e do modo
+texto. O progresso usa o token da execução da aba, então resultados e
 eventos atrasados de uma execução cancelada/substituída são descartados.
 
 ## Execução segura de scripts .sql
@@ -927,6 +930,10 @@ Para conferir que a sessão está criptografada: `SHOW STATUS LIKE 'Ssl_%'`
 
 ### Erros comuns
 
+- Contas novas do MySQL 8 com `caching_sha2_password` conectam mesmo sem TLS
+  porque o app pede a chave RSA pública do servidor (`allowPublicKeyRetrieval`)
+  quando necessário; em servidores que exigem TLS por política, configure o
+  modo TLS normalmente.
 - `self signed certificate in certificate chain` — falta a CA no perfil.
 - `Hostname/IP does not match certificate's altnames` — o nome do certificado
   não bate com o host; preencha **Nome do servidor**.

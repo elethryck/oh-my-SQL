@@ -125,7 +125,8 @@ const en = {
   'help.search': 'Search in the editor',
   'help.replace': 'Search and replace in the editor',
   'help.save': 'Save to the file or favorite',
-  'help.indent': 'Indent or outdent selection',
+  'help.indent':
+    'Accept completion or indent/outdent selection or line start',
   'help.zoomEditor': 'Zoom the editor (with the mouse wheel)',
   'help.treeOpen': 'Open the selected object (table/view data or definition)',
   'help.editObject': 'Edit selected table, index, routine or trigger',
@@ -222,7 +223,7 @@ const en = {
     'A MyISAM table stops answering after a crash: open the database context menu → Diagnose database, select the crashed table and run Repair (EXTENDED), then Check to confirm OK. InnoDB tables show guidance to restore a backup instead of a Repair action.',
   'help.screen.flush.title': 'Server FLUSH',
   'help.screen.flush.desc':
-    'Visual tool in the top bar or in the database context menu to run FLUSH commands without writing SQL: logs, privileges, caches, status, user resources, replication and MariaDB statistics, or table modes (all/selected tables, WITH READ LOCK, FOR EXPORT). It shows the generated SQL and required privileges, enables only what the connected server supports, warns before running on production and keeps table locks on a dedicated connection until UNLOCK TABLES.',
+    "Visual tool in the top bar or in the database context menu to run FLUSH commands without writing SQL: logs, privileges, caches, status, user resources, replication and MariaDB statistics (QUERY_RESPONSE_TIME* requires the query_response_time plugin, installed with INSTALL SONAME 'query_response_time'), or table modes (all/selected tables, WITH READ LOCK, FOR EXPORT). It shows the generated SQL and required privileges, enables only what the connected server supports, warns before running on production and keeps table locks on a dedicated connection until UNLOCK TABLES.",
   'help.screen.flush.use':
     'After editing the mysql.user table directly, open Server FLUSH and run Privileges; or use Tables → flush selected tables to release open tables before a maintenance.',
   'help.screen.processos.title': 'Process list',
@@ -2350,7 +2351,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'help.search': 'Busca no editor',
   'help.replace': 'Busca e substituição no editor',
   'help.save': 'Salva no arquivo ou favorito',
-  'help.indent': 'Recua ou desfaz o recuo da seleção',
+  'help.indent':
+    'Aceita o autocomplete ou recua/desfaz recuo da seleção/início da linha',
   'help.zoomEditor': 'Ajusta o zoom do editor (com a roda do mouse)',
   'help.treeOpen': 'Abre o objeto selecionado (dados de tabela/view ou definição)',
   'help.editObject': 'Edita a tabela, índice, rotina ou trigger selecionado',
@@ -2447,7 +2449,7 @@ const ptBR: Record<ChaveI18n, string> = {
     'Uma tabela MyISAM deixou de responder após uma queda: abra o menu do banco → Diagnosticar banco, selecione a tabela marcada como crashed e execute Reparar (EXTENDED), depois Verificar para confirmar OK. Tabelas InnoDB mostram a orientação de restaurar backup em vez da ação Reparar.',
   'help.screen.flush.title': 'FLUSH do servidor',
   'help.screen.flush.desc':
-    'Ferramenta visual na barra superior ou no menu de contexto do banco para executar comandos FLUSH sem escrever SQL: logs, privilégios, caches, status, recursos de usuários, replicação e estatísticas do MariaDB, ou modos de tabela (todas/selecionadas, WITH READ LOCK, FOR EXPORT). Mostra o SQL gerado e os privilégios exigidos, habilita só o que o servidor conectado suporta, avisa antes de executar em produção e mantém travas de tabela numa conexão dedicada até UNLOCK TABLES.',
+    "Ferramenta visual na barra superior ou no menu de contexto do banco para executar comandos FLUSH sem escrever SQL: logs, privilégios, caches, status, recursos de usuários, replicação e estatísticas do MariaDB (QUERY_RESPONSE_TIME* exige o plugin query_response_time, instalado com INSTALL SONAME 'query_response_time'), ou modos de tabela (todas/selecionadas, WITH READ LOCK, FOR EXPORT). Mostra o SQL gerado e os privilégios exigidos, habilita só o que o servidor conectado suporta, avisa antes de executar em produção e mantém travas de tabela numa conexão dedicada até UNLOCK TABLES.",
   'help.screen.flush.use':
     'Depois de editar a tabela mysql.user diretamente, abra FLUSH do servidor e execute Privilégios; ou use Tabelas → flush das selecionadas para liberar tabelas abertas antes de uma manutenção.',
   'help.screen.processos.title': 'Lista de processos',

@@ -17,6 +17,13 @@ Marque **Senha antiga** no perfil. O servidor precisa permitir
 `mysql_old_password` (`secure_auth=0`) — é inseguro e serve só para legado.
 O app também tenta `utf8`, porque o 5.1 não conhece `utf8mb4`.
 
+## Conta nova do MySQL 8 não conecta sem TLS?
+
+O app já envia `allowPublicKeyRetrieval` para obter a chave RSA pública do
+servidor quando a conta usa `caching_sha2_password` sem TLS — usuários criados
+com o plugin padrão conectam normalmente. Se o servidor exigir TLS por
+política, configure o modo TLS em **SSL/TLS** no formulário de conexão.
+
 ## Minha rotina aparece como já instrumentada
 
 Significa que uma sessão de debug anterior foi interrompida sem restaurar a

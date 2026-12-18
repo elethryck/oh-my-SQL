@@ -41,6 +41,10 @@ No AppImage, marque o arquivo como executável (`chmod +x`) e rode direto. O
   Window, parâmetros de trigger, replay e cobertura.
 - [Dump, cópia e backup](ajuda/dump-backup.md) — exportar `.sql`, copiar banco,
   backup `.ohmysql`, importação.
+- [Gerenciador de usuários](gerenciador-usuarios.md) — contas e privilégios
+  por escopo.
+- [FLUSH do servidor](flush-servidor.md) — `FLUSH` visual, compatibilidade e
+  travas de tabela.
 - [Atalhos](ajuda/atalhos.md) — referência rápida por área.
 - [Perguntas frequentes](ajuda/faq.md) — senha antiga, conexão caindo, dump
   lento, túnel SSH.

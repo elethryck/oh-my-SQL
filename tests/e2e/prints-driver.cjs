@@ -189,25 +189,24 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.81.0',
-      data: '2026-12-14',
+      versao: '0.89.0',
+      data: '2026-12-17',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
-        '### Added',
-        '- Compact mode for the connections and favorites lists, with colored folder chips.',
-        '- Favorite folders now have editable colors, like connection folders.',
-        '- Blob content window: Text/Image tabs, image preview at actual size with click-to-fit zoom.',
+        '### Novidades',
+        '- Lista de processos com KILL rápido (SHOW FULL PROCESSLIST, KILL QUERY e KILL).',
+        '- Ferramenta visual de FLUSH do servidor (logs, privilégios, caches e tabelas).',
+        '- Progresso ao vivo de execuções em lote e edição inline de ENUM/SET.',
+        '- Diagnóstico e manutenção do banco e Gerenciador de usuários.',
         '',
-        '### Fixed',
-        '- Copy database now lists and copies routines, triggers and events, not just tables.',
-        '- ADD COLUMN and similar keywords uppercase while typing; F12 formats routine bodies statement by statement.',
-        '- Changing the database in the object tree now changes where query tabs run.',
-        '- Closing an SSH connection through a jump host no longer raises the zlib error dialog.'
+        '### Correções',
+        '- Login com contas novas do MySQL 8 sem TLS (caching_sha2_password).',
+        '- Autocomplete de campos em SELECT/WHERE/JOIN e data do seletor de arquivos.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.81.0')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.89.0')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');
