@@ -832,7 +832,6 @@ async function executar() {
   }
 
   // Replay: selecionar um evento 'before' e voltar a ele reexecuta do início.
-  await jsDebug(`(() => { window.confirm = () => true; return true })()`)
   await jsDebug(`document.querySelectorAll('[data-evento]')[1]?.click()`)
   await ESPERA(400)
   await jsDebug(
@@ -846,6 +845,26 @@ async function executar() {
     falhar('botão de replay não apareceu')
   }
   await jsDebug(`document.querySelector('[data-rewind-evento]')?.click()`)
+  // O replay pede confirmação no diálogo temático do app.
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('[data-mensagem-app]'))`,
+      10_000
+    ))
+  ) {
+    falhar('confirmação do replay não apareceu')
+  }
+  await jsDebug(
+    `document.querySelector('[data-mensagem-app] [data-mensagem-padrao="true"]')?.click()`
+  )
+  if (
+    !(await esperarDebug(
+      `!document.querySelector('[data-mensagem-app]')`,
+      10_000
+    ))
+  ) {
+    falhar('confirmação do replay não fechou')
+  }
   if (
     !(await esperarDebug(
       `document.querySelectorAll('[data-evento]').length <= 3`,
@@ -935,11 +954,23 @@ async function executar() {
   await jsDebug(
     `(() => { const b=[...document.querySelectorAll('button')].find((x) => (x.innerText || '').toLowerCase().includes('stack')); b?.click(); return Boolean(b) })()`
   )
+  if (
+    !(await esperarDebug(
+      `Boolean(document.querySelector('button[title="Copy stack"]'))`,
+      10_000
+    ))
+  ) {
+    falhar('painel da pilha não abriu')
+  }
   await jsDebug(
     `document.querySelector('button[title="Copy stack"]')?.click()`
   )
-  await ESPERA(400)
-  if (!String(await clipboard.readText()).includes('proc_edit')) {
+  let pilhaCopiada = false
+  for (let tentativa = 0; tentativa < 40 && !pilhaCopiada; tentativa += 1) {
+    pilhaCopiada = String(await clipboard.readText()).includes('proc_edit')
+    if (!pilhaCopiada) await ESPERA(250)
+  }
+  if (!pilhaCopiada) {
     falhar('copiar pilha não incluiu a rotina')
   }
 
@@ -1439,7 +1470,7 @@ async function executar() {
   }
   if (
     !(await jsDebug(
-      `document.querySelector('[data-comparacao] select')?.value === 'id'`
+      `(document.querySelector('[data-comparacao] [data-seletor-pesquisavel-botao]')?.textContent || '').trim() === 'id'`
     ))
   ) {
     falhar('comparação não usou id como chave padrão')
