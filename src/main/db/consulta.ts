@@ -554,7 +554,27 @@ function lerIdentificador(texto: string): { banco?: string; nome: string } | nul
 }
 
 function limparComando(comando: string): string {
-  return comando.replace(/^\s*(?:(?:--[^\n]*|#[^\n]*)\s*)*/, '').trim()
+  let i = 0
+  for (;;) {
+    while (i < comando.length && /\s/.test(comando[i])) i++
+    if (comando[i] === '-' && comando[i + 1] === '-') {
+      const quebra = comando.indexOf('\n', i)
+      i = quebra === -1 ? comando.length : quebra + 1
+      continue
+    }
+    if (comando[i] === '#') {
+      const quebra = comando.indexOf('\n', i)
+      i = quebra === -1 ? comando.length : quebra + 1
+      continue
+    }
+    if (comando[i] === '/' && comando[i + 1] === '*') {
+      const fim = comando.indexOf('*/', i + 2)
+      i = fim === -1 ? comando.length : fim + 2
+      continue
+    }
+    break
+  }
+  return comando.slice(i).trim()
 }
 
 function alvoDoComando(comando: string, bancoPadrao: string | null): {

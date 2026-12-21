@@ -813,11 +813,14 @@ export default function PainelConexao({
                     {t('query.batchRemaining', { n: aba.resultado.restantes })}
                   </p>
                 )}
-                <ul className="mt-1 space-y-0.5 font-mono">
+                <ul
+                  data-lote-erros-lista
+                  className="mt-1 max-h-[min(40vh,18rem)] select-text space-y-0.5 overflow-y-auto pr-1 font-mono"
+                >
                   {aba.errosExecucao.map((falha, indice) => (
                     <li
                       key={indice}
-                      className="truncate"
+                      className="line-clamp-2 break-words"
                       title={`${falha.declaracao} — ${falha.mensagem}`}
                     >
                       {falha.linha !== undefined ? `L${falha.linha} — ` : ''}

@@ -57,11 +57,11 @@ import {
   contemDdl,
   ehDefinicao,
   instrucoesDestrutivas,
-  dividirDeclaracoes,
   scriptSomenteLeitura,
   temCodigo,
   tipoDoDdl
 } from '@shared/sql'
+import { DivisorSql } from '@shared/divisor'
 import { basesDoPerfil } from '@shared/bancos'
 import { opcoesTunel, resolverEncaminhamentos } from '@shared/tunel'
 import { avaliarGuardaDebug } from '@shared/debug-guard'
@@ -173,21 +173,40 @@ function origensDasInstrucoes(
   deslocamento: number,
   documento: string
 ): Array<ExecucaoResultado | null> {
-  return dividirDeclaracoes(sql).map(({ inicio, fim }) => {
-    const trecho = sql.slice(inicio, fim)
-    const inicioRel = inicio + (trecho.length - trecho.trimStart().length)
-    const fimRel = fim - (trecho.length - trecho.trimEnd().length)
-    const texto = sql.slice(inicioRel, fimRel)
-    if (!temCodigo(texto)) return null
+  // Usa o mesmo divisor do main (DELIMITER + BEGIN...END), senão os índices
+  // das instruções e as linhas dos erros saem deslocados em scripts com
+  // procedures/triggers quebrados em blocos por DELIMITER.
+  const divisor = new DivisorSql()
+  const lista = divisor.adicionar(sql)
+  const restante = divisor.finalizar()
+  if (restante) lista.push({ tipo: 'sql', valor: restante })
 
+  const origens: Array<ExecucaoResultado | null> = []
+  let cursor = 0
+  for (const comando of lista) {
+    if (comando.tipo !== 'sql') continue
+    const texto = comando.valor
+    const posicao = sql.indexOf(texto, cursor)
+    if (posicao < 0) {
+      origens.push(null)
+      continue
+    }
+    const inicioRel = posicao
+    const fimRel = posicao + texto.length
+    cursor = fimRel
+    if (!temCodigo(texto)) {
+      origens.push(null)
+      continue
+    }
     const inicioAbs = deslocamento + inicioRel
-    return {
+    origens.push({
       sql: texto,
       inicio: inicioAbs,
       fim: deslocamento + fimRel,
       linha: linhaDaPosicao(documento, inicioAbs)
-    }
-  })
+    })
+  }
+  return origens
 }
 
 /** Executa tarefas em paralelo com limite de concorrência. */

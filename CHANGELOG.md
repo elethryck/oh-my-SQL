@@ -1,5 +1,18 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Scripts com `DELIMITER` e rotinas misturadas**: a execução do arquivo
+  inteiro agora entende blocos `BEGIN...END` mesmo quando o script alterna
+  `DELIMITER $$` com uma procedure/trigger sem `DELIMITER`, evitando dividir o
+  corpo da rotina em comandos soltos e gerar erros falsos. As linhas dos erros
+  também acompanham esse divisão correta.
+- **Lista de erros do lote**: o painel de falhas ganhou rolagem própria e itens
+  com até duas linhas para acompanhar todos os comandos que falharam sem
+  esconder o resultado.
+
 ## 0.89.1 — 2026-12-18
 
 ### Correções
