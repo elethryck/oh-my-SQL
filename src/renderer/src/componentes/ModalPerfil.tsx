@@ -533,11 +533,14 @@ export default function ModalPerfil({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6"
-      onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget) aoFechar()
-      }}
+      data-modal-perfil
     >
-      <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={perfil ? t('form.editTitle') : t('form.newTitle')}
+        className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-borda bg-painel shadow-2xl"
+      >
         <header className="flex items-center justify-between border-b border-borda px-5 py-3">
           <div>
             <h2 className="text-sm font-semibold">

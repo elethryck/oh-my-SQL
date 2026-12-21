@@ -4,6 +4,10 @@
 
 ### Correções
 
+- **Formulário de conexão não fecha com clique fora**: criar ou editar uma
+  conexão agora abre como modal de verdade; clicar no fundo escuro não descarta
+  mais o que foi preenchido (inclusive durante o teste de conexão). Só
+  Cancelar, X ou `Esc` fecham o formulário.
 - **Scripts com `DELIMITER` e rotinas misturadas**: a execução do arquivo
   inteiro agora entende blocos `BEGIN...END` mesmo quando o script alterna
   `DELIMITER $$` com uma procedure/trigger sem `DELIMITER`, evitando dividir o
