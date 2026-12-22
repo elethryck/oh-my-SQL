@@ -1,8 +1,13 @@
 import { abrirDialogoNativo, salvarDialogoNativo } from './dialogo-nativo-electron'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, extname } from 'node:path'
 import type { ChaveI18n } from '../shared/i18n'
 import { traduzir } from '../shared/i18n'
+import {
+  formatarTamanhoArquivo,
+  LIMITE_ARQUIVO_EDITOR_BYTES,
+  LIMITE_ARQUIVO_EDITOR_MB
+} from '../shared/arquivo'
 import type { ArquivoSalvo, ArquivoSql, PedidoSalvarArquivo } from '../shared/tipos'
 import { idiomaAtual } from './config'
 
@@ -37,6 +42,17 @@ export async function abrirArquivo(): Promise<ArquivoSql | null> {
   if (!caminho) return null
 
   lembrarPasta('sql', caminho)
+  const informacao = await stat(caminho)
+  if (informacao.size > LIMITE_ARQUIVO_EDITOR_BYTES) {
+    // Também deixa o próximo Importar SQL abrindo na mesma pasta.
+    lembrarPasta('importarSql', caminho)
+    throw new Error(
+      traduzir(idiomaAtual(), 'file.tooLarge', {
+        size: formatarTamanhoArquivo(informacao.size),
+        limit: `${LIMITE_ARQUIVO_EDITOR_MB} MB`
+      })
+    )
+  }
   const conteudo = (await readFile(caminho, 'utf8')).replace(/^\uFEFF/, '')
   return { caminho, nome: basename(caminho), conteudo }
 }

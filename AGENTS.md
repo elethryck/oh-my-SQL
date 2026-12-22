@@ -148,8 +148,10 @@ src/renderer/    React + Tailwind
   arrastar arquivos `.sql` para dentro da janela também abre aba(s) (drop
   capturado na janela com overlay, conteúdo lido via `File.text()`, caminho
   via `File.path` do Electron quando disponível; vários arquivos: só o
-  primeiro pode reusar a aba vazia). A aba truncada usa o `truncate`/`max-w` do
-  título. Salvar reusa o caminho da aba (ou abre o save dialog na primeira vez),
+  primeiro pode reusar a aba vazia). Arquivo acima de 5 MB (`LIMITE_ARQUIVO_EDITOR_BYTES`
+  em `shared/arquivo.ts`) é recusado com aviso antes de ler (também no
+  arrastar/soltar e no inserir), indicando o Importar script SQL em streaming.
+  A aba truncada usa o `truncate`/`max-w` do título. Salvar reusa o caminho da aba (ou abre o save dialog na primeira vez),
   grava o conteúdo e **passa a usar o nome do arquivo como título** (inclusive
   quando a aba ainda se chamava `Query N`); `AbaConsulta.arquivo` e
   `AbaSalva.arquivo` são persistidos no workspace. Inserir abre o arquivo e

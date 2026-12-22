@@ -33,6 +33,11 @@ import type {
   WorkspaceSalvo
 } from '@shared/tipos'
 import { FONTES_EDITOR, FONTES_INTERFACE, TAMANHO_EDITOR, TAMANHO_INTERFACE } from '@shared/fontes'
+import {
+  formatarTamanhoArquivo,
+  LIMITE_ARQUIVO_EDITOR_BYTES,
+  LIMITE_ARQUIVO_EDITOR_MB
+} from '@shared/arquivo'
 import type { Tema, TemaEncontrado } from '@shared/temas'
 import { desembrulhar, mensagemDe } from './lib/api'
 import type {
@@ -1759,6 +1764,16 @@ export default function App(): JSX.Element {
       let reutilizou = false
       for (const arquivo of arquivos) {
         try {
+          if (arquivo.size > LIMITE_ARQUIVO_EDITOR_BYTES) {
+            avisar(
+              'erro',
+              t('file.tooLarge', {
+                size: formatarTamanhoArquivo(arquivo.size),
+                limit: `${LIMITE_ARQUIVO_EDITOR_MB} MB`
+              })
+            )
+            continue
+          }
           const conteudo = (await arquivo.text()).replace(/^\uFEFF/, '')
           abrirTextoEmAba(
             conexao.id,

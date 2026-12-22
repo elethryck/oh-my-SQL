@@ -294,7 +294,8 @@ dedicada e o resultado aparece na própria janela.
 - Cópia entre conexões ou bancos, com criação do destino, seleção por objeto e
   triggers; streaming.
 - Importação `.sql` em streaming, com `DELIMITER`, progresso e opção de parar no
-  primeiro erro.
+  primeiro erro; dumps grandes são bloqueados ao abrir no editor (limite de
+  5 MB) com orientação para usar a importação.
 - Importação **CSV/TSV** em tabela nova ou existente: separador detectado,
   UTF-8/Latin-1, cabeçalho, inferência de tipos, `TRUNCATE` opcional e modo
   tolerante a erros, com progresso/ETA/cancelamento.
