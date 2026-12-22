@@ -124,7 +124,8 @@ src/renderer/    React + Tailwind
   nativo (Linux) devolvia o nome cru e o arquivo saía sem extensão.
   Por padrão os wrappers mostram o seletor próprio no tema (`DialogoArquivo`,
   via `main/seletor-arquivo.ts`: IPC `seletorArquivo:pedir/responder/listar/
-  existe/criarPasta`; modal de verdade (clique fora ignorado — só
+  existe/resolver/criarPasta`; o campo de nome/caminho no abrir (e o caminho
+  editável) aceita nome na pasta, caminho absoluto/relativo ou `~`; modal de verdade (clique fora ignorado — só
   Cancelar/X/Esc fecha; pedido novo cancela pendente e traz a janela
   principal à frente via `registrarJanelaPrincipal` em `mensagem-app.ts`, sem
   o que um pedido à janela de debug travaria a fila para sempre); listagem

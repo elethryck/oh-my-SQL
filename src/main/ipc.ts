@@ -3,6 +3,7 @@ import { abrirDialogoNativo } from './dialogo-nativo-electron'
 import {
   caminhoExisteSeletor,
   criarPastaSeletor,
+  resolverCaminhoSeletor,
   listarDiretorioSeletor
 } from './seletor-arquivo'
 import * as perfis from './perfis'
@@ -119,6 +120,11 @@ export function registrarIpc(): void {
   )
   ipcMain.handle('seletorArquivo:existe', (_evento, caminho: string) =>
     responder(() => caminhoExisteSeletor(caminho))
+  )
+  ipcMain.handle(
+    'seletorArquivo:resolver',
+    (_evento, caminho: string, diretorio: string) =>
+      responder(() => resolverCaminhoSeletor(caminho, diretorio))
   )
   ipcMain.handle(
     'seletorArquivo:criarPasta',

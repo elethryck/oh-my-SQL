@@ -1,8 +1,9 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, extname, join, resolve } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import type {
+  CaminhoSeletorResolvido,
   EntradaSeletorArquivo,
   ListagemSeletorArquivo,
   PedidoSeletorArquivo
@@ -14,8 +15,37 @@ function tSeletor(chave: 'filePicker.folderExists' | 'filePicker.invalidFolderNa
   return traduzir(idiomaAtual(), chave)
 }
 
+function expandirHome(caminho: string): string {
+  const limpo = (caminho ?? '').trim()
+  if (limpo === '~') return homedir()
+  if (limpo.startsWith('~/') || limpo.startsWith('~\\')) {
+    return join(homedir(), limpo.slice(2))
+  }
+  return limpo
+}
+
 function caminhoAbsoluto(caminho: string): string {
-  return resolve((caminho ?? '').trim() || homedir())
+  return resolve(expandirHome(caminho) || homedir())
+}
+
+/**
+ * Resolve nome de arquivo ou caminho completo digitado no seletor. Caminhos
+ * relativos partem da pasta atual; `~` expande para o home.
+ */
+export function resolverCaminhoSeletor(
+  caminho: string,
+  diretorio: string
+): CaminhoSeletorResolvido | null {
+  const limpo = expandirHome(caminho)
+  if (!limpo) return null
+  const base = caminhoAbsoluto(diretorio)
+  const alvo = isAbsolute(limpo) ? resolve(limpo) : resolve(base, limpo)
+  try {
+    const info = statSync(alvo)
+    return { caminho: alvo, tipo: info.isDirectory() ? 'pasta' : 'arquivo' }
+  } catch {
+    return null
+  }
 }
 
 /**

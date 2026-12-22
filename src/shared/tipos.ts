@@ -1467,6 +1467,12 @@ export interface ListagemSeletorArquivo {
   raizes: string[]
 }
 
+/** Caminho informado manualmente no seletor (absoluto/relativo ou `~`). */
+export interface CaminhoSeletorResolvido {
+  caminho: string
+  tipo: 'arquivo' | 'pasta'
+}
+
 /** Pedido de seletor de arquivos do processo principal para o renderer. */
 export interface PedidoSeletorArquivo {
   id: string
@@ -2012,6 +2018,10 @@ export interface ApiOhMySql {
     responder: (id: string, caminho: string | null) => Promise<void>
     listar: (diretorio: string) => Promise<Resposta<ListagemSeletorArquivo>>
     existe: (caminho: string) => Promise<Resposta<boolean>>
+    resolver: (
+      caminho: string,
+      diretorio: string
+    ) => Promise<Resposta<CaminhoSeletorResolvido | null>>
     criarPasta: (diretorio: string, nome: string) => Promise<Resposta<string>>
   }
   mensagem: {

@@ -4,6 +4,10 @@
 
 ### Novidades
 
+- **Abrir arquivo por nome ou caminho completo**: o diálogo de abrir ganhou um
+  campo para digitar o nome do arquivo na pasta atual ou o caminho completo
+  (inclusive `~`), sem precisar navegar pelas pastas; a barra de caminho também
+  abre um arquivo informado diretamente.
 - **Excluir banco pela árvore**: `Delete`/`Backspace` no nó do banco (ou **Excluir
   banco…** no menu de contexto) abre a confirmação destrutiva e executa
   `DROP DATABASE`; schemas de sistema continuam protegidos.

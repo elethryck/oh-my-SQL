@@ -6,11 +6,11 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
 
 - Todos os diálogos usam o tema do app: mensagens/confirmações (sair pelo X,
   chave SSH, dump parcial, fechar o debugger) e o seletor de arquivos
-  abrir/salvar, com pastas rápidas, caminho editável, busca, filtro por
+  abrir/salvar, com pastas rápidas, caminho editável (aceita arquivo ou pasta,
+  inclusive `~`), campo de nome/caminho completo no abrir, busca, filtro por
   extensão, ordenação clicável por nome/data/tamanho, colunas Modificado e
   Tamanho redimensionáveis, botão de maximizar/restaurar, criação de pasta
-  nova no salvar e confirmação de sobrescrita no
-  mesmo tema. `OHMY_DIALOGO_NATIVO=1`
+  nova no salvar e confirmação de sobrescrita no mesmo tema. `OHMY_DIALOGO_NATIVO=1`
   volta ao seletor do sistema operacional.
 - Todos os seletores do app (listas suspensas) abrem com um campo de busca
   focado: digite para filtrar sem diferenciar maiúsculas/acentos, use `↑`/`↓`

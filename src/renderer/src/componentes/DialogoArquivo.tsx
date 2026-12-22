@@ -32,6 +32,7 @@ import { desembrulhar, mensagemDe } from '../lib/api'
 import { confirmar } from './ProvedorMensagem'
 import SeletorPesquisavel from './SeletorPesquisavel'
 import type {
+  CaminhoSeletorResolvido,
   EntradaSeletorArquivo,
   ListagemSeletorArquivo,
   PedidoSeletorArquivo
@@ -128,6 +129,8 @@ function ConteudoSeletor({
         setListagem(resultado)
         setCaminhoTexto(resultado.diretorio)
         setSelecionado(null)
+        setErroNome(null)
+        if (!salvar) setNomeArquivo('')
         setBusca('')
         listaRef.current?.scrollTo({ top: 0 })
       } catch (falha) {
@@ -313,20 +316,44 @@ function ConteudoSeletor({
     }
   }
 
+  async function resolverCaminho(
+    entrada: string
+  ): Promise<CaminhoSeletorResolvido | null> {
+    try {
+      return await desembrulhar(
+        window.ohMySql.seletorArquivo.resolver(entrada, diretorio)
+      )
+    } catch {
+      return null
+    }
+  }
+
   async function irParaCaminhoDigitado(): Promise<void> {
     const destino = caminhoTexto.trim()
     if (!destino) {
       setCaminhoTexto(diretorio)
       return
     }
-    if (!salvar) {
-      const existe = await caminhoExiste(destino)
-      if (existe) {
-        aoResponder(destino)
-        return
-      }
+    const resolvido = await resolverCaminho(destino)
+    if (!resolvido) {
+      await carregar(destino)
+      return
     }
-    await carregar(destino)
+    if (resolvido.tipo === 'pasta') {
+      await carregar(resolvido.caminho)
+      return
+    }
+    if (!salvar && !escolherPasta) {
+      aoResponder(resolvido.caminho)
+      return
+    }
+    if (salvar) {
+      const partes = resolvido.caminho.split(/[/\\]/)
+      await carregar(resolvido.caminho)
+      setNomeArquivo(partes[partes.length - 1] ?? '')
+      return
+    }
+    await carregar(resolvido.caminho)
   }
 
   function nomeFinal(nome: string): string {
@@ -345,6 +372,22 @@ function ConteudoSeletor({
       return
     }
     if (!salvar) {
+      const digitado = nomeArquivo.trim()
+      if (digitado) {
+        const resolvido = await resolverCaminho(digitado)
+        if (!resolvido) {
+          setErroNome(t('filePicker.fileNotFound'))
+          nomeRef.current?.focus()
+          return
+        }
+        setErroNome(null)
+        if (resolvido.tipo === 'pasta') {
+          await carregar(resolvido.caminho)
+          return
+        }
+        aoResponder(resolvido.caminho)
+        return
+      }
       if (!entradaSelecionada || entradaSelecionada.tipo !== 'arquivo') return
       aoResponder(juntar(diretorio, entradaSelecionada.nome))
       return
@@ -754,7 +797,8 @@ function ConteudoSeletor({
                   data-seletor-tipo-entrada={entrada.tipo}
                   onClick={() => {
                     setSelecionado(entrada.nome)
-                    if (salvar && entrada.tipo === 'arquivo') {
+                    setErroNome(null)
+                    if (entrada.tipo === 'arquivo' && (salvar || !escolherPasta)) {
                       setNomeArquivo(entrada.nome)
                     }
                   }}
@@ -806,7 +850,7 @@ function ConteudoSeletor({
             <p className="pb-2 text-[11px] text-erro">{erroNome}</p>
           )}
           <div className="flex items-center gap-2">
-            {salvar ? (
+            {salvar || !escolherPasta ? (
               <input
                 ref={nomeRef}
                 data-seletor-nome
@@ -821,22 +865,22 @@ function ConteudoSeletor({
                     void confirmarEscolha()
                   }
                 }}
-                placeholder={t('filePicker.name')}
-                aria-label={t('filePicker.name')}
+                placeholder={t(
+                  salvar ? 'filePicker.name' : 'filePicker.nameOrPath'
+                )}
+                aria-label={t(
+                  salvar ? 'filePicker.name' : 'filePicker.nameOrPath'
+                )}
                 spellCheck={false}
                 className="min-w-0 flex-1 rounded-md border border-borda bg-fundo px-2.5 py-1.5 font-mono text-[11px] text-texto outline-none focus:border-marca"
               />
             ) : (
               <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-suave">
-                {escolherPasta
-                  ? `${t('filePicker.currentFolder')}: ${
-                      entradaSelecionada?.tipo === 'pasta'
-                        ? juntar(diretorio, entradaSelecionada.nome)
-                        : diretorio
-                    }`
-                  : entradaSelecionada?.tipo === 'arquivo'
-                    ? entradaSelecionada.nome
-                    : '—'}
+                {`${t('filePicker.currentFolder')}: ${
+                  entradaSelecionada?.tipo === 'pasta'
+                    ? juntar(diretorio, entradaSelecionada.nome)
+                    : diretorio
+                }`}
               </span>
             )}
             <button
@@ -854,7 +898,8 @@ function ConteudoSeletor({
                 carregando ||
                 (!salvar &&
                   !escolherPasta &&
-                  entradaSelecionada?.tipo !== 'arquivo')
+                  entradaSelecionada?.tipo !== 'arquivo' &&
+                  !nomeArquivo.trim())
               }
               onClick={() => void confirmarEscolha()}
               className="shrink-0 rounded-md bg-marca px-3.5 py-1.5 text-xs font-medium text-[var(--texto-marca)] transition outline-none hover:opacity-90 focus-visible:ring-1 focus-visible:ring-marca disabled:opacity-40"

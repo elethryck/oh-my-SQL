@@ -290,6 +290,8 @@ const api: ApiOhMySql = {
     listar: (diretorio: string) =>
       ipcRenderer.invoke('seletorArquivo:listar', diretorio),
     existe: (caminho: string) => ipcRenderer.invoke('seletorArquivo:existe', caminho),
+    resolver: (caminho: string, diretorio: string) =>
+      ipcRenderer.invoke('seletorArquivo:resolver', caminho, diretorio),
     criarPasta: (diretorio: string, nome: string) =>
       ipcRenderer.invoke('seletorArquivo:criarPasta', diretorio, nome)
   },
