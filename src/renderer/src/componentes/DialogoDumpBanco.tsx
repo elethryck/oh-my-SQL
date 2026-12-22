@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Download,
   Eye,
   Loader2,
@@ -81,6 +82,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
   const [iniciadoEm, setIniciadoEm] = useState<number | null>(null)
   const [progresso, setProgresso] = useState<ProgressoDump | null>(null)
   const [resultado, setResultado] = useState<ResultadoDump | null>(null)
+  const [caminhoCopiado, setCaminhoCopiado] = useState(false)
   /** True quando o usuário já mexeu nas opções antes de a config carregar. */
   const opcoesTocadas = useRef(false)
 
@@ -264,6 +266,17 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
   async function cancelar(): Promise<void> {
     setCancelando(true)
     await window.ohMySql.dump.cancelar()
+  }
+
+  async function copiarCaminho(): Promise<void> {
+    if (!resultado?.caminho) return
+    try {
+      await window.ohMySql.areaTransferencia.escreverTexto(resultado.caminho)
+      setCaminhoCopiado(true)
+      window.setTimeout(() => setCaminhoCopiado(false), 1500)
+    } catch {
+      // Sem clipboard: mantém o caminho visível na mensagem.
+    }
   }
 
   const totalVisiveis = visiveis.length
@@ -659,10 +672,25 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
 
             {resultado?.caminho && (
               <div className="rounded-md border border-ok/40 bg-ok/10 px-3 py-2 text-[11px] text-ok">
-                <p className="flex items-center gap-1.5">
-                  <Check size={12} />
-                  {t('dump.saved', { path: resultado.caminho })}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <Check size={12} className="shrink-0" />
+                    <span className="min-w-0 break-all">
+                      {t('dump.saved', { path: resultado.caminho })}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    data-dump-copiar-caminho
+                    onClick={() => void copiarCaminho()}
+                    className="flex shrink-0 items-center gap-1 rounded border border-ok/40 bg-ok/10 px-2 py-1 text-[10px] text-ok transition hover:bg-ok/20"
+                    title={t('dump.copyPath')}
+                    aria-label={t('dump.copyPath')}
+                  >
+                    {caminhoCopiado ? <Check size={11} /> : <Copy size={11} />}
+                    {caminhoCopiado ? t('dump.pathCopied') : t('dump.copyPath')}
+                  </button>
+                </div>
                 {resultado.avisos.length > 0 && (
                   <div className="mt-1 text-alerta">
                     <p className="flex items-center gap-1.5 font-medium">

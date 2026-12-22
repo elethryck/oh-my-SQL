@@ -2,6 +2,11 @@
 
 ## Não lançado
 
+### Novidades
+
+- **Copiar caminho do dump**: após salvar o dump, o botão **Copiar caminho** na
+  mensagem de sucesso copia o caminho completo do arquivo.
+
 ### Modificações
 
 - **Opção de usar banco no dump**: o backup em SQL não inclui `CREATE DATABASE`;
