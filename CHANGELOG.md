@@ -4,6 +4,9 @@
 
 ### Novidades
 
+- **Excluir banco pela árvore**: `Delete`/`Backspace` no nó do banco (ou **Excluir
+  banco…** no menu de contexto) abre a confirmação destrutiva e executa
+  `DROP DATABASE`; schemas de sistema continuam protegidos.
 - **Copiar caminho do dump**: após salvar o dump, o botão **Copiar caminho** na
   mensagem de sucesso copia o caminho completo do arquivo.
 

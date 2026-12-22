@@ -1013,11 +1013,13 @@ const en = {
   'ctx.edit': 'Edit',
   'ctx.copyName': 'Copy name',
   'ctx.deleteObject': 'Delete object…',
+  'ctx.dropDatabase': 'Drop database…',
   'ctx.objectDeleted': '"{name}" deleted.',
   'ctx.systemProtected':
     'Objects in system schemas cannot be deleted from the tree.',
 
   'delete.title': 'Delete permanently',
+  'delete.kind.database': 'Database',
   'delete.kind.table': 'Table',
   'delete.kind.view': 'View',
   'delete.kind.procedure': 'Procedure',
@@ -1025,6 +1027,8 @@ const en = {
   'delete.kind.trigger': 'Trigger',
   'delete.kind.event': 'Event',
   'delete.kind.index': 'Index',
+  'delete.warningDatabase':
+    'This drops database {name} and all its tables, views, routines, triggers and data. The data cannot be recovered.',
   'delete.warningTable':
     'This drops table {name} from {database}, including all rows, indexes and triggers. The data cannot be recovered.',
   'delete.warningView':
@@ -3238,11 +3242,13 @@ const ptBR: Record<ChaveI18n, string> = {
   'ctx.edit': 'Editar',
   'ctx.copyName': 'Copiar nome',
   'ctx.deleteObject': 'Excluir objeto…',
+  'ctx.dropDatabase': 'Excluir banco…',
   'ctx.objectDeleted': '"{name}" excluído.',
   'ctx.systemProtected':
     'Objetos de schemas do sistema não podem ser excluídos pela árvore.',
 
   'delete.title': 'Excluir permanentemente',
+  'delete.kind.database': 'Banco de dados',
   'delete.kind.table': 'Tabela',
   'delete.kind.view': 'View',
   'delete.kind.procedure': 'Procedimento',
@@ -3250,6 +3256,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'delete.kind.trigger': 'Trigger',
   'delete.kind.event': 'Evento',
   'delete.kind.index': 'Índice',
+  'delete.warningDatabase':
+    'Isso exclui o banco {name} e todas as suas tabelas, views, rotinas, triggers e dados. Os dados não podem ser recuperados.',
   'delete.warningTable':
     'Isso exclui a tabela {name} de {database}, incluindo todas as linhas, índices e triggers. Os dados não podem ser recuperados.',
   'delete.warningView':

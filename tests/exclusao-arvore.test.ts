@@ -23,6 +23,17 @@ test('gera DROP por tipo de objeto', () => {
   }
 })
 
+test('gera DROP DATABASE', () => {
+  assert.equal(
+    comandoExclusao({ tipo: 'banco', banco: 'cortex', nome: 'cortex' }),
+    'DROP DATABASE `cortex`;'
+  )
+  assert.equal(
+    comandoExclusao({ tipo: 'banco', banco: 'db`x', nome: 'db`x' }),
+    'DROP DATABASE `db``x`;'
+  )
+})
+
 test('gera DROP INDEX e DROP PRIMARY KEY', () => {
   assert.equal(
     comandoExclusao({

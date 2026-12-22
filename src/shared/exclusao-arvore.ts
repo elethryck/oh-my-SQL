@@ -2,6 +2,7 @@ import type { TipoObjeto } from './tipos'
 
 /** Objeto da árvore que pode ser excluído com confirmação destrutiva. */
 export type AlvoExclusao =
+  | { tipo: 'banco'; banco: string; nome: string }
   | { tipo: TipoObjeto; banco: string; nome: string }
   | {
       tipo: 'indice'
@@ -38,6 +39,10 @@ function escapar(nome: string): string {
 
 /** SQL executado ao confirmar a exclusão de um nó da árvore. */
 export function comandoExclusao(alvo: AlvoExclusao): string {
+  if (alvo.tipo === 'banco') {
+    return `DROP DATABASE \`${escapar(alvo.banco)}\`;`
+  }
+
   if (alvo.tipo === 'indice') {
     const tabela = `\`${escapar(alvo.banco)}\`.\`${escapar(alvo.tabela)}\``
     return alvo.primario

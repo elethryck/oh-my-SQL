@@ -13,6 +13,7 @@ interface Props {
 }
 
 const TITULO: Record<AlvoExclusao['tipo'], ChaveI18n> = {
+  banco: 'delete.kind.database',
   tabela: 'delete.kind.table',
   view: 'delete.kind.view',
   procedimento: 'delete.kind.procedure',
@@ -48,7 +49,9 @@ export default function DialogoExcluirObjeto({
   }, [aoFechar, executando])
 
   const aviso =
-    alvo.tipo === 'tabela'
+    alvo.tipo === 'banco'
+      ? t('delete.warningDatabase', { name: alvo.nome })
+      : alvo.tipo === 'tabela'
       ? t('delete.warningTable', { name: alvo.nome, database: alvo.banco })
       : alvo.tipo === 'view'
         ? t('delete.warningView', { name: alvo.nome, database: alvo.banco })

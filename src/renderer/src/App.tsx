@@ -4002,23 +4002,60 @@ export default function App(): JSX.Element {
         window.ohMySql.consulta.executar({
           perfilId,
           sql: comandoExclusao(exclusao),
-          banco: exclusao.banco
+          banco: exclusao.tipo === 'banco' ? undefined : exclusao.banco
         })
       )
 
-      setRevisaoArvore((atual) => ({
-        perfilId,
-        banco: exclusao.banco,
-        versao: (atual?.versao ?? 0) + 1
-      }))
+      if (exclusao.tipo === 'banco') {
+        // O banco apagado sai da lista da conexão e da seleção; revisar o nó
+        // dele pediria leitura de um schema inexistente (erro 1049 grudado).
+        setEsquemas((atual) => {
+          const chave = `${perfilId}:${exclusao.banco}`
+          if (!(chave in atual)) return atual
+          const proximo = { ...atual }
+          delete proximo[chave]
+          return proximo
+        })
 
-      setEsquemas((atual) => {
-        const chave = `${perfilId}:${exclusao.banco}`
-        if (!(chave in atual)) return atual
-        const proximo = { ...atual }
-        delete proximo[chave]
-        return proximo
-      })
+        try {
+          const todos = await desembrulhar(
+            window.ohMySql.schema.bancos(perfilId)
+          )
+          const atual = conexoesRef.current.find((item) => item.id === perfilId)
+          const bancos = atual
+            ? bancosDoPerfilVisiveis(atual.perfil, todos)
+            : todos
+          const inicial = atual
+            ? bancoInicialDoPerfil(atual.perfil, bancos)
+            : (bancos[0] ?? null)
+
+          atualizarConexao(perfilId, (conexao) => ({
+            ...conexao,
+            bancos,
+            bancoSelecionado:
+              conexao.bancoSelecionado &&
+              bancos.includes(conexao.bancoSelecionado)
+                ? conexao.bancoSelecionado
+                : inicial
+          }))
+        } catch {
+          // A árvore se atualiza no próximo recarregar manual.
+        }
+      } else {
+        setRevisaoArvore((atual) => ({
+          perfilId,
+          banco: exclusao.banco,
+          versao: (atual?.versao ?? 0) + 1
+        }))
+
+        setEsquemas((atual) => {
+          const chave = `${perfilId}:${exclusao.banco}`
+          if (!(chave in atual)) return atual
+          const proximo = { ...atual }
+          delete proximo[chave]
+          return proximo
+        })
+      }
 
       avisar('info', t('ctx.objectDeleted', { name: exclusao.nome }))
       setExclusao(null)
@@ -4027,7 +4064,7 @@ export default function App(): JSX.Element {
     } finally {
       setExcluindo(false)
     }
-  }, [avisar, exclusao, t])
+  }, [atualizarConexao, avisar, exclusao, t])
 
   /* ------------------------------ banco: ações ------------------------------- */
 

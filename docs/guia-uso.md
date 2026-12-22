@@ -235,7 +235,7 @@ o conteúdo do grupo aparece à direita.
 | `Enter` na árvore | Abre o objeto selecionado: dados da tabela/view ou definição da rotina/trigger/evento |
 | `F6` na árvore | Edita a tabela (designer), o índice, a rotina, o trigger ou o evento selecionado |
 | `Ctrl+C` na árvore | Copia o nome do nó focado (banco, tabela, coluna, índice, trigger ou objeto) |
-| `Delete` / `Backspace` na árvore | Exclui o nó focado; abre o diálogo destrutivo com confirmação pelo nome |
+| `Delete` / `Backspace` na árvore | Exclui o nó focado (tabela, view, rotina, trigger, evento, índice ou banco fora dos schemas de sistema); abre o diálogo destrutivo com confirmação pelo nome |
 | `Ctrl+clique` no editor | Abre a função/procedure clicada para edição, se houver permissão |
 | `F12` | Formata a seleção ou a instrução do cursor |
 | Botão direito no editor | Menu de contexto: recortar/copiar/colar/selecionar tudo, desfazer/refazer, executar (F9), executar script (Shift+F9), formatar seleção/instrução/script e localizar |

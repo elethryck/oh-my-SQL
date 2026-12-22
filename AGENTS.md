@@ -823,8 +823,9 @@ src/renderer/    React + Tailwind
   (`aoInserirNoEditor` → `editorAtivoRef`/`inserir` do `EditorSQL`; sem editor
   montado, `abrirSqlDoHistorico` abre consulta nova); abrir dados/definição
   segue no **Enter**. `Delete`/`Backspace`
-  abre o `DialogoExcluirObjeto` para o nó focado (tabela, view, rotina,
-  trigger, evento ou índice): o diálogo mostra o SQL de `comandoExclusao`
+  abre o `DialogoExcluirObjeto` para o nó focado (banco, tabela, view, rotina,
+  trigger, evento ou índice; banco executa `DROP DATABASE` e atualiza a lista de
+  bancos): o diálogo mostra o SQL de `comandoExclusao`
   (`shared/exclusao-arvore.ts`), avisa que a ação é irreversível e exige digitar
   o nome do objeto para habilitar **Excluir permanentemente**. A exclusão passa
   por `consulta.executar`, invalida o cache do esquema e publica uma

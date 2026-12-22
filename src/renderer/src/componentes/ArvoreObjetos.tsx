@@ -1117,6 +1117,14 @@ export default function ArvoreObjetos({
         return
       }
 
+      if (prefixo === 'banco' && banco) {
+        evento.preventDefault()
+        evento.stopPropagation()
+        const nomeBanco = partes.slice(1).join(':')
+        aoSolicitarExclusao({ tipo: 'banco', banco: nomeBanco, nome: nomeBanco })
+        return
+      }
+
       if (prefixo === 'objeto' && banco) {
         evento.preventDefault()
         evento.stopPropagation()
@@ -1348,6 +1356,25 @@ export default function ArvoreObjetos({
           icone: Table2,
           separadorAntes: true,
           aoClicar: () => aoCriarTabela(alvo.banco)
+        },
+        {
+          rotulo: t('ctx.dropDatabase'),
+          icone: Trash2,
+          separadorAntes: true,
+          destrutivo: true,
+          atalho: 'Del',
+          desabilitado: bloqueioBanco || schemaDoSistema(alvo.banco),
+          dica: schemaDoSistema(alvo.banco)
+            ? t('ctx.systemProtected')
+            : bloqueioBanco
+              ? t('debug.lockDatabase')
+              : undefined,
+          aoClicar: () =>
+            aoSolicitarExclusao({
+              tipo: 'banco',
+              banco: alvo.banco,
+              nome: alvo.banco
+            })
         }
       ]
     }
