@@ -189,19 +189,22 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.89.2',
-      data: '2026-12-21',
+      versao: '0.90.0',
+      data: '2026-12-22',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
+        '### Novidades',
+        '- Abrir arquivo por nome ou caminho completo e excluir banco pela árvore com Delete.',
+        '- Copiar caminho do dump pela mensagem de sucesso.',
+        '### Modificações',
+        '- Opção de usar banco no dump: desmarcada, o arquivo fica independente do banco.',
         '### Correções',
-        '- Formulário de conexão não fecha com clique fora: só Cancelar, X ou Esc fecham o modal.',
-        '- Scripts com DELIMITER e rotinas misturadas executam o arquivo inteiro sem dividir o corpo das rotinas.',
-        '- Lista de erros do lote ganhou rolagem própria para acompanhar todos os comandos que falharam.'
+        '- Ignorar DEFINER, ordem de views/triggers, importação com USE e arquivos grandes no editor.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.89.2')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.90.0')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');
