@@ -66,7 +66,15 @@ function conexaoPerdida(erro: unknown): boolean {
   )
 }
 
-const ORDEM: TipoObjeto[] = ['tabela', 'view', 'procedimento', 'funcao', 'trigger', 'evento']
+// Rotinas antes das views (que podem chamar funções); triggers por último.
+const ORDEM: TipoObjeto[] = [
+  'tabela',
+  'procedimento',
+  'funcao',
+  'evento',
+  'view',
+  'trigger'
+]
 
 interface ConsultaStream {
   on: (evento: string, ouvinte: (valor: unknown) => void) => void

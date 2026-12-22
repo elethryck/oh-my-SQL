@@ -29,8 +29,8 @@ import {
   identificador,
   cabecalhoInsert,
   insertBulk,
-  qualificado,
   removerDefiner,
+  removerQualificadorBanco,
   semPontoFinal,
   valorSql
 } from './sql'
@@ -85,7 +85,16 @@ export function cancelarDump(): void {
   }
 }
 
-const ORDEM: TipoObjeto[] = ['tabela', 'view', 'procedimento', 'funcao', 'trigger', 'evento']
+// Tabelas e rotinas primeiro (views podem chamar funções), depois views e
+// triggers por último (dependem das tabelas já criadas).
+const ORDEM: TipoObjeto[] = [
+  'tabela',
+  'procedimento',
+  'funcao',
+  'evento',
+  'view',
+  'trigger'
+]
 
 function carimbo(): string {
   const agora = new Date()
@@ -260,7 +269,6 @@ export async function exportarBanco(
         : 'utf8'
 
     await escritor.escrever('-- oh-my-SQL SQL dump\n')
-    await escritor.escrever(`-- Banco: ${pedido.banco}\n`)
     if (versao) await escritor.escrever(`-- Servidor: ${versao}\n`)
     await escritor.escrever(`-- Gerado em: ${new Date().toISOString()}\n`)
     await escritor.escrever('--\n\n')
@@ -281,26 +289,6 @@ export async function exportarBanco(
       )
     }
 
-    if (pedido.opcoes.incluirCreateDatabase) {
-      const [esquema] = await conexao.query({
-        sql: `SELECT DEFAULT_CHARACTER_SET_NAME AS charset, DEFAULT_COLLATION_NAME AS collation
-                FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?`,
-        values: [pedido.banco]
-      })
-      const info = (esquema as Array<{ charset?: unknown; collation?: unknown }>)[0]
-      const charset = info?.charset ? ` DEFAULT CHARACTER SET ${identificador(String(info.charset))}` : ''
-      const collation = info?.collation
-        ? ` COLLATE ${identificador(String(info.collation))}`
-        : ''
-      await escritor.escrever(
-        `CREATE DATABASE IF NOT EXISTS ${identificador(pedido.banco)}${charset}${collation};\n`
-      )
-    }
-
-    if (pedido.opcoes.incluirUse) {
-      await escritor.escrever(`USE ${identificador(pedido.banco)};\n`)
-    }
-
     await escritor.escrever('\n')
 
     for (const objeto of objetos) {
@@ -308,19 +296,22 @@ export async function exportarBanco(
       // indice = objetos já concluídos: começa em 0/total (a seleção real).
       progresso({ objeto: objeto.nome, tipo: objeto.tipo })
 
-      const tabela = qualificado(pedido.banco, objeto.nome)
+      const tabela = identificador(objeto.nome)
 
       try {
         if (objeto.tipo === 'tabela') {
           if (estrutura) {
-            const definicao = await obterDefinicao(
-              pedido.perfilId,
-              pedido.banco,
-              'tabela',
-              objeto.nome
+            const definicao = removerQualificadorBanco(
+              await obterDefinicao(
+                pedido.perfilId,
+                pedido.banco,
+                'tabela',
+                objeto.nome
+              ),
+              pedido.banco
             )
             if (pedido.opcoes.incluirDrop) {
-              await escritor.escrever(dropIfExists('tabela', pedido.banco, objeto.nome))
+              await escritor.escrever(dropIfExists('tabela', null, objeto.nome))
             }
             await escritor.escrever(`${semPontoFinal(definicao)};\n\n`)
           }
@@ -344,10 +335,11 @@ export async function exportarBanco(
               'view',
               objeto.nome
             )
+            definicao = removerQualificadorBanco(definicao, pedido.banco)
             if (pedido.opcoes.ignorarDefiner) definicao = removerDefiner(definicao)
 
             if (pedido.opcoes.incluirDrop) {
-              await escritor.escrever(dropIfExists('view', pedido.banco, objeto.nome))
+              await escritor.escrever(dropIfExists('view', null, objeto.nome))
             }
             await escritor.escrever(`${semPontoFinal(definicao)};\n\n`)
           }
@@ -358,11 +350,12 @@ export async function exportarBanco(
             objeto.tipo,
             objeto.nome
           )
+          definicao = removerQualificadorBanco(definicao, pedido.banco)
           if (pedido.opcoes.ignorarDefiner) definicao = removerDefiner(definicao)
 
           let bloco = ''
           if (pedido.opcoes.incluirDrop) {
-            bloco += dropIfExists(objeto.tipo, pedido.banco, objeto.nome)
+            bloco += dropIfExists(objeto.tipo, null, objeto.nome)
           }
           bloco += comDelimiter(definicao)
           await escritor.escrever(bloco)

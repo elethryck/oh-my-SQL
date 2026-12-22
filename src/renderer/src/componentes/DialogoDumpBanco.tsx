@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type JSX } from 'react'
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import {
   AlertTriangle,
   Braces,
@@ -64,8 +64,6 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
   )
 
   const [modo, setModo] = useState<ModoDump>('ambos')
-  const [incluirCreateDatabase, setIncluirCreateDatabase] = useState(true)
-  const [incluirUse, setIncluirUse] = useState(true)
   const [incluirDrop, setIncluirDrop] = useState(true)
   const [fkChecks, setFkChecks] = useState(true)
   const [insercoes, setInsercoes] = useState<EstiloInsercao>('bulk')
@@ -82,7 +80,13 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
   const [iniciadoEm, setIniciadoEm] = useState<number | null>(null)
   const [progresso, setProgresso] = useState<ProgressoDump | null>(null)
   const [resultado, setResultado] = useState<ResultadoDump | null>(null)
+  /** True quando o usuário já mexeu nas opções antes de a config carregar. */
+  const opcoesTocadas = useRef(false)
 
+  function alterarOpcao<T>(setter: (valor: T) => void, valor: T): void {
+    opcoesTocadas.current = true
+    setter(valor)
+  }
 
   useEffect(() => window.ohMySql.dump.aoProgresso(setProgresso), [])
 
@@ -91,13 +95,11 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
     let ativo = true
     desembrulhar(window.ohMySql.config.obter())
       .then((config) => {
-        if (!ativo) return
+        if (!ativo || opcoesTocadas.current) return
         const salvas = config?.dumpOpcoes
         if (!salvas) return
         setModo(salvas.modo)
         setInsercoes(salvas.insercoes)
-        setIncluirCreateDatabase(salvas.incluirCreateDatabase)
-        setIncluirUse(salvas.incluirUse)
         setIncluirDrop(salvas.incluirDrop)
         setFkChecks(salvas.fkChecks)
         setIgnorarDefiner(salvas.ignorarDefiner)
@@ -119,8 +121,6 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
         dumpOpcoes: {
           modo,
           insercoes,
-          incluirCreateDatabase,
-          incluirUse,
           incluirDrop,
           fkChecks,
           ignorarDefiner,
@@ -235,8 +235,6 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
           opcoes: {
             modo,
             selecionados: selecionadosLista,
-            incluirCreateDatabase,
-            incluirUse,
             incluirDrop,
             insercoes,
             fkChecks,
@@ -486,7 +484,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                       type="radio"
                       name="modo-dump"
                       checked={modo === valor}
-                      onChange={() => setModo(valor)}
+                      onChange={() => alterarOpcao(setModo, valor)}
                       className="mt-0.5 accent-[var(--marca)]"
                     />
                     {t(chave)}
@@ -503,26 +501,10 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                 <label className={caixa}>
                   <input
                     type="checkbox"
-                    checked={incluirCreateDatabase}
-                    onChange={(evento) => setIncluirCreateDatabase(evento.target.checked)}
-                    className="mt-0.5 accent-[var(--marca)]"
-                  />
-                  {t('dump.createDatabase')}
-                </label>
-                <label className={caixa}>
-                  <input
-                    type="checkbox"
-                    checked={incluirUse}
-                    onChange={(evento) => setIncluirUse(evento.target.checked)}
-                    className="mt-0.5 accent-[var(--marca)]"
-                  />
-                  {t('dump.use')}
-                </label>
-                <label className={caixa}>
-                  <input
-                    type="checkbox"
                     checked={incluirDrop}
-                    onChange={(evento) => setIncluirDrop(evento.target.checked)}
+                    onChange={(evento) =>
+                      alterarOpcao(setIncluirDrop, evento.target.checked)
+                    }
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   {t('dump.drop')}
@@ -531,7 +513,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   <input
                     type="checkbox"
                     checked={fkChecks}
-                    onChange={(evento) => setFkChecks(evento.target.checked)}
+                    onChange={(evento) => alterarOpcao(setFkChecks, evento.target.checked)}
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   {t('dump.fk')}
@@ -540,7 +522,9 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   <input
                     type="checkbox"
                     checked={ignorarDefiner}
-                    onChange={(evento) => setIgnorarDefiner(evento.target.checked)}
+                    onChange={(evento) =>
+                      alterarOpcao(setIgnorarDefiner, evento.target.checked)
+                    }
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   {t('dump.definer')}
@@ -549,7 +533,9 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   <input
                     type="checkbox"
                     checked={converterBlobHex}
-                    onChange={(evento) => setConverterBlobHex(evento.target.checked)}
+                    onChange={(evento) =>
+                      alterarOpcao(setConverterBlobHex, evento.target.checked)
+                    }
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   {t('dump.blobHex')}
@@ -558,7 +544,9 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   <input
                     type="checkbox"
                     checked={incluirVersao}
-                    onChange={(evento) => setIncluirVersao(evento.target.checked)}
+                    onChange={(evento) =>
+                      alterarOpcao(setIncluirVersao, evento.target.checked)
+                    }
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   {t('dump.version')}
@@ -576,7 +564,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                     type="radio"
                     name="insercoes-dump"
                     checked={insercoes === 'linha'}
-                    onChange={() => setInsercoes('linha')}
+                    onChange={() => alterarOpcao(setInsercoes, 'linha')}
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   {t('dump.rowByRow')}
@@ -586,7 +574,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                     type="radio"
                     name="insercoes-dump"
                     checked={insercoes === 'bulk'}
-                    onChange={() => setInsercoes('bulk')}
+                    onChange={() => alterarOpcao(setInsercoes, 'bulk')}
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   {t('dump.bulk')}
@@ -598,7 +586,9 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   <input
                     type="checkbox"
                     checked={usarMaxPacket}
-                    onChange={(evento) => setUsarMaxPacket(evento.target.checked)}
+                    onChange={(evento) =>
+                      alterarOpcao(setUsarMaxPacket, evento.target.checked)
+                    }
                     className="mt-0.5 accent-[var(--marca)]"
                   />
                   <span className="min-w-0">
@@ -612,7 +602,10 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   <input
                     value={maxPacketMb}
                     onChange={(evento) =>
-                      setMaxPacketMb(evento.target.value.replace(/[^0-9]/g, ''))
+                      alterarOpcao(
+                        setMaxPacketMb,
+                        evento.target.value.replace(/[^0-9]/g, '')
+                      )
                     }
                     disabled={!usarMaxPacket}
                     inputMode="numeric"

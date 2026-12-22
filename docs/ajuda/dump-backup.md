@@ -12,10 +12,12 @@ Na barra superior, **Backup** abre o diálogo de dump da conexão/banco ativo.
   inclusive o que está escondido pelo filtro, e o contador mostra
   “N de M objetos selecionados”.
 - **Modo**: *Structure only*, *Data only* ou *Structure and data*.
-- **Opções**: `CREATE DATABASE`, `USE`, `DROP` antes de recriar,
-  `FOREIGN_KEY_CHECKS=0`, ignorar `DEFINER`, converter BLOB para HEX, versão
-  do servidor e `max_allowed_packet` (aumenta no início e restaura no fim;
-  exige `SUPER`).
+- **Opções**: `DROP` antes de recriar, `FOREIGN_KEY_CHECKS=0`, ignorar
+  `DEFINER`, converter BLOB para HEX, versão do servidor e
+  `max_allowed_packet` (aumenta no início e restaura no fim; exige `SUPER`). O
+  dump é independente do banco: não inclui `CREATE DATABASE`, `USE` nem nomes
+  qualificados (`banco.tabela`), e exporta tabelas/rotinas/eventos antes das
+  views e os triggers por último.
 - **INSERTs**: uma linha por comando ou **bulk** (500 linhas por `INSERT`) —
   bulk é bem mais rápido e gera arquivo menor.
 - O destino é escolhido ao clicar **Exportar**; ele abre na última pasta usada

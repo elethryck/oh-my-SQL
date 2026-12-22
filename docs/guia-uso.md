@@ -551,17 +551,20 @@ Dump…**. O diálogo permite:
 - seleção **por objeto** (tabelas, views, procedures, funções, triggers e
   eventos), com **filtro**, marcar/desmarcar todos os visíveis e checkbox por
   grupo;
-- `CREATE DATABASE`, `USE`, `DROP ... IF EXISTS`, `FOREIGN_KEY_CHECKS=0`,
-  ignorar `DEFINER`, BLOB em HEX e versão do servidor no cabeçalho;
+- `DROP ... IF EXISTS`, `FOREIGN_KEY_CHECKS=0`, ignorar `DEFINER`, BLOB em HEX
+  e versão do servidor no cabeçalho; o arquivo não inclui `CREATE DATABASE`,
+  `USE` nem o nome do banco qualificando objetos, então pode ser restaurado em
+  qualquer banco;
 - INSERT **linha a linha** ou **em lote** (500 linhas / ~1 MB);
 - `SET GLOBAL max_allowed_packet` no início do dump (valor em MB, com restauração
   do valor antigo no fim) para reduzir falhas na reimportação;
 - progresso por objeto/linhas e **cancelamento**.
 
 O dump usa streaming das tabelas, grava em arquivo temporário e renomeia só no
-fim. Rotinas, triggers e eventos usam `DELIMITER`; triggers entram depois dos
-dados para não dispararem no restore. O banco de destino é escolhido no diálogo
-nativo.
+fim. Rotinas, triggers e eventos usam `DELIMITER`; tabelas, procedures, funções
+e eventos entram primeiro, depois as views, e os triggers por último (depois
+dos dados, para não dispararem no restore). O banco de destino é escolhido no
+diálogo nativo.
 
 A **exportação do resultado** (menu **Exportar** no rodapé da grade) tem CSV,
 Excel (XLSX), XML, TXT e **SQL (INSERTs)**. No SQL, escolhe-se a tabela alvo

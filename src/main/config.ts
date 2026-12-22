@@ -29,8 +29,6 @@ const PADRAO: Preferencias = {
   dumpOpcoes: {
     modo: 'ambos',
     insercoes: 'bulk',
-    incluirCreateDatabase: true,
-    incluirUse: true,
     incluirDrop: true,
     fkChecks: true,
     ignorarDefiner: false,
@@ -57,8 +55,6 @@ function normalizarDump(
         ? modo
         : atual.modo,
     insercoes: insercoes === 'linha' || insercoes === 'bulk' ? insercoes : atual.insercoes,
-    incluirCreateDatabase: base.incluirCreateDatabase !== false,
-    incluirUse: base.incluirUse !== false,
     incluirDrop: base.incluirDrop !== false,
     fkChecks: base.fkChecks !== false,
     ignorarDefiner: base.ignorarDefiner === true,

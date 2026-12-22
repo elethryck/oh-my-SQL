@@ -1,5 +1,22 @@
 # Changelog
 
+## Não lançado
+
+### Modificações
+
+- **Dump sem nome de banco**: o backup em SQL não inclui mais `CREATE
+  DATABASE`, `USE` nem nomes de banco qualificados (`banco.tabela`) em DROP,
+  INSERTs ou definições; o arquivo pode ser restaurado em qualquer banco
+  escolhido na importação.
+
+### Correções
+
+- **Ignorar DEFINER no dump e na cópia**: a opção agora remove o `DEFINER` das
+  views, rotinas, triggers e eventos (incluindo `SQL SECURITY DEFINER`).
+- **Ordem do dump e da cópia**: tabelas, procedures, funções e eventos são
+  exportados antes das views, e os triggers por último — views que chamam
+  funções deixam de falhar na restauração.
+
 ## 0.89.2 — 2026-12-21
 
 ### Correções

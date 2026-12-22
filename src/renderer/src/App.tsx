@@ -309,8 +309,6 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   dumpOpcoes: {
     modo: 'ambos',
     insercoes: 'bulk',
-    incluirCreateDatabase: true,
-    incluirUse: true,
     incluirDrop: true,
     fkChecks: true,
     ignorarDefiner: false,

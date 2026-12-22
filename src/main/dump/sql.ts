@@ -1,4 +1,5 @@
 import { escape, escapeId } from 'mysql2'
+import { mascararSql } from '../../shared/sql.ts'
 import type { EstiloInsercao, TipoObjeto } from '../../shared/tipos'
 
 export function identificador(nome: string): string {
@@ -19,8 +20,13 @@ const VERBO_DROP: Record<TipoObjeto, string> = {
   evento: 'EVENT'
 }
 
-export function dropIfExists(tipo: TipoObjeto, banco: string, nome: string): string {
-  return `DROP ${VERBO_DROP[tipo]} IF EXISTS ${qualificado(banco, nome)};\n`
+export function dropIfExists(
+  tipo: TipoObjeto,
+  banco: string | null,
+  nome: string
+): string {
+  const alvo = banco ? qualificado(banco, nome) : identificador(nome)
+  return `DROP ${VERBO_DROP[tipo]} IF EXISTS ${alvo};\n`
 }
 
 export function semPontoFinal(sql: string): string {
@@ -28,14 +34,56 @@ export function semPontoFinal(sql: string): string {
 }
 
 /**
- * Remove `DEFINER = usuario@host` de CREATEs de view/rotina/trigger/evento.
- * Aceita backticks, aspas e o formato sem aspas.
+ * Remove `DEFINER = usuario@host` (e `SQL SECURITY DEFINER`) do cabeçalho de
+ * CREATEs de view/rotina/trigger/evento. Aceita backticks, aspas, CURRENT_USER
+ * e o formato sem aspas. Só mexe no cabeçalho para não tocar no corpo.
  */
 export function removerDefiner(sql: string): string {
-  return sql.replace(
-    /DEFINER\s*=\s*(?:`(?:[^`]|``)*`|'[^']*'|"[^"]*"|[^\s@]+)@(?:`(?:[^`]|``)*`|'[^']*'|"[^"]*"|[^\s]+)\s*/gi,
-    ''
+  // Mascara strings/comentários e identificadores entre crases só para achar
+  // a palavra que fecha o cabeçalho (VIEW, PROCEDURE, FUNCTION, TRIGGER, EVENT).
+  const mascarado = mascararSql(sql).replace(
+    /`(?:[^`]|``)*`/g,
+    (trecho) => ' '.repeat(trecho.length)
   )
+  const palavra = /\b(?:VIEW|PROCEDURE|FUNCTION|TRIGGER|EVENT)\b/i.exec(mascarado)
+  const fim = palavra ? palavra.index : sql.length
+  const cabecalho = sql
+    .slice(0, fim)
+    .replace(
+      /(?:DEFINER\s*=\s*CURRENT_USER(?:\s*\(\s*\))?|DEFINER\s*=\s*(?:`(?:[^`]|``)*`|'[^']*'|"[^"]*"|[^\s@]+)\s*@\s*(?:`(?:[^`]|``)*`|'[^']*'|"[^"]*"|[^\s;]+))\s*/gi,
+      ''
+    )
+    .replace(/\bSQL\s+SECURITY\s+DEFINER\b\s*/gi, '')
+  return cabecalho + sql.slice(fim)
+}
+
+/**
+ * Remove o qualificador do próprio banco (`banco`.`tabela` → `tabela`) das
+ * definições do dump, fora de strings e comentários. Necessário para que o
+ * arquivo possa ser restaurado em qualquer banco.
+ */
+export function removerQualificadorBanco(texto: string, banco: string): string {
+  const alvo = banco.toLowerCase()
+  const mascarado = mascararSql(texto)
+  const padrao =
+    /(`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_$]*)\s*\.\s*(`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_$]*)/g
+
+  let saida = ''
+  let cursor = 0
+  let achado: RegExpExecArray | null
+  while ((achado = padrao.exec(mascarado)) !== null) {
+    const anterior = achado.index > 0 ? mascarado[achado.index - 1] : ''
+    if (anterior === '@' || /[A-Za-z0-9_$`.]/.test(anterior)) continue
+    const bruto = (achado[1] ?? '').trim()
+    const nome = bruto.startsWith('`')
+      ? bruto.slice(1, -1).replace(/``/g, '`')
+      : bruto
+    if (nome.toLowerCase() !== alvo) continue
+    saida += texto.slice(cursor, achado.index)
+    saida += achado[2]
+    cursor = achado.index + achado[0].length
+  }
+  return cursor > 0 ? saida + texto.slice(cursor) : texto
 }
 
 export function valorSql(valor: unknown, blobHex: boolean): string {
