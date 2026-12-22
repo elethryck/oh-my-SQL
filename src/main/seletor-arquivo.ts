@@ -14,8 +14,6 @@ function tSeletor(chave: 'filePicker.folderExists' | 'filePicker.invalidFolderNa
   return traduzir(idiomaAtual(), chave)
 }
 
-const LIMITE_ENTRADAS = 2000
-
 function caminhoAbsoluto(caminho: string): string {
   return resolve((caminho ?? '').trim() || homedir())
 }
@@ -64,7 +62,7 @@ function pastaEspecial(nome: 'documents' | 'downloads' | 'desktop'): string {
 /**
  * Lista um diretório para o seletor próprio (só metadados; o renderer não
  * toca o disco). Lança em caminho inexistente/não-pasta — a UI mostra o erro
- * e mantém a pasta atual. Pastas primeiro; teto de entradas com sinalização.
+ * e mantém a pasta atual. Pastas primeiro; lista todas as entradas da pasta.
  */
 export function listarDiretorioSeletor(caminho: string): ListagemSeletorArquivo {
   let alvo = caminhoAbsoluto(caminho)
@@ -100,13 +98,12 @@ export function listarDiretorioSeletor(caminho: string): ListagemSeletorArquivo 
   return {
     diretorio: alvo,
     pai: pai === alvo ? null : pai,
-    entradas: entradas.slice(0, LIMITE_ENTRADAS),
+    entradas,
     inicio: homedir(),
     documentos: pastaEspecial('documents'),
     downloads: pastaEspecial('downloads'),
     areaTrabalho: pastaEspecial('desktop'),
-    raizes: raizes(),
-    truncado: entradas.length > LIMITE_ENTRADAS ? true : undefined
+    raizes: raizes()
   }
 }
 

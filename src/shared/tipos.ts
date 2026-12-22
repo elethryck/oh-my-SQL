@@ -1463,7 +1463,6 @@ export interface ListagemSeletorArquivo {
   downloads: string
   areaTrabalho: string
   raizes: string[]
-  truncado?: boolean
 }
 
 /** Pedido de seletor de arquivos do processo principal para o renderer. */

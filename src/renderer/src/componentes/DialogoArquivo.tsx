@@ -797,11 +797,6 @@ function ConteudoSeletor({
                   </span>
                 </button>
               ))}
-              {listagem?.truncado && (
-                <p className="px-2 py-2 text-[10px] leading-relaxed text-suave/70">
-                  {t('filePicker.truncated', { n: 2000 })}
-                </p>
-              )}
             </div>
           </div>
         </div>

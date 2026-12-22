@@ -11,6 +11,9 @@
 
 ### Correções
 
+- **Diálogos de abrir e salvar sem limite de arquivos**: pastas com muitos
+  arquivos deixam de truncar a lista; todos os itens aparecem na ordem, inclusive
+  os que estão no fim do alfabeto.
 - **Ignorar DEFINER no dump e na cópia**: a opção agora remove o `DEFINER` das
   views, rotinas, triggers e eventos (incluindo `SQL SECURITY DEFINER`).
 - **Ordem do dump e da cópia**: tabelas, procedures, funções e eventos são
