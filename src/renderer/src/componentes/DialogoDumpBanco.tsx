@@ -64,6 +64,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
   )
 
   const [modo, setModo] = useState<ModoDump>('ambos')
+  const [incluirUse, setIncluirUse] = useState(true)
   const [incluirDrop, setIncluirDrop] = useState(true)
   const [fkChecks, setFkChecks] = useState(true)
   const [insercoes, setInsercoes] = useState<EstiloInsercao>('bulk')
@@ -100,6 +101,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
         if (!salvas) return
         setModo(salvas.modo)
         setInsercoes(salvas.insercoes)
+        setIncluirUse(salvas.incluirUse)
         setIncluirDrop(salvas.incluirDrop)
         setFkChecks(salvas.fkChecks)
         setIgnorarDefiner(salvas.ignorarDefiner)
@@ -121,6 +123,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
         dumpOpcoes: {
           modo,
           insercoes,
+          incluirUse,
           incluirDrop,
           fkChecks,
           ignorarDefiner,
@@ -235,6 +238,7 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
           opcoes: {
             modo,
             selecionados: selecionadosLista,
+            incluirUse,
             incluirDrop,
             insercoes,
             fkChecks,
@@ -498,6 +502,17 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                 {t('dump.options')}
               </p>
               <div className="space-y-1.5">
+                <label className={caixa}>
+                  <input
+                    type="checkbox"
+                    checked={incluirUse}
+                    onChange={(evento) =>
+                      alterarOpcao(setIncluirUse, evento.target.checked)
+                    }
+                    className="mt-0.5 accent-[var(--marca)]"
+                  />
+                  {t('dump.use')}
+                </label>
                 <label className={caixa}>
                   <input
                     type="checkbox"

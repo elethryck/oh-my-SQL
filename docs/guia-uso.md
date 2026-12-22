@@ -551,10 +551,11 @@ Dump…**. O diálogo permite:
 - seleção **por objeto** (tabelas, views, procedures, funções, triggers e
   eventos), com **filtro**, marcar/desmarcar todos os visíveis e checkbox por
   grupo;
-- `DROP ... IF EXISTS`, `FOREIGN_KEY_CHECKS=0`, ignorar `DEFINER`, BLOB em HEX
-  e versão do servidor no cabeçalho; o arquivo não inclui `CREATE DATABASE`,
-  `USE` nem o nome do banco qualificando objetos, então pode ser restaurado em
-  qualquer banco;
+- **usar banco de dados** (`USE` e nomes qualificados `banco.tabela`; desmarcada,
+  o arquivo não inclui `USE` nem o nome do banco nos objetos e pode ser
+  restaurado em qualquer banco), `DROP ... IF EXISTS`, `FOREIGN_KEY_CHECKS=0`,
+  ignorar `DEFINER`, BLOB em HEX e versão do servidor no cabeçalho; `CREATE
+  DATABASE` não é incluído;
 - INSERT **linha a linha** ou **em lote** (500 linhas / ~1 MB);
 - `SET GLOBAL max_allowed_packet` no início do dump (valor em MB, com restauração
   do valor antigo no fim) para reduzir falhas na reimportação;

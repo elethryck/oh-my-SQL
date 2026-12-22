@@ -4,9 +4,10 @@
 
 ### Modificações
 
-- **Dump sem nome de banco**: o backup em SQL não inclui mais `CREATE
-  DATABASE`, `USE` nem nomes de banco qualificados (`banco.tabela`) em DROP,
-  INSERTs ou definições; o arquivo pode ser restaurado em qualquer banco
+- **Opção de usar banco no dump**: o backup em SQL não inclui `CREATE DATABASE`;
+  a opção **Usar banco de dados** inclui `USE` e nomes qualificados
+  (`banco.tabela`) em DROP, INSERTs e definições. Desmarcada, o arquivo não tem
+  `USE` nem o nome do banco nos objetos e pode ser restaurado em qualquer banco
   escolhido na importação.
 
 ### Correções

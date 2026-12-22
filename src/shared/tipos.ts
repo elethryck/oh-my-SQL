@@ -887,6 +887,7 @@ export interface ObjetosDumpSelecionados {
 export interface OpcoesDumpBanco {
   modo: ModoDump
   selecionados: ObjetosDumpSelecionados[]
+  incluirUse: boolean
   incluirDrop: boolean
   insercoes: EstiloInsercao
   fkChecks: boolean
@@ -1296,6 +1297,7 @@ export interface EntradaFavorito {
 export interface PreferenciasDump {
   modo: ModoDump
   insercoes: EstiloInsercao
+  incluirUse: boolean
   incluirDrop: boolean
   fkChecks: boolean
   ignorarDefiner: boolean

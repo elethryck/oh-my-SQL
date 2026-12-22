@@ -29,6 +29,7 @@ import {
   identificador,
   cabecalhoInsert,
   insertBulk,
+  qualificado,
   removerDefiner,
   removerQualificadorBanco,
   semPontoFinal,
@@ -289,6 +290,11 @@ export async function exportarBanco(
       )
     }
 
+    const usarBanco = pedido.opcoes.incluirUse
+    if (usarBanco) {
+      await escritor.escrever(`USE ${identificador(pedido.banco)};\n`)
+    }
+
     await escritor.escrever('\n')
 
     for (const objeto of objetos) {
@@ -296,22 +302,28 @@ export async function exportarBanco(
       // indice = objetos já concluídos: começa em 0/total (a seleção real).
       progresso({ objeto: objeto.nome, tipo: objeto.tipo })
 
-      const tabela = identificador(objeto.nome)
+      const tabela = usarBanco
+        ? qualificado(pedido.banco, objeto.nome)
+        : identificador(objeto.nome)
+      // Com "usar banco", o dump continua independente do contexto de quem
+      // importa; desmarcado, os objetos e definições perdem o nome do banco.
+      const bancoSql = usarBanco ? pedido.banco : null
+      const limparDefinicao = (sql: string): string =>
+        usarBanco ? sql : removerQualificadorBanco(sql, pedido.banco)
 
       try {
         if (objeto.tipo === 'tabela') {
           if (estrutura) {
-            const definicao = removerQualificadorBanco(
+            const definicao = limparDefinicao(
               await obterDefinicao(
                 pedido.perfilId,
                 pedido.banco,
                 'tabela',
                 objeto.nome
-              ),
-              pedido.banco
+              )
             )
             if (pedido.opcoes.incluirDrop) {
-              await escritor.escrever(dropIfExists('tabela', null, objeto.nome))
+              await escritor.escrever(dropIfExists('tabela', bancoSql, objeto.nome))
             }
             await escritor.escrever(`${semPontoFinal(definicao)};\n\n`)
           }
@@ -335,11 +347,11 @@ export async function exportarBanco(
               'view',
               objeto.nome
             )
-            definicao = removerQualificadorBanco(definicao, pedido.banco)
+            definicao = limparDefinicao(definicao)
             if (pedido.opcoes.ignorarDefiner) definicao = removerDefiner(definicao)
 
             if (pedido.opcoes.incluirDrop) {
-              await escritor.escrever(dropIfExists('view', null, objeto.nome))
+              await escritor.escrever(dropIfExists('view', bancoSql, objeto.nome))
             }
             await escritor.escrever(`${semPontoFinal(definicao)};\n\n`)
           }
@@ -350,12 +362,12 @@ export async function exportarBanco(
             objeto.tipo,
             objeto.nome
           )
-          definicao = removerQualificadorBanco(definicao, pedido.banco)
+          definicao = limparDefinicao(definicao)
           if (pedido.opcoes.ignorarDefiner) definicao = removerDefiner(definicao)
 
           let bloco = ''
           if (pedido.opcoes.incluirDrop) {
-            bloco += dropIfExists(objeto.tipo, null, objeto.nome)
+            bloco += dropIfExists(objeto.tipo, bancoSql, objeto.nome)
           }
           bloco += comDelimiter(definicao)
           await escritor.escrever(bloco)

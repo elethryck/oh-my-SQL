@@ -288,8 +288,9 @@ dedicada e o resultado aparece na própria janela.
 
 - Dump SQL por objeto, com estrutura/dados/ambos, DROP, INSERT em lote ou linha
   a linha, `DEFINER`, BLOB em HEX, `max_allowed_packet` e progresso/cancelamento.
-  O arquivo é independente do banco (sem `CREATE DATABASE`/`USE`/`banco.tabela`)
-  e exporta rotinas antes das views e os triggers por último.
+  A opção de usar banco inclui `USE` e nomes qualificados; desmarcada, o arquivo
+  fica independente do banco (sem `USE`/`banco.tabela`). Exporta rotinas antes
+  das views e os triggers por último.
 - Cópia entre conexões ou bancos, com criação do destino, seleção por objeto e
   triggers; streaming.
 - Importação `.sql` em streaming, com `DELIMITER`, progresso e opção de parar no
