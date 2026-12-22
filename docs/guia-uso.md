@@ -645,7 +645,8 @@ o designer abre em uma fração do tempo.
 
 O botão **Importar** na barra superior (ou o menu de contexto do banco) abre um
 diálogo para escolher um arquivo `.sql` e a conexão de destino. O banco inicial é
-opcional — use quando o script não tiver `USE`/`CREATE DATABASE`.
+opcional — use quando o script não tiver `USE`/`CREATE DATABASE`; se o script
+tiver `USE` de um banco inexistente, ele é criado automaticamente.
 
 - Leitura em streaming, comando por comando, com **progresso** e **cancelar**.
 - Suporta `DELIMITER` (procedures, funções, triggers, eventos), strings,

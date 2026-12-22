@@ -51,6 +51,12 @@ function descreverErro(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
 }
 
+function ehBancoInexistente(erro: unknown): boolean {
+  const codigo = (erro as { code?: string })?.code
+  const errno = (erro as { errno?: number })?.errno
+  return codigo === 'ER_BAD_DB_ERROR' || errno === 1049
+}
+
 export async function importarSql(
   pedido: PedidoImportacao,
   aoProgresso: (progresso: ProgressoImportacao) => void
@@ -104,17 +110,31 @@ export async function importarSql(
     const valorEfetivo = destinoEscolhido
       ? reescreverBancoQualificado(comando.valor, [...bancosDoArquivo], destinoEscolhido)
       : comando.valor
+    const tipoBanco = destinoEscolhido ? null : tipoComandoBanco(comando.valor)
 
     try {
-      await conexao.query(valorEfetivo)
-      comandos += 1
-      if (!destinoEscolhido) {
-        const tipo = tipoComandoBanco(comando.valor)
-        if (tipo === 'use' || tipo === 'create') {
-          const achado = analisarDumpSql(comando.valor)
-          const nome = achado.bancosUse[0] ?? achado.bancosCriados[0]
-          if (nome) bancoAtual = nome
+      if (tipoBanco === 'use') {
+        try {
+          await conexao.query(valorEfetivo)
+        } catch (falha) {
+          if (!ehBancoInexistente(falha)) throw falha
+          // Dump só com USE (sem CREATE DATABASE) em servidor sem o banco:
+          // cria o destino detectado em vez de abortar a importação.
+          const nome = analisarDumpSql(comando.valor).bancosUse[0]
+          if (!nome) throw falha
+          await conexao.query(
+            `CREATE DATABASE IF NOT EXISTS ${identificador(nome)}`
+          )
+          await conexao.query(valorEfetivo)
         }
+      } else {
+        await conexao.query(valorEfetivo)
+      }
+      comandos += 1
+      if (tipoBanco === 'use' || tipoBanco === 'create') {
+        const achado = analisarDumpSql(comando.valor)
+        const nome = achado.bancosUse[0] ?? achado.bancosCriados[0]
+        if (nome) bancoAtual = nome
       }
     } catch (falha) {
       const mensagem = `Comando ${comandos + 1}: ${descreverErro(falha)}\n${comando.valor.slice(0, 220)}`
@@ -136,9 +156,7 @@ export async function importarSql(
     try {
       await conexao.query(`USE ${identificador(destinoEscolhido)}`)
     } catch (falha) {
-      const codigo = (falha as { code?: string })?.code
-      const errno = (falha as { errno?: number })?.errno
-      if (codigo !== 'ER_BAD_DB_ERROR' && errno !== 1049) throw falha
+      if (!ehBancoInexistente(falha)) throw falha
       // Destino novo ("Novo banco…" da tela): cria e volta a usar.
       await conexao.query(
         `CREATE DATABASE IF NOT EXISTS ${identificador(destinoEscolhido)}`

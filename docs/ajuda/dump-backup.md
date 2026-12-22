@@ -62,6 +62,10 @@ decifradas), pastas/cores, favoritos, workspace, configurações e temas.
 
 ## Importar SQL
 
+Se o arquivo tiver `USE \`banco\`` e o banco ainda não existir no servidor
+(quando nenhum banco de destino foi escolhido), a importação cria o banco
+automaticamente.
+
 **Importar** executa um arquivo `.sql` grande com streaming, comando a
 comando, respeitando `DELIMITER`, strings e comentários. Dá para parar no
 primeiro erro e cancelar a qualquer momento.

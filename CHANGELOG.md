@@ -20,6 +20,9 @@
 
 ### Correções
 
+- **Importar dump com `USE` em servidor sem o banco**: ao importar sem banco
+  selecionado um arquivo que só tem `USE \`banco\``, o banco é criado
+  automaticamente em vez de falhar com “Unknown database”.
 - **Diálogos de abrir e salvar sem limite de arquivos**: pastas com muitos
   arquivos deixam de truncar a lista; todos os itens aparecem na ordem, inclusive
   os que estão no fim do alfabeto.
