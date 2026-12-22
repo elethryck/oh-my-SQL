@@ -59,7 +59,9 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
 - Na grade de resultados, as setas navegam pelas células; `Home`/`End` vão ao
   início/fim da linha, `Ctrl+Home`/`Ctrl+End` ao início/fim do resultado,
   `PageUp`/`PageDown` rolam uma tela, `Tab`/`Shift+Tab` percorrem as células e
-  `Ctrl+C` copia a célula ativa. `Enter`/`F2` (ou digitar) inicia a edição.
+  `Ctrl+C` copia a célula ativa. `Enter`/`F2` (ou digitar) inicia a edição. Em
+  tabela editável, `↓` na última linha (em qualquer coluna) ou `Tab` depois da
+  última célula cria e foca uma nova linha no fim.
 - A barra lateral mostra apenas os **objetos** da conexão ativa, ocupando a
   altura inteira. Ao expandir uma base aparecem as categorias — Tabelas, Views,
   Procedimentos, Funções, Triggers e Eventos — com a contagem de cada uma.
@@ -248,7 +250,8 @@ o conteúdo do grupo aparece à direita.
 | `Home` / `End` na grade | Primeira / última coluna da linha |
 | `Ctrl+Home` / `Ctrl+End` na grade | Primeira / última célula do resultado |
 | `PageUp` / `PageDown` na grade | Pula uma tela de linhas |
-| `Tab` / `Shift+Tab` na grade | Próxima / célula anterior |
+| `Tab` / `Shift+Tab` na grade | Próxima / célula anterior; após a última célula cria uma nova linha no modo edição |
+| `↓` na última linha | Cria uma nova linha no fim e foca a mesma coluna (tabela editável) |
 | `Enter` / `F2` na grade | Edita a célula (tabela editável) |
 | `Tab` no editor | Aceita a sugestão do autocomplete (se aberto); senão indenta no início da linha ou com seleção ativa |
 | `Shift+Tab` no editor | Remove recuo no início da linha ou com seleção ativa |

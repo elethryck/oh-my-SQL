@@ -1,5 +1,14 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+
+- **Nova linha ao descer da última**: em uma tabela editável, pressionar `↓`
+  em qualquer coluna da última linha (inclusive editando uma célula) ou `Tab`
+  depois da última célula cria e posiciona o foco em uma nova linha no fim,
+  pronta para preencher sem usar o botão de inserir.
+
 ## 0.90.0 — 2026-12-22
 
 ### Novidades

@@ -277,7 +277,11 @@ function GradeResultado({
     linhas: ValorCelula[][]
   } | null>(null)
   const menuExportarRef = useRef<HTMLDivElement>(null)
-  const [focoNova, setFocoNova] = useState<{ id: string; editar: boolean } | null>(null)
+  const [focoNova, setFocoNova] = useState<{
+    id: string
+    editar: boolean
+    coluna?: number
+  } | null>(null)
   const [carregandoPrevia, setCarregandoPrevia] = useState(false)
   const [comparacao, setComparacao] = useState<{
     colunas: string[]
@@ -864,6 +868,14 @@ function GradeResultado({
       const indiceLinear =
         alvo.posicao * (ultimaColuna + 1) + alvo.coluna + passo
       const total = totalLinhas * (ultimaColuna + 1)
+      if (
+        passo === 1 &&
+        indiceLinear >= total &&
+        podeCriarNovaLinhaApos(totalLinhas - 1)
+      ) {
+        adicionarLinhaNoFim(primeiraColunaEditavel())
+        return
+      }
       const limitado = Math.max(0, Math.min(total - 1, indiceLinear))
       window.setTimeout(
         () =>
@@ -915,6 +927,26 @@ function GradeResultado({
     })
   }
 
+  /** A linha está pronta para ganhar uma nova linha logo abaixo? */
+  function podeCriarNovaLinhaApos(posicao: number): boolean {
+    if (!podeEditar || indicesAlvo.length === 0 || salvando || previa) return false
+    const referencia = ordem[posicao]
+    if (!referencia) return false
+    if (referencia.tipo === 'existente') return true
+    return Object.keys(novas[referencia.indice]?.valores ?? {}).length > 0
+  }
+
+  function adicionarLinhaNoFim(coluna?: number, editar = false): void {
+    if (!podeEditar || indicesAlvo.length === 0) return
+
+    sequenciaNova += 1
+    const id = `nova-${Date.now()}-${sequenciaNova}`
+    setSelecionadas(new Set())
+    setNovas((atual) => [...atual, { id, valores: {}, apos: null }])
+    setFocoNova({ id, editar, coluna })
+    setErroEdicao(null)
+  }
+
   function moverCelula(
     posicao: number,
     coluna: number,
@@ -922,6 +954,12 @@ function GradeResultado({
   ): void {
     const ultimaColuna = resultado.colunas.length - 1
     const ultimaLinha = totalLinhas - 1
+
+    if (direcao === 'baixo' && posicao === ultimaLinha && podeCriarNovaLinhaApos(posicao)) {
+      adicionarLinhaNoFim(coluna)
+      return
+    }
+
     let proximaPosicao = posicao
     let proximaColuna = coluna
 
@@ -1000,6 +1038,12 @@ function GradeResultado({
       const indiceLinear = posicao * (ultimaColuna + 1) + coluna + passo
       const total = totalLinhas * (ultimaColuna + 1)
 
+      if (passo === 1 && indiceLinear >= total && podeCriarNovaLinhaApos(ultimaLinha)) {
+        evento.preventDefault()
+        adicionarLinhaNoFim(primeiraColunaEditavel())
+        return
+      }
+
       // Fora da grade, deixa o Tab seguir o fluxo normal (sem prender o foco).
       if (indiceLinear < 0 || indiceLinear >= total) return
 
@@ -1047,17 +1091,23 @@ function GradeResultado({
       evento.preventDefault()
       const posicao = celula?.posicao ?? 0
       const coluna = celula?.coluna ?? 0
-      const destino = Math.max(
-        0,
-        Math.min(
-          totalLinhas - 1,
-          posicao + (evento.key === 'ArrowDown' ? 1 : -1)
-        )
-      )
+      const ultimaLinha = totalLinhas - 1
 
       // Confirma o valor e leva o foco para a célula de cima/baixo, como numa
       // planilha; clicar de novo na mesma célula mantém a edição (ver onClick).
       confirmarEdicao()
+      if (
+        evento.key === 'ArrowDown' &&
+        posicao === ultimaLinha &&
+        podeCriarNovaLinhaApos(posicao)
+      ) {
+        adicionarLinhaNoFim(coluna)
+        return
+      }
+      const destino =
+        evento.key === 'ArrowDown'
+          ? Math.min(ultimaLinha, posicao + 1)
+          : Math.max(0, posicao - 1)
       window.setTimeout(() => focarCelula(destino, coluna), 0)
       return
     }
@@ -1081,6 +1131,14 @@ function GradeResultado({
       const ultimaColuna = resultado.colunas.length - 1
       const indiceLinear = posicao * (ultimaColuna + 1) + coluna + passo
       const total = totalLinhas * (ultimaColuna + 1)
+      if (
+        passo === 1 &&
+        indiceLinear >= total &&
+        podeCriarNovaLinhaApos(totalLinhas - 1)
+      ) {
+        adicionarLinhaNoFim(primeiraColunaEditavel())
+        return
+      }
       const limitado = Math.max(0, Math.min(total - 1, indiceLinear))
       window.setTimeout(
         () =>
@@ -1161,14 +1219,7 @@ function GradeResultado({
   }
 
   function inserirLinha(): void {
-    if (!podeEditar || indicesAlvo.length === 0) return
-
-    sequenciaNova += 1
-    const id = `nova-${Date.now()}-${sequenciaNova}`
-    setSelecionadas(new Set())
-    setNovas((atual) => [...atual, { id, valores: {}, apos: null }])
-    setFocoNova({ id, editar: true })
-    setErroEdicao(null)
+    adicionarLinhaNoFim(undefined, true)
   }
 
   function duplicarLinha(): void {
@@ -1532,11 +1583,12 @@ function GradeResultado({
 
     if (posicao < 0) return
 
+    const colunaAlvo = focoNova.coluna ?? primeiraColunaEditavel()
     virtual.scrollToIndex(posicao)
 
     ignorarBlur.current = false
     confirmado.current = false
-    setCelula({ posicao, coluna: primeiraColunaEditavel() })
+    setCelula({ posicao, coluna: colunaAlvo })
 
     if (focoNova.editar) {
       buscaInicialOpcoes.current = ''
@@ -1545,6 +1597,7 @@ function GradeResultado({
       setEditando(true)
     } else {
       setEditando(false)
+      window.setTimeout(() => focarCelula(posicao, colunaAlvo), 0)
     }
 
     setFocoNova(null)

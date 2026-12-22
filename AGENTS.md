@@ -787,9 +787,13 @@ src/renderer/    React + Tailwind
   primeira/última coluna; `Ctrl+Home`/`Ctrl+End` ao primeiro/último registro;
   `PageUp`/`PageDown` pulam uma tela; `Tab`/`Shift+Tab` percorrem a grade (e
   saem dela nas pontas, sem prender o foco); `Enter`/`F2`/digitar inicia a
-  edição; `Ctrl+C` copia e `Ctrl+V` cola a célula ativa. Em edição, `↑`/`↓`
-  confirmam e vão para a célula de cima/baixo; clicar de novo dentro da célula
-  em edição mantém o input e posiciona o cursor (não confirma nem sai).
+  edição; `Ctrl+C` copia e `Ctrl+V` cola a célula ativa. Em tabela editável,
+  `↓` em qualquer coluna da última linha (inclusive editando) ou `Tab` após a
+  última célula cria uma nova linha no fim e foca a célula (mesma coluna no `↓`,
+  primeira coluna editável no `Tab`); linha nova ainda vazia não gera outra
+  (`podeCriarNovaLinhaApos`). Em edição, `↑`/`↓` confirmam e vão para a célula
+  de cima/baixo; clicar de novo dentro da célula em edição mantém o input e
+  posiciona o cursor (não confirma nem sai).
 - **Ordenação da grade**: o título de cada coluna é um botão que alterna
   ascendente → descendente → sem ordenação (`ordenacao` em `GradeResultado`).
   A ordenação é só de exibição: `ordem` reordena as referências existentes e
