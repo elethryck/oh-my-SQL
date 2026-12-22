@@ -1765,14 +1765,21 @@ export default function App(): JSX.Element {
       for (const arquivo of arquivos) {
         try {
           if (arquivo.size > LIMITE_ARQUIVO_EDITOR_BYTES) {
-            avisar(
-              'erro',
+            const abrirMesmo = await confirmar(
               t('file.tooLarge', {
+                name: arquivo.name,
                 size: formatarTamanhoArquivo(arquivo.size),
                 limit: `${LIMITE_ARQUIVO_EDITOR_MB} MB`
-              })
+              }),
+              {
+                titulo: t('file.tooLargeTitle'),
+                confirmar: t('file.tooLargeOpenAnyway'),
+                cancelar: t('form.cancel'),
+                tipo: 'warning',
+                perigo: true
+              }
             )
-            continue
+            if (!abrirMesmo) continue
           }
           const conteudo = (await arquivo.text()).replace(/^\uFEFF/, '')
           abrirTextoEmAba(

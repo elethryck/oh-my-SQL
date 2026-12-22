@@ -646,7 +646,7 @@ o designer abre em uma fração do tempo.
 O botão **Importar** na barra superior (ou o menu de contexto do banco) abre um
 diálogo para escolher um arquivo `.sql` e a conexão de destino. Dumps grandes
 devem ser importados por aqui (streaming); abrir no editor arquivos acima de
-5 MB é bloqueado com aviso para não travar a janela. O banco inicial é
+5 MB mostra um aviso com **Cancelar** e **Abrir mesmo assim**. O banco inicial é
 opcional — use quando o script não tiver `USE`/`CREATE DATABASE`; se o script
 tiver `USE` de um banco inexistente, ele é criado automaticamente.
 

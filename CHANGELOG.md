@@ -24,10 +24,10 @@
 
 ### Correções
 
-- **Proteção ao abrir dump grande no editor**: arquivos acima de 5 MB são
-  recusados na hora com uma mensagem indicando o **Importar script SQL** (que
-  roda em streaming), em vez de carregar tudo no editor e travar a janela;
-  vale para abrir, arrastar/soltar e inserir arquivo.
+- **Aviso ao abrir dump grande no editor**: arquivos acima de 5 MB mostram um
+  aviso com **Cancelar** e **Abrir mesmo assim**, indicando o **Importar script
+  SQL** (streaming) em vez de carregar tudo no editor sem controle; vale para
+  abrir, arrastar/soltar e inserir arquivo.
 - **Importar dump com `USE` em servidor sem o banco**: ao importar sem banco
   selecionado um arquivo que só tem `USE \`banco\``, o banco é criado
   automaticamente em vez de falhar com “Unknown database”.

@@ -10,6 +10,7 @@ import {
 } from '../shared/arquivo'
 import type { ArquivoSalvo, ArquivoSql, PedidoSalvarArquivo } from '../shared/tipos'
 import { idiomaAtual } from './config'
+import { janelaDoDialogo, perguntarMensagem } from './mensagem-app'
 
 function t(chave: ChaveI18n): string {
   return traduzir(idiomaAtual(), chave)
@@ -46,12 +47,23 @@ export async function abrirArquivo(): Promise<ArquivoSql | null> {
   if (informacao.size > LIMITE_ARQUIVO_EDITOR_BYTES) {
     // Também deixa o próximo Importar SQL abrindo na mesma pasta.
     lembrarPasta('importarSql', caminho)
-    throw new Error(
-      traduzir(idiomaAtual(), 'file.tooLarge', {
+    const idioma = idiomaAtual()
+    const escolha = await perguntarMensagem(janelaDoDialogo(), {
+      tipo: 'warning',
+      titulo: traduzir(idioma, 'file.tooLargeTitle'),
+      mensagem: traduzir(idioma, 'file.tooLarge', {
+        name: basename(caminho),
         size: formatarTamanhoArquivo(informacao.size),
         limit: `${LIMITE_ARQUIVO_EDITOR_MB} MB`
-      })
-    )
+      }),
+      botoes: [
+        { rotulo: traduzir(idioma, 'form.cancel') },
+        { rotulo: traduzir(idioma, 'file.tooLargeOpenAnyway'), perigo: true }
+      ],
+      padrao: 0,
+      cancelar: 0
+    })
+    if (escolha !== 1) return null
   }
   const conteudo = (await readFile(caminho, 'utf8')).replace(/^\uFEFF/, '')
   return { caminho, nome: basename(caminho), conteudo }

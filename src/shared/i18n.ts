@@ -1094,8 +1094,10 @@ const en = {
   'file.saved': 'Saved {name}.',
   'file.needConnection': 'Open a connection before opening SQL files.',
   'file.openDialog': 'Open SQL file',
+  'file.tooLargeTitle': 'File too large',
   'file.tooLarge':
-    'This file is too large to open in the editor ({size}; limit {limit}). Use Import SQL script to run it in streaming.',
+    '"{name}" is {size}, above the {limit} recommended for the editor. Opening it may freeze the app for a while.\n\nUse Import SQL script (streaming) unless you really need to edit it in the editor.',
+  'file.tooLargeOpenAnyway': 'Open anyway',
   'file.dropOnlySql': 'Only .sql files can be opened this way.',
   'window.dropSql': 'Drop to open as a tab',
   'file.saveDialog': 'Save SQL file',
@@ -3328,8 +3330,10 @@ const ptBR: Record<ChaveI18n, string> = {
   'file.saved': 'Arquivo {name} salvo.',
   'file.needConnection': 'Abra uma conexão antes de carregar arquivos SQL.',
   'file.openDialog': 'Abrir arquivo SQL',
+  'file.tooLargeTitle': 'Arquivo muito grande',
   'file.tooLarge':
-    'Este arquivo é grande demais para abrir no editor ({size}; limite {limit}). Use Importar script SQL para executá-lo em streaming.',
+    '"{name}" tem {size}, acima do limite recomendado de {limit} para o editor. Abri-lo pode deixar o app sem responder por um tempo.\n\nUse Importar script SQL (streaming) a menos que precise mesmo editá-lo no editor.',
+  'file.tooLargeOpenAnyway': 'Abrir mesmo assim',
   'file.dropOnlySql': 'Só arquivos .sql podem ser abertos assim.',
   'window.dropSql': 'Solte para abrir em uma aba',
   'file.saveDialog': 'Salvar arquivo SQL',
