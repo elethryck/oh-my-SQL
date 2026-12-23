@@ -189,22 +189,21 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.90.0',
-      data: '2026-12-22',
+      versao: '0.91.0',
+      data: '2026-12-23',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
         '### Novidades',
-        '- Abrir arquivo por nome ou caminho completo e excluir banco pela árvore com Delete.',
-        '- Copiar caminho do dump pela mensagem de sucesso.',
+        '- Abas de conexão em sidebar opcional, com filtro, nomes longos e ícone de SSH.',
+        '- Filtro nos túneis ativos e terminal SSH pelo menu da aba da conexão.',
+        '- Nova linha ao descer da última linha na grade editável.',
         '### Modificações',
-        '- Opção de usar banco no dump: desmarcada, o arquivo fica independente do banco.',
-        '### Correções',
-        '- Ignorar DEFINER, ordem de views/triggers, importação com USE e arquivos grandes no editor.'
+        '- Ajuda com grupos, atalhos, telas e busca em ordem alfabética.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.90.0')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.91.0')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');

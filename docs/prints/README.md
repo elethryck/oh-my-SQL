@@ -4,8 +4,8 @@ Imagens usadas no README e nos documentos de recursos/instalação. Mantenha os
 nomes fixos; o README referencia as telas principais e o bloco está entre os
 marcadores `<!-- INICIO: prints -->` e `<!-- FIM: prints -->`.
 
-> **Capturas principais atualizadas em 22/12/2026**; o print de atualização
-> mostra a versão **0.90.0** e a barra superior já inclui os botões de **Users**,
+> **Capturas principais atualizadas em 23/12/2026**; o print de atualização
+> mostra a versão **0.91.0** e a barra superior já inclui os botões de **Users**,
 > **FLUSH** e **Lista de processos**. As imagens de SSH foram mantidas de
 > 14/12/2026; o formulário já usa a sidebar **Conexão/SSH/SSL-TLS**. O roteiro
 > abaixo continua valendo para futuras recapturas; a seção **Telas** do README
