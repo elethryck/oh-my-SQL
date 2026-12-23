@@ -13,6 +13,11 @@
   depois da última célula cria e posiciona o foco em uma nova linha no fim,
   pronta para preencher sem usar o botão de inserir.
 
+### Modificações
+
+- **Ajuda em ordem alfabética**: grupos de atalhos, atalhos de cada grupo,
+  telas e resultados da busca ficam ordenados pelo nome exibido no idioma atual.
+
 ## 0.90.0 — 2026-12-22
 
 ### Novidades

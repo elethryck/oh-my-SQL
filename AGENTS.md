@@ -1086,8 +1086,10 @@ src/renderer/    React + Tailwind
 - **Ajuda**: `DialogoAjuda` usa uma **sidebar** com os grupos de atalhos
   (Geral, Editor SQL, Árvore, Debug, Grade) e a seção **Telas** (início,
   conexões, favoritos, configurações, árvore, editor, grade, designer,
-  importar, backup, debugger, tema e histórico). Cada tela tem **Como funciona**
-  e **Caso de uso**; a busca filtra atalhos e telas. Abre pelo botão `?` da
+  importar, backup, debugger, tema e histórico), **ordenados alfabeticamente
+  pelo título traduzido** com `localeCompare` (`sensitivity: 'base'`), assim
+  como os atalhos de cada grupo e os resultados da busca. Cada tela tem **Como
+  funciona** e **Caso de uso**; a busca filtra atalhos e telas. Abre pelo botão `?` da
   `BarraSuperior` já na tela atual, pelo botão `?` de Conexões/Favoritos/
   Configurações, pelo `?` do debugger e pelo `F1` global (alterna); `Esc`/fundo
   fecham. A tela fica em `z-[75]` para abrir sobre Configurações/editor de tema.

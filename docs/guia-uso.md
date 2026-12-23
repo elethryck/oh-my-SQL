@@ -170,8 +170,11 @@ ficam no `localStorage`.
 O `?` da barra superior (ou `F1`) abre a ajuda já na tela atual. A sidebar tem
 duas seções:
 
-- **Atalhos** — Geral, Editor SQL, Árvore, Debug e Grade;
-- **Telas** — guia de cada tela, com **Como funciona** e **Caso de uso**.
+- **Atalhos** — grupos e ações em ordem alfabética;
+- **Telas** — guia de cada tela, com **Como funciona** e **Caso de uso**, também
+  em ordem alfabética.
+
+A busca lista os resultados em ordem alfabética pelo título.
 
 As telas de **Conexões**, **Favoritos** e **Configurações** têm um `?` próprio, e
 o debugger também. A busca procura por ação, tecla, nome da tela, descrição e

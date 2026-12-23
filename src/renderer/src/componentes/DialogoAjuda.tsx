@@ -141,10 +141,24 @@ export default function DialogoAjuda({
   aoFechar,
   telaInicial
 }: Props): JSX.Element {
-  const { t } = useI18n()
+  const { idioma, t } = useI18n()
   const [grupo, setGrupo] = useState<GrupoId>('geral')
   const [tela, setTela] = useState<TelaAjudaId | null>(telaInicial ?? null)
   const [busca, setBusca] = useState('')
+
+  const comparar = (a: string, b: string): number =>
+    a.localeCompare(b, idioma, { sensitivity: 'base', numeric: true })
+
+  const gruposOrdenados = useMemo(
+    () => [...GRUPOS].sort((a, b) => comparar(t(a.titulo), t(b.titulo))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [idioma, t]
+  )
+  const telasOrdenadas = useMemo(
+    () => [...TELAS_AJUDA].sort((a, b) => comparar(t(a.titulo), t(b.titulo))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [idioma, t]
+  )
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent): void {
@@ -162,15 +176,15 @@ export default function DialogoAjuda({
   const resultados = useMemo(() => {
     if (!termo) return []
     const encontrados: ResultadoBusca[] = []
-    for (const atual of GRUPOS) {
-      for (const item of atual.itens) {
-        const partes = [t(item.acao), ...item.teclas, t(atual.titulo)]
+    for (const grupoAtual of gruposOrdenados) {
+      for (const item of grupoAtual.itens) {
+        const partes = [t(item.acao), ...item.teclas, t(grupoAtual.titulo)]
         if (partes.join(' ').toLowerCase().includes(termo)) {
-          encontrados.push({ tipo: 'atalho', grupo: atual, item })
+          encontrados.push({ tipo: 'atalho', grupo: grupoAtual, item })
         }
       }
     }
-    for (const guia of TELAS_AJUDA) {
+    for (const guia of telasOrdenadas) {
       const partes = [
         t(guia.titulo),
         t(guia.descricao),
@@ -181,8 +195,14 @@ export default function DialogoAjuda({
         encontrados.push({ tipo: 'tela', tela: guia })
       }
     }
-    return encontrados
-  }, [termo, t])
+    return encontrados.sort((a, b) =>
+      comparar(
+        a.tipo === 'tela' ? t(a.tela.titulo) : t(a.item.acao),
+        b.tipo === 'tela' ? t(b.tela.titulo) : t(b.item.acao)
+      )
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [termo, t, gruposOrdenados, telasOrdenadas])
 
   const contagemPorGrupo = useMemo(() => {
     const mapa = new Map<GrupoId, number>()
@@ -197,10 +217,16 @@ export default function DialogoAjuda({
     return mapa
   }, [resultados, termo])
 
-  const grupoAtual = GRUPOS.find((item) => item.id === grupo) ?? GRUPOS[0]
+  const grupoAtual = gruposOrdenados.find((item) => item.id === grupo) ?? gruposOrdenados[0]
   const telaAtual = tela
-    ? TELAS_AJUDA.find((item) => item.id === tela) ?? null
+    ? telasOrdenadas.find((item) => item.id === tela) ?? null
     : null
+  const itensDoGrupo = useMemo(
+    () =>
+      [...grupoAtual.itens].sort((a, b) => comparar(t(a.acao), t(b.acao))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grupoAtual, idioma, t]
+  )
 
   function abrirGrupo(id: GrupoId): void {
     setGrupo(id)
@@ -231,7 +257,7 @@ export default function DialogoAjuda({
 
   const listaDeAtalhos = (
     <div className="overflow-hidden rounded-lg border border-borda">
-      {grupoAtual.itens.map((item) => (
+      {itensDoGrupo.map((item) => (
         <div
           key={item.acao}
           className="flex items-start justify-between gap-4 border-b border-borda/50 px-3 py-2.5 text-xs last:border-0"
@@ -359,7 +385,7 @@ export default function DialogoAjuda({
                 {t('help.groups')}
               </p>
               <div className="space-y-0.5">
-                {GRUPOS.map((item) => {
+                {gruposOrdenados.map((item) => {
                   const ativa = !tela && item.id === grupo
                   const contagem = contagemPorGrupo.get(item.id) ?? 0
                   return (
@@ -390,7 +416,7 @@ export default function DialogoAjuda({
                 {t('help.screens')}
               </p>
               <div className="space-y-0.5">
-                {TELAS_AJUDA.map((item) => {
+                {telasOrdenadas.map((item) => {
                   const ativa = tela === item.id
                   return (
                     <button
@@ -500,7 +526,7 @@ export default function DialogoAjuda({
                         {t('help.shortcuts')}
                       </p>
                       <span className="rounded bg-painel2 px-1.5 py-0.5 font-mono text-[9px] text-suave/70">
-                        {grupoAtual.itens.length}
+                        {itensDoGrupo.length}
                       </span>
                     </div>
                     {listaDeAtalhos}
