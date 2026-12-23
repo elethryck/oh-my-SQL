@@ -289,8 +289,12 @@ src/renderer/    React + Tailwind
   guarda suas sub-abas de consulta (`PainelConexao`). As abas dos dois níveis
   podem ser reordenadas arrastando uma sobre a outra (`moverItem` em
   `shared/lista.ts`); a ordem é salva no workspace e a aba ativa é preservada.
-  A barra lateral é só de
-  objetos. Não reintroduza a lista de conexões na lateral. A borda direita da
+  A preferência `conexoesLateral` (Configurações → Geral, padrão `false`, em
+  `config.json`) renderiza a `BarraConexoes` na variante `lateral`: uma sidebar
+  vertical ao lado da árvore de objetos, com filtro por nome/usuário/host/PROD/
+  SSH, nomes truncados com tooltip, ícone `Plug` de SSH (abre o túnel quando a
+  sessão existe), selo de produção e **Nova conexão** no rodapé; a `BarraLateral`
+  continua só de objetos. A borda direita da
   `BarraLateral` tem uma alça de resize (200–560 px) persistida em
   `localStorage` (`oh-my-sql:largura-sidebar`). A barra de sub-abas tem apenas
   as abas e o botão **+**; favorito, abrir/salvar/inserir arquivo e expandir
@@ -1449,7 +1453,9 @@ src/renderer/    React + Tailwind
   um item por encaminhamento com selo `-L`/`-R`, porta em verde e seta ao
   destino (escuta omitida quando loopback, no tooltip a notação clássica
   completa); o `+` do card abre o
-  diálogo do túnel daquela conexão) e permanece visível ao trocar de aba. O
+  diálogo do túnel daquela conexão) e permanece visível ao trocar de aba; tem
+  filtro (`ssh.filterTunnels`) por nome da conexão, host, porta, tipo e destino,
+  com contador visíveis/total e estado vazio. O
   form manual do `DialogoTunel` aceita destino host/porta escolhíveis
   (pré-preenchidos do banco do perfil; IPC `ssh:iniciarEncaminhamento`
   com `destinoHost/destinoPorta/id` opcionais devolve o ativo completo);

@@ -1,8 +1,16 @@
 import { useState, type JSX } from 'react'
-import { Cable, Copy, Plus, Terminal, X } from 'lucide-react'
+import { Cable, Copy, Plus, Search, Terminal, X } from 'lucide-react'
 import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
+
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
 
 export interface TunelAtivo {
   conexaoId: string
@@ -30,6 +38,7 @@ export default function DockTuneis({
   const { t } = useI18n()
   const [aberto, setAberto] = useState(true)
   const [menu, setMenu] = useState<{ x: number; y: number; conexaoId: string } | null>(null)
+  const [filtro, setFiltro] = useState('')
 
   if (!aberto) {
     return (
@@ -65,6 +74,31 @@ export default function DockTuneis({
     aoAbrir(conexaoId)
   }
 
+  const termo = normalizar(filtro)
+  const gruposVisiveis = grupos
+    .map((grupo) => {
+      const nomeCombina = !termo || normalizar(grupo.nome).includes(termo)
+      const itens = nomeCombina
+        ? grupo.itens
+        : grupo.itens.filter((tunel) =>
+            normalizar(
+              [
+                `-${tunel.tipo ?? 'L'}`,
+                `${tunel.host}:${tunel.porta}`,
+                tunel.destinoHost && tunel.destinoPorta
+                  ? `${tunel.destinoHost}:${tunel.destinoPorta}`
+                  : ''
+              ].join(' ')
+            ).includes(termo)
+          )
+      return { ...grupo, itens }
+    })
+    .filter((grupo) => grupo.itens.length > 0)
+  const totalVisivel = gruposVisiveis.reduce(
+    (soma, grupo) => soma + grupo.itens.length,
+    0
+  )
+
   // Notação clássica do SSH: -L[escuta:]porta:destino:porta (a escuta sai
   // quando é loopback, o padrão histórico do `ssh -L`).
   const especificacao = (tunel: TunelAtivo): string => {
@@ -86,7 +120,7 @@ export default function DockTuneis({
           {t('ssh.activeTunnels')}
         </span>
         <span className="ml-auto rounded bg-painel2 px-1.5 py-px text-[9px] text-suave">
-          {tuneis.length}
+          {termo ? `${totalVisivel}/${tuneis.length}` : tuneis.length}
         </span>
         <button
           onClick={() => setAberto(false)}
@@ -98,8 +132,39 @@ export default function DockTuneis({
         </button>
       </header>
 
+      <div className="relative mx-1.5 mt-1.5 shrink-0">
+        <Search
+          size={11}
+          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-suave/60"
+        />
+        <input
+          value={filtro}
+          onChange={(evento) => setFiltro(evento.target.value)}
+          placeholder={t('ssh.filterTunnels')}
+          aria-label={t('ssh.filterTunnels')}
+          spellCheck={false}
+          data-tuneis-filtro
+          className="h-6 w-full rounded-md border border-borda bg-fundo pl-6 pr-6 text-[10px] text-texto outline-none placeholder:text-suave/50 focus:border-marca"
+        />
+        {filtro && (
+          <button
+            type="button"
+            onClick={() => setFiltro('')}
+            aria-label={t('dump.clearFilter')}
+            className="absolute right-1.5 top-1/2 grid size-4 -translate-y-1/2 place-items-center rounded text-suave/70 transition hover:bg-painel2 hover:text-texto"
+          >
+            <X size={10} />
+          </button>
+        )}
+      </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-        {grupos.map((grupo) => (
+        {gruposVisiveis.length === 0 && (
+          <p className="px-2 py-3 text-center text-[10px] leading-relaxed text-suave/70">
+            {t('ssh.noTunnelFound')}
+          </p>
+        )}
+        {gruposVisiveis.map((grupo) => (
           <div
             key={grupo.conexaoId}
             className="mb-1.5 overflow-hidden rounded-md border border-borda/70 bg-fundo/60"

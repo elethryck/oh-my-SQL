@@ -8,6 +8,13 @@
   ganhou **Abrir SSH no terminal** e **Copiar comando SSH** para conexões com
   SSH, sem precisar de um túnel ativo (e usando o perfil salvo mesmo com a
   sessão fechada).
+- **Abas de conexão em sidebar (opcional)**: em **Configurações → Geral**, a
+  opção **Abas de conexão na lateral** mostra as conexões numa sidebar ao lado
+  da árvore de objetos, com filtro, nomes longos truncados com tooltip, ícone de
+  SSH, selo de produção e **Nova conexão**; as sub-abas da conexão ativa
+  continuam no topo.
+- **Filtro nos túneis ativos**: o dock de túneis ativos ganhou filtro por
+  conexão, host, porta, tipo (`-L`/`-R`) e destino, com contador e estado vazio.
 - **Nova linha ao descer da última**: em uma tabela editável, pressionar `↓`
   em qualquer coluna da última linha (inclusive editando uma célula) ou `Tab`
   depois da última célula cria e posiciona o foco em uma nova linha no fim,

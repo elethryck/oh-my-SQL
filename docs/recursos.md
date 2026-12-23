@@ -316,6 +316,8 @@ dedicada e o resultado aparece na própria janela.
   usarem as credenciais MySQL.
 - O menu de contexto da aba da conexão abre o **terminal do sistema** via SSH
   (**Abrir SSH no terminal**) ou copia o comando, sem exigir túnel ativo.
+- O dock de **túneis ativos** tem filtro por conexão, host, porta, tipo
+  (`-L`/`-R`) e destino.
 - Aviso ao escutar fora de `127.0.0.1`; use Tailscale/VPN em vez de expor à
   rede.
 - A chave do host SSH é verificada contra `~/.ssh/known_hosts`: host novo pede
@@ -358,7 +360,9 @@ está nesta versão:
   `PROD` na lista e confirmação antes de instruções destrutivas, por execução).
 - Abas de conexão com múltiplas sessões no mesmo perfil/servidor; cada uma com
   sub-abas de consulta, banco e thread próprios. Salvar uma conexão nova ou
-  alterada abre/reconecta a sessão automaticamente.
+  alterada abre/reconecta a sessão automaticamente. Opcionalmente as conexões
+  podem ficar numa **sidebar com filtro** ao lado da árvore de objetos
+  (Configurações → Geral), mantendo as sub-abas da conexão ativa no topo.
 - Árvore de objetos com categorias, contagem de linhas (InnoDB com `≈` de
   estimativa e `COUNT(*)` exato ao clicar), filtro por escopo,
   navegação por teclado, atalhos de contexto (`Enter`, `F6`,

@@ -120,6 +120,11 @@ const AJUSTES: Ajuste[] = [
     titulo: 'settings.confirmExit'
   },
   {
+    categoria: 'geral',
+    titulo: 'settings.connectionsSidebar',
+    detalhe: 'settings.connectionsSidebarHint'
+  },
+  {
     categoria: 'aparencia',
     titulo: 'settings.uiFont'
   },
@@ -402,7 +407,7 @@ export default function TelaConfiguracoes({
       <p className="text-[11px] leading-relaxed text-suave">
         {t('settings.languageHint')}
       </p>
-      <label className="flex cursor-pointer items-center justify-between gap-6 rounded-lg border border-borda px-3 py-3">
+      <label className="flex cursor-pointer items-center justify-between gap-6 rounded-lg border border-borda px-3 py-2.5">
         <span className={`${ajuste} min-w-0 flex-1`}>
           {t('settings.confirmExit')}
         </span>
@@ -417,6 +422,28 @@ export default function TelaConfiguracoes({
             })
           }
           className="size-4 shrink-0 accent-[var(--marca)]"
+        />
+      </label>
+      <label className="flex cursor-pointer items-start justify-between gap-6 rounded-lg border border-borda px-3 py-2.5">
+        <span className="min-w-0 flex-1">
+          <span className={`${ajuste} block`}>
+            {t('settings.connectionsSidebar')}
+          </span>
+          <span className={`${detalhe} block`}>
+            {t('settings.connectionsSidebarHint')}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          data-conexoes-lateral
+          checked={preferencias.conexoesLateral}
+          onChange={(evento) =>
+            aoMudarPreferencias({
+              ...preferencias,
+              conexoesLateral: evento.target.checked
+            })
+          }
+          className="mt-0.5 size-4 shrink-0 accent-[var(--marca)]"
         />
       </label>
     </div>

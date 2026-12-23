@@ -110,8 +110,11 @@ botões de ícone 32×32 (o rótulo aparece no tooltip):
 A janela abre sempre maximizada. O caption mostra o nome e a versão
 (`oh-my-SQL v<versão>`). Abaixo
 da barra ficam a barra lateral (só objetos) e, à direita, as abas de conexão com
-as sub-abas de consulta. Arraste a borda direita da barra lateral para
-redimensioná-la (200–560 px); a largura fica salva entre sessões.
+as sub-abas de consulta. Em **Configurações → Geral → Abas de conexão na
+lateral**, as conexões passam para uma sidebar vertical com filtro ao lado da
+árvore de objetos; as sub-abas da conexão ativa continuam no topo. Arraste a
+borda direita da barra lateral para redimensioná-la (200–560 px); a largura
+fica salva entre sessões.
 
 ## Configurações
 
@@ -1077,6 +1080,10 @@ O menu de contexto da **aba da conexão** também abre o **terminal do sistema**
 já logado por SSH (**Abrir SSH no terminal**) ou copia o comando equivalente
 (**Copiar comando SSH**), sem precisar de um túnel ativo — a ação usa o perfil
 salvo e funciona inclusive com a sessão fechada.
+
+O dock de **túneis ativos** à direita tem um campo **Filtrar túneis…** que busca
+por nome da conexão, host, porta, tipo (`-L`/`-R`) e destino; o contador mostra
+visíveis/total durante o filtro.
 
 ## Proteção contra fechamento abrupto
 

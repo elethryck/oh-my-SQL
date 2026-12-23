@@ -93,6 +93,8 @@ const en = {
   'ssh.hideDock': 'Hide active tunnels',
   'ssh.openTunnelName': 'Open tunnel for {name}',
   'ssh.showDock': 'Show active tunnels',
+  'ssh.filterTunnels': 'Filter tunnels…',
+  'ssh.noTunnelFound': 'No tunnel matches the filter.',
 
   'initial.shortcutHint': 'to see saved connections',
   'help.title': 'Help',
@@ -537,6 +539,9 @@ const en = {
   'settings.languageHint':
     'The interface language changes immediately and is saved in the configuration.',
   'settings.confirmExit': 'Confirm exit from oh-my-SQL',
+  'settings.connectionsSidebar': 'Connection tabs in sidebar',
+  'settings.connectionsSidebarHint':
+    'Shows connections in a vertical sidebar next to the object tree instead of the top tab bar. Each connection keeps its own sub-tabs at the top.',
   'settings.versionTitle': 'Installed version',
   'settings.language': 'Language',
   'settings.appearance': 'Appearance',
@@ -1322,6 +1327,8 @@ const en = {
   'query.resultSetHint': 'Show result {n}',
   'query.truncated': 'Result limited to {n} rows.',
   'tab.closeConnection': 'Close connection',
+  'tab.filterConnections': 'Filter connections…',
+  'tab.noConnectionFound': 'No connection matches the filter.',
 
   'grade.resizeColumn': 'Drag to resize, double-click to reset',
   'grade.noRows': 'Statement executed without returning rows.',
@@ -2329,6 +2336,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'ssh.hideDock': 'Ocultar túneis ativos',
   'ssh.openTunnelName': 'Abrir túnel de {name}',
   'ssh.showDock': 'Mostrar túneis ativos',
+  'ssh.filterTunnels': 'Filtrar túneis…',
+  'ssh.noTunnelFound': 'Nenhum túnel corresponde ao filtro.',
 
   'initial.shortcutHint': 'para ver as conexões salvas',
   'help.title': 'Ajuda',
@@ -2773,6 +2782,9 @@ const ptBR: Record<ChaveI18n, string> = {
   'settings.languageHint':
     'O idioma da interface muda imediatamente e fica salvo na configuração.',
   'settings.confirmExit': 'Confirmar saída do oh-my-SQL',
+  'settings.connectionsSidebar': 'Abas de conexão na lateral',
+  'settings.connectionsSidebarHint':
+    'Mostra as conexões numa sidebar vertical ao lado da árvore de objetos em vez da barra de abas no topo. As sub-abas de cada conexão continuam no topo.',
   'settings.versionTitle': 'Versão instalada',
   'settings.language': 'Idioma',
   'settings.appearance': 'Aparência',
@@ -3558,6 +3570,8 @@ const ptBR: Record<ChaveI18n, string> = {
   'query.resultSetHint': 'Mostrar o resultado {n}',
   'query.truncated': 'Resultado limitado a {n} linhas.',
   'tab.closeConnection': 'Fechar conexão',
+  'tab.filterConnections': 'Filtrar conexões…',
+  'tab.noConnectionFound': 'Nenhuma conexão corresponde ao filtro.',
 
   'grade.resizeColumn': 'Arraste para redimensionar; duplo clique para restaurar',
   'grade.noRows': 'Instrução executada sem retorno de linhas.',

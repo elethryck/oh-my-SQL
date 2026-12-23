@@ -24,6 +24,7 @@ const PADRAO: Preferencias = {
   fonteEditor: FONTES_EDITOR[0].valor,
   tamanhoEditor: TAMANHO_EDITOR.padrao,
   limiteResultados: 500,
+  conexoesLateral: false,
   atalhosDebug: 'classico',
   coresPersonalizadas: [],
   dumpOpcoes: {
@@ -123,6 +124,7 @@ export function lerConfig(): Config {
           TAMANHO_EDITOR.maximo
         ),
         limiteResultados: numero(bruto.limiteResultados, PADRAO.limiteResultados, 0, 10_000_000),
+        conexoesLateral: bruto.conexoesLateral === true,
         atalhosDebug: bruto.atalhosDebug === 'vs' ? 'vs' : 'classico',
         coresPersonalizadas: normalizarListaCores(bruto.coresPersonalizadas),
         dumpOpcoes: normalizarDump(bruto.dumpOpcoes, PADRAO.dumpOpcoes),
@@ -221,6 +223,7 @@ export function preferencias(): Preferencias {
     fonteEditor: atual.fonteEditor,
     tamanhoEditor: atual.tamanhoEditor,
     limiteResultados: atual.limiteResultados,
+    conexoesLateral: atual.conexoesLateral,
     atalhosDebug: atual.atalhosDebug,
     coresPersonalizadas: atual.coresPersonalizadas,
     dumpOpcoes: atual.dumpOpcoes,
@@ -265,6 +268,7 @@ export function definirPreferencias(parcial: Partial<Preferencias>): void {
       0,
       10_000_000
     ),
+    conexoesLateral: parcial.conexoesLateral ?? atual.conexoesLateral,
     atalhosDebug:
       parcial.atalhosDebug === 'vs'
         ? 'vs'

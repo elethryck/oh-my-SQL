@@ -309,6 +309,7 @@ const PREFERENCIAS_PADRAO: Preferencias = {
   fonteEditor: FONTES_EDITOR[0].valor,
   tamanhoEditor: TAMANHO_EDITOR.padrao,
   limiteResultados: 500,
+  conexoesLateral: false,
   atalhosDebug: 'classico',
   coresPersonalizadas: [],
   dumpOpcoes: {
@@ -4886,6 +4887,36 @@ export default function App(): JSX.Element {
 
   /* --------------------------------- render ---------------------------------- */
 
+  const abasConexoes =
+    conexoes.length > 0 ? (
+      <BarraConexoes
+        variante={preferencias.conexoesLateral ? 'lateral' : 'barra'}
+        conexoes={conexoes}
+        ativa={conexaoAtivaId}
+        aoSelecionar={setConexaoAtivaId}
+        aoMover={reordenarConexao}
+        aoEditar={(conexao) => {
+          copiaPendenteRef.current = null
+          setModal({ aberto: true, perfil: conexao.perfil })
+        }}
+        aoFechar={(perfilId) => void fecharConexao(perfilId)}
+        aoAbrirTela={() => setTelaConexoes(true)}
+        aoAbrirTunel={abrirTunel}
+        aoAvisar={avisar}
+        aoSalvarAbas={(conexaoId) =>
+          void salvarAbasDaConexao(conexaoId).then((salvou) => {
+            if (salvou) avisar('info', t('tab.savedToConnection'))
+          })
+        }
+        aoEsquecerAbas={(conexaoId) => void esquecerAbasDaConexao(conexaoId)}
+        abasSalvas={abasSalvasResumo}
+        tuneis={tuneisAtivos}
+        tuneisErros={tuneisErros}
+        debugConexaoId={debugConexaoId}
+        debugTravado={debugTravado}
+      />
+    ) : null
+
   return (
     <div className="flex h-full flex-col">
       <BarraSuperior
@@ -4964,6 +4995,7 @@ export default function App(): JSX.Element {
       )}
 
       <div className="flex min-h-0 flex-1">
+        {preferencias.conexoesLateral && abasConexoes}
         <BarraLateral
           conexao={conexaoAtiva}
           bloqueioBanco={debugTravado && debugConexaoId === conexaoAtiva?.id}
@@ -4995,33 +5027,7 @@ export default function App(): JSX.Element {
 
         <div className="flex min-w-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
-          {conexoes.length > 0 && (
-            <BarraConexoes
-              conexoes={conexoes}
-              ativa={conexaoAtivaId}
-              aoSelecionar={setConexaoAtivaId}
-              aoMover={reordenarConexao}
-              aoEditar={(conexao) => {
-                copiaPendenteRef.current = null
-                setModal({ aberto: true, perfil: conexao.perfil })
-              }}
-              aoFechar={(perfilId) => void fecharConexao(perfilId)}
-              aoAbrirTela={() => setTelaConexoes(true)}
-              aoAbrirTunel={abrirTunel}
-              aoAvisar={avisar}
-              aoSalvarAbas={(conexaoId) =>
-                void salvarAbasDaConexao(conexaoId).then((salvou) => {
-                  if (salvou) avisar('info', t('tab.savedToConnection'))
-                })
-              }
-              aoEsquecerAbas={(conexaoId) => void esquecerAbasDaConexao(conexaoId)}
-              abasSalvas={abasSalvasResumo}
-              tuneis={tuneisAtivos}
-              tuneisErros={tuneisErros}
-              debugConexaoId={debugConexaoId}
-              debugTravado={debugTravado}
-            />
-          )}
+          {!preferencias.conexoesLateral && abasConexoes}
 
           {conexaoAtiva ? (
             <PainelConexao

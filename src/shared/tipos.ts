@@ -1318,6 +1318,8 @@ export interface Preferencias {
   tamanhoEditor: number
   /** Limite de linhas exibido; 0 desativa o truncamento. */
   limiteResultados: number
+  /** Mostra as abas de conexão numa sidebar ao lado da árvore de objetos. */
+  conexoesLateral: boolean
   /** Preset de atalhos da janela de debug. */
   atalhosDebug: 'classico' | 'vs'
   /** Cores personalizadas reutilizáveis nos seletores (hex). */
