@@ -1483,7 +1483,11 @@ src/renderer/    React + Tailwind
   usa chave, senha nunca embutida) — sem `-L`/`-R`, que já estão ativos
   no app — e **Copiar comando SSH** (`ssh:comandoTerminal`) **com** os
   forwards ativos, reproduzindo a sessão completa; nada de terminal
-  embutido.
+  embutido. O menu de contexto da **aba da conexão**
+  (`BarraConexoes.tsx`) também oferece **Abrir SSH no terminal** e **Copiar
+  comando SSH** para perfis com SSH, sem precisar de túnel ativo; passa
+  `conexao.id` e `conexao.perfil.id` e o `sshCompletoDaSessao` cai para o
+  perfil salvo quando a sessão está fechada.
   Porta de escuta ocupada não derruba o encaminhamento: o motor procura a
   próxima livre (`EADDRINUSE` no `-L`, recusa no `-R`) e usa a efetiva,
   avisada no diálogo (`ssh.portAdjusted`) — validado com a porta ocupada

@@ -1,6 +1,18 @@
 import { useState, type JSX } from 'react'
-import { BookMarked, BookmarkCheck, Bug, Cable, Loader2, Plus, Unlink, X } from 'lucide-react'
+import {
+  BookMarked,
+  BookmarkCheck,
+  Bug,
+  Cable,
+  Copy,
+  Loader2,
+  Plus,
+  Terminal,
+  Unlink,
+  X
+} from 'lucide-react'
 import type { ConexaoAberta } from '../tipos-ui'
+import { desembrulhar, mensagemDe } from '../lib/api'
 import { useI18n } from '../i18n'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
 
@@ -14,6 +26,7 @@ interface Props {
   aoFechar: (perfilId: string) => void
   aoAbrirTela: () => void
   aoAbrirTunel: (conexaoId: string) => void
+  aoAvisar?: (tipo: 'erro' | 'info' | 'alerta', texto: string) => void
   /** Grava as abas atuais da conexão para reabri-las com ela. */
   aoSalvarAbas: (conexaoId: string) => void
   /** Esquece as abas gravadas da conexão (não mexe nas abertas). */
@@ -35,6 +48,7 @@ export default function BarraConexoes({
   aoFechar,
   aoAbrirTela,
   aoAbrirTunel,
+  aoAvisar,
   aoSalvarAbas,
   aoEsquecerAbas,
   abasSalvas,
@@ -65,6 +79,43 @@ export default function BarraConexoes({
         icone: BookMarked,
         aoClicar: () => aoEsquecerAbas(conexao.id)
       })
+    }
+    if (conexao.perfil.ssh?.host?.trim()) {
+      itens.push(
+        {
+          rotulo: t('ssh.openInTerminal'),
+          icone: Terminal,
+          separadorAntes: true,
+          aoClicar: () => {
+            void window.ohMySql.ssh
+              .abrirTerminal(conexao.id, conexao.perfil.id)
+              .then((resposta) => {
+                if (!resposta.ok) aoAvisar?.('erro', resposta.erro ?? '')
+              })
+              .catch(() => undefined)
+          }
+        },
+        {
+          rotulo: t('ssh.copyCommand'),
+          icone: Copy,
+          aoClicar: () => {
+            void (async () => {
+              try {
+                const comando = await desembrulhar(
+                  window.ohMySql.ssh.comandoTerminal(
+                    conexao.id,
+                    conexao.perfil.id
+                  )
+                )
+                await window.ohMySql.areaTransferencia.escreverTexto(comando)
+                aoAvisar?.('info', t('ssh.commandCopied'))
+              } catch (falha) {
+                aoAvisar?.('erro', mensagemDe(falha))
+              }
+            })()
+          }
+        }
+      )
     }
     itens.push({
       rotulo: t('tab.closeConnection'),

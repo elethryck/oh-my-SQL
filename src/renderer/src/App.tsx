@@ -5008,6 +5008,7 @@ export default function App(): JSX.Element {
               aoFechar={(perfilId) => void fecharConexao(perfilId)}
               aoAbrirTela={() => setTelaConexoes(true)}
               aoAbrirTunel={abrirTunel}
+              aoAvisar={avisar}
               aoSalvarAbas={(conexaoId) =>
                 void salvarAbasDaConexao(conexaoId).then((salvou) => {
                   if (salvou) avisar('info', t('tab.savedToConnection'))

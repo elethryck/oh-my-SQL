@@ -4,6 +4,10 @@
 
 ### Novidades
 
+- **Terminal SSH pela aba da conexão**: o menu de contexto da aba da conexão
+  ganhou **Abrir SSH no terminal** e **Copiar comando SSH** para conexões com
+  SSH, sem precisar de um túnel ativo (e usando o perfil salvo mesmo com a
+  sessão fechada).
 - **Nova linha ao descer da última**: em uma tabela editável, pressionar `↓`
   em qualquer coluna da última linha (inclusive editando uma célula) ou `Tab`
   depois da última célula cria e posiciona o foco em uma nova linha no fim,

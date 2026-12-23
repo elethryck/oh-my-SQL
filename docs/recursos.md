@@ -314,6 +314,8 @@ dedicada e o resultado aparece na própria janela.
 - Na aba da conexão, o ícone de cabo abre o **túnel local**: escolha endereço e
   porta e exponha a mesma conexão SSH para o ERP, scripts ou outras ferramentas
   usarem as credenciais MySQL.
+- O menu de contexto da aba da conexão abre o **terminal do sistema** via SSH
+  (**Abrir SSH no terminal**) ou copia o comando, sem exigir túnel ativo.
 - Aviso ao escutar fora de `127.0.0.1`; use Tailscale/VPN em vez de expor à
   rede.
 - A chave do host SSH é verificada contra `~/.ssh/known_hosts`: host novo pede

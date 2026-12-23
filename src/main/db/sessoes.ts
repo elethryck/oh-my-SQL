@@ -869,18 +869,22 @@ export async function pararEncaminhamentoRegistrado(
   sincronizarInfoTunel(conexaoId)
 }
 
-async function sshCompletoDaSessao(conexaoId: string): Promise<{
+async function sshCompletoDaSessao(
+  conexaoId: string,
+  perfilId?: string
+): Promise<{
   ssh: import('../../shared/tipos').SshConfig
   ativos: import('../../shared/tipos').EncaminhamentoAtivo[]
 }> {
   const sessao = sessoes.get(conexaoId)
-  if (!sessao) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
-  const completo = await obterComSenha(sessao.perfil.id).catch(() => undefined)
-  const ssh = completo?.ssh ?? sessao.perfil.ssh
+  const idPerfil = sessao?.perfil.id ?? perfilId
+  if (!idPerfil) throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
+  const completo = await obterComSenha(idPerfil).catch(() => undefined)
+  const ssh = completo?.ssh ?? sessao?.perfil.ssh
   if (!ssh?.host?.trim()) {
     throw new Error(traduzir(idiomaAtual(), 'error.sshNotEnabled'))
   }
-  return { ssh, ativos: sessao.tunel?.encaminhamentosAtivos() ?? [] }
+  return { ssh, ativos: sessao?.tunel?.encaminhamentosAtivos() ?? [] }
 }
 
 /**
@@ -889,14 +893,20 @@ async function sshCompletoDaSessao(conexaoId: string): Promise<{
  * (Abrir no terminal é sem forwards: eles já estão ativos no app e o
  * terminal é para comandar no servidor.)
  */
-export async function comandoTerminalSsh(conexaoId: string): Promise<string> {
-  const { ssh, ativos } = await sshCompletoDaSessao(conexaoId)
+export async function comandoTerminalSsh(
+  conexaoId: string,
+  perfilId?: string
+): Promise<string> {
+  const { ssh, ativos } = await sshCompletoDaSessao(conexaoId, perfilId)
   return comandoSshParaCopiar(ssh, ativos)
 }
 
-/** Abre o terminal do sistema já logado pelo SSH da sessão. */
-export async function abrirTerminalSshSessao(conexaoId: string): Promise<void> {
-  const { ssh } = await sshCompletoDaSessao(conexaoId)
+/** Abre o terminal do sistema já logado pelo SSH da sessão (ou do perfil). */
+export async function abrirTerminalSshSessao(
+  conexaoId: string,
+  perfilId?: string
+): Promise<void> {
+  const { ssh } = await sshCompletoDaSessao(conexaoId, perfilId)
   await abrirTerminalModulo(ssh, [])
 }
 

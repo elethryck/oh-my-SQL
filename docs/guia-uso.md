@@ -1070,6 +1070,11 @@ por conexão e fecha quando a sessão é encerrada. **Essa porta é uma saída p
 ERP, não a porta do MySQL do perfil** — o perfil continua usando o Database
 host/port visto do último SSH server.
 
+O menu de contexto da **aba da conexão** também abre o **terminal do sistema**
+já logado por SSH (**Abrir SSH no terminal**) ou copia o comando equivalente
+(**Copiar comando SSH**), sem precisar de um túnel ativo — a ação usa o perfil
+salvo e funciona inclusive com a sessão fechada.
+
 ## Proteção contra fechamento abrupto
 
 Cada vez que uma instrução é executada, o conteúdo da aba ativa é gravado em
