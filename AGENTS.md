@@ -1229,7 +1229,8 @@ src/renderer/    React + Tailwind
   do topo (`filtro`) filtra **apenas bancos** (`tree.filterDatabases`). Cada
   banco aberto tem também um filtro de **objetos** entre o nome do banco e os
   grupos (`filtrosObjetosBanco`/`data-filtro-objetos-banco`, `tree.filter`) que
-  filtra todos os grupos daquele banco de uma vez; ele combina com o filtro de
+  filtra todos os grupos daquele banco de uma vez e expande automaticamente os
+  grupos com correspondências (efeito sobre `filtrosObjetosBanco`/`objetos`); ele combina com o filtro de
   cada grupo — **Tables**, **Views**, **Procedures**, **Functions**,
   **Triggers** e **Events** — (`filtrosGrupos`/`data-filtro-grupo`) por nome,
   com contador `visíveis/total`, limpeza pelo X/`Esc` e mensagem quando nada

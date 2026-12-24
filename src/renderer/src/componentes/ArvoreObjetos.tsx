@@ -527,6 +527,33 @@ export default function ArvoreObjetos({
     })
   }, [revisaoArvore, perfilId, carregar, carregarContagens])
 
+  // Com um filtro de objetos ativo no banco, abre automaticamente os grupos
+  // que têm correspondências (inclusive quando os complementos chegam depois).
+  useEffect(() => {
+    const abrir: string[] = []
+    for (const [banco, filtro] of Object.entries(filtrosObjetosBanco)) {
+      const termo = filtro.trim().toLowerCase()
+      if (!termo) continue
+      const lista = objetos[banco] ?? []
+      for (const { tipo } of GRUPOS) {
+        if (
+          lista.some(
+            (objeto) =>
+              objeto.tipo === tipo &&
+              objeto.nome.toLowerCase().includes(termo)
+          )
+        ) {
+          abrir.push(`${banco}:${tipo}`)
+        }
+      }
+    }
+    if (abrir.length === 0) return
+    setGruposAbertos((atual) => {
+      if (abrir.every((chave) => atual.has(chave))) return atual
+      return new Set([...atual, ...abrir])
+    })
+  }, [filtrosObjetosBanco, objetos])
+
   /**
    * Descarta o cache de metadados da conexão e recarrega as bases já abertas.
    * Usado no botão manual e ao reconectar (outro usuário pode enxergar mais

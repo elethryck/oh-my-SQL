@@ -777,7 +777,8 @@ O objeto clicado fica destacado e define o **escopo do filtro**:
 
 - banco aberto → o campo **Filtrar objetos…** entre o nome do banco e os grupos
   filtra de uma vez **Tables**, **Views**, **Procedures**, **Functions**,
-  **Triggers** e **Events** pelo nome, com contador `visíveis/total`;
+  **Triggers** e **Events** pelo nome, com contador `visíveis/total`; os grupos
+  que têm correspondências são expandidos automaticamente;
 - grupo **Tables** clicado → o campo já filtra as tabelas daquele banco, sem
   precisar selecionar uma tabela antes;
 - dentro de **Views**, **Procedures**, **Functions**, **Triggers** e **Events**
