@@ -775,11 +775,14 @@ reexecuta o SQL executado, mantendo a linha/origem e o modo de edição.
 
 O objeto clicado fica destacado e define o **escopo do filtro**:
 
+- banco aberto → o campo **Filtrar objetos…** entre o nome do banco e os grupos
+  filtra de uma vez **Tables**, **Views**, **Procedures**, **Functions**,
+  **Triggers** e **Events** pelo nome, com contador `visíveis/total`;
 - grupo **Tables** clicado → o campo já filtra as tabelas daquele banco, sem
   precisar selecionar uma tabela antes;
 - dentro de **Views**, **Procedures**, **Functions**, **Triggers** e **Events**
   há um campo de busca próprio para filtrar os objetos do grupo, com contador
-  `visíveis/total` e limpeza pelo X ou `Esc`;
+  `visíveis/total` e limpeza pelo X ou `Esc`; ele combina com o filtro do banco;
 - o grupo **Events** mostra no cabeçalho o estado global do **`event_scheduler`**
   do servidor (`ON`, `OFF` ou `DISABLED`) e, ao expandir, a linha
   `event_scheduler: <estado>`. O **STATUS** de cada evento (ENABLED/DISABLED)

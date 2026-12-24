@@ -1227,10 +1227,14 @@ src/renderer/    React + Tailwind
   falhar, o erro lista os backups possíveis.
 - **Árvore**: o objeto clicado fica destacado (`objetoSelecionado`); o filtro
   do topo (`filtro`) filtra **apenas bancos** (`tree.filterDatabases`). Cada
-  grupo — **Tables**, **Views**, **Procedures**, **Functions**, **Triggers** e
-  **Events** — tem filtro próprio (`filtrosGrupos`/`data-filtro-grupo`) por
-  nome, com contador `visíveis/total`, limpeza pelo X/`Esc` e mensagem quando
-  nada casa. O carregamento de objetos, complementos e contadores em segundo
+  banco aberto tem também um filtro de **objetos** entre o nome do banco e os
+  grupos (`filtrosObjetosBanco`/`data-filtro-objetos-banco`, `tree.filter`) que
+  filtra todos os grupos daquele banco de uma vez; ele combina com o filtro de
+  cada grupo — **Tables**, **Views**, **Procedures**, **Functions**,
+  **Triggers** e **Events** — (`filtrosGrupos`/`data-filtro-grupo`) por nome,
+  com contador `visíveis/total`, limpeza pelo X/`Esc` e mensagem quando nada
+  casa. No filtro de objetos do banco, `↑`/`↓` no início/fim navegam para o nó
+  do banco / primeiro grupo. O carregamento de objetos, complementos e contadores em segundo
   plano mostra um spinner no cabeçalho de cada grupo
   (`carregando`/`carregandoContagens`/`carregandoComplementos`). Selecionar
   tabela/índice/trigger preserva foco e filtros; o filtro

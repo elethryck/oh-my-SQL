@@ -364,7 +364,8 @@ está nesta versão:
   podem ficar numa **sidebar com filtro** ao lado da árvore de objetos
   (Configurações → Geral), mantendo as sub-abas da conexão ativa no topo.
 - Árvore de objetos com categorias, contagem de linhas (InnoDB com `≈` de
-  estimativa e `COUNT(*)` exato ao clicar), filtro por escopo,
+  estimativa e `COUNT(*)` exato ao clicar), filtro por banco que busca em todos
+  os grupos de uma vez e filtros por grupo,
   navegação por teclado, atalhos de contexto (`Enter`, `F6`,
   `Ctrl+C`, `Del`) e detalhes de tabela (Columns, Indexes, Triggers) com
   seleção, busca de colunas e navegação por setas. A exclusão de objetos pede

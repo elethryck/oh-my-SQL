@@ -273,6 +273,7 @@ export default function ArvoreObjetos({
   const [detalheSelecionado, setDetalheSelecionado] = useState<DetalheSelecionado | null>(null)
   const [filtrosColunas, setFiltrosColunas] = useState<Record<string, string>>({})
   const [filtrosGrupos, setFiltrosGrupos] = useState<Record<string, string>>({})
+  const [filtrosObjetosBanco, setFiltrosObjetosBanco] = useState<Record<string, string>>({})
   const [eventScheduler, setEventScheduler] = useState<string | null>(null)
 
   const carregarEventScheduler = useCallback(async (): Promise<void> => {
@@ -829,6 +830,10 @@ export default function ArvoreObjetos({
 
   function mudarFiltroGrupo(chave: string, valor: string): void {
     setFiltrosGrupos((atual) => ({ ...atual, [chave]: valor }))
+  }
+
+  function mudarFiltroObjetosBanco(banco: string, valor: string): void {
+    setFiltrosObjetosBanco((atual) => ({ ...atual, [banco]: valor }))
   }
 
   function focarFiltroPrincipal(): void {
@@ -1499,17 +1504,21 @@ export default function ArvoreObjetos({
     for (const banco of bancosVisiveis) {
       if (!bancosAbertos.has(banco)) continue
       const lista = objetos[banco] ?? []
+      const termoBanco = (filtrosObjetosBanco[banco] ?? '').trim().toLowerCase()
       for (const { tipo } of GRUPOS) {
         const doTipo = lista.filter((objeto) => objeto.tipo === tipo)
+        const doBanco = !termoBanco
+          ? doTipo
+          : doTipo.filter((objeto) => objeto.nome.toLowerCase().includes(termoBanco))
         const termoGrupo = (filtrosGrupos[`${banco}:${tipo}`] ?? '').trim().toLowerCase()
         const itensVisiveis = !termoGrupo
-          ? doTipo
-          : doTipo.filter((objeto) => objeto.nome.toLowerCase().includes(termoGrupo))
+          ? doBanco
+          : doBanco.filter((objeto) => objeto.nome.toLowerCase().includes(termoGrupo))
         mapa.set(`${banco}:${tipo}`, { doTipo, itensVisiveis })
       }
     }
     return mapa
-  }, [bancosVisiveis, bancosAbertos, objetos, filtrosGrupos])
+  }, [bancosVisiveis, bancosAbertos, objetos, filtrosGrupos, filtrosObjetosBanco])
 
   const placeholderFiltro = t('tree.filterDatabases')
 
@@ -1610,13 +1619,20 @@ export default function ArvoreObjetos({
         {bancosVisiveis.map((banco) => {
           const aberto = bancosAbertos.has(banco)
           const lista = objetos[banco] ?? []
+          const filtroObjetos = filtrosObjetosBanco[banco] ?? ''
+          const termoObjetos = filtroObjetos.trim().toLowerCase()
+          const totalVisivelBanco = GRUPOS.reduce(
+            (soma, { tipo }) =>
+              soma + (gruposPorBanco.get(`${banco}:${tipo}`)?.itensVisiveis.length ?? 0),
+            0
+          )
           const sistema = schemaDoSistema(banco)
           const bancoTravado = Boolean(
             bloqueioBanco && bancoSelecionado && banco !== bancoSelecionado
           )
 
           return (
-            <div key={banco}>
+            <div key={banco} data-banco={banco}>
               <div
                 className="group flex items-center transition-colors hover:bg-painel2"
                 data-arvore-linha
@@ -1668,13 +1684,104 @@ export default function ArvoreObjetos({
                     <Loader2 size={11} className="ml-auto animate-spin text-suave" />
                   )}
                   {!carregando.has(banco) && lista.length > 0 && (
-                    <span className="ml-auto text-[10px] text-suave/60">{lista.length}</span>
+                    <span className="ml-auto text-[10px] text-suave/60">
+                      {termoObjetos
+                        ? `${totalVisivelBanco}/${lista.length}`
+                        : lista.length}
+                    </span>
                   )}
                 </button>
               </div>
 
               {aberto && (
                 <div className="mb-1 ml-[15px] border-l border-borda pl-1">
+                  {lista.length > 0 && (
+                    <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
+                      <div className="relative min-w-0 flex-1">
+                        <Search
+                          size={10}
+                          className="absolute left-1.5 top-1/2 -translate-y-1/2 text-suave/60"
+                        />
+                        <input
+                          value={filtroObjetos}
+                          onChange={(evento) =>
+                            mudarFiltroObjetosBanco(banco, evento.target.value)
+                          }
+                          onKeyDown={(evento) => {
+                            if (evento.key === 'Escape') {
+                              evento.preventDefault()
+                              evento.stopPropagation()
+                              mudarFiltroObjetosBanco(banco, '')
+                              return
+                            }
+
+                            if (
+                              evento.key !== 'ArrowDown' &&
+                              evento.key !== 'ArrowUp'
+                            ) {
+                              return
+                            }
+
+                            const campo = evento.currentTarget
+                            const semSelecao =
+                              campo.selectionStart === campo.selectionEnd
+                            const noInicio =
+                              semSelecao && campo.selectionStart === 0
+                            const noFim =
+                              semSelecao &&
+                              campo.selectionStart === campo.value.length
+
+                            if (
+                              (evento.key === 'ArrowUp' && !noInicio) ||
+                              (evento.key === 'ArrowDown' && !noFim)
+                            ) {
+                              return
+                            }
+
+                            const bloco = campo.closest<HTMLElement>('[data-banco]')
+                            const alvo =
+                              evento.key === 'ArrowUp'
+                                ? bloco?.querySelector<HTMLElement>(
+                                    '[data-arvore^="banco:"]'
+                                  )
+                                : bloco?.querySelector<HTMLElement>(
+                                    '[data-arvore^="grupo:"]'
+                                  )
+                            if (!alvo) return
+
+                            evento.preventDefault()
+                            evento.stopPropagation()
+                            alvo.focus()
+                          }}
+                          placeholder={`${t('tree.filter')}…`}
+                          aria-label={t('tree.filter')}
+                          data-filtro-objetos-banco={banco}
+                          className="w-full rounded border border-borda bg-fundo py-0.5 pl-6 pr-6 text-[10.5px] outline-none transition focus:border-marca"
+                        />
+                        {filtroObjetos && (
+                          <button
+                            onClick={(evento) => {
+                              mudarFiltroObjetosBanco(banco, '')
+                              evento.currentTarget.parentElement
+                                ?.querySelector('input')
+                                ?.focus()
+                            }}
+                            className="absolute right-1 top-1/2 grid size-3.5 -translate-y-1/2 place-items-center rounded text-suave/70 transition-colors hover:bg-painel2 hover:text-texto"
+                            data-tip={t('tree.clearFilter')}
+                            aria-label={t('tree.clearFilter')}
+                          >
+                            <X size={9} />
+                          </button>
+                        )}
+                      </div>
+                      {termoObjetos && (
+                        <span className="shrink-0 text-[9px] text-suave/60">
+                          {totalVisivelBanco}/{lista.length}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {carregando.has(banco) && lista.length === 0 && (
                     <p className="px-2 py-1 text-[11px] text-suave">{t('tree.loading')}</p>
                   )}
@@ -1689,11 +1796,14 @@ export default function ArvoreObjetos({
                     const termoGrupo = filtroGrupo.trim().toLowerCase()
                     const itensVisiveis =
                       grupoMemo?.itensVisiveis ??
-                      (!termoGrupo
-                        ? itens
-                        : itens.filter((objeto) =>
-                            objeto.nome.toLowerCase().includes(termoGrupo)
-                          ))
+                      doTipo.filter(
+                        (objeto) =>
+                          (!termoObjetos ||
+                            objeto.nome.toLowerCase().includes(termoObjetos)) &&
+                          (!termoGrupo ||
+                            objeto.nome.toLowerCase().includes(termoGrupo))
+                      )
+                    const filtrado = Boolean(termoObjetos || termoGrupo)
                     const vazio = doTipo.length === 0
                     const selecionadoGrupo =
                       grupoSelecionado?.banco === banco &&
@@ -1769,7 +1879,9 @@ export default function ArvoreObjetos({
                             {grupoCarregando && (
                               <Loader2 size={9} className="animate-spin" />
                             )}
-                            {doTipo.length}
+                            {filtrado && itensVisiveis.length !== doTipo.length
+                              ? `${itensVisiveis.length}/${doTipo.length}`
+                              : doTipo.length}
                           </span>
                         </button>
 
@@ -1874,7 +1986,7 @@ export default function ArvoreObjetos({
                               </div>
                             )}
 
-                            {termoGrupo && itensVisiveis.length === 0 && (
+                            {filtrado && itensVisiveis.length === 0 && (
                               <p className="px-2 py-1 text-[10px] text-suave/60">
                                 {t('tree.noObjects')}
                               </p>

@@ -1,5 +1,14 @@
 # Changelog
 
+## Não lançado
+
+### Modificações
+
+- **Filtro de objetos por banco na árvore**: cada banco aberto ganhou um campo
+  de filtro entre o nome do banco e os grupos, filtrando de uma vez tabelas,
+  views, procedures, funções, triggers e eventos; os filtros de grupo continuam
+  funcionando em conjunto.
+
 ## 0.91.0 — 2026-12-23
 
 ### Novidades
