@@ -420,7 +420,7 @@ export default function DialogoImportarSql({
         </div>
 
         {(erro || importando || resultado) && (
-          <div className="border-t border-borda px-5 py-2.5">
+          <div className="max-h-[34vh] shrink-0 overflow-y-auto border-t border-borda px-5 py-2.5">
             {erro && (
               <p className="rounded-md border border-erro/40 bg-erro/10 px-3 py-2 text-[11px] text-erro">
                 {erro}
@@ -458,9 +458,9 @@ export default function DialogoImportarSql({
                 {resultado.erros.length > 0 && (
                   <div className="mt-1 text-alerta">
                     <p className="flex items-center gap-1.5 font-medium">
-                      <AlertTriangle size={11} /> {t('import.errors')}
+                      <AlertTriangle size={11} /> {t('import.errors')} ({resultado.erros.length})
                     </p>
-                    <ul className="ml-4 list-disc">
+                    <ul className="ml-4 max-h-40 list-disc space-y-0.5 overflow-y-auto pr-1">
                       {resultado.erros.map((item, indice) => (
                         <li key={indice} className="whitespace-pre-wrap">
                           {item}
@@ -478,7 +478,7 @@ export default function DialogoImportarSql({
           </div>
         )}
 
-        <footer className="flex items-center justify-end gap-2 border-t border-borda bg-painel2/50 px-5 py-3">
+        <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-borda bg-painel2/50 px-5 py-3">
           <button
             onClick={aoFechar}
             disabled={importando}

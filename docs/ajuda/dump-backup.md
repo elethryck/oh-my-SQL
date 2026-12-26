@@ -8,9 +8,9 @@
 Na barra superior, **Backup** abre o diálogo de dump da conexão/banco ativo.
 
 - **Objetos**: escolha tabelas, views, procedimentos, funções, triggers e
-  eventos. O filtro é só de visualização — **Uncheck all** limpa tudo,
-  inclusive o que está escondido pelo filtro, e o contador mostra
-  “N de M objetos selecionados”.
+  eventos. O filtro é só de visualização — **Check all** e **Uncheck all** agem
+  apenas nos objetos visíveis no filtro (os escondidos mantêm a seleção), e o
+  contador mostra “N de M objetos selecionados”.
 - **Modo**: *Structure only*, *Data only* ou *Structure and data*.
 - **Opções**: **usar banco de dados** (`USE` e nomes qualificados
   `banco.tabela`; desmarcada, o dump não inclui `USE` nem o nome do banco nos

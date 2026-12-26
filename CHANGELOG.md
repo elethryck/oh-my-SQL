@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+### Correções
+
+- **Uncheck all no dump com filtro**: o botão desmarca somente os objetos
+  visíveis no filtro, mantendo a seleção dos que estão escondidos.
+- **Erros da importação de script**: a lista de erros fica numa área com
+  rolagem própria e altura limitada, sem esconder os dados do arquivo carregado
+  nem os botões Cancelar e Importar.
+
 ### Modificações
 
 - **Filtro de objetos por banco na árvore**: cada banco aberto ganhou um campo

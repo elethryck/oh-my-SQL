@@ -379,10 +379,10 @@ export default function DialogoDumpBanco({ perfilId, banco, aoFechar }: Props): 
                   {t('dump.checkAll')}
                 </button>
                 <button
-                  onClick={() => setSelecionados(new Set())}
-                  disabled={selecionados.size === 0}
+                  onClick={() => marcarVisiveis(false)}
+                  disabled={totalMarcados === 0}
                   className="rounded border border-borda px-2 py-1 text-[10px] text-suave transition hover:border-marca hover:text-texto disabled:opacity-30"
-                  title={t('dump.clearAllHint')}
+                  title={t('dump.uncheckAllHint')}
                 >
                   {t('dump.uncheckAll')}
                 </button>

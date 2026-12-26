@@ -662,7 +662,9 @@ tiver `USE` de um banco inexistente, ele é criado automaticamente.
 - Leitura em streaming, comando por comando, com **progresso** e **cancelar**.
 - Suporta `DELIMITER` (procedures, funções, triggers, eventos), strings,
   comentários e `/*! ... */`.
-- Opção **parar no primeiro erro**; desmarcada, continua e lista os erros.
+- Opção **parar no primeiro erro**; desmarcada, continua e lista os erros em
+  uma área com rolagem própria, mantendo visíveis os dados do arquivo, os
+  botões **Cancelar** e **Importar**.
 - Ao concluir, a árvore da base de destino é atualizada.
 
 A barra superior ganhou também **criar banco**, **backup** e **copiar banco**
