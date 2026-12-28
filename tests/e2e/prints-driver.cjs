@@ -189,19 +189,18 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.92.0',
-      data: '2026-12-26',
+      versao: '0.92.1',
+      data: '2026-12-28',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
-        '### Modificações',
-        '- Filtro de objetos por banco na árvore, com expansão automática dos grupos com correspondências.',
         '### Correções',
-        '- Uncheck all do dump respeita o filtro e a lista de erros da importação tem rolagem própria.'
+        '- Trocar de aba mantém a rolagem, o cursor, a seleção e o contexto do script no editor.',
+        '- Confirmação de instrução destrutiva em produção cobre scripts com DELIMITER, comentários executáveis e transações iniciadas por BEGIN.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.92.0')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.92.1')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');

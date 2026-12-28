@@ -897,9 +897,10 @@ com o nome da conexão e a lista de conexões ganha o selo `PROD`. Instruções
 destrutivas (TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP, ignorando
 strings e comentários) só executam após confirmação: por execução — linha a
 linha pergunta a cada destrutiva; seleção/script pergunta uma vez, listando
-as destrutivas do lote. A recarga automática após edição inline não passa
-pela confirmação. O aviso pré-debug também dispara em conexão de produção,
-mesmo em loopback.
+as destrutivas do lote. A detecção entende scripts com `DELIMITER`, comentários
+executáveis (`/*!...*/`/`/*M!...*/`) e transações iniciadas por `BEGIN;`/`BEGIN
+WORK;`. A recarga automática após edição inline não passa pela confirmação. O
+aviso pré-debug também dispara em conexão de produção, mesmo em loopback.
 
 ## TLS/SSL do MySQL
 
