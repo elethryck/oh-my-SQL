@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type JSX
@@ -116,6 +117,36 @@ interface Props {
   aoAlternarExpandir?: () => void
   /** Menu de contexto: EXPLAIN visual sobre seleção/instrução. */
   aoExplain?: (sql: string) => void
+  /**
+   * Identidade usada para preservar rolagem, cursor e seleção quando o editor
+   * é remontado (troca de aba). Sem chave, o estado não é guardado.
+   */
+  chavePosicao?: string
+}
+
+interface PosicaoEditor {
+  snapshot: StateEffect<unknown>
+  anchor: number
+  head: number
+  tamanhoDoc: number
+}
+
+/** Posição de rolagem/cursor por aba; a view é recriada ao trocar de aba. */
+const posicoesEditor = new Map<string, PosicaoEditor>()
+const LIMITE_POSICOES_EDITOR = 200
+
+function guardarPosicaoEditor(chave: string, view: EditorView): void {
+  posicoesEditor.delete(chave)
+  posicoesEditor.set(chave, {
+    snapshot: view.scrollSnapshot(),
+    anchor: view.state.selection.main.anchor,
+    head: view.state.selection.main.head,
+    tamanhoDoc: view.state.doc.length
+  })
+  if (posicoesEditor.size > LIMITE_POSICOES_EDITOR) {
+    const primeira = posicoesEditor.keys().next().value
+    if (primeira !== undefined) posicoesEditor.delete(primeira)
+  }
 }
 
 /** Traduz os rótulos do painel de busca/substituição do CodeMirror. */
@@ -489,7 +520,8 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     aoAlternarExpandir,
     aoExplain,
     rotinas,
-    parametrosRotinas
+    parametrosRotinas,
+    chavePosicao
   },
   ref
 ): JSX.Element {
@@ -744,12 +776,12 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       emitirContexto(vm.state, from, to)
     }
 
-    function agendarContexto(): void {
+    function agendarContexto(atraso = 100): void {
       if (timerContexto) clearTimeout(timerContexto)
       timerContexto = setTimeout(() => {
         timerContexto = null
         recalcularContexto()
-      }, 100)
+      }, atraso)
     }
 
     function limparContextoPendente(): void {
@@ -768,8 +800,19 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     let hoverComModificador = false
     let cursorHoverAtual = ''
 
+    const salva = chavePosicao ? posicoesEditor.get(chavePosicao) : undefined
+    const mesmoDoc = salva?.tamanhoDoc === valor.length
+    const selecaoInicial =
+      salva && mesmoDoc
+        ? {
+            anchor: Math.max(0, Math.min(salva.anchor, valor.length)),
+            head: Math.max(0, Math.min(salva.head, valor.length))
+          }
+        : undefined
+
     const estado = EditorState.create({
       doc: valor,
+      selection: selecaoInicial,
       extensions: [
         basicSetup,
         compartimentoFrases.current.of(frasesEditor(t)),
@@ -1079,8 +1122,15 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       ]
     })
 
-    visao.current = new EditorView({ state: estado, parent: recipiente.current })
+    visao.current = new EditorView({
+      state: estado,
+      parent: recipiente.current,
+      scrollTo: salva && mesmoDoc ? salva.snapshot : undefined
+    })
     visao.current.focus()
+    // O contexto da aba é zerado ao trocar de aba; reemite o do cursor
+    // restaurado depois desse efeito para o rótulo/F9 acompanharem a aba.
+    agendarContexto(0)
 
     acoesMenuRef.current = {
       explicarAlvo: () => {
@@ -1112,6 +1162,16 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
     // `valor` é intencionalmente omitido: a troca de aba remonta o editor via key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Guarda scroll/cursor antes de o DOM ser removido (o cleanup passivo roda
+  // depois e o elemento desanexado pode já não ter a posição de rolagem).
+  useLayoutEffect(() => {
+    return () => {
+      if (chavePosicao && visao.current) {
+        guardarPosicaoEditor(chavePosicao, visao.current)
+      }
+    }
+  }, [chavePosicao])
 
   // Breakpoints do gutter (inclui os definidos no painel de debug).
   useEffect(() => {

@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Rolagem do editor ao trocar de aba**: cada aba mantém a posição de
+  rolagem, o cursor e a seleção; ao voltar para um script longo o editor fica
+  no mesmo trecho e o contexto do cursor (Executar e EXPLAIN) é restaurado.
+
 ## 0.92.0 — 2026-12-26
 
 ### Correções

@@ -619,6 +619,7 @@ export default function PainelConexao({
             <EditorSQL
               key={aba.id}
               ref={editorRef}
+              chavePosicao={aba.id}
               valor={aba.sql}
               tema={tema}
               banco={aba.banco ?? bancoPadrao}

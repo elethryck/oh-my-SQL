@@ -440,7 +440,11 @@ src/renderer/    React + Tailwind
   pasta (`aoCriarPasta` → `criarPastaFavorito`) cria a pasta sem fechar o
   diálogo, valida nome vazio/duplicado e já seleciona a nova pasta. O `EditorSQL` tem um efeito que troca
   o documento quando `valor` muda sem remontar a aba (carregar favorito na aba
-  atual).
+  atual). Ao trocar de aba (`key` por id), a view é remontada com
+  `chavePosicao`: `EditorSQL` guarda por aba o `scrollSnapshot()` (rolagem
+  vertical/horizontal) e a seleção no cleanup de layout, restaura ambos na
+  montagem e reemite o contexto do cursor restaurado (o `App` zera o contexto
+  na troca de aba).
 - **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
   (sessões, frames, eventos, `control`, `breakpoints`, `data_breakpoints`,
   `routines` e `meta` em
