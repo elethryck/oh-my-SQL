@@ -7,6 +7,10 @@
 - **Rolagem do editor ao trocar de aba**: cada aba mantém a posição de
   rolagem, o cursor e a seleção; ao voltar para um script longo o editor fica
   no mesmo trecho e o contexto do cursor (Executar e EXPLAIN) é restaurado.
+- **Confirmação de instrução destrutiva em produção**: scripts com `DELIMITER`,
+  comentários executáveis (`/*!...*/`/`/*M!...*/`) ou transações iniciadas por
+  `BEGIN;`/`BEGIN WORK;` agora exibem o aviso antes de executar `DROP` e demais
+  instruções destrutivas, em vez de deixá-las passar sem confirmação.
 
 ## 0.92.0 — 2026-12-26
 

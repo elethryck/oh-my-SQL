@@ -36,6 +36,33 @@ function ehParteDePalavra(caractere: string): boolean {
   return /[A-Za-z0-9_$]/.test(caractere)
 }
 
+function depoisDeEspacosEComentarios(texto: string, inicio: number): number {
+  let i = inicio
+  for (;;) {
+    while (i < texto.length && /\s/.test(texto[i])) i++
+    if (texto[i] === '-' && texto[i + 1] === '-') {
+      i = fimDeLinha(texto, i)
+    } else if (texto[i] === '#') {
+      i = fimDeLinha(texto, i)
+    } else if (texto[i] === '/' && texto[i + 1] === '*') {
+      const fim = texto.indexOf('*/', i + 2)
+      i = fim < 0 ? texto.length : fim + 2
+    } else {
+      return i
+    }
+  }
+}
+
+/** `BEGIN;` / `BEGIN WORK;` abre transação; sem `;`/WORK é bloco procedural. */
+function beginEhTransacao(texto: string, fim: number): boolean {
+  const i = depoisDeEspacosEComentarios(texto, fim)
+  if (i >= texto.length || texto[i] === ';') return true
+  const resto = texto.slice(i, i + 4).toUpperCase()
+  if (resto !== 'WORK') return false
+  const proximo = texto[i + 4]
+  return proximo === undefined || !ehParteDePalavra(proximo)
+}
+
 /** `IF` de bloco (com THEN) versus função `IF(cond, a, b)`. */
 function ifEhDeBloco(texto: string, fim: number): boolean {
   let i = fim
@@ -163,7 +190,7 @@ export class DivisorSql {
               depoisDeRotulo && ['LOOP', 'REPEAT', 'WHILE'].includes(palavra)
 
             if (palavra === 'BEGIN') {
-              profundidade++
+              if (!beginEhTransacao(completo, fim)) profundidade++
               inicioInstrucao = true
             } else if (palavra === 'END') {
               if (profundidade > 0) profundidade--

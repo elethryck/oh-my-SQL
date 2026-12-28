@@ -864,7 +864,9 @@ src/renderer/    React + Tailwind
   (`bg-erro/10`, nome da conexão) no topo das abas de consulta e selo `PROD`
   na `TelaConexoes`; `executarAba` intercepta `instrucaoDestrutiva`
   (`shared/sql.ts`: TRUNCATE/DROP/DELETE/UPDATE sem WHERE/ALTER com DROP,
-  strings/comentários mascarados) e abre `DialogoConfirmarPerigoso` antes de
+  strings/comentários mascarados; entende `DELIMITER` pelo `DivisorSql`,
+  comentários executáveis `/*!...*/`/`/*M!...*/` e `BEGIN;`/`BEGIN WORK;` como
+  transação, não bloco procedural) e abre `DialogoConfirmarPerigoso` antes de
   executar (reexecução pós-edição da grade, `registrar=false`, não passa pelo
   gate). O gate é **por execução**: instrução sob o cursor confirma só ela;
   seleção/script inteiro confirma uma vez só, com a lista das destrutivas do

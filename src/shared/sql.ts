@@ -1,4 +1,5 @@
 import type { AnaliseImportacaoSql, TipoObjeto, ValorCelula } from './tipos'
+import { DivisorSql } from './divisor.ts'
 
 /**
  * Divisão de scripts SQL em instruções.
@@ -118,6 +119,36 @@ function ifEhDeBloco(texto: string, fim: number): boolean {
   return texto.slice(i, i + 4).toUpperCase() === 'THEN'
 }
 
+function depoisDeEspacosEComentarios(texto: string, inicio: number): number {
+  let i = inicio
+  for (;;) {
+    while (i < texto.length && /\s/.test(texto[i])) i++
+    if (texto[i] === '-' && texto[i + 1] === '-') {
+      i = fimDeLinha(texto, i)
+    } else if (texto[i] === '#') {
+      i = fimDeLinha(texto, i)
+    } else if (texto[i] === '/' && texto[i + 1] === '*') {
+      i = fimDeBloco(texto, i)
+    } else {
+      return i
+    }
+  }
+}
+
+/**
+ * `BEGIN;` / `BEGIN WORK;` abre transação no nível de cima; só `BEGIN`
+ * seguido de corpo é bloco procedural. Confundir os dois escondia o DROP de
+ * dentro de `BEGIN; DROP ...; COMMIT;` durante a varredura de declarações.
+ */
+function beginEhTransacao(texto: string, fim: number): boolean {
+  const i = depoisDeEspacosEComentarios(texto, fim)
+  if (i >= texto.length || texto[i] === ';') return true
+  const resto = texto.slice(i, i + 4).toUpperCase()
+  if (resto !== 'WORK') return false
+  const proximo = texto[i + 4]
+  return proximo === undefined || !ehParteDePalavra(proximo)
+}
+
 export function dividirDeclaracoes(texto: string): Declaracao[] {
   const declaracoes: Declaracao[] = []
   let inicio = 0
@@ -175,7 +206,7 @@ export function dividirDeclaracoes(texto: string): Declaracao[] {
         depoisDeRotulo && ['LOOP', 'REPEAT', 'WHILE'].includes(palavra)
 
       if (palavra === 'BEGIN') {
-        profundidade++
+        if (!beginEhTransacao(texto, fim)) profundidade++
         inicioInstrucao = true
       } else if (palavra === 'END') {
         if (profundidade > 0) profundidade--
@@ -386,7 +417,11 @@ const PALAVRAS_FIM = new Set([
  * Com `manterTextos`, só os comentários são apagados: usado para achar o fim
  * real de uma consulta sem perder um literal no final.
  */
-export function mascararSql(texto: string, manterTextos = false): string {
+export function mascararSql(
+  texto: string,
+  manterTextos = false,
+  manterComentariosExecutaveis = false
+): string {
   const saida = texto.split('')
   let i = 0
 
@@ -438,9 +473,38 @@ export function mascararSql(texto: string, manterTextos = false): string {
     }
 
     if (atual === '/' && texto[i + 1] === '*') {
+      if (manterComentariosExecutaveis) {
+        // `/*!NNNNN ... */` (MySQL) e `/*M!NNNNN ... */` (MariaDB) são
+        // executados pelo servidor; preserva o conteúdo interno e remove só
+        // os marcadores do comentário.
+        const marcador =
+          texto[i + 2] === '!'
+            ? i + 3
+            : (texto[i + 2] === 'M' || texto[i + 2] === 'm') &&
+                texto[i + 3] === '!'
+              ? i + 4
+              : -1
+        if (marcador >= 0) {
+          let j = marcador
+          while (j < texto.length && /\d/.test(texto[j])) j++
+          apagar(i, j)
+          i = j
+          continue
+        }
+      }
       const fim = fimDeBloco(texto, i)
       apagar(i, fim)
       i = fim
+      continue
+    }
+
+    if (
+      manterComentariosExecutaveis &&
+      atual === '*' &&
+      texto[i + 1] === '/'
+    ) {
+      apagar(i, i + 2)
+      i += 2
       continue
     }
 
@@ -782,10 +846,12 @@ export function instrucaoDestrutiva(texto: string): boolean {
  */
 export function instrucoesDestrutivas(texto: string): string[] {
   const encontradas: string[] = []
+  const comandos = /^\s*delimiter\s+\S/im.test(texto)
+    ? comandosComDelimiter(texto)
+    : dividirDeclaracoes(texto).map(({ inicio, fim }) => texto.slice(inicio, fim))
 
-  for (const { inicio, fim } of dividirDeclaracoes(texto)) {
-    const original = texto.slice(inicio, fim)
-    const trecho = mascararSql(original).trim()
+  for (const original of comandos) {
+    const trecho = mascararSql(original, false, true).trim()
     const destrutiva =
       /^(truncate|drop|delete)\b/i.test(trecho) ||
       (/^update\b/i.test(trecho) && !/\bwhere\b/i.test(trecho)) ||
@@ -794,6 +860,16 @@ export function instrucoesDestrutivas(texto: string): string[] {
   }
 
   return encontradas
+}
+
+function comandosComDelimiter(texto: string): string[] {
+  const divisor = new DivisorSql()
+  const comandos = divisor.adicionar(texto)
+  const restante = divisor.finalizar()
+  if (restante) comandos.push({ tipo: 'sql', valor: restante })
+  return comandos
+    .filter((comando) => comando.tipo === 'sql')
+    .map((comando) => comando.valor)
 }
 
 /**

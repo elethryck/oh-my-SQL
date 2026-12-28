@@ -26,7 +26,34 @@ test('detecta instrução destrutiva para confirmação em produção', () => {
   assert.equal(instrucaoDestrutiva('SELECT * FROM pedidos;'), false)
   assert.equal(instrucaoDestrutiva("SELECT 'TRUNCATE TABLE x' AS aviso;"), false)
   assert.equal(instrucaoDestrutiva('-- TRUNCATE TABLE x\nSELECT 1;'), false)
+  assert.equal(instrucaoDestrutiva('/* DROP TABLE x */\nSELECT 1;'), false)
   assert.equal(instrucaoDestrutiva('SELECT 1; DELETE FROM t;'), true)
+  assert.equal(
+    instrucaoDestrutiva('BEGIN;\nDROP TABLE t;\nCOMMIT;'),
+    true
+  )
+  assert.equal(
+    instrucaoDestrutiva('BEGIN WORK;\nDELETE FROM t;\nCOMMIT;'),
+    true
+  )
+  assert.equal(
+    instrucaoDestrutiva(
+      'DELIMITER $$\nDROP PROCEDURE IF EXISTS p$$\nDELIMITER ;'
+    ),
+    true
+  )
+  assert.equal(
+    instrucaoDestrutiva('/*!50003 DROP PROCEDURE IF EXISTS p */;'),
+    true
+  )
+  assert.equal(
+    instrucaoDestrutiva('/*M!100100 DROP SEQUENCE IF EXISTS s */;'),
+    true
+  )
+  assert.equal(
+    instrucaoDestrutiva('/*!40000 ALTER TABLE t DISABLE KEYS */;'),
+    false
+  )
 })
 
 test('lista as destrutivas do lote em ordem (script inteiro = uma confirmação)', () => {
@@ -45,6 +72,23 @@ test('lista as destrutivas do lote em ordem (script inteiro = uma confirmação)
     'UPDATE resumo SET x = 1;'
   ])
   assert.deepEqual(instrucoesDestrutivas('SELECT 1;'), [])
+})
+
+test('lista destrutivas em scripts com DELIMITER e comentários executáveis', () => {
+  const script = [
+    'DELIMITER $$',
+    'DROP PROCEDURE IF EXISTS p$$',
+    'CREATE PROCEDURE p() BEGIN SELECT 1; END$$',
+    'DROP TRIGGER IF EXISTS t$$',
+    'DELIMITER ;',
+    '/*!50003 DROP TABLE IF EXISTS antiga */;'
+  ].join('\n')
+
+  assert.deepEqual(instrucoesDestrutivas(script), [
+    'DROP PROCEDURE IF EXISTS p',
+    'DROP TRIGGER IF EXISTS t',
+    '/*!50003 DROP TABLE IF EXISTS antiga */'
+  ])
 })
 
 test('detecta o erro de enfileiramento em conexão fechada do mysql2', () => {
