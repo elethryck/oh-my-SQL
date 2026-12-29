@@ -246,9 +246,10 @@ src/renderer/    React + Tailwind
   inteiro. O corte de instruções fica em `src/shared/sql.ts` e respeita
   strings, comentários e blocos `BEGIN ... END`. `F9` no editor usa
   `stopPropagation`; fora dele, `PainelConexao` escuta o atalho e reaproveita o
-  último contexto (seleção/instrução) do editor ativo. Enquanto `aba.executando`,
-  o painel de resultados mostra uma barra/estado **Running…** com botão
-  **Cancel** (além do botão de parar da `BarraSuperior`). Em lotes (total > 1)
+  último contexto (seleção/instrução) do editor ativo. Ao iniciar uma execução
+  (inclusive recarga/paginação/limite), `resultado`/`resultadosOrigem` da aba
+  são limpos e o painel de resultados mostra **Running…** com o botão
+  **Cancel** centralizados (além do botão de parar da `BarraSuperior`). Em lotes (total > 1)
   `consulta.executar` e `consulta.executarScriptSeguro` emitem
   `ProgressoLoteConsulta` (`inicio`/`fim` por instrução, com prévia em uma linha,
   `duracaoMs`, `executadas`/`sucessos`/`falhas` e `tempoTotalMs`) via IPC

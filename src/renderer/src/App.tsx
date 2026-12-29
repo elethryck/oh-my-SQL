@@ -2125,6 +2125,8 @@ export default function App(): JSX.Element {
       const token = iniciarExecucao(perfilId, abaId)
       atualizarAba(perfilId, abaId, {
         executando: true,
+        resultado: undefined,
+        resultadosOrigem: undefined,
         erro: undefined,
         errosExecucao: undefined,
         progressoLote: undefined
@@ -2500,7 +2502,10 @@ export default function App(): JSX.Element {
       atualizarAba(perfilId, abaId, {
         ...ajuste,
         executando: true,
+        resultado: undefined,
+        resultadosOrigem: undefined,
         erro: undefined,
+        errosExecucao: undefined,
         progressoLote: undefined
       })
 
@@ -2620,6 +2625,8 @@ export default function App(): JSX.Element {
       const token = iniciarExecucao(perfilId, abaId)
       atualizarAba(perfilId, abaId, {
         executando: true,
+        resultado: undefined,
+        resultadosOrigem: undefined,
         erro: undefined,
         errosExecucao: undefined,
         progressoLote: undefined
