@@ -194,6 +194,8 @@ async function executar() {
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
+        '### Modificações',
+        '- Executar ou recarregar uma consulta limpa o grid anterior e mostra Running… com Cancelar centralizados.',
         '### Correções',
         '- Trocar de aba mantém a rolagem, o cursor e a seleção em scripts longos.'
       ].join('\n')

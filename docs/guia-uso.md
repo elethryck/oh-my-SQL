@@ -48,10 +48,10 @@ Manual das telas, conexões, editor, grade, árvore e ferramentas.
   popover, a seção **Cores salvas** permite aplicar, substituir pela cor atual ou
   excluir. O seletor atende também os campos de cor do editor de temas, e as
   cores salvas vão no backup.
-- Durante uma execução, o painel de resultados mostra **Running…** com um botão
-  **Cancel** (também há um botão de parar na barra superior). Cada aba usa sua
-  própria conexão; o cancelamento atinge só aquela consulta e as outras abas
-  seguem carregando normalmente.
+- Ao executar uma consulta, o grid anterior é limpo e o painel de resultados
+  mostra **Running…** com o botão **Cancel** centralizados (também há um botão
+  de parar na barra superior). Cada aba usa sua própria conexão; o cancelamento
+  atinge só aquela consulta e as outras abas seguem carregando normalmente.
 - Em uma conexão com SSH, o ícone de **cabo** na barra de sub-abas abre o
   diálogo do túnel local. Escolha o endereço/porta, ative e use o endpoint
   exibido no ERP (mesmas credenciais MySQL). Use `127.0.0.1` para o mesmo

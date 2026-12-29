@@ -1,14 +1,12 @@
 # Changelog
 
-## Não lançado
+## 0.92.2 — 2026-12-29
 
 ### Modificações
 
 - **Resultado durante a execução**: ao executar uma consulta (ou recarregar o
   resultado), o grid anterior é limpo na hora e a área de resultados mostra
   **Running…** com o botão **Cancel** centralizados até a resposta chegar.
-
-## 0.92.2 — 2026-12-29
 
 ### Correções
 
