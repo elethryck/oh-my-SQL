@@ -1,5 +1,14 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Rolagem do editor ao trocar de aba em scripts longos**: a posição de
+  rolagem, o cursor e a seleção são restaurados pela linha visível (não por
+  um deslocamento em pixels que dependia da altura ainda estimada do
+  documento), mantendo o trecho em edição ao voltar para a aba.
+
 ## 0.92.1 — 2026-12-28
 
 ### Correções

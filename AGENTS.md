@@ -443,8 +443,10 @@ src/renderer/    React + Tailwind
   atual). Ao trocar de aba (`key` por id), a view é remontada com
   `chavePosicao`: `EditorSQL` guarda por aba o `scrollSnapshot()` (rolagem
   vertical/horizontal) e a seleção no cleanup de layout, restaura ambos na
-  montagem e reemite o contexto do cursor restaurado (o `App` zera o contexto
-  na troca de aba).
+  montagem usando o bloco da linha salvo (`lineBlockAt` menos a margem do
+  snapshot, não o pixel absoluto — a altura do documento ainda é estimada antes
+  da primeira medição) e reemite o contexto do cursor restaurado (o `App` zera
+  o contexto na troca de aba).
 - **Debug/POC de rotinas**: `src/main/db/debug.ts` cria o schema `ohmy_dbg`
   (sessões, frames, eventos, `control`, `breakpoints`, `data_breakpoints`,
   `routines` e `meta` em

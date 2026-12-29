@@ -809,6 +809,7 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
             head: Math.max(0, Math.min(salva.head, valor.length))
           }
         : undefined
+    const rolagemInicial = salva && mesmoDoc ? salva.snapshot : null
 
     const estado = EditorState.create({
       doc: valor,
@@ -1122,12 +1123,22 @@ const EditorSQL = forwardRef<EditorSQLHandle, Props>(function EditorSQL(
       ]
     })
 
-    visao.current = new EditorView({
-      state: estado,
-      parent: recipiente.current,
-      scrollTo: salva && mesmoDoc ? salva.snapshot : undefined
-    })
-    visao.current.focus()
+    const vm = new EditorView({ state: estado, parent: recipiente.current })
+    visao.current = vm
+    if (rolagemInicial) {
+      // Posiciona já no bloco/linha salvo (não no pixel absoluto): a altura
+      // estimada antes da primeira medição é diferente da real, e a correção
+      // de âncora do CodeMirror termina levando ao mesmo trecho do script.
+      const alvo = rolagemInicial.value as {
+        range: { head: number }
+        yMargin: number
+        xMargin: number
+      }
+      const bloco = vm.lineBlockAt(alvo.range.head)
+      vm.scrollDOM.scrollTop = Math.max(0, bloco.top - alvo.yMargin)
+      vm.scrollDOM.scrollLeft = alvo.xMargin
+    }
+    vm.focus()
     // O contexto da aba é zerado ao trocar de aba; reemite o do cursor
     // restaurado depois desse efeito para o rótulo/F9 acompanharem a aba.
     agendarContexto(0)
