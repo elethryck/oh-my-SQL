@@ -172,6 +172,8 @@ function GradeResultado({
   const ancora = useRef<number | null>(null)
   const ignorarBlur = useRef(false)
   const confirmado = useRef(false)
+  /** A edição começou digitando na célula (não seleciona o texto no foco). */
+  const digitouParaEditar = useRef(false)
   /** Primeira letra digitada ao abrir a edição (filtro inicial do ENUM/SET). */
   const buscaInicialOpcoes = useRef('')
   const salvarRef = useRef<() => void>(() => {})
@@ -817,6 +819,7 @@ function GradeResultado({
     const valor = valorAtual(referencia, coluna)
     ignorarBlur.current = false
     confirmado.current = false
+    digitouParaEditar.current = inicial !== undefined
     buscaInicialOpcoes.current = inicial ?? ''
     setCelula({ posicao, coluna })
     setTextoEdicao(inicial ?? (valor === null ? '' : String(valor)))
@@ -2273,7 +2276,15 @@ function GradeResultado({
                               setTextoEdicao(evento.target.value)
                               setEhNullEdicao(false)
                             }}
-                            onFocus={(evento) => evento.currentTarget.select()}
+                            onFocus={(evento) => {
+                              if (digitouParaEditar.current) {
+                                digitouParaEditar.current = false
+                                const fim = evento.currentTarget.value.length
+                                evento.currentTarget.setSelectionRange(fim, fim)
+                                return
+                              }
+                              evento.currentTarget.select()
+                            }}
                             onBlur={confirmarEdicao}
                             onClick={(evento) => evento.stopPropagation()}
                             onKeyDown={teclarEdicao}

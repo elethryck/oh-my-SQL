@@ -975,7 +975,10 @@ src/renderer/    React + Tailwind
   `edicaoAutomatica`, que seleciona a primeira tabela da consulta; abrir tabela
   pela árvore também liga essa flag. Edições ficam pendentes até o botão Salvar;
   cancelar ou trocar de tabela não pedem confirmação, e só a prévia de lotes com
-  mais de uma linha (`edicao:previa`) interrompe o salvamento. Colunas
+  mais de uma linha (`edicao:previa`) interrompe o salvamento. Ao abrir o input
+  por digitação na célula, `digitouParaEditar` evita o `select()` do `onFocus`
+  e deixa o caret no fim do primeiro caractere (F2/Enter/duplo clique continuam
+  selecionando o valor). Colunas
   TEXT/BLOB/JSON abrem o `DialogoConteudoCelula` em vez do input de uma
   linha (Enter/F2/digitar ou *Ver conteúdo…* do menu): texto multilinha é
   editável com Ctrl+Enter para confirmar; BLOB com texto UTF-8 legível abre como editor de texto

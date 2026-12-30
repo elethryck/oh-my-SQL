@@ -8,6 +8,12 @@
   duplo clique na célula insere o conteúdo dela na posição do cursor do editor
   SQL, como o duplo clique na árvore de objetos.
 
+### Correções
+
+- **Digitação na edição inline**: ao começar a digitar numa célula da grade, o
+  primeiro caractere permanece no início do valor e os seguintes são
+  acrescentados, em vez de sobrescrever o primeiro caractere.
+
 ## 0.92.2 — 2026-12-29
 
 ### Modificações
