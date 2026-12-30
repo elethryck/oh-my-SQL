@@ -69,6 +69,8 @@ interface Props {
   aoEditarRotina: (banco: string, nome: string) => void
   /** Handle do editor exposto ao App (duplo clique na árvore insere nele). */
   editorRef?: { current: EditorSQLHandle | null }
+  /** Duplo clique em célula de grade somente leitura: insere no editor. */
+  aoInserirNoEditor?: (texto: string) => void
   /** EXPLAIN visual da seleção/instrução do editor (não roda o resultado na grade). */
   aoExplain: (abaId: string, sql: string) => void
   historico: HistoricoOperacao[]
@@ -139,6 +141,7 @@ export default function PainelConexao({
   aoReexecutarResultado,
   aoEditarRotina,
   editorRef: editorRefExterno,
+  aoInserirNoEditor,
   aoExplain,
   historico,
   aoLimparHistorico,
@@ -868,6 +871,7 @@ export default function PainelConexao({
                 aoLocalizarSql={podeLocalizar ? localizarSql : undefined}
                 aoReexecutar={aoReexecutarGrade}
                 aoExportar={aoExportarGrade}
+                aoInserirNoEditor={aoInserirNoEditor}
                 aoAplicarEdicao={aoAplicarEdicaoGrade}
                 limite={limiteResultados}
                 aoMudarLimite={aoMudarLimite}

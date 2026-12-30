@@ -148,6 +148,11 @@ LIMIT próprio** — scripts, `SHOW`, `CALL` e consultas com `LIMIT` continuam c
 antes. **Sem `ORDER BY` a ordem entre páginas não é garantida**; para paginar de
 forma estável, ordene por uma coluna (normalmente a chave primária).
 
+Em uma grade **somente leitura** (consultas comuns), o **duplo clique** em uma
+célula insere o conteúdo dela na posição do cursor do editor SQL — como o duplo
+clique na árvore de objetos. Em uma grade editável, o duplo clique continua
+abrindo a edição da célula.
+
 No início do rodapé do resultado, o alternador **Grade/Texto** mostra o mesmo
 conjunto de duas formas: a grade (edição, ordenação, cópia) ou texto (TSV com
 cabeçalho), com **Copiar texto** na ponta direita. O botão de expandir coloca o

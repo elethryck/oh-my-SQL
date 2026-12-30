@@ -1152,7 +1152,11 @@ src/renderer/    React + Tailwind
 - **Seleção na grade**: a linha da célula ativa (clique, setas ou foco) ganha a
   cor `bg-selecao` do tema — distinta das marcadas (`bg-marca/15`) — sem apagar
   o anel `ring-marca` da célula; o destaque deriva de `celula.posicao` em
-  `GradeResultado`, então acompanha a navegação por teclado. Com linhas marcadas, o rodapé mostra **Copy** (TSV com
+  `GradeResultado`, então acompanha a navegação por teclado. Em grade somente
+  leitura (`!podeEditar`), o duplo clique numa célula insere o conteúdo (NULL
+  vira `NULL`) na posição do cursor do editor via `aoInserirNoEditor` (mesmo
+  `inserirTextoNoEditor` da árvore); na grade editável o duplo clique continua
+  chamando `iniciarEdicao`. Com linhas marcadas, o rodapé mostra **Copy** (TSV com
   cabeçalho e CRLF para o clipboard, mesmo formato do TXT) e **Compare**
   (`DialogoCompararLinhas`), que destaca os campos com valores diferentes entre
   as linhas selecionadas. Ambos usam os valores atuais, incluindo edições

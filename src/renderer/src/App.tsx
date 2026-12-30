@@ -5057,6 +5057,7 @@ export default function App(): JSX.Element {
               aoReexecutarResultado={reexecutarEstavel}
               aoEditarRotina={editarRotinaEstavel}
               editorRef={editorAtivoRef}
+              aoInserirNoEditor={inserirTextoNoEditor}
               aoExplain={explicarEstavel}
               historico={historicoAtivo}
               aoLimparHistorico={limparHistoricoEstavel}

@@ -1,5 +1,13 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+
+- **Duplo clique na célula do resultado**: em uma grade somente leitura, o
+  duplo clique na célula insere o conteúdo dela na posição do cursor do editor
+  SQL, como o duplo clique na árvore de objetos.
+
 ## 0.92.2 — 2026-12-29
 
 ### Modificações

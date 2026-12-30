@@ -79,6 +79,8 @@ interface Props {
     colunas: string[],
     linhas: ValorCelula[][]
   ) => void
+  /** Duplo clique em célula de grade somente leitura: insere no editor. */
+  aoInserirNoEditor?: (texto: string) => void
   aoAplicarEdicao: (pedido: Omit<PedidoEdicao, 'perfilId'>) => Promise<ResultadoEdicao>
   limite: number
   aoMudarLimite: (limite: number) => Promise<void>
@@ -149,6 +151,7 @@ function GradeResultado({
   aoLocalizarSql,
   aoReexecutar,
   aoExportar,
+  aoInserirNoEditor,
   aoAplicarEdicao,
   limite,
   aoMudarLimite,
@@ -2206,6 +2209,14 @@ function GradeResultado({
                         onDoubleClick={(evento) => {
                           evento.stopPropagation()
                           if (editandoEsta) return
+                          if (!podeEditar) {
+                            if (!aoInserirNoEditor) return
+                            evento.preventDefault()
+                            aoInserirNoEditor(
+                              valor === null ? 'NULL' : String(valor)
+                            )
+                            return
+                          }
                           iniciarEdicao(item.index, indice)
                         }}
                         onKeyDown={(evento) => teclarCelula(evento, item.index, indice)}

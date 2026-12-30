@@ -151,7 +151,9 @@ aba é encerrada e recriada na próxima execução.
   baixar a tabela inteira. Com `LIMIT` na instrução, o campo fica desabilitado e
   o valor declarado na consulta prevalece.
 - Navegação por teclado: setas, `Home`/`End`, `Ctrl+Home`/`Ctrl+End`,
-  `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa.
+  `PageUp`/`PageDown`, `Tab`/`Shift+Tab`; `Ctrl+C` copia a célula ativa. Em
+  grade somente leitura, o duplo clique na célula insere o valor no cursor do
+  editor SQL; em grade editável, abre a edição da célula.
 - Alternador **Grade/Texto** no início do rodapé: o texto mostra o result set
   como TSV e `SHOW CREATE` em parágrafo rolável, com **Copiar texto**; a grade
   fica desmontada no modo texto. O rodapé (grade ou texto) também expande o
