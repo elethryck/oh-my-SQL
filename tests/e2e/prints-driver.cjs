@@ -189,19 +189,19 @@ async function executar() {
   principal.webContents.send('atualizacoes:estado', {
     fase: 'disponivel',
     info: {
-      versao: '0.92.2',
-      data: '2026-12-29',
+      versao: '0.93.0',
+      data: '2026-12-30',
       // Markdown com títulos e bullets, como as notas reais da release (o
       // diálogo renderiza cada item em uma linha com marcador).
       notas: [
-        '### Modificações',
-        '- Executar ou recarregar uma consulta limpa o grid anterior e mostra Running… com Cancelar centralizados.',
+        '### Novidades',
+        '- Duplo clique numa célula de grade somente leitura insere o conteúdo no cursor do editor SQL.',
         '### Correções',
-        '- Trocar de aba mantém a rolagem, o cursor e a seleção em scripts longos.'
+        '- Digitar para editar uma célula mantém o primeiro caractere em vez de sobrescrevê-lo.'
       ].join('\n')
     }
   })
-  if (await esperarPor(`document.body.innerText.includes('0.92.2')`, 10_000)) {
+  if (await esperarPor(`document.body.innerText.includes('0.93.0')`, 10_000)) {
     await capturar('tela-atualizacao.png')
     await js(`(() => {
       const depois=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='Later');
