@@ -10,6 +10,7 @@ import { resolverEncaminhamentos } from '../../shared/tunel'
 import { opcoesTlsPerfil } from '../../shared/tls'
 import { idiomaAtual } from '../config'
 import { abrirTunelSsh, type TunelSsh } from './ssh'
+import { iniciarKeepAlive, lerWaitTimeoutSegundos } from './keepalive'
 import {
   abrirTerminalSsh as abrirTerminalModulo,
   comandoSshParaCopiar
@@ -31,6 +32,10 @@ interface Sessao {
   charset: string
   /** Durante o debug, permite ver alterações ainda não confirmadas. */
   leituraNaoConfirmada?: boolean
+  /** Para o ping periódico da conexão principal. */
+  pararKeepAlive: () => void
+  /** Pings das conexões criadas pelo pool de metadados. */
+  pararKeepAlivesMeta: Set<() => void>
 }
 
 const sessoes = new Map<string, Sessao>()
@@ -83,6 +88,9 @@ export function marcarPerdida(conexaoId: string, erro: unknown): void {
   const sessao = sessoes.get(conexaoId)
   if (!sessao) return
 
+  sessao.pararKeepAlive()
+  for (const parar of [...sessao.pararKeepAlivesMeta]) parar()
+  sessao.pararKeepAlivesMeta.clear()
   sessoes.delete(conexaoId)
   destruirConexoesDaSessao(conexaoId)
   notificarFechamento(conexaoId)
@@ -112,6 +120,7 @@ interface ConexaoAba {
   conexao: Connection
   threadId: number
   bancoAtual?: string
+  pararKeepAlive: () => void
 }
 
 const conexoesAba = new Map<string, ConexaoAba>()
@@ -125,6 +134,7 @@ function destruirConexoesDaSessao(conexaoId: string): void {
 
   for (const [chave, execucao] of conexoesAba) {
     if (!chave.startsWith(prefixo)) continue
+    execucao.pararKeepAlive()
     conexoesAba.delete(chave)
     try {
       execucao.conexao.destroy()
@@ -307,6 +317,7 @@ export function descartarConexaoAba(conexaoId: string, abaId: string): void {
   const chave = chaveAba(conexaoId, abaId)
   const execucao = conexoesAba.get(chave)
   if (!execucao) return
+  execucao.pararKeepAlive()
   conexoesAba.delete(chave)
   try {
     execucao.conexao.destroy()
@@ -336,8 +347,12 @@ export async function conexaoDaAba(
     // Servidor encerrando conexão ociosa (wait_timeout, restart, rede) NÃO
     // pode deixar a morta no cache: a próxima execução falharia com
     // "Can't add new command when connection is in closed state" para sempre.
+    let pararKeepAlive = (): void => undefined
     const descartarSeAtual = (): void => {
-      if (conexoesAba.get(chave)?.conexao === conexao) conexoesAba.delete(chave)
+      if (conexoesAba.get(chave)?.conexao === conexao) {
+        pararKeepAlive()
+        conexoesAba.delete(chave)
+      }
     }
     conexao.on('error', descartarSeAtual)
     conexao.on('end', descartarSeAtual)
@@ -352,10 +367,13 @@ export async function conexaoDaAba(
         .query('SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED')
         .catch(() => undefined)
     }
+    const espera = await lerWaitTimeoutSegundos(conexao)
+    pararKeepAlive = iniciarKeepAlive(conexao, espera)
     execucao = {
       conexao,
       threadId: conexao.threadId ?? 0,
-      bancoAtual: basesDoPerfil(sessao.perfil.base)[0]
+      bancoAtual: basesDoPerfil(sessao.perfil.base)[0],
+      pararKeepAlive
     }
     conexoesAba.set(chave, execucao)
   }
@@ -414,6 +432,7 @@ export async function fecharConexaoAba(
   const execucao = conexoesAba.get(chave)
   if (!execucao) return
 
+  execucao.pararKeepAlive()
   conexoesAba.delete(chave)
   try {
     // destroy (e não end) para não esperar uma consulta longa da aba fechada.
@@ -463,6 +482,7 @@ export async function cancelarAba(
     return { forcado: false }
   } catch {
     // Sem o KILL, derruba só a conexão da aba cancelada.
+    execucao.pararKeepAlive()
     conexoesAba.delete(chave)
     try {
       execucao.conexao.destroy()
@@ -609,13 +629,18 @@ export async function abrir(
   }
 
   let charset = 'utf8'
+  let esperaSegundos: number | null = null
 
   try {
-    const [linhas] = await conexao.query('SELECT VERSION() AS versao, DATABASE() AS banco, @@character_set_connection AS cs')
+    const [linhas] = await conexao.query(
+      'SELECT VERSION() AS versao, DATABASE() AS banco, @@character_set_connection AS cs, @@session.wait_timeout AS espera'
+    )
     const registro = (linhas as Array<Record<string, string>>)[0]
     if (registro) {
       info.versao = registro.versao ?? info.versao
       info.bancoAtual = registro.banco ?? info.bancoAtual
+      esperaSegundos = Number(registro.espera)
+      if (!Number.isFinite(esperaSegundos)) esperaSegundos = null
     }
 
     try {
@@ -639,6 +664,7 @@ export async function abrir(
   })
   // O pool de metadados também escreve control/events do debug. Suprimir o
   // binlog aqui não afeta as consultas/edições do usuário (conexão principal).
+  const pararKeepAlivesMeta = new Set<() => void>()
   meta.on('connection', (conexaoMeta) => {
     // O evento entrega a conexão no formato callback; o helper usa a API
     // promise. `.promise()` evita o aviso de query não-promise do mysql2.
@@ -646,8 +672,14 @@ export async function abrir(
       conexaoMeta as unknown as { promise: () => Connection }
     ).promise()
     void suprimirBinlogSessao(conexaoPromise).catch(() => undefined)
+    let parar = (): void => undefined
+    parar = iniciarKeepAlive(conexaoPromise, esperaSegundos, () => {
+      pararKeepAlivesMeta.delete(parar)
+    })
+    pararKeepAlivesMeta.add(parar)
   })
 
+  const pararKeepAlive = iniciarKeepAlive(conexao, esperaSegundos)
   sessoes.set(conexaoId, {
     conexao,
     meta,
@@ -655,7 +687,9 @@ export async function abrir(
     perfil,
     tunel,
     destinoLocal,
-    charset
+    charset,
+    pararKeepAlive,
+    pararKeepAlivesMeta
   })
 
   // O perfil pode pedir a porta exposta já na conexão. Se ela estiver ocupada
@@ -702,6 +736,9 @@ export async function fechar(perfilId: string): Promise<void> {
   const sessao = sessoes.get(perfilId)
   if (!sessao) return
 
+  sessao.pararKeepAlive()
+  for (const parar of [...sessao.pararKeepAlivesMeta]) parar()
+  sessao.pararKeepAlivesMeta.clear()
   sessao.conexao.removeAllListeners('error')
   sessao.conexao.on('error', () => undefined)
   sessao.meta.removeAllListeners('error')
@@ -727,6 +764,9 @@ function fecharForcado(conexaoId: string): void {
   const sessao = sessoes.get(conexaoId)
   if (!sessao) return
 
+  sessao.pararKeepAlive()
+  for (const parar of [...sessao.pararKeepAlivesMeta]) parar()
+  sessao.pararKeepAlivesMeta.clear()
   sessao.conexao.removeAllListeners('error')
   sessao.conexao.on('error', () => undefined)
   sessao.meta.removeAllListeners('error')

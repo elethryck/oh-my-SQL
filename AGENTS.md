@@ -1367,6 +1367,14 @@ src/renderer/    React + Tailwind
   `main/favoritos.ts` inclusive na importação de backup).
 - **Estado**: `App.tsx` mantém `conexoes: ConexaoAberta[]` e usa refs
   (`conexoesRef`, `conexaoAtivaRef`) para callbacks e atalhos sem closure velha.
+- **Keepalive MySQL**: `main/db/keepalive.ts` envia `ping()` periódico na
+  conexão principal, nas conexões de aba e nas criadas pelo pool de metadados
+  (`iniciarKeepAlive`); o intervalo é metade do `@@session.wait_timeout`
+  (`intervaloKeepAliveMs`, entre 250 ms e 60 s, padrão 60 s), lido em
+  `abrir`/`conexaoDaAba`. Os timers são parados ao fechar/descartar a
+  conexão ou no `end`/`error`, e não enviam outro ping enquanto um está em
+  fila. Isso evita que o servidor encerre conexões ociosas (`wait_timeout`)
+  e derrube a sessão/túnel ativo.
 - **Queda de conexão**: `sessoes.marcarPerdida` (eventos `error` **e `end`** da
   conexão principal — o servidor encerrando ociosa só emite `end` — ou
   falha de rede em `consulta.ts`) descarta a sessão/túnel e emite

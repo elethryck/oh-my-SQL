@@ -1,5 +1,14 @@
 # Changelog
 
+## Não lançado
+
+### Correções
+
+- **Conexão mantida ativa**: as conexões MySQL (principal, abas e metadados)
+  recebem um ping periódico ajustado ao `wait_timeout` do servidor, evitando
+  que conexões ociosas sejam encerradas e derrubem as sessões em uso,
+  inclusive através de túnel SSH.
+
 ## 0.93.0 — 2026-12-30
 
 ### Novidades

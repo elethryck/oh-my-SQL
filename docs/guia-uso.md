@@ -1041,6 +1041,10 @@ Se o bastion só oferecer `keyboard-interactive`, a opção **Password** já res
 o prompt com a senha configurada; se o target usa uma chave que está no
 `ssh-agent`, escolha **SSH agent** e não é preciso selecionar o arquivo da chave.
 
+O app envia um **keepalive** periódico às conexões MySQL (ajustado pelo
+`wait_timeout` do servidor) para conexões ociosas não serem encerradas pelo
+banco enquanto você continua usando outras abas, inclusive por túnel SSH.
+
 ### “Connection lost” em conexão SSH
 
 Esse erro geralmente não é falha de autenticação SSH: o túnel abriu, mas a
